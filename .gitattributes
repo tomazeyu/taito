@@ -1,0 +1,95 @@
+# Normalizzazione dei fine riga per tutto ciò che git riconosce come testo
+* text=auto
+
+# Codice e testo
+*.cs        text diff=csharp
+*.asmdef    text
+*.asmref    text
+*.json      text
+*.md        text
+*.txt       text
+*.shader    text
+*.hlsl      text
+*.cginc     text
+*.compute   text
+*.uss       text
+*.uxml      text
+*.inputactions text
+
+# File serializzati di Unity (modalità "Force Text"): testo YAML
+*.unity         text eol=lf
+*.prefab        text eol=lf
+*.asset         text eol=lf
+*.meta          text eol=lf
+*.mat           text eol=lf
+*.anim          text eol=lf
+*.controller    text eol=lf
+*.overrideController text eol=lf
+*.physicMaterial text eol=lf
+*.physicsMaterial2D text eol=lf
+*.playable      text eol=lf
+*.mask          text eol=lf
+*.brush         text eol=lf
+*.flare         text eol=lf
+*.fontsettings  text eol=lf
+*.guiskin       text eol=lf
+*.giparams      text eol=lf
+*.renderTexture text eol=lf
+*.spriteatlas   text eol=lf
+*.terrainlayer  text eol=lf
+*.mixer         text eol=lf
+*.shadervariants text eol=lf
+*.preset        text eol=lf
+*.lighting      text eol=lf
+*.wlt           text eol=lf
+
+# Immagini
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.bmp   binary
+*.tga   binary
+*.tif   binary
+*.tiff  binary
+*.psd   binary
+*.exr   binary
+*.hdr   binary
+*.webp  binary
+*.ico   binary
+
+# Modelli 3D
+*.fbx    binary
+*.obj    binary
+*.blend  binary
+*.max    binary
+*.ma     binary
+*.mb     binary
+*.dae    binary
+*.3ds    binary
+*.glb    binary
+*.gltf   binary
+
+# Audio
+*.wav   binary
+*.mp3   binary
+*.ogg   binary
+*.aif   binary
+*.aiff  binary
+*.flac  binary
+
+# Font
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+
+# Altri binari
+*.dll    binary
+*.so     binary
+*.a      binary
+*.bundle binary
+*.pdf    binary
+*.zip    binary
+*.cubemap binary
+*.unitypackage binary

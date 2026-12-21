@@ -59,7 +59,7 @@ namespace Taito.Simulazione.Tests
         {
             Partita p = Vuota();
             Fatta(p.Esegui(Azione.Parlare(Io, 5)));
-            Assert.AreEqual(6, A(p, 5).Sostegno(Io), Tolleranza); // 12 x (1 - 50/100)
+            Assert.AreEqual(9.6, A(p, 5).Sostegno(Io), Tolleranza); // 12 x (1 - 0,4 x 50/100), V23
             Assert.AreEqual(9, p.Fazione(Io).Tempo);
             Assert.IsTrue(A(p, 5).Conosce(Io));
             Assert.AreEqual(Causa.Parlare, p.Cause.Di(5).Single().Causa);
@@ -82,11 +82,11 @@ namespace Taito.Simulazione.Tests
         {
             Partita p = Vuota(tratti: id => (50, id == 5 ? 80 : 50, 50));
             Fatta(p.Esegui(Azione.Parlare(Io, 5)));
-            Assert.AreEqual(12 * 0.2, A(p, 5).Sostegno(Io), Tolleranza);
+            Assert.AreEqual(12 * (1 - 0.4 * 0.8), A(p, 5).Sostegno(Io), Tolleranza);
 
             A(p, 6).Imposta(Grandezza.Paura, Lui, 60);
             Fatta(p.Esegui(Azione.Parlare(Io, 6)));
-            Assert.AreEqual(2, A(p, 6).Sostegno(Io), Tolleranza); // un terzo
+            Assert.AreEqual(12 * 0.8 / 3, A(p, 6).Sostegno(Io), Tolleranza); // un terzo
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace Taito.Simulazione.Tests
             Partita p = Vuota(TipoRivale.AttivistaRivale);
             A(p, 5).Imposta(Grandezza.Sostegno, Lui, 10);
             p.Esegui(Azione.Parlare(Io, 5));
-            Assert.AreEqual(7, A(p, 5).Sostegno(Lui), Tolleranza);
+            Assert.AreEqual(10 - 9.6 / 2, A(p, 5).Sostegno(Lui), Tolleranza);
             Assert.AreEqual(Causa.IdeeInConcorrenza, p.Cause.Di(5).Last().Causa);
         }
 
@@ -113,8 +113,8 @@ namespace Taito.Simulazione.Tests
             EsitoAzione esito = p.Esegui(Azione.Assemblea(Io, 4));
             Fatta(esito);
             CollectionAssert.AreEqual(new[] { 40, 41, 42, 43 }, esito.Coinvolti);
-            Assert.AreEqual(32.5, A(p, 40).Sostegno(Io), Tolleranza); // (4 + 4/3) x 0,5
-            Assert.AreEqual(2.5, A(p, 43).Sostegno(Io), Tolleranza);
+            Assert.AreEqual(34, A(p, 40).Sostegno(Io), Tolleranza); // (4 + 4/3 intero) x 0,8
+            Assert.AreEqual(4, A(p, 43).Sostegno(Io), Tolleranza);
             Assert.AreEqual(20, A(p, 44).Sostegno(Io));
             Assert.AreEqual(53, p.Quartiere.Isolati[4].Coesione);
             Assert.AreEqual(8, p.Fazione(Io).Tempo);
@@ -175,7 +175,7 @@ namespace Taito.Simulazione.Tests
             EsitoAzione esito = p.Esegui(Azione.ChiedereAUnMilitante(Io, 0));
             Fatta(esito);
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, esito.Coinvolti);
-            Assert.AreEqual(43, A(p, 1).Sostegno(Io), Tolleranza); // 6 x 0,5
+            Assert.AreEqual(44.8, A(p, 1).Sostegno(Io), Tolleranza); // 6 x 0,8
             Assert.AreEqual(0, A(p, 5).Sostegno(Io));
             Assert.AreEqual(10, A(p, 0).Paura(Lui), Tolleranza);
             Assert.AreEqual(2, p.Cause.Di(0).Single().IdOrigine);

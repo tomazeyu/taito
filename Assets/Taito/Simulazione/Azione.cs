@@ -18,6 +18,12 @@ namespace Taito.Simulazione
         FareUnFavore
     }
 
+    /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
+    public sealed record AzioneFatta(int Settimana, Azione Azione, MotivoRifiuto Motivo)
+    {
+        public bool Fatta => Motivo == MotivoRifiuto.Nessuno;
+    }
+
     /// <summary>
     /// Una richiesta di azione. <see cref="Bersaglio"/> e' un abitante o un isolato secondo il tipo;
     /// per Presidiare <see cref="Da"/> e <see cref="Bersaglio"/> sono isolati o <see cref="NonAssegnati"/>.

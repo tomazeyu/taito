@@ -23,8 +23,12 @@ namespace Taito.Simulazione.Tests
                 Assert.IsTrue(p.Cause.Di(a.Id).All(v => v.Quantita != 0 && v.Settimana >= 1 && v.Settimana <= p.SettimanaInCorso));
         }
 
-        /// <summary>Misura, non verifica (§4 del prompt del passo 2): la tabella finisce nell'uscita del test.</summary>
+        /// <summary>Misura, non verifica (passo 3, punto 5): rivale attivo, difficolta' 10. La tabella finisce nell'uscita del test.</summary>
         [Test, Explicit("Misura: si lancia a mano")]
         public void TabellaDeiCopioni() => TestContext.WriteLine(Copioni.Tabella(20));
+
+        /// <summary>Misura della taratura (passo 3, punto 1): rivale fermo.</summary>
+        [Test, Explicit("Misura: si lancia a mano")]
+        public void TabellaDeiCopioni_RivaleFermo() => TestContext.WriteLine(Copioni.Tabella(20, rivaleFermo: true));
     }
 }

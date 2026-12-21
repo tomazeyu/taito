@@ -29,7 +29,7 @@ namespace Taito.Simulazione.Tests
             Abitante a = p.Quartiere.Abitanti[5];
             a.Imposta(Grandezza.Sostegno, Io, 20);
             p.AvanzaScatto();
-            Assert.AreEqual(23, a.Sostegno(Io), Tolleranza); // tutto a 50: 2 conoscenti danno +3
+            Assert.AreEqual(24.8, a.Sostegno(Io), Tolleranza); // tutto a 50: 2 conoscenti danno 6 x 0,8
             Variazione v = p.Cause.Di(5).Single(x => x.Causa == Causa.Contagio);
             Assert.AreEqual(1, v.Settimana);
             Assert.AreEqual(0, v.IdOrigine);
@@ -48,7 +48,7 @@ namespace Taito.Simulazione.Tests
             coesa.Quartiere.Isolati[0].Coesione = 80;
             Seguono(coesa, 0, Io, 2);
             coesa.AvanzaScatto();
-            Assert.AreEqual(3.9, coesa.Quartiere.Abitanti[5].Sostegno(Io), Tolleranza);
+            Assert.AreEqual(6 * 0.8 * 1.3, coesa.Quartiere.Abitanti[5].Sostegno(Io), Tolleranza);
         }
 
         [Test]
@@ -83,8 +83,8 @@ namespace Taito.Simulazione.Tests
                 Abitante a = p.Quartiere.Abitanti[5];
                 a.Imposta(Grandezza.Sostegno, Lui, 40);
                 p.AvanzaScatto();
-                Assert.AreEqual(3, a.Sostegno(Io), Tolleranza);
-                Assert.AreEqual(rivale == TipoRivale.AttivistaRivale ? 38.5 : 40, a.Sostegno(Lui), Tolleranza);
+                Assert.AreEqual(4.8, a.Sostegno(Io), Tolleranza);
+                Assert.AreEqual(rivale == TipoRivale.AttivistaRivale ? 37.6 : 40, a.Sostegno(Lui), Tolleranza);
             }
         }
 
@@ -128,9 +128,9 @@ namespace Taito.Simulazione.Tests
             p.Fazione(Lui).Sospetto = 10;
             Temono(p, 3, Lui, 1, 60);
             p.AvanzaScatto();
-            Assert.AreEqual(66, p.Quartiere.Abitanti[30].Paura(Lui), Tolleranza);
-            Assert.AreEqual(6, p.Quartiere.Abitanti[31].Paura(Lui), Tolleranza);
-            Assert.AreEqual(3, p.Quartiere.Abitanti[40].Paura(Lui), Tolleranza);
+            Assert.AreEqual(63, p.Quartiere.Abitanti[30].Paura(Lui), Tolleranza); // V11: 1,5 per uomo
+            Assert.AreEqual(3, p.Quartiere.Abitanti[31].Paura(Lui), Tolleranza);
+            Assert.AreEqual(1.5, p.Quartiere.Abitanti[40].Paura(Lui), Tolleranza);
             Assert.AreEqual(10 + 2 - 2, p.Fazione(Lui).Sospetto, Tolleranza);
         }
 
@@ -151,9 +151,9 @@ namespace Taito.Simulazione.Tests
             isolati[3].ImpostaUomini(Lui, 1);
             isolati[4].ImpostaUomini(Lui, 1);
             p.AvanzaScatto();
-            Assert.AreEqual(3 * 1.4 * 0.7, prudente.Paura(Lui), Tolleranza);
-            Assert.AreEqual(3 * 0.6 * 0.7, temerario.Paura(Lui), Tolleranza);
-            Assert.AreEqual(3 * 1.0 * 1.3, abitanti[40].Paura(Lui), Tolleranza);
+            Assert.AreEqual(1.5 * 1.4 * 0.7, prudente.Paura(Lui), Tolleranza);
+            Assert.AreEqual(1.5 * 0.6 * 0.7, temerario.Paura(Lui), Tolleranza);
+            Assert.AreEqual(1.5 * 1.0 * 1.3, abitanti[40].Paura(Lui), Tolleranza);
         }
 
         [Test]
@@ -466,7 +466,7 @@ namespace Taito.Simulazione.Tests
                         foreach (Variazione v in p.Cause.Di(a.Id))
                         {
                             Assert.AreNotEqual(0, v.Quantita);
-                            Assert.That(v.Settimana, Is.InRange(1, p.Settimana));
+                            Assert.That(v.Settimana, Is.InRange(1, p.SettimanaInCorso)); // il rivale agisce all'inizio della settimana dopo (V48)
                             atteso[(int)v.Grandezza * 2 + (int)v.Fazione] += v.Quantita;
                         }
 

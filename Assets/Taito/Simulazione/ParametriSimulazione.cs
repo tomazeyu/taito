@@ -62,13 +62,16 @@ namespace Taito.Simulazione
         public double ContagioMassimo { get; init; } = 8;
         public double CaloSostegno { get; init; } = 1;
 
+        /// <summary>V10, V23: l'aumento si moltiplica per (1 - peso x testardaggine/100).</summary>
+        public double PesoTestardaggine { get; init; } = 0.4;
+
         /// <summary>§4.3: quota dell'aumento verso un attivista che si perde verso l'altro.</summary>
         public double QuotaIdeeInConcorrenza { get; init; } = 0.5;
 
         // --- Paura, presidio, pizzo (§2.2, §3.3, V11) ---
 
         public double CaloPaura { get; init; } = 5;
-        public double PauraPerUomo { get; init; } = 3;
+        public double PauraPerUomo { get; init; } = 1.5;
         public double SospettoPresidio { get; init; } = 1;
         public int CreditiPizzo { get; init; } = 3;
 
@@ -197,6 +200,44 @@ namespace Taito.Simulazione
         public double CaloSostegnoFabbrica { get; init; } = 5;
         public int SettimaneFabbrica { get; init; } = 8;
         public double MoltiplicatorePauraFabbrica { get; init; } = 1.5;
+
+        // --- Rivale (§4, V48-V60) ---
+
+        /// <summary>V51: la banda si nasconde da questo sospetto, per tante settimane (questa compresa).</summary>
+        public double SogliaNascondersi { get; init; } = 60;
+        public int SettimaneNascosta { get; init; } = 4;
+
+        /// <summary>§4.2, priorita' 2: quota dell'isolato a tanti punti o meno dalla soglia di rivolta.</summary>
+        public int PercentualeVicinoAllaRivolta { get; init; } = 35;
+        public double MargineRivolta { get; init; } = 10;
+
+        /// <summary>V52: settimane (questa compresa) in cui il rivale arrestato fa solo la priorita' 5.</summary>
+        public int SettimaneArresto { get; init; } = 6;
+
+        /// <summary>V53: partecipanti di un'assemblea intimiditi al massimo.</summary>
+        public int PartecipantiDaIntimidire { get; init; } = 3;
+
+        /// <summary>V50: limiti della priorita' 4 a settimana.</summary>
+        public int IntimidazioniPerAllargarsi { get; init; } = 3;
+        public int ParlatePerAllargarsi { get; init; } = 4;
+
+        /// <summary>V55, §4.2: recluta un uomo a settimana sopra questi crediti.</summary>
+        public int CreditiPerReclutare { get; init; } = 50;
+
+        /// <summary>§4.3: denuncia da questo tuo sospetto; aiuta sopra questi crediti (V59).</summary>
+        public double SogliaDenunciaRivale { get; init; } = 40;
+        public int CreditiPerAiutare { get; init; } = 40;
+
+        /// <summary>V58: partecipanti che servono all'attivista rivale per fare l'assemblea.</summary>
+        public int PartecipantiMinimiRivale { get; init; } = 3;
+
+        /// <summary>V60 e §6: l'assemblea del rivale in un tuo isolato.</summary>
+        public int TempoRibattere { get; init; } = 2;
+        public double QuotaRibattere { get; init; } = 0.5;
+        public int TempoScreditare { get; init; } = 1;
+        public double CaloSostegnoScreditare { get; init; } = 8;
+        public double ProbabilitaScreditoScoperto { get; init; } = 0.3;
+        public double CaloSostegnoScoperto { get; init; } = 5;
 
         // --- Fine partita (§5, V17) ---
 

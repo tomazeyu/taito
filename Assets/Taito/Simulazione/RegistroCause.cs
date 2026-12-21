@@ -61,7 +61,10 @@ namespace Taito.Simulazione
 
         // Eventi (§6).
         PizzoAlNegoziante,
-        ChiudeLaFabbrica
+        ChiudeLaFabbrica,
+
+        /// <summary>V60: hai screditato l'attivista rivale (o sei stato scoperto a farlo).</summary>
+        Screditare
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

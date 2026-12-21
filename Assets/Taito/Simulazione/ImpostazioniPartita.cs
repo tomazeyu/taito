@@ -15,11 +15,17 @@ namespace Taito.Simulazione
     public sealed class ImpostazioniPartita
     {
         private static readonly int[] DurateAmmesse = { 26, 39, 52, 78 };
+        private static readonly int[] TempiDelRivale = { 8, 10, 12 };
 
-        public ImpostazioniPartita(int seme, TipoRivale rivale, int durata = 52)
+        /// <param name="tempoRivale">Difficolta': mezze giornate del rivale a settimana (8, 10, 12).</param>
+        public ImpostazioniPartita(int seme, TipoRivale rivale, int durata = 52, int tempoRivale = 10)
         {
             if (Array.IndexOf(DurateAmmesse, durata) < 0)
                 throw new ArgumentOutOfRangeException(nameof(durata), "Durate ammesse: 26, 39, 52, 78 settimane.");
+            if (Array.IndexOf(TempiDelRivale, tempoRivale) < 0)
+                throw new ArgumentOutOfRangeException(nameof(tempoRivale), "Tempi del rivale ammessi: 8, 10, 12.");
+
+            TempoRivale = tempoRivale;
 
             Seme = seme;
             Rivale = rivale;
@@ -29,6 +35,9 @@ namespace Taito.Simulazione
         public int Seme { get; }
 
         public TipoRivale Rivale { get; }
+
+        /// <summary>Mezze giornate del rivale a settimana: la difficolta'.</summary>
+        public int TempoRivale { get; }
 
         /// <summary>Durata in settimane.</summary>
         public int Durata { get; }

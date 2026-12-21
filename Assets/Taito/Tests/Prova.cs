@@ -77,8 +77,9 @@ namespace Taito.Simulazione.Tests
         {
             for (int i = 0; i < scatti && partita.Esito == EsitoPartita.InCorso; i++)
             {
-                if (partita.EventoInAttesa != null) partita.Scegli(Gratuita(partita.EventoInAttesa));
-                partita.AvanzaScatto();
+                while (partita.EventoInAttesa != null && partita.Esito == EsitoPartita.InCorso)
+                    partita.Scegli(Gratuita(partita.EventoInAttesa));
+                if (partita.Esito == EsitoPartita.InCorso) partita.AvanzaScatto();
             }
         }
 
@@ -112,6 +113,8 @@ namespace Taito.Simulazione.Tests
                 Scrivi(f.SettimaneSenzaNessuno);
                 Scrivi(f.UltimaDenuncia);
                 Scrivi(f.PresidiSospesiFinoA);
+                Scrivi(f.ArrestatoFinoA);
+                Scrivi(f.Arresti);
                 Scrivi(string.Join(",", f.TestimoniScoperti));
             }
 

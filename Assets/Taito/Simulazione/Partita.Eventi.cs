@@ -11,6 +11,10 @@ namespace Taito.Simulazione
         private int _fabbriche;
         private bool _retataPronta = true;
 
+        /// <summary>V60: settimana dell'ultimo evento aperto; l'isolato dell'assemblea del rivale che aspetta la tua scelta.</summary>
+        private int _settimanaUltimoEvento;
+        private int? _assembleaDelRivale;
+
         /// <summary>L'evento che aspetta la scelta; null se non ce n'e'. Finche' c'e', niente azioni ne' scatti.</summary>
         public Evento EventoInAttesa { get; private set; }
 
@@ -27,7 +31,7 @@ namespace Taito.Simulazione
             _raccolta = esito.ListaVariazioni;
             try
             {
-                ApplicaScelta(evento, scelta);
+                ApplicaScelta(evento, scelta, esito);
             }
             finally
             {
@@ -35,6 +39,7 @@ namespace Taito.Simulazione
             }
 
             ControllaArresto();
+            if (_turnoDelRivale && EventoInAttesa == null) TurnoDelRivale();
             return esito;
         }
 
@@ -42,6 +47,13 @@ namespace Taito.Simulazione
         internal void ApriEvento(TipoEvento tipo)
         {
             EventoInAttesa = Crea(tipo) ?? throw new InvalidOperationException("Evento non possibile adesso.");
+            _settimanaUltimoEvento = SettimanaInCorso;
+        }
+
+        private void Apri(TipoEvento tipo)
+        {
+            EventoInAttesa = Crea(tipo);
+            if (EventoInAttesa != null) _settimanaUltimoEvento = SettimanaInCorso;
         }
 
         /// <summary>Alla fine dello scatto: prima la retata (V43), poi un evento a caso (V42).</summary>
@@ -55,7 +67,7 @@ namespace Taito.Simulazione
             else if (_retataPronta)
             {
                 _retataPronta = false;
-                EventoInAttesa = Crea(TipoEvento.Retata);
+                Apri(TipoEvento.Retata);
                 return;
             }
 
@@ -68,7 +80,7 @@ namespace Taito.Simulazione
             if (possibili.Count > 1 && _ultimoEvento.HasValue) possibili.Remove(_ultimoEvento.Value);
 
             TipoEvento scelto = possibili[_rng.ProssimoIntero(possibili.Count)];
-            EventoInAttesa = Crea(scelto);
+            Apri(scelto);
             _ultimoEvento = scelto;
             _prossimoEvento = Settimana + TraEstremi(Parametri.IntervalloEventiMinimo, Parametri.IntervalloEventiMassimo);
         }
@@ -147,12 +159,26 @@ namespace Taito.Simulazione
                     return new Evento(tipo, settimana, null, isolati, scelte);
                 }
 
+                case TipoEvento.AssembleaDelRivale:
+                    if (!_assembleaDelRivale.HasValue) return null;
+                    if (giocatore.Tempo >= Parametri.TempoRibattere) scelte.Add(SceltaEvento.AndareERibattere);
+                    if (giocatore.Tempo >= Parametri.TempoScreditare) scelte.Add(SceltaEvento.Screditarlo);
+                    scelte.Add(SceltaEvento.LasciarFare);
+                    return new Evento(tipo, settimana, null, new[] { _assembleaDelRivale.Value }, scelte);
+
                 default:
                     return null;
             }
         }
 
-        private void ApplicaScelta(Evento evento, SceltaEvento scelta)
+        /// <summary>V60: l'assemblea che il rivale ha gia' pagato, con l'effetto che la tua scelta le lascia.</summary>
+        private void AssembleaDelRivale(Evento evento, EsitoAzione esito, double quota)
+        {
+            _assembleaDelRivale = null;
+            FaiAssemblea(Quartiere.Isolati[evento.Isolati[0]], IdFazione.Rivale, esito, quota);
+        }
+
+        private void ApplicaScelta(Evento evento, SceltaEvento scelta, EsitoAzione esito)
         {
             const IdFazione io = IdFazione.Giocatore;
             Fazione giocatore = Fazione(io);
@@ -225,6 +251,30 @@ namespace Taito.Simulazione
                 case SceltaEvento.OffrireLavoro:
                     giocatore.Denaro -= Parametri.CostoLavoro;
                     giocatore.UominiNonAssegnati += Parametri.UominiLavoro;
+                    break;
+
+                case SceltaEvento.AndareERibattere:
+                    giocatore.Tempo -= Parametri.TempoRibattere;
+                    AssembleaDelRivale(evento, esito, Parametri.QuotaRibattere);
+                    break;
+
+                case SceltaEvento.Screditarlo:
+                {
+                    giocatore.Tempo -= Parametri.TempoScreditare;
+                    AssembleaDelRivale(evento, esito, 1);
+                    var abitanti = Quartiere.Isolati[evento.Isolati[0]].Abitanti;
+                    foreach (Abitante abitante in abitanti)
+                        Varia(abitante, IdFazione.Rivale, Grandezza.Sostegno, -Parametri.CaloSostegnoScreditare, Causa.Screditare);
+                    if (_rng.ProssimoDouble() >= Parametri.ProbabilitaScreditoScoperto) break;
+
+                    esito.Scoperta = true;
+                    foreach (Abitante abitante in abitanti)
+                        Varia(abitante, io, Grandezza.Sostegno, -Parametri.CaloSostegnoScoperto, Causa.Screditare);
+                    break;
+                }
+
+                case SceltaEvento.LasciarFare:
+                    AssembleaDelRivale(evento, esito, 1);
                     break;
 
                 case SceltaEvento.NonFareNiente:

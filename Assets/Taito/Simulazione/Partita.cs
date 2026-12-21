@@ -15,6 +15,11 @@ namespace Taito.Simulazione
         private readonly IRng _rng;
 
         private readonly List<Assemblea> _assemblee = new List<Assemblea>();
+        private readonly List<AzioneFatta> _azioni = new List<AzioneFatta>();
+        private readonly List<Voce> _voci = new List<Voce>();
+
+        /// <summary>V48: il rivale deve ancora fare il suo turno di questa settimana.</summary>
+        private bool _turnoDelRivale;
 
         /// <summary>Dove finiscono le variazioni dell'azione o della scelta in corso.</summary>
         private List<Variazione> _raccolta;
@@ -35,9 +40,11 @@ namespace Taito.Simulazione
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
+            Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
+            Comportamento = new ComportamentoRivale();
         }
 
-        /// <summary>Situazione costruita a mano, per i test: senza eventi a caso (la retata resta).</summary>
+        /// <summary>Situazione costruita a mano, per i test: senza eventi a caso (la retata resta) e senza rivale che agisce.</summary>
         internal Partita(ImpostazioniPartita impostazioni, ParametriSimulazione parametri, Quartiere quartiere, Fazione[] fazioni)
         {
             Impostazioni = impostazioni;
@@ -74,6 +81,17 @@ namespace Taito.Simulazione
 
         /// <summary>Assemblee fatte, dalla piu' vecchia.</summary>
         public IReadOnlyList<Assemblea> Assemblee => _assemblee;
+
+        /// <summary>Tutte le azioni chieste a <see cref="Esegui"/>, fatte o rifiutate, dalla piu' vecchia.</summary>
+        public IReadOnlyList<AzioneFatta> Azioni => _azioni;
+
+        /// <summary>§4.1, V49: le voci sul rivale, dalla piu' vecchia.</summary>
+        public IReadOnlyList<Voce> Voci => _voci;
+
+        /// <summary>Chi decide le mosse del rivale (V48); null: il rivale non agisce da solo.</summary>
+        internal IComportamentoRivale Comportamento { get; set; }
+
+        internal void Annuncia(Voce voce) => _voci.Add(voce);
 
         public Fazione Fazione(IdFazione id) => _fazioni[(int)id];
 
@@ -143,7 +161,11 @@ namespace Taito.Simulazione
 
         /// <summary>Aumento di sostegno che nasce dal convincere: lo frena la testardaggine (V23).</summary>
         private double Convince(Abitante abitante, IdFazione fazione, double quantita, Causa causa, int? idOrigine = null) =>
-            AumentaSostegno(abitante, fazione, quantita * (1 - abitante.Testardaggine / 100.0), causa, idOrigine);
+            AumentaSostegno(abitante, fazione, quantita * FattoreTestardaggine(abitante), causa, idOrigine);
+
+        /// <summary>V10, V23: quanto dell'aumento resta dopo la testardaggine.</summary>
+        internal double FattoreTestardaggine(Abitante abitante) =>
+            1 - Parametri.PesoTestardaggine * abitante.Testardaggine / 100.0;
 
         private void AggiungiSospetto(Fazione fazione, double quantita) =>
             fazione.Sospetto = Math.Max(0, Math.Min(100, fazione.Sospetto + quantita));
@@ -152,11 +174,38 @@ namespace Taito.Simulazione
         private double MoltiplicatoreNotorieta(IdFazione fazione) =>
             1 + (double)PalliniNotorieta(fazione) / Parametri.PalliniNotorieta;
 
-        /// <summary>V41: il giocatore e' arrestato appena un'azione o una scelta porta il sospetto a 100.</summary>
+        /// <summary>V41: il giocatore e' arrestato appena un'azione o una scelta porta il sospetto a 100; il rivale anche (V52).</summary>
         private void ControllaArresto()
         {
             if (Esito == EsitoPartita.InCorso && Fazione(IdFazione.Giocatore).Sospetto >= Parametri.SospettoArresto)
                 Esito = EsitoPartita.Arrestato;
+            ControllaArrestoDelRivale();
+        }
+
+        /// <summary>V52: perde meta' degli uomini (per eccesso, come in V15), il sospetto torna a 0, per un po' solo la priorita' 5.</summary>
+        private void ControllaArrestoDelRivale()
+        {
+            Fazione rivale = Fazione(IdFazione.Rivale);
+            if (!rivale.InScena || rivale.Sospetto < Parametri.SospettoArresto) return;
+
+            int perde = (UominiTotali(rivale.Id) + 1) / 2;
+            for (int i = 0; i < perde; i++) PerdeUnUomo(rivale);
+            rivale.Sospetto = 0;
+            rivale.ArrestatoFinoA = SettimanaInCorso + Parametri.SettimaneArresto - 1;
+            rivale.Arresti++;
+        }
+
+        /// <summary>
+        /// V48: il rivale agisce all'inizio della settimana, dopo lo scatto e dopo la scelta dell'evento.
+        /// V60: se ha chiesto un'assemblea in un tuo isolato, l'evento si apre alla fine del suo turno.
+        /// </summary>
+        private void TurnoDelRivale()
+        {
+            _turnoDelRivale = false;
+            if (Esito != EsitoPartita.InCorso || !Fazione(IdFazione.Rivale).InScena) return;
+            Comportamento?.Agisci(this);
+            if (Esito == EsitoPartita.InCorso && _assembleaDelRivale.HasValue)
+                Apri(TipoEvento.AssembleaDelRivale);
         }
 
         private int TraEstremi(int minimo, int massimo) => minimo + _rng.ProssimoIntero(massimo - minimo + 1);

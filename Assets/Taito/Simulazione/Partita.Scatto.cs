@@ -20,6 +20,7 @@ namespace Taito.Simulazione
             DiffondiSostegno(inizio);
             CalaPaura();
             PresidioEPizzo(inizio);
+            ControllaArrestoDelRivale();
             AssestaRancore(inizio);
 
             // Prima del calo settimanale: chi tocca 100 e' preso.
@@ -31,7 +32,11 @@ namespace Taito.Simulazione
             Ricarica();
             Settimana++;
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
-            if (Esito == EsitoPartita.InCorso) ApriEventi();
+            if (Esito != EsitoPartita.InCorso) return;
+
+            ApriEventi();
+            _turnoDelRivale = true;
+            if (EventoInAttesa == null) TurnoDelRivale();
         }
 
         private Posizione[] Posizioni()
@@ -77,7 +82,7 @@ namespace Taito.Simulazione
                     if (seguaci >= Parametri.ConoscentiPerContagio)
                     {
                         double coesione = Quartiere.Isolati[abitante.Isolato].Coesione;
-                        spinta *= (1 - abitante.Testardaggine / 100.0) * (0.5 + coesione / 100.0);
+                        spinta *= FattoreTestardaggine(abitante) * (0.5 + coesione / 100.0);
                         variazione = Varia(abitante, fazione.Id, Grandezza.Sostegno,
                             Math.Min(spinta, Parametri.ContagioMassimo), Causa.Contagio, piuAscoltato.Id);
                     }
@@ -281,7 +286,8 @@ namespace Taito.Simulazione
             foreach (Fazione fazione in _fazioni)
             {
                 fazione.Sospetto = Math.Max(0, fazione.Sospetto - Parametri.CaloSospetto);
-                fazione.Tempo = fazione.InScena ? Parametri.TempoSettimanale : 0;
+                int tempo = fazione.Id == IdFazione.Rivale ? Impostazioni.TempoRivale : Parametri.TempoSettimanale;
+                fazione.Tempo = fazione.InScena ? tempo : 0;
             }
         }
 

@@ -2,12 +2,15 @@ using System.Collections.Generic;
 
 namespace Taito.Simulazione
 {
-    /// <summary>Eventi con dilemma (§6). L'evento dell'attivista rivale arriva al passo 3.</summary>
+    /// <summary>Eventi con dilemma (§6).</summary>
     public enum TipoEvento
     {
         PizzoAlNegoziante,
         Retata,
-        ChiudeLaFabbrica
+        ChiudeLaFabbrica,
+
+        /// <summary>V60: l'attivista rivale fa un'assemblea in un tuo isolato (priorita' 3).</summary>
+        AssembleaDelRivale
     }
 
     /// <summary>Le tre scelte di ogni evento.</summary>
@@ -26,7 +29,12 @@ namespace Taito.Simulazione
         // Chiude la fabbrica
         AiutareLeFamiglie,
         OffrireLavoro,
-        NonFareNiente
+        NonFareNiente,
+
+        // Assemblea del rivale
+        AndareERibattere,
+        Screditarlo,
+        LasciarFare
     }
 
     /// <summary>

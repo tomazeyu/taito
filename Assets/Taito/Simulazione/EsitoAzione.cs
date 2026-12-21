@@ -52,6 +52,10 @@ namespace Taito.Simulazione
         IsolatoNonTuo,
 
         PizzoGiaAttivo,
+
+        /// <summary>V60: l'assemblea del rivale in un tuo isolato slitta se questa settimana c'e' gia' stato un evento.</summary>
+        EventoGiaQuestaSettimana,
+
         NessunEvento,
         SceltaNonDisponibile
     }
@@ -86,7 +90,7 @@ namespace Taito.Simulazione
         /// <summary>Lo scontro tra uomini, se c'e' stato.</summary>
         public EsitoScontro Scontro { get; internal set; }
 
-        /// <summary>A6: l'altra fazione ha scoperto il testimone.</summary>
+        /// <summary>A6: l'altra fazione ha scoperto il testimone. Evento dell'assemblea: sei stato scoperto a screditarlo.</summary>
         public bool Scoperta { get; internal set; }
 
         internal List<Variazione> ListaVariazioni => _variazioni;
@@ -94,6 +98,6 @@ namespace Taito.Simulazione
         internal List<int> ListaCoinvolti => _coinvolti;
     }
 
-    /// <summary>Un'assemblea fatta: al passo 3 il rivale intimidira' chi c'era (§3.2, A2).</summary>
+    /// <summary>Un'assemblea fatta: la banda rivale intimidisce chi c'era (§3.2, A2; V53).</summary>
     public sealed record Assemblea(IdFazione Fazione, int Isolato, int Settimana, IReadOnlyList<int> Partecipanti);
 }

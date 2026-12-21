@@ -43,6 +43,12 @@ namespace Taito.Simulazione
         /// <summary>A6: settimana dell'ultima denuncia fatta (V33).</summary>
         public int UltimaDenuncia { get; internal set; }
 
+        /// <summary>V52: fino a questa settimana il rivale arrestato fa solo la priorita' 5.</summary>
+        public int ArrestatoFinoA { get; internal set; }
+
+        /// <summary>Quante volte e' stato arrestato (solo il rivale: per il giocatore la partita finisce).</summary>
+        public int Arresti { get; internal set; }
+
         /// <summary>V44: fino a questa settimana non si mandano uomini negli isolati.</summary>
         public int PresidiSospesiFinoA { get; internal set; }
 

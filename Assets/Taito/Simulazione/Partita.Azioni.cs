@@ -15,6 +15,7 @@ namespace Taito.Simulazione
         public EsitoAzione Esegui(Azione azione)
         {
             MotivoRifiuto motivo = PuoFare(azione);
+            _azioni.Add(new AzioneFatta(SettimanaInCorso, azione, motivo));
             if (motivo != MotivoRifiuto.Nessuno) return new EsitoAzione(motivo);
 
             var esito = new EsitoAzione();
@@ -87,7 +88,9 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Assemblea:
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
-                    return Partecipanti(isolato, chi).Count == 0 ? MotivoRifiuto.NessunPartecipante : MotivoRifiuto.Nessuno;
+                    if (Partecipanti(isolato, chi).Count == 0) return MotivoRifiuto.NessunPartecipante;
+                    bool giaUnEvento = _assembleaDelRivale.HasValue || _settimanaUltimoEvento == settimana;
+                    return ConDilemma(chi, isolato) && giaUnEvento ? MotivoRifiuto.EventoGiaQuestaSettimana : MotivoRifiuto.Nessuno;
 
                 case TipoAzione.Aiutare:
                 case TipoAzione.FareUnFavore:
@@ -166,7 +169,10 @@ namespace Taito.Simulazione
             switch (azione.Tipo)
             {
                 case TipoAzione.Parlare: Parla(abitante, chi); break;
-                case TipoAzione.Assemblea: FaiAssemblea(isolato, chi, esito); break;
+                case TipoAzione.Assemblea:
+                    if (ConDilemma(chi, isolato)) _assembleaDelRivale = isolato.Id; // V60: decide il giocatore come va
+                    else FaiAssemblea(isolato, chi, esito);
+                    break;
                 case TipoAzione.Aiutare: Aiuta(abitante, chi); break;
                 case TipoAzione.ChiedereAUnMilitante: FaParlareIlMilitante(abitante, chi, esito); break;
                 case TipoAzione.OrganizzareLaDifesa: OrganizzaLaDifesa(isolato, chi); break;
@@ -207,10 +213,14 @@ namespace Taito.Simulazione
             return partecipanti;
         }
 
-        private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito)
+        /// <summary>V60: l'assemblea dell'attivista rivale in un isolato tuo apre un evento.</summary>
+        private bool ConDilemma(IdFazione chi, Isolato isolato) =>
+            chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore;
+
+        private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1)
         {
             List<Abitante> partecipanti = Partecipanti(isolato, chi);
-            double sostegno = Math.Min(Parametri.SostegnoAssembleaMassimo,
+            double sostegno = quota * Math.Min(Parametri.SostegnoAssembleaMassimo,
                 Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
 
             var ids = new List<int>();

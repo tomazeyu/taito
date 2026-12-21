@@ -221,7 +221,7 @@ namespace Taito.Simulazione.Tests
             p.Quartiere.Isolati[chiuso].ImpostaUomini(Lui, 1);
             p.Quartiere.Isolati[aperto].ImpostaUomini(Lui, 1);
             Avanza(p, 8);
-            double paura = 3 * 1 * 1.0 * 1.0; // V11 con tratti e coesione a 50
+            double paura = p.Parametri.PauraPerUomo * 1 * 1.0 * 1.0; // V11 con tratti e coesione a 50
             Assert.AreEqual(paura * 1.5 * 8, p.Quartiere.Isolati[chiuso].Abitanti[1].Paura(Lui), Tolleranza);
             Assert.AreEqual(paura * 8, p.Quartiere.Isolati[aperto].Abitanti[1].Paura(Lui), Tolleranza);
             p.AvanzaScatto();
@@ -242,8 +242,11 @@ namespace Taito.Simulazione.Tests
                 {
                     if (p.EventoInAttesa != null)
                     {
-                        eventi.Add((p.Settimana, p.EventoInAttesa.Tipo));
+                        // V42 riguarda solo gli eventi a caso: non la retata ne' l'assemblea del rivale (V60).
+                        if (p.EventoInAttesa.Tipo == TipoEvento.PizzoAlNegoziante || p.EventoInAttesa.Tipo == TipoEvento.ChiudeLaFabbrica)
+                            eventi.Add((p.Settimana, p.EventoInAttesa.Tipo));
                         p.Scegli(Gratuita(p.EventoInAttesa));
+                        continue;
                     }
 
                     p.AvanzaScatto();
@@ -260,7 +263,7 @@ namespace Taito.Simulazione.Tests
                 }
                 else if (p.Fazione(Lui).InScena) // se la banda si e' rivoltata resta solo la fabbrica
                 {
-                    Assert.That(eventi.Count, Is.GreaterThanOrEqualTo(5));
+                    Assert.That(eventi.Count, Is.GreaterThanOrEqualTo((p.Settimana - 8) / 8), "uno ogni 6-8 settimane");
                     for (int i = 1; i < eventi.Count; i++)
                         if (eventi[i].tipo == eventi[i - 1].tipo)
                             Assert.AreEqual(TipoEvento.PizzoAlNegoziante, eventi[i].tipo, "la fabbrica e' finita");

@@ -8,6 +8,7 @@ namespace Taito.Simulazione
         // Indici: [grandezza, fazione].
         private readonly double[,] _stato = new double[3, 2];
         private readonly bool[] _conosce = new bool[2];
+        private readonly int[] _parlatoInSettimana = new int[2];
 
         internal Abitante(int id, int isolato, int socievolezza, int testardaggine, int prudenza)
         {
@@ -41,6 +42,11 @@ namespace Taito.Simulazione
         public bool Conosce(IdFazione fazione) => _conosce[(int)fazione];
 
         internal void Incontra(IdFazione fazione) => _conosce[(int)fazione] = true;
+
+        /// <summary>A1: la fazione gli ha gia' parlato in quella settimana.</summary>
+        public bool HaParlatoCon(IdFazione fazione, int settimana) => _parlatoInSettimana[(int)fazione] == settimana;
+
+        internal void Parla(IdFazione fazione, int settimana) => _parlatoInSettimana[(int)fazione] = settimana;
 
         /// <summary>
         /// Valore di partenza, senza causa: solo per la generazione e per preparare i test.

@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+
+namespace Taito.Simulazione
+{
+    /// <summary>Perche' un'azione o una scelta e' stata rifiutata.</summary>
+    public enum MotivoRifiuto
+    {
+        /// <summary>Non rifiutata.</summary>
+        Nessuno,
+
+        PartitaFinita,
+        EventoInAttesa,
+        FuoriScena,
+        BersaglioNonValido,
+        TempoInsufficiente,
+        DenaroInsufficiente,
+
+        /// <summary>A1: una volta a settimana con la stessa persona.</summary>
+        GiaParlatoQuestaSettimana,
+
+        /// <summary>A2: non verrebbe nessuno (V28).</summary>
+        NessunPartecipante,
+
+        /// <summary>A4: serve un abitante che segue con sostegno almeno 85.</summary>
+        NonEUnMilitante,
+
+        /// <summary>A4: tutti i suoi conoscenti seguono gia' (V29).</summary>
+        NessunoACuiParlare,
+
+        /// <summary>A6: il testimone deve seguirti e avere paura dell'altra fazione sotto 50.</summary>
+        TestimoneNonValido,
+
+        /// <summary>A6: una denuncia a settimana (V33).</summary>
+        GiaDenunciatoQuestaSettimana,
+
+        UominiInsufficienti,
+        NessunUomoNellIsolato,
+
+        /// <summary>A5 dell'altra fazione: non si intimidisce ne' si punisce (V30).</summary>
+        IsolatoDifeso,
+
+        /// <summary>V14.</summary>
+        IsolatoChiusoDopoRivolta,
+
+        /// <summary>V36: dopo uno scontro perso, non si torna nella stessa settimana.</summary>
+        RitiratoDopoUnoScontro,
+
+        /// <summary>V44: uomini fatti sparire per una retata.</summary>
+        PresidiSospesi,
+
+        /// <summary>B4: l'isolato deve essere tuo.</summary>
+        IsolatoNonTuo,
+
+        PizzoGiaAttivo,
+        NessunEvento,
+        SceltaNonDisponibile
+    }
+
+    /// <summary>Come e' andato uno scontro tra uomini (§3.4).</summary>
+    public sealed record EsitoScontro(int Isolato, IdFazione Vincitore, IdFazione Perdente, int UominiVincitore, int UominiPerdente);
+
+    /// <summary>
+    /// Risultato di un'azione o di una scelta: i dati per la reazione immediata.
+    /// Le frasi le costruisce la grafica.
+    /// </summary>
+    public sealed class EsitoAzione
+    {
+        private readonly List<Variazione> _variazioni = new List<Variazione>();
+        private readonly List<int> _coinvolti = new List<int>();
+
+        internal EsitoAzione(MotivoRifiuto motivo = MotivoRifiuto.Nessuno)
+        {
+            Motivo = motivo;
+        }
+
+        public MotivoRifiuto Motivo { get; }
+
+        public bool Fatta => Motivo == MotivoRifiuto.Nessuno;
+
+        /// <summary>Variazioni di sostegno, paura e rancore prodotte, nell'ordine.</summary>
+        public IReadOnlyList<Variazione> Variazioni => _variazioni;
+
+        /// <summary>Partecipanti all'assemblea (A2) o vicini del militante (A4).</summary>
+        public IReadOnlyList<int> Coinvolti => _coinvolti;
+
+        /// <summary>Lo scontro tra uomini, se c'e' stato.</summary>
+        public EsitoScontro Scontro { get; internal set; }
+
+        /// <summary>A6: l'altra fazione ha scoperto il testimone.</summary>
+        public bool Scoperta { get; internal set; }
+
+        internal List<Variazione> ListaVariazioni => _variazioni;
+
+        internal List<int> ListaCoinvolti => _coinvolti;
+    }
+
+    /// <summary>Un'assemblea fatta: al passo 3 il rivale intimidira' chi c'era (§3.2, A2).</summary>
+    public sealed record Assemblea(IdFazione Fazione, int Isolato, int Settimana, IReadOnlyList<int> Partecipanti);
+}

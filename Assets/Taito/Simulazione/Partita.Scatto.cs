@@ -10,8 +10,10 @@ namespace Taito.Simulazione
         {
             if (Esito != EsitoPartita.InCorso)
                 throw new InvalidOperationException("La partita e' finita.");
+            if (EventoInAttesa != null)
+                throw new InvalidOperationException("Prima si sceglie che cosa fare per l'evento.");
 
-            Settimana++;
+            // Durante lo scatto Settimana vale ancora quella di prima: si chiude la SettimanaInCorso.
             Posizione[] inizio = Posizioni();
 
             Passaparola(inizio);
@@ -27,7 +29,9 @@ namespace Taito.Simulazione
             AggiornaIsolati(Posizioni());
             Stipendi();
             Ricarica();
+            Settimana++;
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
+            if (Esito == EsitoPartita.InCorso) ApriEventi();
         }
 
         private Posizione[] Posizioni()
@@ -124,6 +128,8 @@ namespace Taito.Simulazione
                         {
                             double paura = Parametri.PauraPerUomo * uomini
                                 * (0.5 + abitante.Prudenza / 100.0) * (1.5 - isolato.Coesione / 100.0);
+                            if (fazione.Id == IdFazione.Rivale && isolato.FabbricaChiusaFinoA >= SettimanaInCorso)
+                                paura *= Parametri.MoltiplicatorePauraFabbrica; // V46
                             Varia(abitante, fazione.Id, Grandezza.Paura, paura, Causa.Presidio);
                         }
                     }
@@ -189,7 +195,7 @@ namespace Taito.Simulazione
                     Varia(abitante, id, Grandezza.Paura, -abitante.Paura(id), Causa.Rivolta);
                 isolato.ImpostaUomini(id, 0);
                 isolato.PassaA(null);
-                isolato.ChiudiA(id, Settimana + Parametri.DurataRivolta);
+                isolato.ChiudiA(id, SettimanaInCorso + Parametri.DurataRivolta);
 
                 if (isolato.Id != Fazione(id).IsolatoDiPartenza) continue;
                 if (id == IdFazione.Giocatore) rovesciato = true;
@@ -208,7 +214,7 @@ namespace Taito.Simulazione
                 IdFazione? nuovo = null;
                 foreach (Fazione fazione in _fazioni)
                 {
-                    if (isolato.ChiusoA(fazione.Id, Settimana)) continue; // V14
+                    if (isolato.ChiusoA(fazione.Id, SettimanaInCorso)) continue; // V14
                     Conta(isolato, fazione.Id, posizioni, out int seguaci, out int piegati);
                     int conLei = (seguaci + piegati) * 100;
 
@@ -252,18 +258,21 @@ namespace Taito.Simulazione
             }
         }
 
-        private void PerdeUnUomo(Fazione fazione)
+        /// <summary>V15: prima tra i non assegnati, poi dall'isolato con piu' uomini. Falso se non ne ha.</summary>
+        private bool PerdeUnUomo(Fazione fazione)
         {
+            if (UominiTotali(fazione.Id) == 0) return false;
             if (fazione.UominiNonAssegnati > 0)
             {
                 fazione.UominiNonAssegnati--;
-                return;
+                return true;
             }
 
             Isolato conPiuUomini = Quartiere.Isolati[0];
             foreach (Isolato isolato in Quartiere.Isolati)
                 if (isolato.Uomini(fazione.Id) > conPiuUomini.Uomini(fazione.Id)) conPiuUomini = isolato;
             conPiuUomini.ImpostaUomini(fazione.Id, conPiuUomini.Uomini(fazione.Id) - 1);
+            return true;
         }
 
         /// <summary>§3.1: il sospetto cala, il tempo si azzera e si ricarica.</summary>
@@ -335,8 +344,5 @@ namespace Taito.Simulazione
                 else if (posizioni[abitante.Id].SiPiega(fazione)) piegati++;
             }
         }
-
-        private static IdFazione Altra(IdFazione fazione) =>
-            fazione == IdFazione.Giocatore ? IdFazione.Rivale : IdFazione.Giocatore;
     }
 }

@@ -103,6 +103,101 @@ namespace Taito.Simulazione
         /// <summary>§3.1.1: numero di pallini della notorieta'.</summary>
         public int PalliniNotorieta { get; init; } = 4;
 
+        // --- Attivista (§3.2, V23-V31) ---
+
+        public int TempoAzione { get; init; } = 1;
+        public double SostegnoParlare { get; init; } = 12;
+        public double SogliaSchierato { get; init; } = 60;
+        public double QuotaSuGliSchierati { get; init; } = 1.0 / 3;
+
+        public int TempoAssemblea { get; init; } = 2;
+        public double SogliaSostegnoAssemblea { get; init; } = 30;
+        public int SocievolezzaAlta { get; init; } = 65;
+        public double SostegnoAssemblea { get; init; } = 4;
+        public int PartecipantiPerPunto { get; init; } = 3;
+        public double SostegnoAssembleaMassimo { get; init; } = 10;
+        public double CoesioneAssemblea { get; init; } = 3;
+
+        public int CostoAiuto { get; init; } = 20;
+        public double SostegnoAiuto { get; init; } = 15;
+        public double SostegnoAiutoConoscenti { get; init; } = 3;
+
+        public double SogliaMilitante { get; init; } = 85;
+        public int VicinDelMilitante { get; init; } = 3;
+        public double SostegnoMilitante { get; init; } = 6;
+        public double PauraRiferito { get; init; } = 10;
+
+        public int TempoDifesa { get; init; } = 4;
+        public double CaloPauraDifesa { get; init; } = 15;
+        public double CoesioneDifesa { get; init; } = 5;
+        public int SettimaneDifesa { get; init; } = 2;
+        public double PenalitaDifesaRespinta { get; init; } = 10;
+
+        public double SospettoDenuncia { get; init; } = 20;
+        public double SogliaPauraTestimone { get; init; } = 50;
+        public double ProbabilitaDenunciaScoperta { get; init; } = 0.5;
+
+        // --- Banda (§3.3, §3.4, V35-V40) ---
+
+        public int CostoUomo { get; init; } = 30;
+
+        public double PauraIntimidazione { get; init; } = 25;
+        public double PauraIntimidazioneConoscenti { get; init; } = 5;
+        public double RancoreIntimidazione { get; init; } = 10;
+        public double RancoreIntimidazioneConoscenti { get; init; } = 3;
+        public double SospettoIntimidazione { get; init; } = 3;
+        public double QuotaSostegnoPersa { get; init; } = 0.2;
+
+        public int TempoPunizione { get; init; } = 2;
+        public int UominiPunizione { get; init; } = 2;
+        public double PauraPunizione { get; init; } = 40;
+        public double PauraPunizioneIsolato { get; init; } = 15;
+        public double RancorePunizione { get; init; } = 20;
+        public double SospettoPunizione { get; init; } = 25;
+        public double SogliaContraccolpo { get; init; } = 60;
+        public double SostegnoContraccolpo { get; init; } = 10;
+
+        public int CostoSilenzio { get; init; } = 40;
+        public double CaloSospettoSilenzio { get; init; } = 15;
+
+        public int CostoFavore { get; init; } = 20;
+        public double CaloRancoreFavore { get; init; } = 15;
+        public double SostegnoFavore { get; init; } = 5;
+
+        public double ProbabilitaSfavorito { get; init; } = 0.25;
+        public double ProbabilitaParita { get; init; } = 0.5;
+        public double SospettoScontro { get; init; } = 15;
+        public double PauraScontro { get; init; } = 10;
+
+        // --- Eventi (§6, V42-V47) ---
+
+        public int PrimoEventoMinimo { get; init; } = 6;
+        public int PrimoEventoMassimo { get; init; } = 8;
+        public int IntervalloEventiMinimo { get; init; } = 6;
+        public int IntervalloEventiMassimo { get; init; } = 8;
+
+        public double SogliaRetata { get; init; } = 60;
+        public int SettimaneSenzaPresidi { get; init; } = 2;
+        public int CostoSilenzioRetata { get; init; } = 80;
+        public double ProbabilitaRischioRiuscito { get; init; } = 0.5;
+        public double CaloSospettoRischio { get; init; } = 20;
+        public double AumentoSospettoRischio { get; init; } = 10;
+
+        public int CostoNegoziante { get; init; } = 40;
+        public double SostegnoNegoziante { get; init; } = 20;
+        public double SostegnoNegozianteConoscenti { get; init; } = 5;
+        public double PauraLasciarCorrere { get; init; } = 10;
+
+        public int FabbricheMassime { get; init; } = 2;
+        public double CaloRicchezzaFabbrica { get; init; } = 20;
+        public int CostoFamiglie { get; init; } = 60;
+        public double SostegnoFamiglie { get; init; } = 8;
+        public int CostoLavoro { get; init; } = 30;
+        public int UominiLavoro { get; init; } = 2;
+        public double CaloSostegnoFabbrica { get; init; } = 5;
+        public int SettimaneFabbrica { get; init; } = 8;
+        public double MoltiplicatorePauraFabbrica { get; init; } = 1.5;
+
         // --- Fine partita (§5, V17) ---
 
         public int IsolatiPerVittoria { get; init; } = 5;

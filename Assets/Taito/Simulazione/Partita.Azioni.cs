@@ -1,0 +1,441 @@
+using System;
+using System.Collections.Generic;
+
+namespace Taito.Simulazione
+{
+    // Le azioni A1-A6 e B1-B7 (§3.2, §3.3) e lo scontro tra uomini (§3.4).
+    // Valgono per qualunque fazione: il rivale le usera' con le stesse regole.
+    public sealed partial class Partita
+    {
+        /// <summary>Dice se l'azione si puo' fare adesso, senza farla.</summary>
+        public MotivoRifiuto PuoFare(Azione azione) =>
+            Valida(azione ?? throw new ArgumentNullException(nameof(azione)));
+
+        /// <summary>Fa l'azione: scala i costi e applica subito gli effetti immediati.</summary>
+        public EsitoAzione Esegui(Azione azione)
+        {
+            MotivoRifiuto motivo = PuoFare(azione);
+            if (motivo != MotivoRifiuto.Nessuno) return new EsitoAzione(motivo);
+
+            var esito = new EsitoAzione();
+            _raccolta = esito.ListaVariazioni;
+            try
+            {
+                Fazione fazione = Fazione(azione.Chi);
+                (int tempo, int denaro) = Costo(azione.Tipo);
+                fazione.Tempo -= tempo;
+                fazione.Denaro -= denaro;
+                Applica(azione, esito);
+            }
+            finally
+            {
+                _raccolta = null;
+            }
+
+            ControllaArresto();
+            return esito;
+        }
+
+        private (int tempo, int denaro) Costo(TipoAzione tipo)
+        {
+            ParametriSimulazione p = Parametri;
+            switch (tipo)
+            {
+                case TipoAzione.Assemblea: return (p.TempoAssemblea, 0);
+                case TipoAzione.Aiutare: return (p.TempoAzione, p.CostoAiuto);
+                case TipoAzione.OrganizzareLaDifesa: return (p.TempoDifesa, 0);
+                case TipoAzione.Reclutare: return (p.TempoAzione, p.CostoUomo);
+                case TipoAzione.Presidiare: return (0, 0);
+                case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
+                case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
+                case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
+                default: return (p.TempoAzione, 0);
+            }
+        }
+
+        private MotivoRifiuto Valida(Azione azione)
+        {
+            if (Esito != EsitoPartita.InCorso) return MotivoRifiuto.PartitaFinita;
+            if (EventoInAttesa != null) return MotivoRifiuto.EventoInAttesa;
+            if (azione.Chi != IdFazione.Giocatore && azione.Chi != IdFazione.Rivale) return MotivoRifiuto.BersaglioNonValido;
+
+            Fazione fazione = Fazione(azione.Chi);
+            if (!fazione.InScena) return MotivoRifiuto.FuoriScena;
+
+            MotivoRifiuto requisito = Requisiti(azione);
+            if (requisito != MotivoRifiuto.Nessuno) return requisito;
+
+            (int tempo, int denaro) = Costo(azione.Tipo);
+            if (fazione.Tempo < tempo) return MotivoRifiuto.TempoInsufficiente;
+            if (fazione.Denaro < denaro) return MotivoRifiuto.DenaroInsufficiente;
+            return MotivoRifiuto.Nessuno;
+        }
+
+        private MotivoRifiuto Requisiti(Azione azione)
+        {
+            IdFazione chi = azione.Chi;
+            IdFazione altra = Altra(chi);
+            int settimana = SettimanaInCorso;
+            Abitante abitante = AbitanteValido(azione.Bersaglio);
+            Isolato isolato = IsolatoValido(azione.Bersaglio);
+
+            switch (azione.Tipo)
+            {
+                case TipoAzione.Parlare:
+                    if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    return abitante.HaParlatoCon(chi, settimana) ? MotivoRifiuto.GiaParlatoQuestaSettimana : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.Assemblea:
+                    if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
+                    return Partecipanti(isolato, chi).Count == 0 ? MotivoRifiuto.NessunPartecipante : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.Aiutare:
+                case TipoAzione.FareUnFavore:
+                    return abitante == null ? MotivoRifiuto.BersaglioNonValido : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.ChiedereAUnMilitante:
+                    if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    if (!EMilitante(abitante, chi)) return MotivoRifiuto.NonEUnMilitante;
+                    return VicinDelMilitante(abitante, chi).Count == 0 ? MotivoRifiuto.NessunoACuiParlare : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.OrganizzareLaDifesa:
+                    return isolato == null ? MotivoRifiuto.BersaglioNonValido : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.ChiedereIlPizzo:
+                    if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
+                    if (isolato.TenutoDa != chi) return MotivoRifiuto.IsolatoNonTuo;
+                    return isolato.PizzoAttivo ? MotivoRifiuto.PizzoGiaAttivo : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.Denunciare:
+                    if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    if (Fazione(chi).UltimaDenuncia == settimana) return MotivoRifiuto.GiaDenunciatoQuestaSettimana;
+                    bool valido = Fazione(altra).InScena && PosizioneDi(abitante).Segue(chi)
+                        && abitante.Paura(altra) < Parametri.SogliaPauraTestimone;
+                    return valido ? MotivoRifiuto.Nessuno : MotivoRifiuto.TestimoneNonValido;
+
+                case TipoAzione.Reclutare:
+                case TipoAzione.ComprareIlSilenzio:
+                    return MotivoRifiuto.Nessuno;
+
+                case TipoAzione.Presidiare:
+                    return RequisitiPresidio(azione);
+
+                case TipoAzione.Intimidire:
+                case TipoAzione.PunizioneEsemplare:
+                    if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    Isolato dove = Quartiere.Isolati[abitante.Isolato];
+                    int servono = azione.Tipo == TipoAzione.Intimidire ? 1 : Parametri.UominiPunizione;
+                    if (dove.Uomini(chi) == 0) return MotivoRifiuto.NessunUomoNellIsolato;
+                    if (dove.Uomini(chi) < servono) return MotivoRifiuto.UominiInsufficienti;
+                    return dove.DifesoDa(altra, settimana) ? MotivoRifiuto.IsolatoDifeso : MotivoRifiuto.Nessuno;
+
+                default:
+                    return MotivoRifiuto.BersaglioNonValido;
+            }
+        }
+
+        private MotivoRifiuto RequisitiPresidio(Azione azione)
+        {
+            bool daValido = azione.Da == Azione.NonAssegnati || IsolatoValido(azione.Da) != null;
+            bool aValido = azione.Bersaglio == Azione.NonAssegnati || IsolatoValido(azione.Bersaglio) != null;
+            if (!daValido || !aValido || azione.Da == azione.Bersaglio || azione.Quanti < 1)
+                return MotivoRifiuto.BersaglioNonValido;
+
+            Fazione fazione = Fazione(azione.Chi);
+            int disponibili = azione.Da == Azione.NonAssegnati
+                ? fazione.UominiNonAssegnati
+                : Quartiere.Isolati[azione.Da].Uomini(azione.Chi);
+            if (disponibili < azione.Quanti) return MotivoRifiuto.UominiInsufficienti;
+
+            if (azione.Bersaglio == Azione.NonAssegnati) return MotivoRifiuto.Nessuno;
+
+            Isolato verso = Quartiere.Isolati[azione.Bersaglio];
+            int settimana = SettimanaInCorso;
+            if (verso.ChiusoA(azione.Chi, settimana)) return MotivoRifiuto.IsolatoChiusoDopoRivolta;
+            if (verso.RitiratoDa(azione.Chi, settimana)) return MotivoRifiuto.RitiratoDopoUnoScontro;
+            return fazione.PresidiSospesiFinoA >= settimana ? MotivoRifiuto.PresidiSospesi : MotivoRifiuto.Nessuno;
+        }
+
+        private void Applica(Azione azione, EsitoAzione esito)
+        {
+            IdFazione chi = azione.Chi;
+            Fazione fazione = Fazione(chi);
+            Abitante abitante = AbitanteValido(azione.Bersaglio);
+            Isolato isolato = IsolatoValido(azione.Bersaglio);
+
+            switch (azione.Tipo)
+            {
+                case TipoAzione.Parlare: Parla(abitante, chi); break;
+                case TipoAzione.Assemblea: FaiAssemblea(isolato, chi, esito); break;
+                case TipoAzione.Aiutare: Aiuta(abitante, chi); break;
+                case TipoAzione.ChiedereAUnMilitante: FaParlareIlMilitante(abitante, chi, esito); break;
+                case TipoAzione.OrganizzareLaDifesa: OrganizzaLaDifesa(isolato, chi); break;
+                case TipoAzione.Denunciare: Denuncia(abitante, chi, esito); break;
+                case TipoAzione.Reclutare: fazione.UominiNonAssegnati++; break;
+                case TipoAzione.Presidiare: SpostaUomini(azione, esito); break;
+                case TipoAzione.Intimidire: Intimidisce(abitante, chi, esito); break;
+                case TipoAzione.ChiedereIlPizzo: isolato.PizzoAttivo = true; break;
+                case TipoAzione.PunizioneEsemplare: Punisce(abitante, chi, esito); break;
+                case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
+                case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
+            }
+        }
+
+        // --- Attivista ---
+
+        /// <summary>A1.</summary>
+        private void Parla(Abitante abitante, IdFazione chi)
+        {
+            IdFazione altra = Altra(chi);
+            abitante.Incontra(chi);
+            abitante.Parla(chi, SettimanaInCorso);
+
+            bool schierato = Fazione(altra).InScena
+                && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
+            double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1);
+            Convince(abitante, chi, sostegno, Causa.Parlare);
+        }
+
+        /// <summary>A2: vengono quelli che ti conoscono, con sostegno almeno 30 o molto socievoli (V27).</summary>
+        private List<Abitante> Partecipanti(Isolato isolato, IdFazione chi)
+        {
+            var partecipanti = new List<Abitante>();
+            foreach (Abitante abitante in isolato.Abitanti)
+                if (abitante.Conosce(chi) && (abitante.Sostegno(chi) >= Parametri.SogliaSostegnoAssemblea
+                                              || abitante.Socievolezza >= Parametri.SocievolezzaAlta))
+                    partecipanti.Add(abitante);
+            return partecipanti;
+        }
+
+        private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito)
+        {
+            List<Abitante> partecipanti = Partecipanti(isolato, chi);
+            double sostegno = Math.Min(Parametri.SostegnoAssembleaMassimo,
+                Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
+
+            var ids = new List<int>();
+            foreach (Abitante abitante in partecipanti)
+            {
+                ids.Add(abitante.Id);
+                Convince(abitante, chi, sostegno, Causa.Assemblea);
+            }
+
+            isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
+            esito.ListaCoinvolti.AddRange(ids);
+            _assemblee.Add(new Assemblea(chi, isolato.Id, SettimanaInCorso, ids));
+        }
+
+        /// <summary>A3.</summary>
+        private void Aiuta(Abitante abitante, IdFazione chi)
+        {
+            abitante.Incontra(chi);
+            AumentaSostegno(abitante, chi, Parametri.SostegnoAiuto, Causa.Aiutare);
+            foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
+                AumentaSostegno(Quartiere.Abitanti[id], chi, Parametri.SostegnoAiutoConoscenti, Causa.Aiutare, abitante.Id);
+        }
+
+        /// <summary>V29: i conoscenti che non seguono, dal sostegno piu' alto.</summary>
+        private List<Abitante> VicinDelMilitante(Abitante militante, IdFazione chi)
+        {
+            var candidati = new List<Abitante>();
+            foreach (int id in Quartiere.Rete.Conoscenti(militante.Id))
+                if (!PosizioneDi(Quartiere.Abitanti[id]).Segue(chi))
+                    candidati.Add(Quartiere.Abitanti[id]);
+
+            candidati.Sort((a, b) => a.Sostegno(chi) != b.Sostegno(chi)
+                ? b.Sostegno(chi).CompareTo(a.Sostegno(chi))
+                : a.Id.CompareTo(b.Id));
+            if (candidati.Count > Parametri.VicinDelMilitante)
+                candidati.RemoveRange(Parametri.VicinDelMilitante, candidati.Count - Parametri.VicinDelMilitante);
+            return candidati;
+        }
+
+        /// <summary>A4.</summary>
+        private void FaParlareIlMilitante(Abitante militante, IdFazione chi, EsitoAzione esito)
+        {
+            IdFazione altra = Altra(chi);
+            List<Abitante> vicini = VicinDelMilitante(militante, chi);
+            Abitante spia = vicini.Find(v => PosizioneDi(v).SiPiega(altra));
+
+            foreach (Abitante vicino in vicini)
+            {
+                esito.ListaCoinvolti.Add(vicino.Id);
+                Convince(vicino, chi, Parametri.SostegnoMilitante, Causa.ChiedereAUnMilitante, militante.Id);
+            }
+
+            if (spia != null)
+                Varia(militante, altra, Grandezza.Paura, Parametri.PauraRiferito, Causa.ChiedereAUnMilitante, spia.Id);
+        }
+
+        /// <summary>A5, V30, V31.</summary>
+        private void OrganizzaLaDifesa(Isolato isolato, IdFazione chi)
+        {
+            IdFazione altra = Altra(chi);
+            var seguaci = new List<Abitante>();
+            var militanti = new List<Abitante>();
+            foreach (Abitante abitante in isolato.Abitanti)
+            {
+                if (!PosizioneDi(abitante).Segue(chi)) continue;
+                seguaci.Add(abitante);
+                if (EMilitante(abitante, chi)) militanti.Add(abitante);
+            }
+
+            foreach (Abitante seguace in seguaci)
+                Varia(seguace, altra, Grandezza.Paura, -Parametri.CaloPauraDifesa, Causa.OrganizzareLaDifesa);
+            isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneDifesa);
+
+            bool respinta = Fazione(altra).InScena && isolato.Uomini(altra) > militanti.Count;
+            if (!respinta)
+            {
+                isolato.Difendi(chi, SettimanaInCorso + Parametri.SettimaneDifesa);
+                return;
+            }
+
+            foreach (Abitante militante in militanti)
+            {
+                Varia(militante, chi, Grandezza.Sostegno, -Parametri.PenalitaDifesaRespinta, Causa.Scontro);
+                Varia(militante, altra, Grandezza.Paura, Parametri.PenalitaDifesaRespinta, Causa.Scontro);
+            }
+        }
+
+        /// <summary>A6, V33, V34.</summary>
+        private void Denuncia(Abitante testimone, IdFazione chi, EsitoAzione esito)
+        {
+            Fazione denunciata = Fazione(Altra(chi));
+            Fazione(chi).UltimaDenuncia = SettimanaInCorso;
+            AggiungiSospetto(denunciata, Parametri.SospettoDenuncia);
+
+            if (_rng.ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
+            esito.Scoperta = true;
+            denunciata.Scopre(testimone.Id);
+        }
+
+        // --- Banda ---
+
+        /// <summary>B2, V35, V36.</summary>
+        private void SpostaUomini(Azione azione, EsitoAzione esito)
+        {
+            IdFazione chi = azione.Chi;
+            Fazione fazione = Fazione(chi);
+
+            if (azione.Da == Azione.NonAssegnati)
+                fazione.UominiNonAssegnati -= azione.Quanti;
+            else
+                Quartiere.Isolati[azione.Da].ImpostaUomini(chi, Quartiere.Isolati[azione.Da].Uomini(chi) - azione.Quanti);
+
+            if (azione.Bersaglio == Azione.NonAssegnati)
+            {
+                fazione.UominiNonAssegnati += azione.Quanti;
+                return;
+            }
+
+            Isolato verso = Quartiere.Isolati[azione.Bersaglio];
+            verso.ImpostaUomini(chi, verso.Uomini(chi) + azione.Quanti);
+            if (verso.Uomini(Altra(chi)) > 0)
+                esito.Scontro = Scontro(verso, chi);
+        }
+
+        /// <summary>
+        /// §3.4: vince chi ha piu' uomini, ma chi ne ha meno ha il 25% (V37: a pari uomini 50%).
+        /// Chi perde perde un uomo e ritira gli altri.
+        /// </summary>
+        private EsitoScontro Scontro(Isolato isolato, IdFazione attaccante)
+        {
+            IdFazione difensore = Altra(attaccante);
+            int uominiAttaccante = isolato.Uomini(attaccante);
+            int uominiDifensore = isolato.Uomini(difensore);
+
+            double tiro = _rng.ProssimoDouble();
+            bool vinceAttaccante = uominiAttaccante == uominiDifensore ? tiro < Parametri.ProbabilitaParita
+                : uominiAttaccante > uominiDifensore ? tiro >= Parametri.ProbabilitaSfavorito
+                : tiro < Parametri.ProbabilitaSfavorito;
+
+            IdFazione vincitore = vinceAttaccante ? attaccante : difensore;
+            IdFazione perdente = Altra(vincitore);
+            var esito = new EsitoScontro(isolato.Id, vincitore, perdente, isolato.Uomini(vincitore), isolato.Uomini(perdente));
+
+            Fazione(perdente).UominiNonAssegnati += isolato.Uomini(perdente) - 1;
+            isolato.ImpostaUomini(perdente, 0);
+            isolato.Ritira(perdente, SettimanaInCorso);
+
+            foreach (Fazione fazione in _fazioni)
+                AggiungiSospetto(fazione, Parametri.SospettoScontro * MoltiplicatoreNotorieta(fazione.Id));
+            foreach (Abitante abitante in isolato.Abitanti)
+                foreach (Fazione fazione in _fazioni)
+                    Varia(abitante, fazione.Id, Grandezza.Paura, Parametri.PauraScontro, Causa.Scontro);
+
+            return esito;
+        }
+
+        /// <summary>V38: nell'isolato col pizzo dell'altra fazione, se lei ha uomini li', prima si combatte.</summary>
+        private bool PassaIlPizzo(Isolato isolato, IdFazione chi, EsitoAzione esito)
+        {
+            IdFazione altra = Altra(chi);
+            if (!isolato.PizzoAttivo || isolato.TenutoDa != altra || isolato.Uomini(altra) == 0) return true;
+
+            esito.Scontro = Scontro(isolato, chi);
+            return esito.Scontro.Vincitore == chi;
+        }
+
+        /// <summary>B3.</summary>
+        private void Intimidisce(Abitante bersaglio, IdFazione chi, EsitoAzione esito)
+        {
+            if (!PassaIlPizzo(Quartiere.Isolati[bersaglio.Isolato], chi, esito)) return;
+
+            double moltiplicatore = MoltiplicatoreNotorieta(chi); // la notorieta' di prima dell'azione
+            bool seguiva = PosizioneDi(bersaglio).Segue(chi);
+            bersaglio.Incontra(chi);
+            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione, Causa.Intimidire);
+            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione, Causa.Intimidire);
+            foreach (int id in Quartiere.Rete.Conoscenti(bersaglio.Id))
+            {
+                Abitante conoscente = Quartiere.Abitanti[id];
+                Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
+            }
+
+            if (seguiva)
+                Varia(bersaglio, chi, Grandezza.Sostegno, -bersaglio.Sostegno(chi) * Parametri.QuotaSostegnoPersa, Causa.CostoDelControllo);
+
+            AggiungiSospetto(Fazione(chi), Parametri.SospettoIntimidazione * moltiplicatore);
+        }
+
+        /// <summary>B5, V40.</summary>
+        private void Punisce(Abitante bersaglio, IdFazione chi, EsitoAzione esito)
+        {
+            Isolato isolato = Quartiere.Isolati[bersaglio.Isolato];
+            if (!PassaIlPizzo(isolato, chi, esito)) return;
+
+            double moltiplicatore = MoltiplicatoreNotorieta(chi);
+            bersaglio.Incontra(chi);
+            bool contraccolpo = isolato.Coesione >= Parametri.SogliaContraccolpo;
+            foreach (Abitante abitante in isolato.Abitanti)
+            {
+                if (contraccolpo)
+                    AumentaSostegno(abitante, Altra(chi), Parametri.SostegnoContraccolpo, Causa.Contraccolpo, bersaglio.Id);
+                else
+                    Varia(abitante, chi, Grandezza.Paura,
+                        abitante == bersaglio ? Parametri.PauraPunizione : Parametri.PauraPunizioneIsolato,
+                        Causa.PunizioneEsemplare, bersaglio.Id);
+
+                Varia(abitante, chi, Grandezza.Rancore, Parametri.RancorePunizione, Causa.PunizioneEsemplare, bersaglio.Id);
+            }
+
+            AggiungiSospetto(Fazione(chi), Parametri.SospettoPunizione * moltiplicatore);
+        }
+
+        /// <summary>B7.</summary>
+        private void FaUnFavore(Abitante abitante, IdFazione chi)
+        {
+            abitante.Incontra(chi);
+            Varia(abitante, chi, Grandezza.Rancore, -Parametri.CaloRancoreFavore, Causa.FareUnFavore);
+            AumentaSostegno(abitante, chi, Parametri.SostegnoFavore, Causa.FareUnFavore);
+        }
+
+        private Abitante AbitanteValido(int id) =>
+            id >= 0 && id < Quartiere.Abitanti.Count ? Quartiere.Abitanti[id] : null;
+
+        private Isolato IsolatoValido(int id) =>
+            id >= 0 && id < Quartiere.Isolati.Count ? Quartiere.Isolati[id] : null;
+    }
+}

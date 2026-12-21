@@ -1,0 +1,62 @@
+namespace Taito.Simulazione
+{
+    /// <summary>Le azioni dell'attivista (A1-A6) e della banda (B1-B7), §3.2 e §3.3.</summary>
+    public enum TipoAzione
+    {
+        Parlare,
+        Assemblea,
+        Aiutare,
+        ChiedereAUnMilitante,
+        OrganizzareLaDifesa,
+        Denunciare,
+        Reclutare,
+        Presidiare,
+        Intimidire,
+        ChiedereIlPizzo,
+        PunizioneEsemplare,
+        ComprareIlSilenzio,
+        FareUnFavore
+    }
+
+    /// <summary>
+    /// Una richiesta di azione. <see cref="Bersaglio"/> e' un abitante o un isolato secondo il tipo;
+    /// per Presidiare <see cref="Da"/> e <see cref="Bersaglio"/> sono isolati o <see cref="NonAssegnati"/>.
+    /// </summary>
+    public sealed record Azione(IdFazione Chi, TipoAzione Tipo, int Bersaglio = Azione.Nessuno, int Da = Azione.Nessuno, int Quanti = 0)
+    {
+        public const int Nessuno = -1;
+
+        /// <summary>Gli uomini che non stanno in nessun isolato.</summary>
+        public const int NonAssegnati = -1;
+
+        public static Azione Parlare(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.Parlare, abitante);
+
+        public static Azione Assemblea(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.Assemblea, isolato);
+
+        public static Azione Aiutare(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.Aiutare, abitante);
+
+        public static Azione ChiedereAUnMilitante(IdFazione chi, int militante) =>
+            new Azione(chi, TipoAzione.ChiedereAUnMilitante, militante);
+
+        public static Azione OrganizzareLaDifesa(IdFazione chi, int isolato) =>
+            new Azione(chi, TipoAzione.OrganizzareLaDifesa, isolato);
+
+        public static Azione Denunciare(IdFazione chi, int testimone) => new Azione(chi, TipoAzione.Denunciare, testimone);
+
+        public static Azione Reclutare(IdFazione chi) => new Azione(chi, TipoAzione.Reclutare);
+
+        public static Azione Presidiare(IdFazione chi, int da, int a, int quanti) =>
+            new Azione(chi, TipoAzione.Presidiare, a, da, quanti);
+
+        public static Azione Intimidire(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.Intimidire, abitante);
+
+        public static Azione ChiedereIlPizzo(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ChiedereIlPizzo, isolato);
+
+        public static Azione PunizioneEsemplare(IdFazione chi, int abitante) =>
+            new Azione(chi, TipoAzione.PunizioneEsemplare, abitante);
+
+        public static Azione ComprareIlSilenzio(IdFazione chi) => new Azione(chi, TipoAzione.ComprareIlSilenzio);
+
+        public static Azione FareUnFavore(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.FareUnFavore, abitante);
+    }
+}

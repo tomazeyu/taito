@@ -68,6 +68,7 @@ namespace Taito.Simulazione.Tests
             p.Fazione(Io).Sospetto = 99;
             p.AvanzaScatto();
             Assert.AreEqual(EsitoPartita.InCorso, p.Esito);
+            p.Scegli(SceltaEvento.FarSparireGliUomini); // sopra 60 arriva la retata
             p.Fazione(Io).Sospetto = 99;
             p.Quartiere.Isolati[4].ImpostaUomini(Io, 1); // il presidio lo porta a 100
             p.AvanzaScatto();

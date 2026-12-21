@@ -1,17 +1,23 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
 namespace Taito.Simulazione.Tests
 {
-    /// <summary>Situazioni costruite a mano: 9 isolati da 10 abitanti tutti medi, che non si conoscono e non stanno con nessuno.</summary>
+    /// <summary>
+    /// Situazioni costruite a mano: 9 isolati da 10 abitanti (l'isolato b ha gli id da 10b a 10b+9),
+    /// tutti medi, che non si conoscono e non stanno con nessuno. Ogni fazione ha 100 crediti e 10 mezze giornate.
+    /// </summary>
     internal static class Prova
     {
         internal const int PerIsolato = 10;
         internal const IdFazione Io = IdFazione.Giocatore;
         internal const IdFazione Lui = IdFazione.Rivale;
 
-        internal static Partita Vuota(TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52, params (int, int)[] legami)
+        /// <param name="tratti">Socievolezza, testardaggine e prudenza per id; se manca, tutti a 50.</param>
+        internal static Partita Vuota(TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52, int seme = 1,
+            Func<int, (int, int, int)> tratti = null, params (int, int)[] legami)
         {
             var abitanti = new List<Abitante>();
             var isolati = new Isolato[Rete.NumeroIsolati];
@@ -20,7 +26,8 @@ namespace Taito.Simulazione.Tests
                 var residenti = new Abitante[PerIsolato];
                 for (int i = 0; i < PerIsolato; i++)
                 {
-                    residenti[i] = new Abitante(abitanti.Count, b, 50, 50, 50);
+                    (int socievolezza, int testardaggine, int prudenza) = tratti?.Invoke(abitanti.Count) ?? (50, 50, 50);
+                    residenti[i] = new Abitante(abitanti.Count, b, socievolezza, testardaggine, prudenza);
                     abitanti.Add(residenti[i]);
                 }
 
@@ -44,10 +51,10 @@ namespace Taito.Simulazione.Tests
 
             var fazioni = new[]
             {
-                new Fazione(Io, 0) { Denaro = 100 },
-                new Fazione(Lui, 8) { Denaro = 100 }
+                new Fazione(Io, 0) { Denaro = 100, Tempo = 10 },
+                new Fazione(Lui, 8) { Denaro = 100, Tempo = 10 }
             };
-            return new Partita(new ImpostazioniPartita(1, rivale, durata), new ParametriSimulazione(),
+            return new Partita(new ImpostazioniPartita(seme, rivale, durata), new ParametriSimulazione(),
                 new Quartiere(isolati, abitanti.ToArray(), new Rete(conoscenti)), fazioni);
         }
 
@@ -65,11 +72,18 @@ namespace Taito.Simulazione.Tests
                 partita.Quartiere.Isolati[isolato].Abitanti[i].Imposta(Grandezza.Paura, fazione, paura);
         }
 
+        /// <summary>Fa passare le settimane; agli eventi risponde con la scelta che non costa niente.</summary>
         internal static void Avanza(Partita partita, int scatti)
         {
             for (int i = 0; i < scatti && partita.Esito == EsitoPartita.InCorso; i++)
+            {
+                if (partita.EventoInAttesa != null) partita.Scegli(Gratuita(partita.EventoInAttesa));
                 partita.AvanzaScatto();
+            }
         }
+
+        /// <summary>L'ultima scelta di ogni evento e' quella gratuita: lasciar correre, rischiare, non fare niente.</summary>
+        internal static SceltaEvento Gratuita(Evento evento) => evento.Scelte[evento.Scelte.Count - 1];
 
         /// <summary>Tutto lo stato in un testo, con i numeri scritti per intero.</summary>
         internal static string Impronta(Partita partita)
@@ -81,6 +95,12 @@ namespace Taito.Simulazione.Tests
             Scrivi(partita.Settimana);
             Scrivi(partita.Esito);
             Scrivi(partita.Rivale);
+            Scrivi(partita.Assemblee.Count);
+            Evento evento = partita.EventoInAttesa;
+            Scrivi(evento?.Tipo);
+            Scrivi(evento?.Abitante);
+            if (evento != null) Scrivi(string.Join(",", evento.Isolati) + "/" + string.Join(",", evento.Scelte));
+
             foreach (Fazione f in partita.Fazioni)
             {
                 Scrivi(f.Tempo);
@@ -90,18 +110,26 @@ namespace Taito.Simulazione.Tests
                 Scrivi(f.InScena);
                 Scrivi(f.SettimaneInVantaggio);
                 Scrivi(f.SettimaneSenzaNessuno);
+                Scrivi(f.UltimaDenuncia);
+                Scrivi(f.PresidiSospesiFinoA);
+                Scrivi(string.Join(",", f.TestimoniScoperti));
             }
 
+            int settimana = partita.SettimanaInCorso;
             foreach (Isolato b in partita.Quartiere.Isolati)
             {
                 Scrivi(b.Coesione);
                 Scrivi(b.Ricchezza);
                 Scrivi(b.TenutoDa);
                 Scrivi(b.PizzoAttivo);
-                Scrivi(b.Uomini(Io));
-                Scrivi(b.Uomini(Lui));
-                Scrivi(b.ChiusoA(Io, partita.Settimana));
-                Scrivi(b.ChiusoA(Lui, partita.Settimana));
+                Scrivi(b.FabbricaChiusaFinoA);
+                foreach (IdFazione f in new[] { Io, Lui })
+                {
+                    Scrivi(b.Uomini(f));
+                    Scrivi(b.ChiusoA(f, settimana));
+                    Scrivi(b.DifesoDa(f, settimana));
+                    Scrivi(b.RitiratoDa(f, settimana));
+                }
             }
 
             foreach (Abitante a in partita.Quartiere.Abitanti)
@@ -118,6 +146,7 @@ namespace Taito.Simulazione.Tests
                     Scrivi(a.Paura(f));
                     Scrivi(a.Rancore(f));
                     Scrivi(a.Conosce(f));
+                    Scrivi(a.HaParlatoCon(f, settimana));
                 }
 
                 foreach (Variazione v in partita.Cause.Di(a.Id))

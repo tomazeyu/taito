@@ -35,7 +35,33 @@ namespace Taito.Simulazione
         RancoreCheSiSmorza,
 
         /// <summary>L'isolato si e' ribellato (§5.2).</summary>
-        Rivolta
+        Rivolta,
+
+        // Azioni (§3.2, §3.3): la fazione della variazione dice chi riguarda, non sempre chi agisce.
+        Parlare,
+        Assemblea,
+        Aiutare,
+
+        /// <summary>A4: il militante ha parlato ai vicini, o un vicino ha riferito al rivale.</summary>
+        ChiedereAUnMilitante,
+
+        OrganizzareLaDifesa,
+        Intimidire,
+        PunizioneEsemplare,
+        FareUnFavore,
+
+        /// <summary>B3 su chi seguiva: il controllo toglie sostegno.</summary>
+        CostoDelControllo,
+
+        /// <summary>B5 in un isolato coeso.</summary>
+        Contraccolpo,
+
+        /// <summary>Scontro tra uomini (§3.4) o difesa respinta (A5).</summary>
+        Scontro,
+
+        // Eventi (§6).
+        PizzoAlNegoziante,
+        ChiudeLaFabbrica
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

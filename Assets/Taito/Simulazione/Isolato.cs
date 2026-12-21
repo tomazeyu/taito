@@ -7,6 +7,8 @@ namespace Taito.Simulazione
     {
         private readonly int[] _uomini = new int[2];
         private readonly int[] _rivoltaFinoA = new int[2];
+        private readonly int[] _difesoFinoA = new int[2];
+        private readonly int[] _ritiratoInSettimana = new int[2];
 
         internal Isolato(int id, int coesione, int ricchezza, Abitante[] abitanti)
         {
@@ -40,6 +42,19 @@ namespace Taito.Simulazione
         public bool ChiusoA(IdFazione fazione, int settimana) => settimana <= _rivoltaFinoA[(int)fazione];
 
         internal void ChiudiA(IdFazione fazione, int finoASettimana) => _rivoltaFinoA[(int)fazione] = finoASettimana;
+
+        /// <summary>Vero se la fazione ha organizzato la difesa (A5) e protegge l'isolato in quella settimana (V30).</summary>
+        public bool DifesoDa(IdFazione fazione, int settimana) => settimana <= _difesoFinoA[(int)fazione];
+
+        internal void Difendi(IdFazione fazione, int finoASettimana) => _difesoFinoA[(int)fazione] = finoASettimana;
+
+        /// <summary>Vero se la fazione ha perso uno scontro qui in quella settimana (V36).</summary>
+        public bool RitiratoDa(IdFazione fazione, int settimana) => _ritiratoInSettimana[(int)fazione] == settimana;
+
+        internal void Ritira(IdFazione fazione, int settimana) => _ritiratoInSettimana[(int)fazione] = settimana;
+
+        /// <summary>V46: fino a questa settimana la paura dal presidio del rivale cresce piu' in fretta.</summary>
+        public int FabbricaChiusaFinoA { get; internal set; }
 
         internal void PassaA(IdFazione? fazione)
         {

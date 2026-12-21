@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Taito.Simulazione
 {
     public enum IdFazione
@@ -9,6 +11,8 @@ namespace Taito.Simulazione
     /// <summary>Risorse e situazione di una fazione (§3.1). Gli uomini assegnati stanno negli isolati.</summary>
     public sealed class Fazione
     {
+        private readonly List<int> _testimoniScoperti = new List<int>();
+
         internal Fazione(IdFazione id, int isolatoDiPartenza)
         {
             Id = id;
@@ -35,6 +39,20 @@ namespace Taito.Simulazione
 
         /// <summary>Settimane di fila con abbastanza isolati per vincere (§5.1). A 1 scatta la pausa automatica.</summary>
         public int SettimaneInVantaggio { get; internal set; }
+
+        /// <summary>A6: settimana dell'ultima denuncia fatta (V33).</summary>
+        public int UltimaDenuncia { get; internal set; }
+
+        /// <summary>V44: fino a questa settimana non si mandano uomini negli isolati.</summary>
+        public int PresidiSospesiFinoA { get; internal set; }
+
+        /// <summary>V34: chi l'ha denunciata ed e' stato scoperto.</summary>
+        public IReadOnlyList<int> TestimoniScoperti => _testimoniScoperti;
+
+        internal void Scopre(int testimone)
+        {
+            if (!_testimoniScoperti.Contains(testimone)) _testimoniScoperti.Add(testimone);
+        }
 
         /// <summary>Settimane di fila senza nessuno dalla sua parte, contate dalla settimana 8 (§5.2, V17).</summary>
         public int SettimaneSenzaNessuno { get; internal set; }

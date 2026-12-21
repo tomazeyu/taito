@@ -43,7 +43,8 @@ Ogni isolato nasce con due numeri:
 | Regola | Segno |
 |---|---|
 | Dove la coesione è alta la paura cresce più piano e il sostegno si diffonde più in fretta: lì conviene l'attivista | [ispirata a: Sampson, Raudenbush e Earls 1997, "efficacia collettiva"] |
-| Dove coesione e ricchezza sono basse la protezione della banda attecchisce meglio (la paura cresce più in fretta, il pizzo pesa meno sul rancore) | [ispirata a: Gambetta 1993, la mafia come industria della protezione dove manca la fiducia] |
+| Dove la coesione è bassa la banda è avvantaggiata: la paura cresce più in fretta (V11) | [ispirata a: Gambetta 1993, la mafia come industria della protezione dove manca la fiducia] |
+| Dove la ricchezza è alta il pizzo pesa meno sul rancore (§3.3, V19) | [ispirata a: Mello 2025, una multa pesa di più su chi ha meno denaro *(Kyoudou, FONTI_CONFISCA)*] |
 | Il seme della partita decide la mappa: stesse condizioni con lo stesso seme | [inventata per il gioco] (CLAUDE.md, determinismo) |
 
 ### 1.3 L'abitante
@@ -99,7 +100,7 @@ Sulla mappa l'isolato prende il colore della fazione; la tonalità dice **come**
 
 - Si conquista quando la maggioranza **si piega**.
 - **Va tenuto**: la paura cala di 5 a settimana in un isolato senza uomini della fazione. Un isolato tenuto con la paura e lasciato senza uomini si perde in 2–4 settimane. [ispirata a: Levi 1988 e Tyler 2006, l'obbedienza ottenuta con la forza richiede sorveglianza continua]
-- Ogni settimana di controllo con la paura produce **rancore** (§3.3), che può finire in rivolta.
+- Il controllo con la paura produce **rancore** (§3.3), che può finire in rivolta. Il rancore non cresce all'infinito: ogni settimana si sposta del 10% verso un **livello di fondo**, più alto dove la banda presidia e chiede il pizzo, 0 dove non c'è (V20). [inventata per il gioco]
 - Ritmo atteso: un isolato in 2–4 settimane.
 
 ### 2.3 Isolato conteso
@@ -147,11 +148,14 @@ Ogni azione dà **subito** una reazione visibile (frase, icona, numero sopra la 
 | # | Azione | Costo | Effetto | Rischio / effetto collaterale | Segno |
 |---|---|---|---|---|---|
 | B1 | **Reclutare** un uomo | 30 crediti + 1 mezza giornata | uomini +1 | stipendio 5 crediti a settimana | [inventata per il gioco] |
-| B2 | **Presidiare** un isolato (assegnare uomini) | nessun tempo; gli uomini restano lì finché non li sposti | ogni settimana, a ogni abitante: paura +3 per ogni uomo, × prudenza, ridotto dalla coesione | rancore +1 a settimana a chi si piega; sospetto +1 a settimana per isolato presidiato | [ispirata a: Levi 1988; Tyler 2006] |
+| B2 | **Presidiare** un isolato (assegnare uomini) | nessun tempo; gli uomini restano lì finché non li sposti | ogni settimana, a ogni abitante: paura +3 per ogni uomo, × prudenza, ridotto dalla coesione | porta a 25 il fondo del rancore di chi si piega (V20); sospetto +1 a settimana per isolato presidiato | [ispirata a: Levi 1988; Tyler 2006] |
 | B3 | **Intimidire** una persona | 1 mezza giornata; richiede un uomo nell'isolato | paura +25 su di lei; i suoi conoscenti paura +5 | rancore +10 su di lei, +3 sui conoscenti; sospetto +3. Se ti seguiva, perde il 20% del sostegno | [ispirata a: Cheng e altri 2013, rango per dominio *(Kyoudou, TRATTI §2.3)*]; perdita di sostegno [ispirata a: Falk e Kosfeld 2006, il costo nascosto del controllo, intervallo 7–38% *(Kyoudou, FONTI_K2)*] |
-| B4 | **Chiedere il pizzo** in un isolato che tieni | 1 mezza giornata, una volta per isolato; resta attivo finché tieni l'isolato | +3 crediti a settimana per ogni abitante che si piega; l'isolato è "protetto": il rivale non può intimidire lì senza scontro | rancore +2 a settimana a chi paga, ridotto se la ricchezza è alta | [ispirata a: Gambetta 1993; Schelling 1971] |
+| B4 | **Chiedere il pizzo** in un isolato che tieni | 1 mezza giornata, una volta per isolato; resta attivo finché tieni l'isolato | +3 crediti a settimana per ogni abitante che si piega; l'isolato è "protetto": il rivale non può intimidire lì senza scontro | alza fino a 20 il fondo del rancore di chi paga, meno se la ricchezza è alta (V19, V20) | [ispirata a: Gambetta 1993; Schelling 1971] |
 | B5 | **Punizione esemplare** su una persona | 2 mezze giornate + 2 uomini nell'isolato | paura +40 su di lei, +15 a tutto l'isolato | rancore +20 a tutto l'isolato; sospetto +25. **Contraccolpo** se la coesione dell'isolato è ≥ 60: al posto della paura, sostegno +10 verso chi si oppone alla banda | [ispirata a: Hess e Martin 2006, la repressione che si ritorce contro chi la usa] |
 | B6 | **Comprare il silenzio** | 40 crediti | sospetto −15 | nessuno | [inventata per il gioco] |
+| B7 | **Fare un favore** a una persona | 20 crediti + 1 mezza giornata | rancore −15 su di lei, sostegno +5 | il denaro finisce; una persona alla volta | [ispirata a: Gambetta 1993, la protezione come servizio] |
+
+Il rancore dato una volta sola (B3: +10 e +3 ai conoscenti; B5: +20) si somma subito, poi scende verso il livello di fondo con lo stesso 10% a settimana (V20). [inventata per il gioco]
 
 ### 3.4 Scontro tra uomini
 
@@ -274,9 +278,9 @@ Agganci già previsti in queste regole, per non dover rifare tutto:
 
 ## 10. Valori del nucleo (passo 1)
 
-Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicembre 2026 (V19: proposta della CLI su sua richiesta, da confermare). Nel codice stanno tutte in `ParametriSimulazione`; sono valori di partenza da provare giocando.
+Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicembre 2026. Nel codice stanno tutte in `ParametriSimulazione`; sono valori di partenza da provare giocando.
 
-**Ordine dello scatto** (tutti reagiscono alle posizioni di inizio settimana): passaparola → contagio e calo del sostegno → calo della paura → presidio e pizzo → posizioni → rivolta → conquista e perdita degli isolati → +10 crediti e stipendi → sospetto −2 e ricarica del tempo → sconfitte, vittoria, fine della durata. [inventata per il gioco]
+**Ordine dello scatto** (tutti reagiscono alle posizioni di inizio settimana): passaparola → contagio e calo del sostegno → calo della paura → presidio e pizzo → rancore verso il fondo → posizioni → rivolta → conquista e perdita degli isolati → +10 crediti e stipendi → sospetto −2 e ricarica del tempo → sconfitte, vittoria, fine della durata. [inventata per il gioco]
 
 | N. | Che cosa | Valore | Segno |
 |---|---|---|---|
@@ -298,4 +302,5 @@ Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicemb
 | V16 | "Se il rivale ha posto" (§3.1) | l'altra fazione ha già almeno un uomo e può pagarne un altro | [inventata per il gioco] |
 | V17 | Abbandonato (§5.2) | le 4 settimane si contano dalla settimana 8: al più presto si perde alla 11 | [inventata per il gioco] |
 | V18 | Rivale fuori scena (§4.1) | perde uomini e isolati; sostegno e paura verso di lui non contano più per le posizioni | [inventata per il gioco] |
-| V19 | Rancore da pizzo ridotto dalla ricchezza (B4) | 2 × (1 − ricchezza/200) a settimana: ricchezza 20 → 1,8; 50 → 1,5; 80 → 1,2 | [inventata per il gioco] |
+| V19 | Parte del fondo del rancore dovuta al pizzo (B4) | 20 × (1 − ricchezza/200): ricchezza 20 → 18; 50 → 15; 80 → 12 | [ispirata a: Mello 2025 *(Kyoudou, FONTI_CONFISCA)*] per la direzione; numeri [inventata per il gioco] |
+| V20 | Rancore che si assesta | ogni settimana si sposta del 10% verso il livello di fondo: 25 se l'isolato è presidiato dalla fazione e l'abitante si piega, più V19 se paga il pizzo, altrimenti 0. Con presidio e pizzo il fondo va da 37 (ricchezza 80) a 43 (ricchezza 20) | [inventata per il gioco] |

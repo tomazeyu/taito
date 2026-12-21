@@ -18,6 +18,7 @@ namespace Taito.Simulazione
             DiffondiSostegno(inizio);
             CalaPaura();
             PresidioEPizzo(inizio);
+            AssestaRancore(inizio);
 
             // Prima del calo settimanale: chi tocca 100 e' preso.
             bool arrestato = Fazione(IdFazione.Giocatore).Sospetto >= Parametri.SospettoArresto;
@@ -109,7 +110,7 @@ namespace Taito.Simulazione
                 }
         }
 
-        /// <summary>§3.3, effetti settimanali di B2 (V11) e B4 (V19).</summary>
+        /// <summary>§3.3, effetti settimanali di B2 (V11) e B4 su paura, sospetto e denaro.</summary>
         private void PresidioEPizzo(Posizione[] inizio)
         {
             foreach (Isolato isolato in Quartiere.Isolati)
@@ -124,19 +125,46 @@ namespace Taito.Simulazione
                             double paura = Parametri.PauraPerUomo * uomini
                                 * (0.5 + abitante.Prudenza / 100.0) * (1.5 - isolato.Coesione / 100.0);
                             Varia(abitante, fazione.Id, Grandezza.Paura, paura, Causa.Presidio);
-                            if (inizio[abitante.Id].SiPiega(fazione.Id))
-                                Varia(abitante, fazione.Id, Grandezza.Rancore, Parametri.RancorePresidio, Causa.Presidio);
                         }
                     }
 
-                    if (!isolato.PizzoAttivo || isolato.TenutoDa != fazione.Id) continue;
+                    foreach (Abitante abitante in isolato.Abitanti)
+                        if (PagaIlPizzo(isolato, fazione.Id, inizio[abitante.Id]))
+                            fazione.Denaro += Parametri.CreditiPizzo;
+                }
+        }
 
-                    double rancore = Parametri.RancorePizzo * (1 - Parametri.RiduzioneRancoreRicchezza * isolato.Ricchezza / 100.0);
+        private static bool PagaIlPizzo(Isolato isolato, IdFazione fazione, Posizione posizione) =>
+            isolato.PizzoAttivo && isolato.TenutoDa == fazione && posizione.SiPiega(fazione);
+
+        /// <summary>V20: il rancore si sposta di una quota verso il livello di fondo.</summary>
+        private void AssestaRancore(Posizione[] inizio)
+        {
+            foreach (Isolato isolato in Quartiere.Isolati)
+                foreach (Fazione fazione in _fazioni)
+                {
+                    bool presidiato = isolato.Uomini(fazione.Id) > 0;
+                    double pizzo = Parametri.FondoRancorePizzo
+                        * (1 - Parametri.RiduzioneRancoreRicchezza * isolato.Ricchezza / 100.0); // V19
+
                     foreach (Abitante abitante in isolato.Abitanti)
                     {
-                        if (!inizio[abitante.Id].SiPiega(fazione.Id)) continue;
-                        fazione.Denaro += Parametri.CreditiPizzo;
-                        Varia(abitante, fazione.Id, Grandezza.Rancore, rancore, Causa.Pizzo);
+                        Posizione posizione = inizio[abitante.Id];
+                        double daPresidio = presidiato && posizione.SiPiega(fazione.Id) ? Parametri.FondoRancorePresidio : 0;
+                        double daPizzo = PagaIlPizzo(isolato, fazione.Id, posizione) ? pizzo : 0;
+                        double fondo = daPresidio + daPizzo;
+                        double passo = (fondo - abitante.Rancore(fazione.Id)) * Parametri.QuotaRancoreASettimana;
+
+                        if (passo < 0)
+                        {
+                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo, Causa.RancoreCheSiSmorza);
+                        }
+                        else if (passo > 0)
+                        {
+                            // Se sale, ogni causa prende la sua parte del fondo.
+                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / fondo, Causa.Presidio);
+                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / fondo, Causa.Pizzo);
+                        }
                     }
                 }
         }

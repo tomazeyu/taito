@@ -31,6 +31,9 @@ namespace Taito.Simulazione
         /// <summary>Paga il pizzo (§3.3, B4).</summary>
         Pizzo,
 
+        /// <summary>Il rancore scende verso il livello di fondo (V20).</summary>
+        RancoreCheSiSmorza,
+
         /// <summary>L'isolato si e' ribellato (§5.2).</summary>
         Rivolta
     }

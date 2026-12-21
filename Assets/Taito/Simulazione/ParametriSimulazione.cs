@@ -65,16 +65,25 @@ namespace Taito.Simulazione
         /// <summary>§4.3: quota dell'aumento verso un attivista che si perde verso l'altro.</summary>
         public double QuotaIdeeInConcorrenza { get; init; } = 0.5;
 
-        // --- Paura, presidio, pizzo (§2.2, §3.3, V11, V19) ---
+        // --- Paura, presidio, pizzo (§2.2, §3.3, V11) ---
 
         public double CaloPaura { get; init; } = 5;
         public double PauraPerUomo { get; init; } = 3;
-        public double RancorePresidio { get; init; } = 1;
         public double SospettoPresidio { get; init; } = 1;
         public int CreditiPizzo { get; init; } = 3;
-        public double RancorePizzo { get; init; } = 2;
 
-        /// <summary>V19: quota del rancore da pizzo tolta da una ricchezza di 100.</summary>
+        // --- Rancore (V19, V20) ---
+
+        /// <summary>V20: parte della distanza dal livello di fondo percorsa ogni settimana.</summary>
+        public double QuotaRancoreASettimana { get; init; } = 0.1;
+
+        /// <summary>V20: fondo per chi si piega in un isolato presidiato.</summary>
+        public double FondoRancorePresidio { get; init; } = 25;
+
+        /// <summary>V19: fondo in piu' per chi paga il pizzo, con ricchezza 0.</summary>
+        public double FondoRancorePizzo { get; init; } = 20;
+
+        /// <summary>V19: quota del fondo da pizzo tolta da una ricchezza di 100.</summary>
         public double RiduzioneRancoreRicchezza { get; init; } = 0.5;
 
         // --- Rivolta (§5.2, V14) ---

@@ -120,7 +120,7 @@ namespace Taito.Simulazione.Tests
         }
 
         [Test]
-        public void Presidio_PauraRancoreESospetto()
+        public void Presidio_PauraESospetto()
         {
             Partita p = Vuota();
             p.Quartiere.Isolati[3].ImpostaUomini(Lui, 2);
@@ -129,9 +129,7 @@ namespace Taito.Simulazione.Tests
             Temono(p, 3, Lui, 1, 60);
             p.AvanzaScatto();
             Assert.AreEqual(66, p.Quartiere.Abitanti[30].Paura(Lui), Tolleranza);
-            Assert.AreEqual(1, p.Quartiere.Abitanti[30].Rancore(Lui), Tolleranza);
             Assert.AreEqual(6, p.Quartiere.Abitanti[31].Paura(Lui), Tolleranza);
-            Assert.AreEqual(0, p.Quartiere.Abitanti[31].Rancore(Lui));
             Assert.AreEqual(3, p.Quartiere.Abitanti[40].Paura(Lui), Tolleranza);
             Assert.AreEqual(10 + 2 - 2, p.Fazione(Lui).Sospetto, Tolleranza);
         }
@@ -158,22 +156,16 @@ namespace Taito.Simulazione.Tests
             Assert.AreEqual(3 * 1.0 * 1.3, abitanti[40].Paura(Lui), Tolleranza);
         }
 
-        [TestCase(0, 2)]
-        [TestCase(50, 1.5)]
-        [TestCase(100, 1)]
-        public void Pizzo_CreditiERancoreRidottoDallaRicchezza(double ricchezza, double rancore)
+        [Test]
+        public void Pizzo_TreCreditiPerOgniPiegato()
         {
             Partita p = Vuota();
             Isolato b = p.Quartiere.Isolati[3];
-            b.Ricchezza = ricchezza;
             Temono(p, 3, Lui, 7);
             b.PassaA(Lui);
             b.PizzoAttivo = true;
             p.AvanzaScatto();
             Assert.AreEqual(100 + 7 * 3 + 10, p.Fazione(Lui).Denaro);
-            Assert.AreEqual(rancore, b.Abitanti[0].Rancore(Lui), Tolleranza);
-            Assert.AreEqual(Causa.Pizzo, p.Cause.Di(30).Single(v => v.Grandezza == Grandezza.Rancore).Causa);
-            Assert.AreEqual(0, b.Abitanti[7].Rancore(Lui));
         }
 
         [Test]
@@ -186,6 +178,74 @@ namespace Taito.Simulazione.Tests
             p.AvanzaScatto();
             Assert.IsNull(b.TenutoDa);
             Assert.IsFalse(b.PizzoAttivo);
+        }
+
+        // --- Rancore ---
+
+        // Un decimo della distanza dal fondo, partendo da 0.
+        [TestCase(true, false, 50, 2.5)]
+        [TestCase(false, true, 50, 1.5)]
+        [TestCase(true, true, 0, 4.5)]
+        [TestCase(true, true, 50, 4)]
+        [TestCase(true, true, 100, 3.5)]
+        [TestCase(false, false, 50, 0)]
+        public void Rancore_SaleDiUnDecimoVersoIlFondo(bool presidio, bool pizzo, double ricchezza, double atteso)
+        {
+            Partita p = Vuota();
+            Isolato b = p.Quartiere.Isolati[3];
+            b.Ricchezza = ricchezza;
+            Temono(p, 3, Lui, 7);
+            b.ImpostaUomini(Lui, presidio ? 1 : 0);
+            b.PassaA(Lui);
+            b.PizzoAttivo = pizzo;
+            p.AvanzaScatto();
+            Assert.AreEqual(atteso, b.Abitanti[0].Rancore(Lui), Tolleranza);
+            Assert.AreEqual(0, b.Abitanti[7].Rancore(Lui), "chi non si piega non ha rancore");
+
+            var cause = p.Cause.Di(30).Where(v => v.Grandezza == Grandezza.Rancore).ToDictionary(v => v.Causa, v => v.Quantita);
+            Assert.AreEqual((presidio ? 1 : 0) + (pizzo ? 1 : 0), cause.Count);
+            if (presidio) Assert.AreEqual(2.5, cause[Causa.Presidio], Tolleranza);
+            if (pizzo) Assert.AreEqual(2 * (1 - ricchezza / 200), cause[Causa.Pizzo], Tolleranza);
+        }
+
+        [Test]
+        public void Rancore_SiAssestaSulFondoSenzaSuperarlo()
+        {
+            Partita p = Vuota(durata: 78);
+            Isolato b = p.Quartiere.Isolati[3]; // ricchezza 50: fondo 25 + 15
+            b.ImpostaUomini(Lui, 1);
+            Temono(p, 3, Lui, PerIsolato);
+            b.PassaA(Lui);
+            b.PizzoAttivo = true;
+            Seguono(p, 0, Io, 1);
+            double prima = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                p.AvanzaScatto();
+                double ora = b.Abitanti[0].Rancore(Lui);
+                Assert.That(ora, Is.GreaterThan(prima).And.LessThan(40));
+                prima = ora;
+            }
+
+            Assert.AreEqual(40, prima, 1);
+        }
+
+        [Test]
+        public void Rancore_UnaTantumScendeVersoIlFondo()
+        {
+            Partita p = Vuota();
+            Abitante libero = p.Quartiere.Abitanti[30];
+            Abitante presidiato = p.Quartiere.Abitanti[40];
+            p.Quartiere.Isolati[4].ImpostaUomini(Lui, 1);
+            Temono(p, 4, Lui, 1);
+            libero.Imposta(Grandezza.Rancore, Lui, 20);
+            presidiato.Imposta(Grandezza.Rancore, Lui, 45);
+            p.AvanzaScatto();
+            Assert.AreEqual(18, libero.Rancore(Lui), Tolleranza);
+            Assert.AreEqual(43, presidiato.Rancore(Lui), Tolleranza);
+            Assert.AreEqual(Causa.RancoreCheSiSmorza, p.Cause.Di(30).Single().Causa);
+            p.AvanzaScatto();
+            Assert.AreEqual(16.2, libero.Rancore(Lui), Tolleranza);
         }
 
         // --- Isolati ---
@@ -266,7 +326,7 @@ namespace Taito.Simulazione.Tests
             Assert.IsNull(b.TenutoDa);
             Assert.AreEqual(0, b.Uomini(Lui));
             Assert.IsTrue(b.Abitanti.All(a => a.Paura(Lui) == 0));
-            Assert.AreEqual(61, b.Abitanti[0].Rancore(Lui), Tolleranza, "il rancore resta");
+            Assert.AreEqual(56.5, b.Abitanti[0].Rancore(Lui), Tolleranza, "il rancore resta, a parte l'assestamento");
             Assert.IsTrue(p.Cause.Di(40).Any(v => v.Causa == Causa.Rivolta));
             Assert.IsTrue(p.Fazione(Lui).InScena, "non era il suo isolato di partenza");
         }
@@ -278,7 +338,9 @@ namespace Taito.Simulazione.Tests
             meta.AvanzaScatto();
             Assert.AreEqual(Lui, meta.Quartiere.Isolati[4].TenutoDa);
 
-            Partita esatta = Rancorosa(4, Lui, 10, 49); // il presidio la porta a 50, pari alla prudenza
+            Partita esatta = Rancorosa(4, Lui, 10, 50); // pari alla prudenza, e il rancore non si muove
+            esatta = new Partita(esatta.Impostazioni, new ParametriSimulazione { QuotaRancoreASettimana = 0 },
+                esatta.Quartiere, esatta.Fazioni.ToArray());
             esatta.AvanzaScatto();
             Assert.AreEqual(Lui, esatta.Quartiere.Isolati[4].TenutoDa);
         }

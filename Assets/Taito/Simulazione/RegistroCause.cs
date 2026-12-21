@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+
+namespace Taito.Simulazione
+{
+    /// <summary>Le tre grandezze di un abitante verso una fazione (§1.3).</summary>
+    public enum Grandezza
+    {
+        Sostegno,
+        Paura,
+        Rancore
+    }
+
+    /// <summary>Perche' una grandezza e' cambiata.</summary>
+    public enum Causa
+    {
+        /// <summary>Almeno due conoscenti seguono la fazione (§2.1).</summary>
+        Contagio,
+
+        /// <summary>Nessun conoscente segue la fazione (§2.1).</summary>
+        NessunConoscenteCheSegue,
+
+        /// <summary>E' cresciuto il sostegno verso l'altro attivista (§4.3).</summary>
+        IdeeInConcorrenza,
+
+        /// <summary>La fazione non ha uomini nell'isolato (§2.2).</summary>
+        NessunUomoNellIsolato,
+
+        /// <summary>Uomini della fazione nell'isolato (§3.3, B2).</summary>
+        Presidio,
+
+        /// <summary>Paga il pizzo (§3.3, B4).</summary>
+        Pizzo,
+
+        /// <summary>L'isolato si e' ribellato (§5.2).</summary>
+        Rivolta
+    }
+
+    /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>
+    public sealed record Variazione(
+        int Settimana,
+        int IdAbitante,
+        IdFazione Fazione,
+        Grandezza Grandezza,
+        Causa Causa,
+        double Quantita,
+        /* Conoscente che ha pesato di piu' (solo per il contagio). */
+        int? IdOrigine);
+
+    /// <summary>Storia di tutte le variazioni di sostegno, paura e rancore, abitante per abitante.</summary>
+    public sealed class RegistroCause
+    {
+        private readonly List<Variazione>[] _perAbitante;
+
+        internal RegistroCause(int abitanti)
+        {
+            _perAbitante = new List<Variazione>[abitanti];
+            for (int i = 0; i < abitanti; i++)
+                _perAbitante[i] = new List<Variazione>();
+        }
+
+        /// <summary>Variazioni di un abitante, dalla piu' vecchia alla piu' recente.</summary>
+        public IReadOnlyList<Variazione> Di(int idAbitante) => _perAbitante[idAbitante];
+
+        internal void Aggiungi(Variazione variazione) => _perAbitante[variazione.IdAbitante].Add(variazione);
+    }
+}

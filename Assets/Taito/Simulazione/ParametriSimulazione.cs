@@ -1,0 +1,105 @@
+namespace Taito.Simulazione
+{
+    /// <summary>
+    /// Tutti i numeri del nucleo in un posto solo, da provare giocando.
+    /// Le sigle V rimandano a docs/REGOLE_PRIMO_PEZZO.md §10, le altre ai paragrafi indicati.
+    /// </summary>
+    public sealed class ParametriSimulazione
+    {
+        // --- Generazione ---
+
+        /// <summary>§1.1: abitanti per isolato, estremi compresi.</summary>
+        public int AbitantiMinimi { get; init; } = 10;
+        public int AbitantiMassimi { get; init; } = 14;
+
+        /// <summary>V1: limiti dei tratti.</summary>
+        public int TrattoMinimo { get; init; } = 5;
+        public int TrattoMassimo { get; init; } = 95;
+
+        /// <summary>V2 e §1.2: coesione e ricchezza iniziali, estremi compresi.</summary>
+        public int CoesioneMinima { get; init; } = 20;
+        public int CoesioneMassima { get; init; } = 80;
+        public int RicchezzaMinima { get; init; } = 20;
+        public int RicchezzaMassima { get; init; } = 80;
+
+        /// <summary>V3: conoscenti dentro l'isolato.</summary>
+        public int ConoscentiDiBase { get; init; } = 4;
+        public int ConoscentiMassimi { get; init; } = 6;
+        public double ProbabilitaScorciatoia { get; init; } = 0.5;
+
+        /// <summary>V4: conoscente in un isolato confinante (al massimo uno a testa).</summary>
+        public double ProbabilitaConoscenteFuori { get; init; } = 0.15;
+
+        /// <summary>V6 e §4: seguaci alla partenza.</summary>
+        public int SeguaciInizialiGiocatore { get; init; } = 3;
+        public int SeguaciInizialiAttivistaRivale { get; init; } = 4;
+        public double SostegnoSeguaciIniziali { get; init; } = 70;
+
+        /// <summary>V7: sostegno iniziale degli altri abitanti dell'isolato di partenza (da 0 a questo).</summary>
+        public int SostegnoInizialeMassimo { get; init; } = 20;
+
+        /// <summary>V8 e §4.2: isolato del mercato.</summary>
+        public int PercentualePiegatiMercato { get; init; } = 80;
+        public double PauraPiegatiMercato { get; init; } = 65;
+        public double PauraAltriMercato { get; init; } = 35;
+        public int UominiInizialiBanda { get; init; } = 3;
+
+        /// <summary>§3.1 e §4: denaro alla partenza.</summary>
+        public int DenaroInizialeAttivista { get; init; } = 100;
+        public int DenaroInizialeBanda { get; init; } = 60;
+
+        // --- Posizioni e isolati (§1.4, §2) ---
+
+        public double SogliaSegue { get; init; } = 60;
+        public double SogliaSiPiega { get; init; } = 50;
+        public int PercentualeConquista { get; init; } = 60;
+        public int PercentualePerdita { get; init; } = 40;
+
+        // --- Sostegno (§2.1, V10, §4.3) ---
+
+        public int ConoscentiPerContagio { get; init; } = 2;
+        public double ContagioPerConoscente { get; init; } = 3;
+        public double ContagioMassimo { get; init; } = 8;
+        public double CaloSostegno { get; init; } = 1;
+
+        /// <summary>§4.3: quota dell'aumento verso un attivista che si perde verso l'altro.</summary>
+        public double QuotaIdeeInConcorrenza { get; init; } = 0.5;
+
+        // --- Paura, presidio, pizzo (§2.2, §3.3, V11, V19) ---
+
+        public double CaloPaura { get; init; } = 5;
+        public double PauraPerUomo { get; init; } = 3;
+        public double RancorePresidio { get; init; } = 1;
+        public double SospettoPresidio { get; init; } = 1;
+        public int CreditiPizzo { get; init; } = 3;
+        public double RancorePizzo { get; init; } = 2;
+
+        /// <summary>V19: quota del rancore da pizzo tolta da una ricchezza di 100.</summary>
+        public double RiduzioneRancoreRicchezza { get; init; } = 0.5;
+
+        // --- Rivolta (§5.2, V14) ---
+
+        /// <summary>La rivolta scoppia quando la quota di abitanti oltre la soglia supera questa.</summary>
+        public int PercentualeRivolta { get; init; } = 50;
+        public int DurataRivolta { get; init; } = 4;
+
+        // --- Risorse (§3.1) ---
+
+        public int TempoSettimanale { get; init; } = 10;
+        public int CreditiLavoro { get; init; } = 10;
+        public int StipendioUomo { get; init; } = 5;
+        public double CaloSospetto { get; init; } = 2;
+        public double SospettoArresto { get; init; } = 100;
+
+        /// <summary>§3.1.1: numero di pallini della notorieta'.</summary>
+        public int PalliniNotorieta { get; init; } = 4;
+
+        // --- Fine partita (§5, V17) ---
+
+        public int IsolatiPerVittoria { get; init; } = 5;
+        public int SettimanePerVittoria { get; init; } = 4;
+        public int IsolatiMinimiAllaFine { get; init; } = 3;
+        public int PrimaSettimanaAbbandono { get; init; } = 8;
+        public int SettimanePerAbbandono { get; init; } = 4;
+    }
+}

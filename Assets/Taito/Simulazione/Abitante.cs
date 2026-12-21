@@ -1,0 +1,52 @@
+using System;
+
+namespace Taito.Simulazione
+{
+    /// <summary>Un abitante: tratti fissi e stato verso ogni fazione (§1.3).</summary>
+    public sealed class Abitante
+    {
+        // Indici: [grandezza, fazione].
+        private readonly double[,] _stato = new double[3, 2];
+        private readonly bool[] _conosce = new bool[2];
+
+        internal Abitante(int id, int isolato, int socievolezza, int testardaggine, int prudenza)
+        {
+            Id = id;
+            Isolato = isolato;
+            Socievolezza = socievolezza;
+            Testardaggine = testardaggine;
+            Prudenza = prudenza;
+        }
+
+        public int Id { get; }
+
+        public int Isolato { get; }
+
+        public int Socievolezza { get; }
+
+        public int Testardaggine { get; }
+
+        /// <summary>E' anche la soglia di rivolta (§5.2).</summary>
+        public int Prudenza { get; }
+
+        public double Sostegno(IdFazione fazione) => Valore(Grandezza.Sostegno, fazione);
+
+        public double Paura(IdFazione fazione) => Valore(Grandezza.Paura, fazione);
+
+        public double Rancore(IdFazione fazione) => Valore(Grandezza.Rancore, fazione);
+
+        public double Valore(Grandezza grandezza, IdFazione fazione) => _stato[(int)grandezza, (int)fazione];
+
+        /// <summary>Se conosce la fazione (§3.1.1). Non si torna indietro.</summary>
+        public bool Conosce(IdFazione fazione) => _conosce[(int)fazione];
+
+        internal void Incontra(IdFazione fazione) => _conosce[(int)fazione] = true;
+
+        /// <summary>
+        /// Valore di partenza, senza causa: solo per la generazione e per preparare i test.
+        /// Durante la partita si passa sempre da Partita.Varia, che scrive nel registro.
+        /// </summary>
+        internal void Imposta(Grandezza grandezza, IdFazione fazione, double valore) =>
+            _stato[(int)grandezza, (int)fazione] = Math.Max(0, Math.Min(100, valore));
+    }
+}

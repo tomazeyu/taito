@@ -1,0 +1,301 @@
+# Taitō — Regole del primo pezzo
+
+**Stato: Approvata da Tommaso il 21 dicembre 2026 (T10). I numeri sono valori di partenza da provare giocando.**
+Riferimenti: `docs/VISIONE_GIOCO.md` §1, §2, §4, §6, §10 (questioni 1–2); `docs/DECISIONI.md` T2, T5, T7, T9; bozza visiva "Taitō – bozza del primo pezzo".
+
+Legenda: **[ispirata a: fonte]** = la regola prende l'idea da una fonte, senza pretesa di dimostrare; **[inventata per il gioco]** = scelta di design. Le fonti citate qui non sono state rilette per questo documento: sono ispirazioni, non riscontri (T8). Quelle segnate *(Kyoudou)* sono già state lette sul testo nel laboratorio.
+
+**Tutti i numeri sono valori di partenza da provare giocando**, non valori decisi. Sono scritti per avere un primo prototipo giocabile.
+
+---
+
+## 0. In breve
+
+- Un quartiere di **9 isolati** (griglia 3×3), circa **12 abitanti** per isolato.
+- **Non è a turni:** il tempo scorre da solo (pausa, 1×, 2×, 3×) e le azioni si scelgono in qualunque momento, anche in pausa. Sotto, la simulazione avanza a **scatti di una settimana** di gioco (T5). La **durata** della partita si sceglie all'inizio (52 settimane se non si cambia).
+- Il giocatore può usare **tutte le azioni dell'attivista e della banda** fin dall'inizio, e mescolarle.
+- Un isolato è **tuo** quando almeno il **60%** dei suoi abitanti sta con te. L'attivista lo prende con il **sostegno** (lento, regge da solo); la banda con la **paura** (veloce, ma serve tenerci gli uomini).
+- **Vinci** tenendo **5 isolati su 9 per 4 settimane di fila**. **Perdi** se ci riesce prima il rivale, se vieni arrestato, se una rivolta colpisce il tuo isolato di casa, se resti senza seguaci, o se finiscono le settimane senza essere in testa.
+- **Il rivale** si sceglie all'inizio: **la banda del mercato** o **un attivista rivale**. Usa **le stesse regole e lo stesso tempo** del giocatore, con priorità semplici e annunciate.
+- **Notorietà:** quanto il quartiere ti conosce. Aiuta l'attivista (più gente alle assemblee) ed espone la banda (più sospetto).
+
+---
+
+## 1. Il quartiere e gli abitanti
+
+### 1.1 Mappa, tempo, rete
+
+| Regola | Valore di partenza | Segno |
+|---|---|---|
+| 9 isolati in griglia 3×3; due isolati sono vicini se hanno un lato in comune | — | [inventata per il gioco] (dalla bozza visiva) |
+| ~12 abitanti per isolato (in tutto ~108) | 10–14 a caso per isolato | [inventata per il gioco] |
+| Ogni abitante conosce 4–6 persone del suo isolato e, con probabilità bassa, 1 persona di un isolato vicino | 4–6 conoscenti nell'isolato; valori precisi in §10 (V3, V4) | [ispirata a: rete small-world di Watts e Strogatz 1998, già usata in Kyoudou] |
+| Tempo reale con pausa, non a turni: il giocatore agisce quando vuole; la simulazione calcola gli effetti lenti a ogni **scatto** (1 scatto = 1 settimana di gioco; a 1× dura ~15 secondi). La reazione immediata di un'azione si vede subito, il resto allo scatto successivo | — | [inventata per il gioco] (T5) |
+| **Durata impostabile** a inizio partita: 26, 39, **52** (proposta) o 78 settimane. A 1× 52 settimane sono ~13 minuti più le pause (T7: 15–20 minuti). Il bilanciamento si prova prima su 52 | — | [inventata per il gioco] |
+| Numeri mostrati sempre come interi da 0 a 100 | — | [inventata per il gioco] (leggibilità, visione §5.3) |
+
+### 1.2 Isolati diversi (perché ogni strada possa vincere)
+
+Ogni isolato nasce con due numeri:
+- **Coesione** (0–100): quanto i vicini si fidano tra loro. Iniziale tra 20 e 80.
+- **Ricchezza** (0–100): quanto stanno bene. Iniziale tra 20 e 80.
+
+| Regola | Segno |
+|---|---|
+| Dove la coesione è alta la paura cresce più piano e il sostegno si diffonde più in fretta: lì conviene l'attivista | [ispirata a: Sampson, Raudenbush e Earls 1997, "efficacia collettiva"] |
+| Dove coesione e ricchezza sono basse la protezione della banda attecchisce meglio (la paura cresce più in fretta, il pizzo pesa meno sul rancore) | [ispirata a: Gambetta 1993, la mafia come industria della protezione dove manca la fiducia] |
+| Il seme della partita decide la mappa: stesse condizioni con lo stesso seme | [inventata per il gioco] (CLAUDE.md, determinismo) |
+
+### 1.3 L'abitante
+
+Tre tratti fissi, mostrati come etichette (come nella bozza: "socievole", "prudente", "poco testarda"):
+
+| Tratto | Che cosa fa | Segno |
+|---|---|---|
+| **Socievolezza** | quanto pesa la sua opinione sui vicini e quanto partecipa alle assemblee | [ispirata a: idee sugli abitanti di Kyoudou, `IDEE_ABITANTI.md` §1; Kyoudou "socievolezza"] |
+| **Testardaggine** | quanto resiste a essere convinto (da chiunque) | [ispirata a: Muthukrishna e altri 2016 *(Kyoudou, TRATTI §2.5)*] |
+| **Prudenza** | quanto in fretta ha paura, e quanto ci mette a ribellarsi | [inventata per il gioco] |
+
+Stato che cambia ogni settimana, **per ogni fazione** (tu, il rivale):
+
+| Stato | Significato |
+|---|---|
+| **Sostegno** verso la fazione (0–100) | quanto ne condivide le idee |
+| **Paura** della fazione (0–100) | quanto teme i suoi uomini |
+| **Rancore** verso la fazione (0–100) | quanto ce l'ha con lei per quello che ha subito |
+
+Ogni variazione si salva con la sua causa (azione, vicino, evento, settimana), per la scheda "perché è cambiata" della bozza. [inventata per il gioco] (visione §5.4)
+
+### 1.4 Da che parte sta un abitante
+
+Ogni settimana ogni abitante ha **una posizione**:
+
+1. **Ti segue**: sostegno verso di te ≥ 60.
+2. **Si piega a te**: paura di te ≥ 50 e non segue nessuno.
+3. Lo stesso verso il rivale.
+4. **Diviso**: soddisfa le condizioni per due fazioni (es. ti segue ma ha paura del rivale). Non conta per nessuno.
+5. **Nessuno**: altrimenti.
+
+Se segue una fazione e si piega all'altra conta come **diviso**: la paura non cancella le idee, ma le zittisce. [inventata per il gioco]
+
+Un abitante che ti segue con sostegno ≥ 85 è un **militante**: può parlare ai vicini per te (§3.1, azione 4). [ispirata a: Centola e altri 2018, una minoranza impegnata fa ribaltare una convenzione]
+
+---
+
+## 2. Che cosa vuol dire conquistare un isolato (questione 1)
+
+**Regola comune:** un isolato è **tuo** quando almeno il **60%** dei suoi abitanti ti segue o si piega a te. Lo **perdi** quando scendi sotto il **40%** (la differenza evita che la mappa cambi colore a ogni settimana). Se una fazione arriva al 60% mentre l'altra è ancora al 40% esatto, l'isolato passa a chi arriva al 60%. [inventata per il gioco]
+
+Sulla mappa l'isolato prende il colore della fazione; la tonalità dice **come** è tenuto (più seguaci o più piegati). [inventata per il gioco] (T9)
+
+### 2.1 Per l'attivista: il sostegno
+
+- Si conquista quando la maggioranza **ti segue**.
+- **Regge da solo**: il sostegno cala solo di 1 a settimana e solo per chi non ha nessun vicino che ti segue. [inventata per il gioco] (visione §2: "stabile, si regge da solo")
+- **Si diffonde da vicino a vicino**, ma un abitante si muove verso di te solo se **almeno 2 dei suoi conoscenti** ti seguono: un amico solo non basta. [ispirata a: Centola e Macy 2007, contagio complesso]
+- Ritmo atteso: un isolato in 6–10 settimane.
+
+### 2.2 Per la banda: la paura
+
+- Si conquista quando la maggioranza **si piega**.
+- **Va tenuto**: la paura cala di 5 a settimana in un isolato senza uomini della fazione. Un isolato tenuto con la paura e lasciato senza uomini si perde in 2–4 settimane. [ispirata a: Levi 1988 e Tyler 2006, l'obbedienza ottenuta con la forza richiede sorveglianza continua]
+- Ogni settimana di controllo con la paura produce **rancore** (§3.3), che può finire in rivolta.
+- Ritmo atteso: un isolato in 2–4 settimane.
+
+### 2.3 Isolato conteso
+
+Se due fazioni presidiano lo stesso isolato con i loro uomini, gli abitanti hanno paura di tutte e due e molti finiscono **divisi**: l'isolato di norma non è di nessuno finché uno dei due non se ne va o non perde uno scontro (§3.4). [inventata per il gioco]
+
+---
+
+## 3. Le azioni delle due strade
+
+### 3.1 Risorse del giocatore
+
+| Risorsa | Inizio | Come si ricarica | Segno |
+|---|---|---|---|
+| **Tempo** | 10 mezze giornate a settimana | si azzera e si ricarica ogni settimana, non si accumula | [inventata per il gioco] (bozza: "Tempo 6/10", azioni da ½ e 1 giornata) |
+| **Denaro** (crediti) | 100 | +10 a settimana dal tuo lavoro; pizzo (§3.3) | [inventata per il gioco] |
+| **Uomini** | 0 | si reclutano (§3.3); costano 5 crediti a settimana ciascuno | [inventata per il gioco] |
+| **Sospetto** della polizia | 0 | sale con le azioni violente, cala di 2 a settimana | [ispirata a: Nagin 2013, conta più la certezza di essere presi che la severità *(Kyoudou, FONTI_MULTE)*] |
+| **Notorietà** | ●○○○ | si calcola (§3.1.1) | [inventata per il gioco] (bozza visiva) |
+
+#### 3.1.1 Notorietà
+
+- Ogni abitante **ti conosce** o no. Ti conosce chi hai incontrato (A1, A2, A3, B3, B5, eventi) e, una volta a settimana, chi ha un conoscente che ti segue o si piega a te (passaparola). Non si torna indietro. [inventata per il gioco]
+- La notorietà è la quota del quartiere che ti conosce, mostrata con 4 pallini (uno ogni 25%, arrotondati per eccesso: 1–25% = un pallino). [inventata per il gioco] (bozza: ●●○○)
+- **Effetti:** all'assemblea (A2) partecipano solo abitanti che ti conoscono; il sospetto prodotto dalle azioni violente (B3, B5, scontri) è moltiplicato per 1 + pallini/4 (fino al doppio): più sei conosciuto, più testimoni ti riconoscono. Così la notorietà aiuta l'attivista ed espone la banda. [inventata per il gioco]
+- Vale anche per il rivale, con le stesse regole.
+
+Se a fine settimana non puoi pagare gli uomini, **uno se ne va** e passa al rivale se ha posto. [inventata per il gioco]
+
+Ogni azione dà **subito** una reazione visibile (frase, icona, numero sopra la testa); gli effetti lenti si vedono nello scatto dopo. [inventata per il gioco] (visione §5.1)
+
+### 3.2 Attivista
+
+| # | Azione | Costo | Effetto | Rischio / effetto collaterale | Segno |
+|---|---|---|---|---|---|
+| A1 | **Parlare** a una persona | 1 mezza giornata | sostegno +12 × (1 − testardaggine/100). Su chi è già schierato con il rivale (sostegno o paura ≥ 60 verso il rivale) l'effetto è un terzo | nessuno, ma è lento: una persona alla volta | [ispirata a: Broockman e Kalla 2016 (una conversazione sposta un'opinione) e Kalla e Broockman 2018 (sugli schierati quasi niente) *(Kyoudou, TRATTI §2.4)*] |
+| A2 | **Assemblea** in un isolato | 2 mezze giornate | partecipano gli abitanti con sostegno ≥ 30 o socievolezza alta; a ciascun partecipante sostegno +4, più 1 ogni 3 partecipanti (fino a +10); coesione dell'isolato +3 | se il rivale ha uomini nell'isolato, la settimana dopo intimidisce chi ha partecipato (§4) | [ispirata a: Antonakis e altri 2022, l'effetto di un discorso è più forte se ascoltato insieme *(Kyoudou, TRATTI §2.3)*] |
+| A3 | **Aiutare** una persona (un favore concreto) | 20 crediti | sostegno +15 su di lei; i suoi conoscenti +3 ("ha aiutato mio figlio") | il denaro finisce; nessun effetto sulla paura | [ispirata a: reciprocità indiretta, Nowak 2006 *(Kyoudou, GDD §2)*] |
+| A4 | **Chiedere a un militante** di parlare ai vicini | 1 mezza giornata; richiede un militante (§1.4) | 3 suoi conoscenti: sostegno +6 ciascuno (bozza: "Rosa ne parla con 3 vicini") | se uno dei tre si piega al rivale, lo riferisce: paura del rivale +10 sul militante | [ispirata a: contagio complesso, Centola e Macy 2007] |
+| A5 | **Organizzare la difesa** di un isolato | 4 mezze giornate | paura del rivale −15 a tutti gli abitanti che ti seguono nell'isolato; coesione +5; il rivale non può intimidire lì per 2 settimane | **scontro** se il rivale ha più uomini nell'isolato di quanti militanti hai lì: ogni tuo militante perde 10 di sostegno e acquista 10 di paura | [ispirata a: Sampson e altri 1997] per l'effetto; rischio [inventata per il gioco] |
+| A6 | **Denunciare** il rivale alla polizia | 1 mezza giornata; richiede un **testimone** (ti segue e ha paura del rivale < 50) | sospetto del rivale +20 | il rivale lo viene a sapere con probabilità 50%: punizione sul testimone (§3.3, B5) | [inventata per il gioco] |
+
+### 3.3 Banda
+
+| # | Azione | Costo | Effetto | Rischio / effetto collaterale | Segno |
+|---|---|---|---|---|---|
+| B1 | **Reclutare** un uomo | 30 crediti + 1 mezza giornata | uomini +1 | stipendio 5 crediti a settimana | [inventata per il gioco] |
+| B2 | **Presidiare** un isolato (assegnare uomini) | nessun tempo; gli uomini restano lì finché non li sposti | ogni settimana, a ogni abitante: paura +3 per ogni uomo, × prudenza, ridotto dalla coesione | rancore +1 a settimana a chi si piega; sospetto +1 a settimana per isolato presidiato | [ispirata a: Levi 1988; Tyler 2006] |
+| B3 | **Intimidire** una persona | 1 mezza giornata; richiede un uomo nell'isolato | paura +25 su di lei; i suoi conoscenti paura +5 | rancore +10 su di lei, +3 sui conoscenti; sospetto +3. Se ti seguiva, perde il 20% del sostegno | [ispirata a: Cheng e altri 2013, rango per dominio *(Kyoudou, TRATTI §2.3)*]; perdita di sostegno [ispirata a: Falk e Kosfeld 2006, il costo nascosto del controllo, intervallo 7–38% *(Kyoudou, FONTI_K2)*] |
+| B4 | **Chiedere il pizzo** in un isolato che tieni | 1 mezza giornata, una volta per isolato; resta attivo finché tieni l'isolato | +3 crediti a settimana per ogni abitante che si piega; l'isolato è "protetto": il rivale non può intimidire lì senza scontro | rancore +2 a settimana a chi paga, ridotto se la ricchezza è alta | [ispirata a: Gambetta 1993; Schelling 1971] |
+| B5 | **Punizione esemplare** su una persona | 2 mezze giornate + 2 uomini nell'isolato | paura +40 su di lei, +15 a tutto l'isolato | rancore +20 a tutto l'isolato; sospetto +25. **Contraccolpo** se la coesione dell'isolato è ≥ 60: al posto della paura, sostegno +10 verso chi si oppone alla banda | [ispirata a: Hess e Martin 2006, la repressione che si ritorce contro chi la usa] |
+| B6 | **Comprare il silenzio** | 40 crediti | sospetto −15 | nessuno | [inventata per il gioco] |
+
+### 3.4 Scontro tra uomini
+
+Quando uomini di due fazioni si contendono un isolato (presidio di entrambi, o intimidazione in un isolato protetto): vince la fazione con più uomini nell'isolato, con un tiro di dado che dà il 25% di possibilità a chi ne ha meno. Chi perde perde 1 uomo e ritira gli altri; tutte e due prendono sospetto +15; nell'isolato paura +10 di entrambe. [inventata per il gioco]
+
+### 3.5 Mescolare le strade
+
+Le due strade si possono usare insieme, ma si ostacolano: intimidire chi ti segue gli toglie sostegno (B3), e una punizione in un isolato coeso aiuta chi ti si oppone (B5). Si aiutano invece in un modo: la paura del rivale cala dove organizzi la difesa (A5), e con il pizzo paghi gli aiuti (A3). [inventata per il gioco] (T2, visione §2 "si possono mescolare")
+
+---
+
+## 4. Il rivale
+
+Si sceglie a inizio partita, insieme alla durata: **la banda del mercato** o **un attivista rivale** (oppure "a caso"). [inventata per il gioco] (risposta di Tommaso, 21 dicembre)
+
+### 4.1 Regole comuni ai due rivali
+
+| Regola | Segno |
+|---|---|
+| **Stesse regole del giocatore**: stesse azioni della sua strada, stesso tempo (10 mezze giornate a settimana), stessi costi, stessa notorietà. Nessun vantaggio nascosto | [inventata per il gioco] (principio "ogni strada deve poter vincere") |
+| Agisce **una volta per scatto**, seguendo le sue priorità in ordine finché ha tempo | [inventata per il gioco] |
+| **Si fa leggere:** una settimana prima di allargarsi a un isolato, compare una voce ("Si dice che la banda punti all'isolato 6", "L'attivista rivale prepara un'assemblea nell'isolato 4") | [inventata per il gioco] (visione §5) |
+| **Il rivale esce di scena** se gli capita una sconfitta del §5.2 diversa dall'arresto (rivolta nel suo isolato di partenza, abbandonato). Per vincere ti restano comunque i 5 isolati per 4 settimane | [inventata per il gioco] |
+
+### 4.2 La banda del mercato
+
+| Regola | Segno |
+|---|---|
+| **Inizio:** tiene l'isolato del mercato (un angolo della griglia), 3 uomini, 60 crediti, pizzo attivo. Il giocatore parte dall'angolo opposto (isolato di casa) con 3 abitanti che lo seguono, 0 uomini, 100 crediti | [inventata per il gioco] |
+| **Priorità, ogni settimana, in quest'ordine**, finché ha tempo: | [inventata per il gioco] |
+| 1. *Si nasconde:* se il suo sospetto ≥ 60, per 4 settimane niente B3 e B5; usa B6 se può | |
+| 2. *Spegne la rivolta:* in un suo isolato con rancore medio ≥ 50, sposta lì uomini e non fa B5 | |
+| 3. *Risponde:* se hai fatto un'assemblea o una difesa in un isolato vicino ai suoi, intimidisce chi ti segue di più lì; se hai preso un isolato confinante con i suoi, punizione esemplare lì | |
+| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più bassa**, ci manda uomini e intimidisce | |
+| 5. *Incassa e cresce:* pizzo dove tiene; recluta se ha più di 50 crediti | |
+| **Se viene arrestato** il capo (sospetto 100): perde metà degli uomini e per 6 settimane fa solo la priorità 5. Non è eliminato | [inventata per il gioco] |
+
+### 4.3 L'attivista rivale
+
+| Regola | Segno |
+|---|---|
+| **Usa solo le azioni dell'attivista** (A1–A6), così resta riconoscibile. Quando le usa lui, "il rivale" nelle tabelle del §3 vuol dire te | [inventata per il gioco] |
+| **Inizio:** parte dall'angolo opposto al tuo, con 4 abitanti che lo seguono, 100 crediti, 0 uomini | [inventata per il gioco] |
+| **Idee in concorrenza:** quando il sostegno di un abitante verso un attivista sale, quello verso l'altro attivista scende di metà dell'aumento. Chi segue tutti e due (≥ 60 a entrambi) è **diviso** (§1.4) | [inventata per il gioco] |
+| **Priorità, ogni settimana, in quest'ordine**, finché ha tempo: | [inventata per il gioco] |
+| 1. *Si difende:* se in un suo isolato i tuoi uomini fanno salire la paura, organizza la difesa (A5) lì | |
+| 2. *Ti denuncia:* se il tuo sospetto ≥ 40 e ha un testimone, A6 contro di te | |
+| 3. *Risponde:* se hai preso un isolato confinante con i suoi, assemblea (A2) in quell'isolato | |
+| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più alta** (dove l'attivista rende di più), assemblea e poi parla (A1) agli indecisi più socievoli | |
+| 5. *Cresce:* chiede ai suoi militanti di parlare ai vicini (A4); aiuta (A3) se ha più di 40 crediti | |
+
+Con l'attivista rivale la partita cambia: contro di lui la banda è veloce ma lo aiuta (le tue punizioni in isolati coesi gli danno sostegno, B5), mentre una gara di sole assemblee premia chi sceglie meglio dove andare.
+
+---
+
+## 5. Come si vince e come si perde nel quartiere (questione 2)
+
+### 5.1 Vittoria
+
+| Regola | Segno |
+|---|---|
+| **Tieni 5 isolati su 9 per 4 settimane di fila.** Alla prima settimana con 5 isolati: pausa automatica, "Il quartiere sta per essere tuo"; il rivale lo sa e reagisce | [inventata per il gioco] (bozza: "ne servono 5") |
+| Il finale racconta **come** hai vinto: "portavoce eletto dall'assemblea" (soprattutto seguaci), "padrone del quartiere" (soprattutto piegati), o misto. È lo stesso traguardo, con un racconto diverso | [inventata per il gioco] (visione §1) |
+| **Alla fine della durata scelta** senza vincitore: vince chi tiene più isolati, se almeno 3; altrimenti sconfitta ("il quartiere si è dimenticato di te") | [inventata per il gioco] |
+
+### 5.2 Sconfitta
+
+| Sconfitta | Quando | Strada più esposta | Segno |
+|---|---|---|---|
+| **Battuto dal rivale** | il rivale tiene 5 isolati per 4 settimane | tutte | [inventata per il gioco] |
+| **Arrestato** | il tuo sospetto arriva a 100. A 60 arriva una **retata** (evento, §6) come avviso | banda | [ispirata a: Nagin 2013 *(Kyoudou, FONTI_MULTE)*] |
+| **Rovesciato da una rivolta** | rivolta nel tuo isolato di casa | banda | [ispirata a: Granovetter 1978, modelli a soglia delle sommosse] |
+| **Abbandonato** | dalla settimana 8, per 4 settimane di fila nessuno ti segue né si piega a te | attivista | [inventata per il gioco] |
+
+**Rivolta** (vale per te e per il rivale): ogni abitante ha una soglia di rivolta pari alla sua prudenza; in un isolato tenuto con la paura, se la quota di abitanti con rancore oltre la propria soglia supera il 50%, scoppia la rivolta. Effetto: la fazione perde l'isolato, ogni suo uomo lì è perso, la paura verso di lei va a 0, il rancore resta. [ispirata a: Granovetter 1978] La **bancarotta** riguarda la strada economica (non costruita in questo pezzo); qui il denaro che manca fa solo andar via gli uomini (§3.1).
+
+---
+
+## 6. Eventi con dilemma (pausa automatica)
+
+Pochi, uno ogni 6–8 settimane, sempre con tre scelte con costo. [inventata per il gioco] (T5, T9)
+
+| Evento | Scelte |
+|---|---|
+| **La banda chiede il pizzo a un negoziante** (bozza: Gino; solo con la banda rivale o se usi la banda tu) | organizzare i vicini (= A5 nel suo isolato) · pagare tu (40 crediti: sostegno +20 su di lui, +5 nei conoscenti) · lasciar correre (paura del rivale +10 nell'isolato) |
+| **L'attivista rivale convoca un'assemblea in un tuo isolato** (solo con l'attivista rivale) | andare e ribattere (2 mezze giornate: il suo effetto si dimezza) · screditarlo (1 mezza giornata: sostegno verso di lui −8 nell'isolato; 30% di essere scoperto: tuo sostegno −5 nell'isolato) · lasciar fare (la sua assemblea ha effetto pieno) |
+| **Retata** (tuo sospetto ≥ 60) | far sparire gli uomini (presidi tolti per 2 settimane) · comprare il silenzio (B6 a prezzo doppio) · rischiare (50%: sospetto −20, oppure arresto di 1 uomo e sospetto +10) |
+| **Chiude la fabbrica** (ricchezza −20 in 2 isolati) | aiutare le famiglie (60 crediti: sostegno +8 nei due isolati) · offrire lavoro agli uomini (recluti 2 uomini a metà prezzo) · non fare niente (il rivale lì guadagna paura più in fretta per 8 settimane) |
+
+---
+
+## 7. Perché nessuna mossa domina (controllo sulla carta)
+
+| Mossa forte | Che cosa la frena |
+|---|---|
+| Parlare a tutti (A1) | lento; il rivale toglie seguaci con la paura più in fretta |
+| Assemblee in serie (A2) | il rivale intimidisce chi partecipa; servono uomini o difesa |
+| Comprare sostegno (A3) | il denaro finisce; senza pizzo l'entrata è 10 a settimana |
+| Presidio e paura (B2, B3) | rancore → rivolta; sospetto → retata e arresto; costo degli uomini |
+| Punizione esemplare (B5) | contraccolpo negli isolati coesi; sospetto +25 |
+| Pizzo ovunque (B4) | rancore; e un isolato a pizzo resta perso se togli gli uomini |
+
+Da verificare giocando: se una mossa resta sempre la migliore, va cambiata (CLAUDE.md).
+
+---
+
+## 8. Strade economica e religiosa (solo sulla carta, da costruire dopo)
+
+Agganci già previsti in queste regole, per non dover rifare tutto:
+- **Economica:** usa Denaro e "dipendenti" come terza posizione ("lavora per te"); la bancarotta diventa una sconfitta. [inventata per il gioco]
+- **Religiosa:** usa una quarta grandezza per fazione ("fede"), che cresce piano e resiste alla paura; rischio di scisma. [inventata per il gioco]
+- La regola del 60% (§2) e la posizione dell'abitante (§1.4) restano le stesse: ogni strada aggiunge solo un modo di "stare con te".
+
+## 9. Risposte di Tommaso (21 dicembre)
+
+1. **Rivale:** si può scegliere anche un attivista rivale → §4.3.
+2. **Notorietà:** resta → §3.1.1.
+3. **Durata:** impostabile a inizio partita → §1.1.
+4. **"Non è a turni?"** Giusto: il gioco è in tempo reale con pausa (T5). "Turno" era una parola sbagliata; si dice **scatto**, cioè il passo con cui la simulazione calcola gli effetti sotto il tempo che scorre → §0, §1.1.
+
+## 10. Valori del nucleo (passo 1)
+
+Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicembre 2026 (V19: proposta della CLI su sua richiesta, da confermare). Nel codice stanno tutte in `ParametriSimulazione`; sono valori di partenza da provare giocando.
+
+**Ordine dello scatto** (tutti reagiscono alle posizioni di inizio settimana): passaparola → contagio e calo del sostegno → calo della paura → presidio e pizzo → posizioni → rivolta → conquista e perdita degli isolati → +10 crediti e stipendi → sospetto −2 e ricarica del tempo → sconfitte, vittoria, fine della durata. [inventata per il gioco]
+
+| N. | Che cosa | Valore | Segno |
+|---|---|---|---|
+| V1 | Tratti | media di due numeri a caso 0–100, limitata a 5–95: molti vicino a 50, pochi estremi | [inventata per il gioco] |
+| V2 | Coesione e ricchezza iniziali | a caso tra 20 e 80, tutti i valori ugualmente probabili | [inventata per il gioco] |
+| V3 | Conoscenti nell'isolato | 4 di base, più scorciatoie (probabilità 50% a testa) fino a un massimo di 6 | [ispirata a: Newman e Watts 1999, variante di Watts–Strogatz] |
+| V4 | Conoscente in un isolato confinante | probabilità 15%, al massimo 1 a testa. Conseguenza voluta: il contagio non entra mai da solo in un isolato nuovo, i primi seguaci vanno conquistati con le azioni | [inventata per il gioco] |
+| V5 | Partenza | isolato di casa in un angolo fisso, rivale in quello opposto | [inventata per il gioco] |
+| V6 | Seguaci iniziali (3 tuoi, 4 dell'attivista rivale) | sostegno 70, vicini tra loro nella rete: i tuoi 3 si conoscono tutti | [inventata per il gioco] |
+| V7 | Sostegno iniziale degli altri | 0–20 verso l'attivista del proprio isolato di partenza, 0 altrove | [inventata per il gioco] |
+| V8 | Isolato del mercato | l'80% più prudente ha paura 65, gli altri 35; rancore 0; i 3 uomini sono lì | [inventata per il gioco] |
+| V9 | Chi conosce una fazione all'inizio | tutto il suo isolato di partenza | [inventata per il gioco] |
+| V10 | Contagio, con almeno 2 conoscenti che seguono | per ognuno 3 × (0,5 + sua socievolezza/100); il totale × (1 − testardaggine/100) × (0,5 + coesione/100), massimo +8 a scatto. Con valori medi: 2 conoscenti +3, 4 conoscenti +6 | [ispirata a: Centola e Macy 2007; Sampson e altri 1997] |
+| V11 | Crescita della paura da presidio (B2) | 3 × uomini × (0,5 + prudenza/100) × (1,5 − coesione/100) | [ispirata a: Sampson e altri 1997] |
+| V12 | Chi è diviso | non diffonde sostegno né passaparola: la paura lo zittisce | [inventata per il gioco] |
+| V13 | "Isolato tenuto con la paura" (§5.2) | isolato della fazione con più piegati che seguaci | [inventata per il gioco] |
+| V14 | Durata della rivolta | effetti subito; poi per 4 settimane la fazione cacciata non può riprendere l'isolato né mandarci uomini | [inventata per il gioco] |
+| V15 | Stipendi insufficienti | paga chi può; uno solo se ne va a settimana, prima tra i non assegnati, poi dall'isolato con più uomini | [inventata per il gioco] |
+| V16 | "Se il rivale ha posto" (§3.1) | l'altra fazione ha già almeno un uomo e può pagarne un altro | [inventata per il gioco] |
+| V17 | Abbandonato (§5.2) | le 4 settimane si contano dalla settimana 8: al più presto si perde alla 11 | [inventata per il gioco] |
+| V18 | Rivale fuori scena (§4.1) | perde uomini e isolati; sostegno e paura verso di lui non contano più per le posizioni | [inventata per il gioco] |
+| V19 | Rancore da pizzo ridotto dalla ricchezza (B4) | 2 × (1 − ricchezza/200) a settimana: ricchezza 20 → 1,8; 50 → 1,5; 80 → 1,2 | [inventata per il gioco] |

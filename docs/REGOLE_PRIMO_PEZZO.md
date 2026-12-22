@@ -141,7 +141,7 @@ Ogni azione dà **subito** una reazione visibile (frase, icona, numero sopra la 
 | A3 | **Aiutare** una persona (un favore concreto) | 20 crediti + 1 mezza giornata | sostegno +15 su di lei; i suoi conoscenti +3 ("ha aiutato mio figlio") | il denaro finisce; nessun effetto sulla paura | [ispirata a: reciprocità indiretta, Nowak 2006 *(Kyoudou, GDD §2)*] |
 | A4 | **Chiedere a un militante** di parlare ai vicini | 1 mezza giornata; richiede un militante (§1.4) | 3 suoi conoscenti: sostegno +6 ciascuno (bozza: "Rosa ne parla con 3 vicini") | se uno dei tre si piega al rivale, lo riferisce: paura del rivale +10 sul militante | [ispirata a: contagio complesso, Centola e Macy 2007] |
 | A5 | **Organizzare la difesa** di un isolato | 4 mezze giornate | paura del rivale −15 a tutti gli abitanti che ti seguono nell'isolato; coesione +5; il rivale non può intimidire lì per 2 settimane | **scontro** se il rivale ha più uomini nell'isolato di quanti militanti hai lì: ogni tuo militante perde 10 di sostegno e acquista 10 di paura | [ispirata a: Sampson e altri 1997] per l'effetto; rischio [inventata per il gioco] |
-| A6 | **Denunciare** il rivale alla polizia | 1 mezza giornata; richiede un **testimone** (ti segue e ha paura del rivale < 50) | sospetto del rivale +20 | il rivale lo viene a sapere con probabilità 50%: punizione sul testimone (§3.3, B5) | [inventata per il gioco] |
+| A6 | **Denunciare** il rivale alla polizia | 1 mezza giornata, al massimo una volta ogni 4 settimane (V61); richiede un **testimone** (ti segue e ha paura del rivale < 50) | sospetto del rivale +20 | il rivale lo viene a sapere con probabilità 50%: punizione sul testimone (§3.3, B5) | [inventata per il gioco] |
 
 Ogni aumento di sostegno che nasce dal convincere (A1, A2, A4 e il contagio) è moltiplicato per (1 − 0,4 × testardaggine/100). [inventata per il gioco] (V23)
 
@@ -161,7 +161,7 @@ Il rancore dato una volta sola (B3: +10 e +3 ai conoscenti; B5: +20) si somma su
 
 ### 3.4 Scontro tra uomini
 
-Quando uomini di due fazioni si contendono un isolato (presidio di entrambi, o intimidazione in un isolato protetto): vince la fazione con più uomini nell'isolato, con un tiro di dado che dà il 25% di possibilità a chi ne ha meno. Chi perde perde 1 uomo e ritira gli altri; tutte e due prendono sospetto +15; nell'isolato paura +10 di entrambe. [inventata per il gioco]
+Quando uomini di due fazioni si contendono un isolato (presidio di entrambi, o intimidazione in un isolato protetto): vince la fazione con più uomini nell'isolato, con un tiro di dado che dà il 25% di possibilità a chi ne ha meno. Chi perde perde 1 uomo e ritira gli altri; tutte e due prendono sospetto +5 (V62); nell'isolato paura +10 di entrambe. [inventata per il gioco]
 
 ### 3.5 Mescolare le strade
 
@@ -177,7 +177,7 @@ Si sceglie a inizio partita, insieme alla durata: **la banda del mercato** o **u
 
 | Regola | Segno |
 |---|---|
-| **Stesse regole del giocatore**: stesse azioni della sua strada, stesso tempo (10 mezze giornate a settimana; 8 o 12 per cambiare la difficoltà, impostazione della partita), stessi costi, stessa notorietà. Nessun vantaggio nascosto | [inventata per il gioco] (principio "ogni strada deve poter vincere") |
+| **Stesse regole del giocatore**: stesse azioni della sua strada, stesso tempo (10 mezze giornate a settimana; 8 o 12 per cambiare la difficoltà, impostazione della partita), stessi costi, stessa notorietà. Nessun vantaggio nascosto. La banda, che è frenata dal denaro più che dal tempo, con la difficoltà cambia anche la soglia per reclutare (V63) | [inventata per il gioco] (principio "ogni strada deve poter vincere") |
 | Agisce **una volta per scatto**, all'inizio della settimana (V48), seguendo le sue priorità in ordine finché ha tempo. Usa solo le azioni, con i loro controlli: nessuna scorciatoia | [inventata per il gioco] |
 | **Si fa leggere:** una settimana prima di allargarsi a un isolato, compare una voce ("Si dice che la banda punti all'isolato 6", "L'attivista rivale prepara un'assemblea nell'isolato 4") | [inventata per il gioco] (visione §5) |
 | **Il rivale esce di scena** se gli capita una sconfitta del §5.2 diversa dall'arresto (rivolta nel suo isolato di partenza, abbandonato). Per vincere ti restano comunque i 5 isolati per 4 settimane | [inventata per il gioco] |
@@ -191,8 +191,8 @@ Si sceglie a inizio partita, insieme alla durata: **la banda del mercato** o **u
 | 1. *Si nasconde:* se il suo sospetto ≥ 60, per 4 settimane niente B3 e B5; usa B6 se può | |
 | 2. *Spegne la rivolta:* se in un isolato che tiene almeno il 35% degli abitanti ha rancore verso di lei a 10 punti o meno dalla propria soglia, fa favori (B7) a chi è più vicino alla soglia e lì non intimidisce né punisce. Spostare altri uomini non serve: con V20 il fondo del presidio non dipende da quanti uomini ci sono | [inventata per il gioco] |
 | 3. *Risponde:* se hai fatto un'assemblea o una difesa in un isolato vicino ai suoi, intimidisce chi ti segue di più lì; se hai preso un isolato confinante con i suoi, punizione esemplare lì | |
-| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più bassa**, ci manda uomini e intimidisce | |
-| 5. *Incassa e cresce:* pizzo dove tiene; recluta se ha più di 50 crediti | |
+| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più bassa**, ci manda uomini e intimidisce. Se tieni 5 isolati, al suo posto reagisce (§5.1, V64) | |
+| 5. *Incassa e cresce:* pizzo dove tiene; recluta se ha più di 350 crediti (450 a difficoltà 8, 250 a difficoltà 12: V55, V63) | |
 | **Se viene arrestato** il capo (sospetto 100): perde metà degli uomini e per 6 settimane fa solo la priorità 5. Non è eliminato (V52) | [inventata per il gioco] |
 
 ### 4.3 L'attivista rivale
@@ -205,7 +205,7 @@ Si sceglie a inizio partita, insieme alla durata: **la banda del mercato** o **u
 | **Priorità, ogni settimana, in quest'ordine**, finché ha tempo: | [inventata per il gioco] |
 | 1. *Si difende:* se in un suo isolato i tuoi uomini fanno salire la paura, organizza la difesa (A5) lì | |
 | 2. *Ti denuncia:* se il tuo sospetto ≥ 40 e ha un testimone, A6 contro di te | |
-| 3. *Risponde:* se hai preso un isolato confinante con i suoi, assemblea (A2) in quell'isolato: è l'evento del §6 (V60) | |
+| 3. *Risponde:* se hai preso un isolato confinante con i suoi, assemblea (A2) in quell'isolato: è l'evento del §6 (V60). Se tieni 5 isolati, ogni settimana anche nel tuo isolato più debole (§5.1, V65) | |
 | 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più alta** (dove l'attivista rende di più), assemblea e poi parla (A1) agli indecisi più socievoli | |
 | 5. *Cresce:* chiede ai suoi militanti di parlare ai vicini (A4); aiuta (A3) se ha più di 40 crediti | |
 
@@ -219,7 +219,7 @@ Con l'attivista rivale la partita cambia: contro di lui la banda è veloce ma lo
 
 | Regola | Segno |
 |---|---|
-| **Tieni 5 isolati su 9 per 4 settimane di fila.** Alla prima settimana con 5 isolati: pausa automatica, "Il quartiere sta per essere tuo"; il rivale lo sa e reagisce | [inventata per il gioco] (bozza: "ne servono 5") |
+| **Tieni 5 isolati su 9 per 4 settimane di fila.** Alla prima settimana con 5 isolati: pausa automatica, "Il quartiere sta per essere tuo"; il rivale lo sa e reagisce sul tuo isolato più debole (V64, V65) | [inventata per il gioco] (bozza: "ne servono 5") |
 | Il finale racconta **come** hai vinto: "portavoce eletto dall'assemblea" (soprattutto seguaci), "padrone del quartiere" (soprattutto piegati), o misto. È lo stesso traguardo, con un racconto diverso | [inventata per il gioco] (visione §1) |
 | **Alla fine della durata scelta** senza vincitore: vince chi tiene più isolati, se almeno 3; altrimenti sconfitta ("il quartiere si è dimenticato di te") | [inventata per il gioco] |
 
@@ -278,7 +278,7 @@ Agganci già previsti in queste regole, per non dover rifare tutto:
 3. **Durata:** impostabile a inizio partita → §1.1.
 4. **"Non è a turni?"** Giusto: il gioco è in tempo reale con pausa (T5). "Turno" era una parola sbagliata; si dice **scatto**, cioè il passo con cui la simulazione calcola gli effetti sotto il tempo che scorre → §0, §1.1.
 
-## 10. Valori del nucleo (passi 1, 2 e 3)
+## 10. Valori del nucleo (passi 1, 2, 3 e 3b)
 
 Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicembre 2026. Nel codice stanno tutte in `ParametriSimulazione`; sono valori di partenza da provare giocando.
 
@@ -318,7 +318,7 @@ Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicemb
 | V30 | A5, protezione | la settimana in corso e le 2 seguenti; blocca B3 e B5 dell'altra fazione | [inventata per il gioco] |
 | V31 | A5 con scontro (l'altra fazione ha lì più uomini dei tuoi militanti) | penalità ai militanti; paura −15 e coesione +5 valgono lo stesso, la protezione no | [inventata per il gioco] |
 | V32 | A6, testimone | lo sceglie chi denuncia; il nucleo controlla che vada bene | [inventata per il gioco] |
-| V33 | A6, quante volte | al massimo una denuncia a settimana per fazione | [inventata per il gioco] |
+| V33 | A6, quante volte | sostituito da V61 (era: al massimo una denuncia a settimana per fazione) | [inventata per il gioco] |
 | V34 | A6 scoperta (50%) | il testimone diventa "esposto" per la fazione denunciata; il nucleo non punisce da solo: lo farà il rivale (passo 3) con B5 e i suoi costi | [inventata per il gioco] |
 | V35 | B2 | sposta uomini in qualunque momento, senza tempo: dai non assegnati, tra isolati, ai non assegnati. Rifiutata dove una rivolta lo vieta (V14) | [inventata per il gioco] |
 | V36 | Quando scatta lo scontro (§3.4) | subito, appena B2 porta uomini dove ci sono quelli dell'altra fazione. Chi perde non può rimandarne lì per il resto della settimana | [inventata per il gioco] |
@@ -340,9 +340,14 @@ Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicemb
 | V52 | Arresto del rivale | subito, quando il sospetto tocca 100 (anche per una tua A6 o nello scatto): perde metà degli uomini arrotondata per eccesso, scelti come in V15; il sospetto torna a 0; per 6 settimane, questa compresa, solo priorità 5. Vale anche per l'attivista rivale | [inventata per il gioco] |
 | V53 | Banda, priorità 3, in quest'ordine | a) testimone esposto (V34): B5 su di lui, una volta; b) assemblee tue della settimana passata dove ha uomini: B3 su al massimo 3 partecipanti, dal sostegno verso di te più alto; c) tue A2 o A5 della settimana passata in un isolato confinante: B3 su chi ti segue di più lì; d) isolato confinante preso da te nell'ultimo scatto: B5 lì su chi ti segue di più. Gli uomini mancanti li porta con B2 (prima i non assegnati, poi dall'isolato con più uomini, lasciandone 1 dove tiene); se non può, salta. Niente B3 e B5 dove spegne una rivolta (priorità 2) o dove hai organizzato la difesa | [inventata per il gioco] |
 | V54 | Banda, priorità 4 | prima un uomo in ogni isolato che tiene; poi tutti gli altri (non assegnati e quelli in più negli isolati tenuti) sull'isolato annunciato: confinante, coesione più bassa, non chiuso da una rivolta; lì le B3 di V50, a chi non sta con lei, dalla prudenza più alta. Senza isolati, riparte dal proprio | [inventata per il gioco] |
-| V55 | Banda, priorità 5 | B4 dove tiene senza pizzo; un uomo a settimana se ha più di 50 crediti | [inventata per il gioco] |
+| V55 | Banda, priorità 5 | B4 dove tiene senza pizzo; un uomo a settimana se ha più di 350 crediti a difficoltà 10 (era 50 fino al passo 3; per le altre difficoltà V63) | [inventata per il gioco] |
 | V56 | Attivista, priorità 1 | A5 in un isolato suo dove hai almeno 1 uomo e che non sta già difendendo | [inventata per il gioco] |
 | V57 | Attivista, priorità 2 | testimone: chi lo segue con paura di te < 50 e il sostegno più alto | [inventata per il gioco] |
 | V58 | Attivista, priorità 4 | isolato annunciato: confinante, coesione più alta. A2 se vengono almeno 3 partecipanti e non è un tuo isolato; poi A1 agli indecisi (chi non sta con nessuno) più socievoli | [inventata per il gioco] |
 | V59 | Attivista, priorità 5 | A3 una volta a settimana se ha più di 40 crediti, sull'indeciso dell'isolato annunciato con il sostegno più alto; poi A4 con i militanti finché ha tempo | [inventata per il gioco] |
 | V60 | Evento "convoca un'assemblea in un tuo isolato" | è l'A2 della priorità 3 dell'attivista rivale: la paga lui, poi decidi tu. Ribattere (2 mezze giornate tue): l'assemblea vale metà · screditarlo (1 mezza giornata): assemblea piena, poi sostegno verso di lui −8 a tutto l'isolato; 30%: sei scoperto, sostegno verso di te −5 nell'isolato · lasciar fare: piena. Non conta nel ritmo degli eventi a caso (V42); se nella stessa settimana c'è già stato un evento, slitta di una settimana | [inventata per il gioco] |
+| V61 | A6, quante volte (sostituisce V33) | al massimo una denuncia ogni 4 settimane per fazione, per te e per il rivale: chi denuncia alla settimana *w* può rifarlo dalla *w*+4. Senza questo limite la denuncia settimanale era una mossa dominante (l'attivista che denuncia vinceva 20 partite su 20 contro la banda) | [inventata per il gioco] |
+| V62 | Sospetto di uno scontro (§3.4) | +5 a tutte e due le fazioni, moltiplicato per la notorietà (era +15 fino al passo 3). Conta solo tra due bande | [inventata per il gioco] |
+| V63 | Difficoltà della banda rivale | soglia di V55: 450 crediti a difficoltà 8, 350 a 10, 250 a 12. Il tempo da solo non cambiava niente contro la banda, che non lo usa mai tutto | [inventata per il gioco] |
+| V64 | Banda, reazione ai tuoi 5 isolati (§5.1) | finché tieni almeno 5 isolati, al posto della priorità 4: annuncia con una voce il tuo isolato più debole (la quota più bassa di chi sta con te; a parità l'id più basso), che resta lo stesso finché è tuo; dalla settimana dopo ci porta tutti gli uomini liberi (uno resta in ogni isolato suo) e ci fa B3 senza il limite di V50, a chi non sta con lei, dalla prudenza più alta. Valgono le altre regole (nascosta, difesa) | [inventata per il gioco] |
+| V65 | Attivista, reazione ai tuoi 5 isolati (§5.1) | finché tieni almeno 5 isolati, ogni settimana, prima delle altre risposte della priorità 3: A2 nel tuo isolato più debole (come in V64), con l'evento di V60. Se non si può fare (per esempio c'è già stato un evento) non resta in sospeso: riprova la settimana dopo | [inventata per il gioco] |

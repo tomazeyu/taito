@@ -21,9 +21,9 @@ namespace Taito.Simulazione.Tests
             DelRivale(p).FindIndex(a => a.Azione.Tipo == tipo && a.Azione.Bersaglio == bersaglio);
 
         /// <summary>La banda tiene l'isolato 8 (confina con 5 e 7) con un uomo.</summary>
-        private static Partita Banda()
+        private static Partita Banda(int tempoRivale = 10)
         {
-            Partita p = Vuota(TipoRivale.BandaDelMercato);
+            Partita p = Vuota(TipoRivale.BandaDelMercato, tempoRivale: tempoRivale);
             p.Quartiere.Isolati[8].PassaA(Lui);
             p.Quartiere.Isolati[8].ImpostaUomini(Lui, 1);
             Temono(p, 8, Lui, 10); // cosi' lo tiene anche dopo uno scatto
@@ -168,20 +168,64 @@ namespace Taito.Simulazione.Tests
             Assert.AreEqual(1, p.Voci.Count);
         }
 
-        [Test]
-        public void Banda_Priorita5_PizzoERecluta_SopraICinquantaCrediti()
+        [TestCase(8, 450)]
+        [TestCase(10, 350)]
+        [TestCase(12, 250)]
+        public void Banda_Priorita5_PizzoERecluta_SopraLaSogliaDellaDifficolta(int tempoRivale, int soglia)
         {
-            Partita p = Banda();
-            p.Fazione(Lui).Denaro = 51;
+            Partita p = Banda(tempoRivale);
+            p.Fazione(Lui).Denaro = soglia + 1;
             new ComportamentoRivale().Agisci(p);
             Assert.IsTrue(p.Quartiere.Isolati[8].PizzoAttivo);
             Assert.AreEqual(2, p.UominiTotali(Lui));
 
-            Partita q = Banda();
-            q.Fazione(Lui).Denaro = 50;
+            Partita q = Banda(tempoRivale);
+            q.Fazione(Lui).Denaro = soglia;
             new ComportamentoRivale().Agisci(q);
             Assert.IsTrue(q.Quartiere.Isolati[8].PizzoAttivo);
-            Assert.AreEqual(1, q.UominiTotali(Lui));
+            Assert.AreEqual(1, q.UominiTotali(Lui), "V63: la soglia dipende dalla difficolta'");
+        }
+
+        /// <summary>Tieni gli isolati 0-4 (nessuno confina con l'8 del rivale): il 4, con 5 seguaci su 10, e' il piu' debole.</summary>
+        private static void CinqueIsolatiTuoi(Partita p)
+        {
+            for (int b = 0; b <= 4; b++)
+            {
+                p.Quartiere.Isolati[b].PassaA(Io);
+                Seguono(p, b, Io, b == 4 ? 5 : 8);
+            }
+        }
+
+        [Test]
+        public void Banda_Reazione_AnnunciaIlTuoIsolatoPiuDebole_PoiCiPortaTuttiGliUomini()
+        {
+            Partita p = Banda();
+            p.Fazione(Lui).UominiNonAssegnati = 3;
+            CinqueIsolatiTuoi(p);
+            var banda = new ComportamentoRivale();
+
+            banda.Agisci(p);
+            Assert.AreEqual(new Voce(Lui, 4, 1, 2), p.Voci.Single(), "V64: la voce al posto della priorita' 4");
+            Assert.AreEqual(0, p.Quartiere.Isolati[4].Uomini(Lui));
+
+            p.AvanzaScatto();
+            Assert.AreEqual(5, p.IsolatiTenuti(Io));
+            banda.Agisci(p);
+            Assert.AreEqual(1, p.Quartiere.Isolati[8].Uomini(Lui), "un uomo resta dove tiene");
+            Assert.AreEqual(3, p.Quartiere.Isolati[4].Uomini(Lui));
+            int b3 = DelRivale(p).Count(a => a.Settimana == 2 && a.Azione.Tipo == TipoAzione.Intimidire && a.Azione.Bersaglio / PerIsolato == 4);
+            Assert.Greater(b3, p.Parametri.IntimidazioniPerAllargarsi, "senza il limite di 3");
+            Assert.AreEqual(1, p.Voci.Count);
+        }
+
+        [Test]
+        public void Banda_SenzaCinqueIsolati_NessunaReazione()
+        {
+            Partita p = Banda();
+            CinqueIsolatiTuoi(p);
+            p.Quartiere.Isolati[3].PassaA(null);
+            new ComportamentoRivale().Agisci(p);
+            Assert.AreNotEqual(4, p.Voci.Single().Isolato, "annuncia il suo bersaglio solito (priorita' 4)");
         }
 
         // --- Attivista rivale (§4.3) ---
@@ -205,6 +249,24 @@ namespace Taito.Simulazione.Tests
             q.Fazione(Io).Sospetto = 39;
             new ComportamentoRivale().Agisci(q);
             Assert.IsFalse(DelRivale(q).Any(a => a.Azione.Tipo == TipoAzione.Denunciare));
+        }
+
+        [Test]
+        public void Attivista_Reazione_AssembleaNelTuoIsolatoPiuDebole_ConLEvento()
+        {
+            Partita p = Attivista();
+            CinqueIsolatiTuoi(p);
+            for (int id = 45; id <= 47; id++)
+            {
+                A(p, id).Incontra(Lui);
+                A(p, id).Imposta(Grandezza.Sostegno, Lui, 31); // dopo lo scatto 30: vengono
+            }
+
+            p.Comportamento = new ComportamentoRivale();
+            p.AvanzaScatto();
+            Assert.AreEqual(5, p.IsolatiTenuti(Io));
+            Assert.AreEqual(TipoEvento.AssembleaDelRivale, p.EventoInAttesa.Tipo, "V65");
+            CollectionAssert.AreEqual(new[] { 4 }, p.EventoInAttesa.Isolati);
         }
 
         /// <summary>Prendi l'isolato 7, confinante: i suoi 4 abitanti piu' bassi lo conoscono e verrebbero all'assemblea.</summary>

@@ -137,6 +137,10 @@ namespace Taito.Simulazione
         public double PenalitaDifesaRespinta { get; init; } = 10;
 
         public double SospettoDenuncia { get; init; } = 20;
+
+        /// <summary>V61 (sostituisce V33): una denuncia ogni tante settimane per fazione.</summary>
+        public int SettimaneTraDenunce { get; init; } = 4;
+
         public double SogliaPauraTestimone { get; init; } = 50;
         public double ProbabilitaDenunciaScoperta { get; init; } = 0.5;
 
@@ -169,7 +173,8 @@ namespace Taito.Simulazione
 
         public double ProbabilitaSfavorito { get; init; } = 0.25;
         public double ProbabilitaParita { get; init; } = 0.5;
-        public double SospettoScontro { get; init; } = 15;
+        /// <summary>V62, §3.4: sospetto a tutte e due le fazioni per uno scontro (era 15 fino al passo 3).</summary>
+        public double SospettoScontro { get; init; } = 5;
         public double PauraScontro { get; init; } = 10;
 
         // --- Eventi (§6, V42-V47) ---
@@ -221,8 +226,10 @@ namespace Taito.Simulazione
         public int IntimidazioniPerAllargarsi { get; init; } = 3;
         public int ParlatePerAllargarsi { get; init; } = 4;
 
-        /// <summary>V55, §4.2: recluta un uomo a settimana sopra questi crediti.</summary>
-        public int CreditiPerReclutare { get; init; } = 50;
+        /// <summary>V55, V63: la banda recluta un uomo a settimana sopra questi crediti, secondo la difficolta'.</summary>
+        public int CreditiPerReclutareFacile { get; init; } = 450;
+        public int CreditiPerReclutare { get; init; } = 350;
+        public int CreditiPerReclutareDifficile { get; init; } = 250;
 
         /// <summary>§4.3: denuncia da questo tuo sospetto; aiuta sopra questi crediti (V59).</summary>
         public double SogliaDenunciaRivale { get; init; } = 40;

@@ -239,15 +239,18 @@ namespace Taito.Simulazione.Tests
             Fatta(p.Esegui(Azione.Denunciare(Io, 0)));
             Assert.AreEqual(20, p.Fazione(Lui).Sospetto);
             Assert.AreEqual(9, p.Fazione(Io).Tempo);
-            Rifiutata(p, Azione.Denunciare(Io, 1), MotivoRifiuto.GiaDenunciatoQuestaSettimana);
+            Rifiutata(p, Azione.Denunciare(Io, 1), MotivoRifiuto.GiaDenunciatoDiRecente);
 
-            p.AvanzaScatto();
+            Avanza(p, 3); // settimana 4: ancora troppo presto (V61)
+            Rifiutata(p, Azione.Denunciare(Io, 1), MotivoRifiuto.GiaDenunciatoDiRecente);
+
+            p.AvanzaScatto(); // settimana 5
             A(p, 2).Imposta(Grandezza.Paura, Lui, 50);
             Rifiutata(p, Azione.Denunciare(Io, 2), MotivoRifiuto.TestimoneNonValido);
             Rifiutata(p, Azione.Denunciare(Io, 5), MotivoRifiuto.TestimoneNonValido);
             Fatta(p.Esegui(Azione.Denunciare(Io, 1)));
 
-            p.AvanzaScatto();
+            Avanza(p, 4);
             p.Fazione(Lui).InScena = false;
             Rifiutata(p, Azione.Denunciare(Io, 0), MotivoRifiuto.TestimoneNonValido);
         }

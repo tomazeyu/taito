@@ -16,7 +16,8 @@ namespace Taito.Simulazione
     }
 
     /// <summary>
-    /// Le priorita' del §4.2 (banda del mercato) e del §4.3 (attivista rivale), con V49-V59.
+    /// Le priorita' del §4.2 (banda del mercato) e del §4.3 (attivista rivale), con V49-V59,
+    /// e la reazione ai tuoi 5 isolati (§5.1, V64, V65).
     /// Legge solo lo stato pubblico della partita e non usa il caso: a parita' sceglie l'id piu' basso.
     /// </summary>
     internal sealed class ComportamentoRivale : IComportamentoRivale
@@ -29,6 +30,7 @@ namespace Taito.Simulazione
         private bool[] _tuoiAlloScorso;
         private int? _annunciato;
         private int _settimanaAnnuncio;
+        private int? _reazione;
 
         private Partita _p;
         private int _settimana;
@@ -72,7 +74,7 @@ namespace Taito.Simulazione
             if (!Arrestato) SiNasconde();
             if (!Arrestato) SpegneLeRivolte(calmi);
             if (!Arrestato) RispondeBanda(presiDaTe, calmi);
-            if (!Arrestato) SiAllargaBanda();
+            if (!Arrestato && !ReagisceBanda()) SiAllargaBanda();
             IncassaECresce();
         }
 
@@ -178,41 +180,67 @@ namespace Taito.Simulazione
         /// <summary>Priorita' 4, V54: un uomo dove tiene, gli altri sull'isolato annunciato, al massimo 3 B3.</summary>
         private void SiAllargaBanda()
         {
-            foreach (Isolato isolato in _p.Quartiere.Isolati)
-                if (isolato.TenutoDa == Lui && isolato.Uomini(Lui) == 0)
-                    Porta(isolato, 1);
-
             Isolato bersaglio = Bersaglio(coesioneAlta: false);
-            if (bersaglio == null) return;
+            if (bersaglio != null) Ammassa(bersaglio, Par.IntimidazioniPerAllargarsi);
+            else UnUomoDoveTiene();
+        }
 
+        /// <summary>
+        /// V64, §5.1: durante il conto alla rovescia, al posto della priorita' 4. Annuncia il tuo isolato piu' debole
+        /// con una voce; dalla settimana dopo ci porta tutti gli uomini liberi e ci fa B3 senza il limite di 3.
+        /// </summary>
+        private bool ReagisceBanda()
+        {
+            if (!Reazione(out Isolato debole, out bool appenaAnnunciato)) return false;
+            if (appenaAnnunciato) UnUomoDoveTiene();
+            else Ammassa(debole, int.MaxValue);
+            return true;
+        }
+
+        /// <summary>Un uomo dove tiene, tutti gli altri su "verso"; poi B3 a chi non sta con lui, dal piu' prudente.</summary>
+        private void Ammassa(Isolato verso, int massimoB3)
+        {
+            UnUomoDoveTiene();
             if (Io.UominiNonAssegnati > 0)
-                Prova(Azione.Presidiare(Lui, Azione.NonAssegnati, bersaglio.Id, Io.UominiNonAssegnati));
+                Prova(Azione.Presidiare(Lui, Azione.NonAssegnati, verso.Id, Io.UominiNonAssegnati));
             foreach (Isolato isolato in _p.Quartiere.Isolati)
-                if (isolato.TenutoDa == Lui && isolato.Uomini(Lui) > 1 && !bersaglio.RitiratoDa(Lui, _settimana))
-                    Prova(Azione.Presidiare(Lui, isolato.Id, bersaglio.Id, isolato.Uomini(Lui) - 1));
+                if (isolato.TenutoDa == Lui && isolato.Uomini(Lui) > 1 && !verso.RitiratoDa(Lui, _settimana))
+                    Prova(Azione.Presidiare(Lui, isolato.Id, verso.Id, isolato.Uomini(Lui) - 1));
 
-            if (Nascosta || bersaglio.Uomini(Lui) == 0 || bersaglio.DifesoDa(Tu, _settimana)) return;
+            if (Nascosta || verso.Uomini(Lui) == 0 || verso.DifesoDa(Tu, _settimana)) return;
             var daPiegare = new List<Abitante>();
-            foreach (Abitante abitante in bersaglio.Abitanti)
+            foreach (Abitante abitante in verso.Abitanti)
                 if (!_p.PosizioneDi(abitante).StaCon(Lui)) daPiegare.Add(abitante);
             daPiegare.Sort((a, b) => a.Prudenza != b.Prudenza ? b.Prudenza.CompareTo(a.Prudenza) : a.Id.CompareTo(b.Id));
 
             int fatte = 0;
             foreach (Abitante abitante in daPiegare)
             {
-                if (fatte == Par.IntimidazioniPerAllargarsi || bersaglio.Uomini(Lui) == 0) break;
+                if (fatte == massimoB3 || verso.Uomini(Lui) == 0 || Io.Tempo < Par.TempoAzione) break;
                 if (Prova(Azione.Intimidire(Lui, abitante.Id))) fatte++;
             }
         }
 
-        /// <summary>Priorita' 5, V55: pizzo dove tiene, un uomo se ha piu' di 50 crediti.</summary>
+        private void UnUomoDoveTiene()
+        {
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (isolato.TenutoDa == Lui && isolato.Uomini(Lui) == 0)
+                    Porta(isolato, 1);
+        }
+
+        /// <summary>Priorita' 5, V55, V63: pizzo dove tiene, un uomo se ha piu' crediti della soglia della difficolta'.</summary>
         private void IncassaECresce()
         {
             foreach (Isolato isolato in _p.Quartiere.Isolati)
                 if (isolato.TenutoDa == Lui && !isolato.PizzoAttivo)
                     Prova(Azione.ChiedereIlPizzo(Lui, isolato.Id));
-            if (Io.Denaro > Par.CreditiPerReclutare) Prova(Azione.Reclutare(Lui));
+            if (Io.Denaro > CreditiPerReclutare) Prova(Azione.Reclutare(Lui));
         }
+
+        private int CreditiPerReclutare =>
+            _p.Impostazioni.TempoRivale < 10 ? Par.CreditiPerReclutareFacile
+            : _p.Impostazioni.TempoRivale > 10 ? Par.CreditiPerReclutareDifficile
+            : Par.CreditiPerReclutare;
 
         /// <summary>
         /// Porta uomini fino a "quanti": prima i non assegnati, poi dall'isolato con piu' uomini,
@@ -249,6 +277,7 @@ namespace Taito.Simulazione
         {
             if (!Arrestato) SiDifende();
             if (!Arrestato) TiDenuncia();
+            if (!Arrestato) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
             if (!Arrestato) SiAllargaAttivista();
             Cresce();
@@ -272,6 +301,16 @@ namespace Taito.Simulazione
                     && (testimone == null || abitante.Sostegno(Lui) > testimone.Sostegno(Lui)))
                     testimone = abitante;
             if (testimone != null) Prova(Azione.Denunciare(Lui, testimone.Id));
+        }
+
+        /// <summary>
+        /// V65, §5.1: durante il conto alla rovescia, ogni settimana, la priorita' 3 nel tuo isolato piu' debole,
+        /// prima delle altre risposte. Se non si puo' fare (per esempio c'e' gia' stato un evento) non resta in sospeso.
+        /// </summary>
+        private void ReagisceAttivista()
+        {
+            if (!Reazione(out Isolato debole, out _)) return;
+            Prova(Azione.Assemblea(Lui, debole.Id));
         }
 
         /// <summary>Priorita' 3 e V60: assemblea nell'isolato che hai preso; slitta se c'e' gia' stato un evento.</summary>
@@ -353,6 +392,51 @@ namespace Taito.Simulazione
         }
 
         // --- Comune ---
+
+        /// <summary>
+        /// §5.1: se tieni almeno 5 isolati, il tuo isolato piu' debole (la quota piu' bassa di chi sta con te; a parita'
+        /// l'id piu' basso). Resta lo stesso finche' e' tuo. La banda lo annuncia con una voce la prima volta.
+        /// </summary>
+        private bool Reazione(out Isolato debole, out bool appenaAnnunciato)
+        {
+            debole = null;
+            appenaAnnunciato = false;
+            if (_p.IsolatiTenuti(Tu) < Par.IsolatiPerVittoria)
+            {
+                _reazione = null;
+                return false;
+            }
+
+            if (_reazione.HasValue && _p.Quartiere.Isolati[_reazione.Value].TenutoDa == Tu)
+            {
+                debole = _p.Quartiere.Isolati[_reazione.Value];
+                return true;
+            }
+
+            double quotaMinima = double.MaxValue;
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
+                if (isolato.TenutoDa != Tu) continue;
+                int conTe = 0;
+                foreach (Abitante abitante in isolato.Abitanti)
+                    if (_p.PosizioneDi(abitante).StaCon(Tu)) conTe++;
+                double quota = (double)conTe / isolato.Abitanti.Count;
+                if (quota < quotaMinima)
+                {
+                    quotaMinima = quota;
+                    debole = isolato;
+                }
+            }
+
+            _reazione = debole.Id;
+            if (_p.Rivale == TipoRivale.BandaDelMercato)
+            {
+                _p.Annuncia(new Voce(Lui, debole.Id, _settimana, _settimana + 1));
+                appenaAnnunciato = true;
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// V49: l'isolato annunciato, se e' stato annunciato prima di questa settimana ed e' ancora buono.

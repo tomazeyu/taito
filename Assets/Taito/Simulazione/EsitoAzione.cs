@@ -30,8 +30,8 @@ namespace Taito.Simulazione
         /// <summary>A6: il testimone deve seguirti e avere paura dell'altra fazione sotto 50.</summary>
         TestimoneNonValido,
 
-        /// <summary>A6: una denuncia a settimana (V33).</summary>
-        GiaDenunciatoQuestaSettimana,
+        /// <summary>A6: una denuncia ogni 4 settimane (V61).</summary>
+        GiaDenunciatoDiRecente,
 
         UominiInsufficienti,
         NessunUomoNellIsolato,

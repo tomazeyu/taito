@@ -32,8 +32,8 @@ namespace Taito.Simulazione.Tests
                 Assert.AreEqual(perse - 1, p.Fazione(s.Perdente).UominiNonAssegnati);
                 Assert.AreEqual(perse - 1, p.UominiTotali(s.Perdente));
 
-                Assert.AreEqual(15, p.Fazione(Io).Sospetto, 1e-9);
-                Assert.AreEqual(15, p.Fazione(Lui).Sospetto, 1e-9);
+                Assert.AreEqual(5, p.Fazione(Io).Sospetto, 1e-9); // V62
+                Assert.AreEqual(5, p.Fazione(Lui).Sospetto, 1e-9);
                 Assert.IsTrue(b.Abitanti.All(a => a.Paura(Io) == 10 && a.Paura(Lui) == 10));
                 Assert.AreEqual(0, p.Quartiere.Abitanti[50].Paura(Io));
                 Assert.IsTrue(esito.Variazioni.All(v => v.Causa == Causa.Scontro));
@@ -58,8 +58,8 @@ namespace Taito.Simulazione.Tests
             p.Fazione(Io).UominiNonAssegnati = 1;
             p.Quartiere.Isolati[4].ImpostaUomini(Lui, 1);
             p.Esegui(Azione.Presidiare(Io, Azione.NonAssegnati, 4, 1));
-            Assert.AreEqual(30, p.Fazione(Io).Sospetto, 1e-9);
-            Assert.AreEqual(15, p.Fazione(Lui).Sospetto, 1e-9);
+            Assert.AreEqual(10, p.Fazione(Io).Sospetto, 1e-9);
+            Assert.AreEqual(5, p.Fazione(Lui).Sospetto, 1e-9);
         }
 
         [Test]

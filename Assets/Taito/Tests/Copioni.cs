@@ -14,7 +14,13 @@ namespace Taito.Simulazione.Tests
         Misto,
 
         /// <summary>Punto 1 del prompt del passo 3: la banda che guarda il sospetto.</summary>
-        BandaPrudente
+        BandaPrudente,
+
+        /// <summary>Passo 3b: A1+A2+A4 con A6 quando c'e' un testimone e A5 dove la banda minaccia.</summary>
+        AttivistaFurbo,
+
+        /// <summary>Passo 3b: la banda prudente che entra negli scontri solo con piu' uomini e contro l'attivista sta sotto 40.</summary>
+        BandaFurba
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -30,6 +36,7 @@ namespace Taito.Simulazione.Tests
     internal static class Copioni
     {
         private const IdFazione Io = IdFazione.Giocatore;
+        private const IdFazione Lui = IdFazione.Rivale;
 
         /// <param name="osserva">Chiamata dopo le azioni della settimana, prima dello scatto (per le misure).</param>
         internal static Partita Gioca(int seme, TipoRivale rivale, Copione copione, out RisultatoCopione risultato,
@@ -80,7 +87,7 @@ namespace Taito.Simulazione.Tests
                              "Vinci / vince lui / nessuno | Uomini del rivale a fine (mediana, max) | Arresti del rivale | Esiti |");
             testo.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
 
-            foreach (Copione copione in new[] { Copione.SoloA1, Copione.A1A2A4, Copione.SoloBanda, Copione.Misto, Copione.BandaPrudente })
+            foreach (Copione copione in Tutti)
             {
                 foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 {
@@ -111,12 +118,29 @@ namespace Taito.Simulazione.Tests
                 int soloA1 = vittorie[(Copione.SoloA1, rivale)], conAssemblee = vittorie[(Copione.A1A2A4, rivale)];
                 testo.AppendLine($"- Contro {rivale}: Solo A1 vince {soloA1}/{semi}, A1+A2+A4 {conAssemblee}/{semi}: " +
                                  (soloA1 > conAssemblee ? "Solo A1 vince piu' spesso." : soloA1 == conAssemblee ? "pari." : "A1+A2+A4 vince piu' spesso."));
-                foreach (Copione copione in new[] { Copione.SoloA1, Copione.A1A2A4, Copione.SoloBanda, Copione.Misto, Copione.BandaPrudente })
+                foreach (Copione copione in Tutti)
                     if (vittorie[(copione, rivale)] == 0) testo.AppendLine($"  - {copione} non vince mai contro {rivale}.");
+
+                // Passo 3b: il copione migliore di ogni strada deve vincere da 5 a 15 partite su 20 (in proporzione).
+                foreach ((string strada, Copione[] copioni) in new[] { ("attivista", StradaAttivista), ("banda", StradaBanda) })
+                {
+                    Copione migliore = copioni.OrderByDescending(c => vittorie[(c, rivale)]).First();
+                    int v = vittorie[(migliore, rivale)];
+                    bool dentro = v * 20 >= 5 * semi && v * 20 <= 15 * semi;
+                    testo.AppendLine($"  - Strada {strada}: migliore {migliore} con {v}/{semi}" + (dentro ? "." : " (fuori da 5-15 su 20)."));
+                }
             }
 
             return testo.ToString();
         }
+
+        private static readonly Copione[] StradaAttivista = { Copione.SoloA1, Copione.A1A2A4, Copione.AttivistaFurbo };
+        private static readonly Copione[] StradaBanda = { Copione.SoloBanda, Copione.BandaPrudente, Copione.BandaFurba };
+
+        private static readonly Copione[] Tutti =
+        {
+            Copione.SoloA1, Copione.A1A2A4, Copione.AttivistaFurbo, Copione.SoloBanda, Copione.Misto, Copione.BandaPrudente, Copione.BandaFurba
+        };
 
         /// <summary>Mediana dei valori presenti; "mai" se mancano tutti.</summary>
         private static string Mediana(IEnumerable<int?> valori)
@@ -141,6 +165,14 @@ namespace Taito.Simulazione.Tests
                     break;
                 case Copione.BandaPrudente:
                     BandaPrudente(p, PerCoesione(bersagli, false));
+                    break;
+                case Copione.AttivistaFurbo:
+                    Denuncia(p);
+                    Difesa(p, bersagli);
+                    Attivista(p, PerCoesione(bersagli, true), true);
+                    break;
+                case Copione.BandaFurba:
+                    BandaPrudente(p, PerCoesione(bersagli, false), furba: true);
                     break;
                 case Copione.Misto:
                     // Banda dove la coesione e' bassa, attivista dove e' alta.
@@ -235,34 +267,95 @@ namespace Taito.Simulazione.Tests
         /// B6 a sospetto 50; pizzo e un uomo dove tiene; favori dove il rancore si avvicina alla soglia (§4.2, priorita' 2);
         /// recluta tenendo da parte B6 e due settimane di stipendi; gli altri uomini sul bersaglio; B3 solo con sospetto sotto 40.
         /// </summary>
-        private static void BandaPrudente(Partita p, List<Isolato> bersagli)
+        private static void BandaPrudente(Partita p, List<Isolato> bersagli, bool furba = false)
         {
             Fazione io = p.Fazione(Io);
             ParametriSimulazione par = p.Parametri;
-            while (io.Sospetto >= 50 && p.Esegui(Azione.ComprareIlSilenzio(Io)).Fatta) { }
+            bool controAttivista = furba && p.Rivale == TipoRivale.AttivistaRivale && p.Fazione(Lui).InScena;
 
-            Mantieni(p, soloDovePiegati: false);
+            // La furba contro l'attivista: sotto 40 quando lui agisce (dopo lo scatto: +1 per isolato presidiato, -2 di calo).
+            double Sale() => p.Quartiere.Isolati.Count(b => b.Uomini(Io) > 0) * par.SospettoPresidio - par.CaloSospetto;
+            double Molt() => 1 + (double)p.PalliniNotorieta(Io) / par.PalliniNotorieta;
+            bool TroppoPerB6() => controAttivista ? io.Sospetto + Sale() >= 40 : io.Sospetto >= 50;
+            bool TroppoPerB3() => controAttivista ? io.Sospetto + par.SospettoIntimidazione * Molt() + Sale() >= 40 : io.Sospetto >= 40;
+
+            while (TroppoPerB6() && p.Esegui(Azione.ComprareIlSilenzio(Io)).Fatta) { }
+
+            if (furba) MantieniSenzaScontri(p);
+            else Mantieni(p, soloDovePiegati: false);
             foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io))
                 SpegneLaRivolta(p, b);
 
-            while (io.Tempo > 0 && io.Denaro >= par.CostoUomo + par.CostoSilenzio + 2 * par.StipendioUomo * (p.UominiTotali(Io) + 1))
+            // La prudente tiene da parte una B6 e due settimane di stipendi, la furba una settimana sola.
+            int settimaneStipendi = furba ? 1 : 2;
+            while (io.Tempo > 0 && io.Denaro >= par.CostoUomo + par.CostoSilenzio + settimaneStipendi * par.StipendioUomo * (p.UominiTotali(Io) + 1))
                 p.Esegui(Azione.Reclutare(Io));
 
-            Isolato bersaglio = bersagli.FirstOrDefault(b =>
-                b.Uomini(Io) > 0
+            // La furba entra dove c'e' l'altro solo con piu' uomini di lui.
+            bool Entra(Isolato b) => !furba || b.Uomini(Lui) == 0 || b.Uomini(Io) + io.UominiNonAssegnati > b.Uomini(Lui);
+            Isolato bersaglio = bersagli.FirstOrDefault(b => Entra(b) && (b.Uomini(Io) > 0
                 || io.UominiNonAssegnati > 0
-                   && p.PuoFare(Azione.Presidiare(Io, Azione.NonAssegnati, b.Id, io.UominiNonAssegnati)) == MotivoRifiuto.Nessuno);
+                   && p.PuoFare(Azione.Presidiare(Io, Azione.NonAssegnati, b.Id, io.UominiNonAssegnati)) == MotivoRifiuto.Nessuno));
             if (bersaglio == null) return;
             if (io.UominiNonAssegnati > 0)
                 p.Esegui(Azione.Presidiare(Io, Azione.NonAssegnati, bersaglio.Id, io.UominiNonAssegnati));
+
+            // Nell'isolato col pizzo dell'altro la B3 comincia con uno scontro (V38).
+            bool pizzoAltrui = bersaglio.PizzoAttivo && bersaglio.TenutoDa == Lui && bersaglio.Uomini(Lui) > 0;
+            if (furba && pizzoAltrui && bersaglio.Uomini(Io) <= bersaglio.Uomini(Lui)) return;
 
             var daPiegare = bersaglio.Abitanti.Where(a => !p.PosizioneDi(a).StaCon(Io))
                 .OrderByDescending(a => a.Prudenza).ThenBy(a => a.Id).ToList();
             foreach (Abitante a in daPiegare)
             {
-                if (io.Tempo == 0 || io.Sospetto >= 40) return;
+                if (io.Tempo == 0 || TroppoPerB3()) return;
                 if (!p.Esegui(Azione.Intimidire(Io, a.Id)).Fatta) return;
             }
+        }
+
+        /// <summary>Come Mantieni, ma un uomo solo non va dove l'altro ne ha: ne manda uno in piu' di lui, se li ha.</summary>
+        private static void MantieniSenzaScontri(Partita p)
+        {
+            Fazione io = p.Fazione(Io);
+            foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io))
+            {
+                int suoi = b.Uomini(Lui);
+                if (b.Uomini(Io) == 0 && io.UominiNonAssegnati > suoi)
+                    p.Esegui(Azione.Presidiare(Io, Azione.NonAssegnati, b.Id, suoi + 1));
+                else if (b.Uomini(Io) > suoi + 1)
+                    p.Esegui(Azione.Presidiare(Io, b.Id, Azione.NonAssegnati, b.Uomini(Io) - (suoi + 1)));
+
+                if (!b.PizzoAttivo) p.Esegui(Azione.ChiedereIlPizzo(Io, b.Id));
+            }
+        }
+
+        /// <summary>A6 quando c'e' un testimone: il seguace nell'isolato piu' coeso (li' la B5 fa contraccolpo).</summary>
+        private static void Denuncia(Partita p)
+        {
+            Abitante testimone = p.Quartiere.Abitanti
+                .Where(a => p.PuoFare(Azione.Denunciare(Io, a.Id)) == MotivoRifiuto.Nessuno)
+                .OrderByDescending(a => p.Quartiere.Isolati[a.Isolato].Coesione).ThenBy(a => a.Id).FirstOrDefault();
+            if (testimone != null) p.Esegui(Azione.Denunciare(Io, testimone.Id));
+        }
+
+        /// <summary>
+        /// A5 dove la banda minaccia: un tuo isolato (o il primo bersaglio) dove ha uomini o che la sua voce annuncia,
+        /// se non sarebbe respinta (suoi uomini non piu' dei tuoi militanti). Al massimo una a settimana.
+        /// </summary>
+        private static void Difesa(Partita p, List<Isolato> bersagli)
+        {
+            if (p.Rivale != TipoRivale.BandaDelMercato || !p.Fazione(Lui).InScena) return;
+            int settimana = p.SettimanaInCorso;
+            Voce voce = p.Voci.LastOrDefault();
+            int? annunciato = voce != null && voce.Settimana >= settimana - 2 ? voce.Isolato : (int?)null;
+
+            Isolato scelto = p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).Concat(bersagli.Take(1))
+                .Where(b => (b.Uomini(Lui) > 0 || annunciato == b.Id) && !b.DifesoDa(Io, settimana)
+                            && b.Abitanti.Any(a => p.PosizioneDi(a).Segue(Io))
+                            && b.Uomini(Lui) <= b.Abitanti.Count(a => p.EMilitante(a, Io)))
+                .OrderByDescending(b => b.Abitanti.Count(a => p.PosizioneDi(a).Segue(Io))).ThenBy(b => b.Id)
+                .FirstOrDefault();
+            if (scelto != null) p.Esegui(Azione.OrganizzareLaDifesa(Io, scelto.Id));
         }
 
         /// <summary>§4.2, priorita' 2: se almeno il 35% e' a 10 punti dalla soglia, favori ai piu' vicini finche' si scende sotto.</summary>

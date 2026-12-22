@@ -40,7 +40,7 @@ namespace Taito.Simulazione
         /// <summary>Settimane di fila con abbastanza isolati per vincere (§5.1). A 1 scatta la pausa automatica.</summary>
         public int SettimaneInVantaggio { get; internal set; }
 
-        /// <summary>A6: settimana dell'ultima denuncia fatta (V33).</summary>
+        /// <summary>A6: settimana dell'ultima denuncia fatta, 0 se mai (V61).</summary>
         public int UltimaDenuncia { get; internal set; }
 
         /// <summary>V52: fino a questa settimana il rivale arrestato fa solo la priorita' 5.</summary>

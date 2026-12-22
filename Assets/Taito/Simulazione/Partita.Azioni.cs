@@ -111,7 +111,8 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Denunciare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
-                    if (Fazione(chi).UltimaDenuncia == settimana) return MotivoRifiuto.GiaDenunciatoQuestaSettimana;
+                    int ultima = Fazione(chi).UltimaDenuncia; // 0: mai denunciato
+                    if (ultima > 0 && settimana < ultima + Parametri.SettimaneTraDenunce) return MotivoRifiuto.GiaDenunciatoDiRecente;
                     bool valido = Fazione(altra).InScena && PosizioneDi(abitante).Segue(chi)
                         && abitante.Paura(altra) < Parametri.SogliaPauraTestimone;
                     return valido ? MotivoRifiuto.Nessuno : MotivoRifiuto.TestimoneNonValido;

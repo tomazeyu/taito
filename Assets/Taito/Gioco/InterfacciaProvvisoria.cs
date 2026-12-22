@@ -22,7 +22,10 @@ namespace Taito.Gioco
         private Camera _camera;
         private string _seme;
         private string _rifiuto;
-        private GUIStyle _titolo, _etichettaIsolato;
+        /// <summary>Fondo pieno dei pannelli: la mappa non deve trasparire sotto il testo.</summary>
+        private static readonly Color Fondo = new Color(0.11f, 0.10f, 0.09f, 1f);
+
+        private GUIStyle _titolo, _etichettaIsolato, _pannello;
 
         private void Awake()
         {
@@ -54,7 +57,7 @@ namespace Taito.Gioco
         {
             _seme ??= _avvio.Seme.ToString();
             var area = new Rect((larghezza - 420f) / 2f, (altezza - 330f) / 2f, 420f, 330f);
-            GUILayout.BeginArea(area, GUI.skin.box);
+            Pannello(area);
             GUILayout.Label("Taitō — il quartiere", _titolo);
             GUILayout.Space(8);
 
@@ -95,7 +98,7 @@ namespace Taito.Gioco
             Partita partita = _avvio.Partita;
             Orologio orologio = _avvio.Orologio;
 
-            GUILayout.BeginArea(new Rect(8f, 8f, larghezza - 16f, 78f), GUI.skin.box);
+            Pannello(new Rect(8f, 8f, larghezza - 16f, 60f));
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Settimana {Mathf.Min(partita.SettimanaInCorso, partita.Impostazioni.Durata)} / {partita.Impostazioni.Durata}", GUILayout.Width(150));
 
@@ -132,13 +135,14 @@ namespace Taito.Gioco
         {
             Partita partita = _avvio.Partita;
             Orologio orologio = _avvio.Orologio;
-            var area = new Rect((larghezza - 460f) / 2f, altezza - 250f, 460f, 230f);
+            // In basso a destra: con la vista iniziale e lo schermo 16:9 la mappa li' non arriva.
+            var area = new Rect(larghezza - 470f, altezza - 240f, 460f, 230f);
 
             switch (orologio.Motivo)
             {
                 case MotivoPausa.Evento:
                     Evento evento = partita.EventoInAttesa;
-                    GUILayout.BeginArea(area, GUI.skin.box);
+                    Pannello(area);
                     GUILayout.Label($"Evento: {evento.Tipo}", _titolo);
                     GUILayout.Label($"Isolati coinvolti: {Elenco(evento.Isolati)}");
                     if (evento.Abitante.HasValue) GUILayout.Label($"Abitante: {evento.Abitante.Value}");
@@ -156,7 +160,7 @@ namespace Taito.Gioco
                     break;
 
                 case MotivoPausa.CinqueIsolati:
-                    GUILayout.BeginArea(area, GUI.skin.box);
+                    Pannello(area);
                     GUILayout.Label("Il quartiere sta per essere tuo", _titolo);
                     GUILayout.Label($"Tieni {partita.Parametri.IsolatiPerVittoria} isolati: tienili per "
                                     + $"{partita.Parametri.SettimanePerVittoria} settimane di fila e hai vinto.");
@@ -165,7 +169,7 @@ namespace Taito.Gioco
                     break;
 
                 case MotivoPausa.FinePartita:
-                    GUILayout.BeginArea(area, GUI.skin.box);
+                    Pannello(area);
                     GUILayout.Label(Vinta(partita.Esito) ? "Hai vinto" : "Hai perso", _titolo);
                     GUILayout.Label(EsitoInChiaro(partita));
                     GUILayout.Label($"Settimana {partita.Settimana} di {partita.Impostazioni.Durata} · seme {partita.Impostazioni.Seme}");
@@ -192,6 +196,7 @@ namespace Taito.Gioco
                 Vector3 punto = _camera.WorldToScreenPoint(Mappa.CentroIsolato(id) + Vector3.up * Mappa.AltezzaBlocco);
                 if (punto.z < 0f) continue;
                 var dove = new Rect(punto.x / scala - 15f, (Screen.height - punto.y) / scala - 11f, 30f, 22f);
+                Riempi(dove, Fondo);
                 GUI.Label(dove, id.ToString(), _etichettaIsolato);
             }
         }
@@ -200,7 +205,23 @@ namespace Taito.Gioco
         {
             if (_titolo != null) return;
             _titolo = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold };
-            _etichettaIsolato = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            _etichettaIsolato = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 14 };
+            _etichettaIsolato.normal.textColor = Color.white;
+            _pannello = new GUIStyle { padding = new RectOffset(10, 10, 8, 8) };
+        }
+
+        private void Pannello(Rect area)
+        {
+            Riempi(area, Fondo);
+            GUILayout.BeginArea(area, _pannello);
+        }
+
+        private static void Riempi(Rect area, Color colore)
+        {
+            Color prima = GUI.color;
+            GUI.color = colore;
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = prima;
         }
 
         private static string Elenco(IReadOnlyList<int> numeri) =>

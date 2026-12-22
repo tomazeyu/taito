@@ -24,8 +24,12 @@ namespace Taito.Gioco
         /// <summary>La pedina che si piega "china la testa".</summary>
         public const float AltezzaPedinaPiegata = 0.42f;
 
+        /// <summary>Al massimo 4 pedine per fila; con 4 il passo tra due pedine e' 0,85.</summary>
         public const int PedinePerLato = 4;
         public const float PassoPedine = 0.85f;
+
+        /// <summary>Il quadrato centrale del blocco dove stanno le pedine: 3,4 di lato.</summary>
+        public const float LatoOccupato = PedinePerLato * PassoPedine;
 
         /// <summary>Durata della sfumatura a 1x; a 2x e 3x si divide per la velocita'.</summary>
         public const float DurataTransizione = 1.5f;
@@ -54,6 +58,30 @@ namespace Taito.Gioco
             return new Vector3((colonna - mezzo) * Passo, 0f, (mezzo - riga) * Passo);
         }
 
+        /// <summary>
+        /// Dove stanno le pedine nel blocco, rispetto al suo centro (x verso destra, y verso il fondo).
+        /// Tante file quante ne servono con al massimo 4 pedine, i posti divisi in parti uguali tra le file;
+        /// ogni fila divide il lato occupato in celle uguali e mette una pedina al centro di ogni cella.
+        /// Cosi' le pedine coprono tutto il blocco, centrate, con 10 come con 14 abitanti.
+        /// </summary>
+        public static Vector2[] PostiPedine(int quante)
+        {
+            var posti = new Vector2[quante];
+            if (quante == 0) return posti;
+
+            int file = (quante + PedinePerLato - 1) / PedinePerLato;
+            int k = 0;
+            for (int fila = 0; fila < file; fila++)
+            {
+                int inFila = quante / file + (fila < quante % file ? 1 : 0);
+                float y = LatoOccupato / 2f - (fila + 0.5f) * LatoOccupato / file;
+                for (int i = 0; i < inFila; i++)
+                    posti[k++] = new Vector2(-LatoOccupato / 2f + (i + 0.5f) * LatoOccupato / inFila, y);
+            }
+
+            return posti;
+        }
+
         public void Costruisci(Partita partita, Material blocco, Material pedina)
         {
             Svuota();
@@ -73,11 +101,11 @@ namespace Taito.Gioco
                 r.transform.localScale = new Vector3(LatoBlocco, AltezzaBlocco, LatoBlocco);
                 _blocchi.Add(new Pezzo { Renderer = r });
 
+                Vector2[] posti = PostiPedine(isolato.Abitanti.Count);
                 for (int k = 0; k < isolato.Abitanti.Count; k++)
                 {
                     Abitante abitante = isolato.Abitanti[k];
-                    float mezzo = (PedinePerLato - 1) / 2f;
-                    var posto = new Vector3((k % PedinePerLato - mezzo) * PassoPedine, 0f, (mezzo - k / PedinePerLato) * PassoPedine);
+                    var posto = new Vector3(posti[k].x, 0f, posti[k].y);
 
                     Renderer p = Crea(PrimitiveType.Cylinder, $"Abitante {abitante.Id}", pedina, transform);
                     _pedine.Add(new Pedina

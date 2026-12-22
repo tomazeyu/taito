@@ -19,6 +19,12 @@ namespace Taito.Gioco
         public static readonly Color PedinaDivisa = Esadecimale(0xA855F7);
         public static readonly Color Strade = Esadecimale(0x57534E);
 
+        /// <summary>
+        /// I blocchi tenuti sono il colore della fazione schiarito verso il grigio dei neutri:
+        /// le pedine, nei colori pieni, si vedono anche sul blocco della loro fazione.
+        /// </summary>
+        public const float SchiarimentoBlocchi = 0.55f;
+
         public static Color Fazione(IdFazione fazione, bool conLaPaura) =>
             fazione == IdFazione.Giocatore
                 ? conLaPaura ? TuPiegati : TuSeguaci
@@ -49,7 +55,7 @@ namespace Taito.Gioco
                 else if (posizione.SiPiega(fazione)) piegati++;
             }
 
-            return Fazione(fazione, piegati > seguaci);
+            return Color.Lerp(Fazione(fazione, piegati > seguaci), IsolatoDiNessuno, SchiarimentoBlocchi);
         }
 
         private static Color Esadecimale(int rgb) =>

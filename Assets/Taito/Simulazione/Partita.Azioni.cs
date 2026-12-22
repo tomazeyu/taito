@@ -37,6 +37,9 @@ namespace Taito.Simulazione
             return esito;
         }
 
+        /// <summary>Tempo (mezze giornate) e denaro di un'azione: lo stesso costo che <see cref="Esegui"/> scala.</summary>
+        public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(tipo);
+
         private (int tempo, int denaro) Costo(TipoAzione tipo)
         {
             ParametriSimulazione p = Parametri;

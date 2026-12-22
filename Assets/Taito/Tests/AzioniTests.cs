@@ -26,6 +26,40 @@ namespace Taito.Simulazione.Tests
 
         // --- In generale ---
 
+        /// <summary>CostoDi dice i costi delle tabelle §3.2 e §3.3, gli stessi che Esegui scala.</summary>
+        [TestCase(TipoAzione.Parlare, 1, 0)]
+        [TestCase(TipoAzione.Assemblea, 2, 0)]
+        [TestCase(TipoAzione.Aiutare, 1, 20)]
+        [TestCase(TipoAzione.ChiedereAUnMilitante, 1, 0)]
+        [TestCase(TipoAzione.OrganizzareLaDifesa, 4, 0)]
+        [TestCase(TipoAzione.Denunciare, 1, 0)]
+        [TestCase(TipoAzione.Reclutare, 1, 30)]
+        [TestCase(TipoAzione.Presidiare, 0, 0)]
+        [TestCase(TipoAzione.Intimidire, 1, 0)]
+        [TestCase(TipoAzione.ChiedereIlPizzo, 1, 0)]
+        [TestCase(TipoAzione.PunizioneEsemplare, 2, 0)]
+        [TestCase(TipoAzione.ComprareIlSilenzio, 0, 40)]
+        [TestCase(TipoAzione.FareUnFavore, 1, 20)]
+        public void CostoDi_ComeNelleTabelle(TipoAzione tipo, int tempo, int denaro)
+        {
+            Assert.AreEqual((tempo, denaro), Vuota().CostoDi(tipo));
+        }
+
+        [Test]
+        public void CostoDi_EQuelloCheEseguiScala()
+        {
+            Partita p = Vuota();
+            p.Fazione(Io).Denaro = 100;
+            (int tempo, int denaro) = p.CostoDi(TipoAzione.Reclutare);
+            int tempoPrima = p.Fazione(Io).Tempo, denaroPrima = p.Fazione(Io).Denaro;
+
+            Fatta(p.Esegui(Azione.Reclutare(Io)));
+
+            Assert.AreEqual(tempoPrima - tempo, p.Fazione(Io).Tempo);
+            Assert.AreEqual(denaroPrima - denaro, p.Fazione(Io).Denaro);
+        }
+
+
         [Test]
         public void RifiutiGenerali()
         {

@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using Taito.Simulazione;
+using UnityEngine;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// I 9 isolati come blocchi e gli abitanti come pedine. Legge lo stato della partita e non lo cambia.
+    /// Dopo uno scatto o una scelta i colori e le altezze sfumano verso quelli nuovi.
+    /// </summary>
+    public sealed class Mappa : MonoBehaviour
+    {
+        public const float LatoBlocco = 4f;
+        public const float AltezzaBlocco = 0.4f;
+        public const float Strada = 1.5f;
+        public const float Passo = LatoBlocco + Strada;
+
+        /// <summary>Mezzo lato della mappa, dal centro al bordo esterno dei blocchi d'angolo.</summary>
+        public const float MezzaMappa = (Rete.Lato * LatoBlocco + (Rete.Lato - 1) * Strada) / 2f;
+
+        public const float DiametroPedina = 0.35f;
+        public const float AltezzaPedina = 0.6f;
+
+        /// <summary>La pedina che si piega "china la testa".</summary>
+        public const float AltezzaPedinaPiegata = 0.42f;
+
+        public const int PedinePerLato = 4;
+        public const float PassoPedine = 0.85f;
+
+        /// <summary>Durata della sfumatura a 1x; a 2x e 3x si divide per la velocita'.</summary>
+        public const float DurataTransizione = 1.5f;
+
+        /// <summary>Solo estetica: la simulazione non la vede. Ogni pedina gira intorno al suo posto.</summary>
+        public const float VelocitaPasseggio = 0.3f;
+
+        public const float RaggioPasseggio = 0.3f;
+
+        private static readonly int ColoreBase = Shader.PropertyToID("_BaseColor");
+
+        private readonly List<Pezzo> _blocchi = new List<Pezzo>();
+        private readonly List<Pedina> _pedine = new List<Pedina>();
+        private MaterialPropertyBlock _proprieta;
+        private Partita _partita;
+        private float _tempo, _durata = 1f;
+
+        /// <summary>Le pedine passeggiano solo quando il tempo scorre.</summary>
+        public bool Cammina { get; set; }
+
+        /// <summary>Centro dell'isolato: riga id / 3 verso il fondo, colonna id % 3 verso destra, come in <see cref="Rete"/>.</summary>
+        public static Vector3 CentroIsolato(int id)
+        {
+            float mezzo = (Rete.Lato - 1) / 2f;
+            int riga = id / Rete.Lato, colonna = id % Rete.Lato;
+            return new Vector3((colonna - mezzo) * Passo, 0f, (mezzo - riga) * Passo);
+        }
+
+        public void Costruisci(Partita partita, Material blocco, Material pedina)
+        {
+            Svuota();
+            _partita = partita;
+            _proprieta ??= new MaterialPropertyBlock();
+
+            float lato = 2f * (MezzaMappa + Strada);
+            Renderer terreno = Crea(PrimitiveType.Cube, "Terreno", blocco, transform);
+            terreno.transform.localPosition = new Vector3(0f, -0.05f, 0f);
+            terreno.transform.localScale = new Vector3(lato, 0.1f, lato);
+            Colora(terreno, Colori.Strade);
+
+            foreach (Isolato isolato in partita.Quartiere.Isolati)
+            {
+                Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform);
+                r.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaBlocco / 2f);
+                r.transform.localScale = new Vector3(LatoBlocco, AltezzaBlocco, LatoBlocco);
+                _blocchi.Add(new Pezzo { Renderer = r });
+
+                for (int k = 0; k < isolato.Abitanti.Count; k++)
+                {
+                    Abitante abitante = isolato.Abitanti[k];
+                    float mezzo = (PedinePerLato - 1) / 2f;
+                    var posto = new Vector3((k % PedinePerLato - mezzo) * PassoPedine, 0f, (mezzo - k / PedinePerLato) * PassoPedine);
+
+                    Renderer p = Crea(PrimitiveType.Cylinder, $"Abitante {abitante.Id}", pedina, transform);
+                    _pedine.Add(new Pedina
+                    {
+                        Renderer = p,
+                        Abitante = abitante,
+                        Posto = CentroIsolato(isolato.Id) + posto,
+                        Caso = new System.Random(abitante.Id)
+                    });
+                }
+            }
+
+            Aggiorna(0f);
+        }
+
+        /// <summary>Legge lo stato nuovo e fa partire la sfumatura dai colori di adesso.</summary>
+        public void Aggiorna(float durata)
+        {
+            if (_partita == null) return;
+
+            for (int i = 0; i < _blocchi.Count; i++)
+                _blocchi[i].Verso(Colori.DellIsolato(_partita, _partita.Quartiere.Isolati[i]), AltezzaBlocco);
+
+            foreach (Pedina pedina in _pedine)
+            {
+                Posizione posizione = _partita.PosizioneDi(pedina.Abitante);
+                float altezza = posizione.Tipo == TipoPosizione.SiPiega ? AltezzaPedinaPiegata : AltezzaPedina;
+                pedina.Verso(Colori.DellaPedina(posizione), altezza);
+            }
+
+            _tempo = 0f;
+            _durata = durata;
+            Disegna(durata <= 0f ? 1f : 0f);
+        }
+
+        public void Svuota()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+                Destroy(transform.GetChild(i).gameObject);
+            _blocchi.Clear();
+            _pedine.Clear();
+            _partita = null;
+        }
+
+        private void Update()
+        {
+            if (_partita == null) return;
+
+            float dt = Time.deltaTime;
+            if (_tempo < _durata)
+            {
+                _tempo = Mathf.Min(_tempo + dt, _durata);
+                Disegna(_tempo / _durata);
+            }
+
+            if (!Cammina) return;
+            foreach (Pedina pedina in _pedine)
+            {
+                pedina.Passeggia(dt);
+                pedina.Metti();
+            }
+        }
+
+        private void Disegna(float t)
+        {
+            foreach (Pezzo blocco in _blocchi) Colora(blocco.Renderer, blocco.Colore(t));
+
+            foreach (Pedina pedina in _pedine)
+            {
+                Colora(pedina.Renderer, pedina.Colore(t));
+                pedina.AltezzaAttuale = pedina.Altezza(t);
+                pedina.Metti();
+            }
+        }
+
+        private void Colora(Renderer r, Color colore)
+        {
+            r.GetPropertyBlock(_proprieta);
+            _proprieta.SetColor(ColoreBase, colore);
+            r.SetPropertyBlock(_proprieta);
+        }
+
+        private static Renderer Crea(PrimitiveType tipo, string nome, Material materiale, Transform genitore)
+        {
+            GameObject oggetto = GameObject.CreatePrimitive(tipo);
+            oggetto.name = nome;
+            Destroy(oggetto.GetComponent<Collider>());
+            oggetto.transform.SetParent(genitore, false);
+            var r = oggetto.GetComponent<Renderer>();
+            r.sharedMaterial = materiale;
+            return r;
+        }
+
+        /// <summary>Un oggetto che sfuma da un colore e un'altezza a quelli nuovi.</summary>
+        private class Pezzo
+        {
+            public Renderer Renderer;
+            private Color _da, _a, _attuale;
+            private float _altezzaDa, _altezzaA, _altezzaAttuale;
+            private bool _iniziato;
+
+            /// <summary>La nuova sfumatura parte da dov'era arrivata quella di prima.</summary>
+            public void Verso(Color colore, float altezza)
+            {
+                if (!_iniziato)
+                {
+                    _attuale = colore;
+                    _altezzaAttuale = altezza;
+                    _iniziato = true;
+                }
+
+                _da = _attuale;
+                _altezzaDa = _altezzaAttuale;
+                _a = colore;
+                _altezzaA = altezza;
+            }
+
+            public Color Colore(float t) => _attuale = Color.Lerp(_da, _a, t);
+
+            public float Altezza(float t) => _altezzaAttuale = Mathf.Lerp(_altezzaDa, _altezzaA, t);
+        }
+
+        private sealed class Pedina : Pezzo
+        {
+            public Abitante Abitante;
+            public Vector3 Posto;
+            public System.Random Caso;
+            public float AltezzaAttuale = AltezzaPedina;
+            private Vector2 _scarto, _meta;
+            private bool _haMeta;
+
+            /// <summary>Cammina verso un punto a caso vicino al suo posto; arrivata, ne sceglie un altro.</summary>
+            public void Passeggia(float dt)
+            {
+                if (!_haMeta)
+                {
+                    double angolo = Caso.NextDouble() * 2 * System.Math.PI;
+                    double raggio = RaggioPasseggio * System.Math.Sqrt(Caso.NextDouble());
+                    _meta = new Vector2((float)(raggio * System.Math.Cos(angolo)), (float)(raggio * System.Math.Sin(angolo)));
+                    _haMeta = true;
+                }
+
+                _scarto = Vector2.MoveTowards(_scarto, _meta, VelocitaPasseggio * dt);
+                if (_scarto == _meta) _haMeta = false;
+            }
+
+            public void Metti()
+            {
+                Transform t = Renderer.transform;
+                t.localPosition = Posto + new Vector3(_scarto.x, AltezzaBlocco + AltezzaAttuale / 2f, _scarto.y);
+                t.localScale = new Vector3(DiametroPedina, AltezzaAttuale / 2f, DiametroPedina);
+            }
+        }
+    }
+}

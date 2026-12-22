@@ -1,0 +1,17 @@
+{
+    "name": "Taito.Gioco",
+    "rootNamespace": "Taito.Gioco",
+    "references": [
+        "Taito.Simulazione",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

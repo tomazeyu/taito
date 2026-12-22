@@ -74,6 +74,21 @@ namespace Taito.Gioco
             return gruppo;
         }
 
+        /// <summary>Dopo una mossa: la differenza sotto i valori cambiati (tempo, denaro, uomini, sospetto).</summary>
+        public void Differenze(Risorse prima, Partita p, ReazioniVisibili reazioni)
+        {
+            var dopo = new Risorse(p);
+            Differenza(reazioni, _tempo, dopo.Tempo - prima.Tempo);
+            Differenza(reazioni, _denaro, dopo.Denaro - prima.Denaro);
+            Differenza(reazioni, _uomini, dopo.Uomini - prima.Uomini);
+            Differenza(reazioni, _sospetto, (int)System.Math.Round(dopo.Sospetto - prima.Sospetto));
+        }
+
+        private static void Differenza(ReazioniVisibili reazioni, VisualElement valore, int quanto)
+        {
+            if (quanto != 0) reazioni.MostraSottoLaBarra(valore, quanto);
+        }
+
         /// <summary>Ogni fotogramma: costa poco e la barretta dello scatto deve scorrere.</summary>
         public void Aggiorna()
         {

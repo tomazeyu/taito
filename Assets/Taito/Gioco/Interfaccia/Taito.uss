@@ -81,7 +81,8 @@
 .azione-nome { -unity-font-style: bold; flex-grow: 1; flex-shrink: 0; margin-right: 8px; }
 .azione-costo { font-size: 16px; flex-shrink: 0; color: rgb(214, 211, 209); }
 .azione-effetto { margin-top: 2px; font-size: 16px; white-space: normal; color: rgb(214, 211, 209); }
-.azione-rischio { font-size: 16px; white-space: normal; color: rgb(253, 186, 116); }
+/* Rischi in rosa #F9A8D4 (T17): l'arancio resta al rivale e alle sue voci. */
+.azione-rischio { font-size: 16px; white-space: normal; color: rgb(249, 168, 212); }
 .azione-spenta { font-size: 16px; white-space: normal; color: rgb(140, 133, 128); padding: 1px 8px; margin-bottom: 2px; }
 .presidio { margin-top: 6px; }
 
@@ -100,5 +101,20 @@
 .seme .unity-base-text-field__input > * { color: rgb(231, 229, 228); }
 
 /* Numeri degli isolati sulla mappa */
-.numero-isolato { position: absolute; width: 30px; height: 24px; font-size: 16px; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; border-radius: 3px; background-color: rgb(28, 25, 23); }
+.numero-isolato { position: absolute; width: 24px; height: 20px; font-size: 16px; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; border-radius: 3px; background-color: rgb(28, 25, 23); }
 
+
+/* Voce nuova del rivale: si nota subito */
+.voce-nuova { padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(251, 146, 60); background-color: rgb(67, 20, 7); }
+
+/* Evento */
+.finestra-evento { width: 700px; }
+.testo-evento { font-size: 18px; white-space: normal; margin-bottom: 4px; }
+.unity-button.scelta-evento { margin-top: 2px; }
+.fine-vinta { border-color: rgb(96, 165, 250); }
+
+/* Reazioni sulla mappa e sotto la barra */
+.reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(28, 25, 23, 0.88); }
+.reazione-frase { font-size: 16px; color: rgb(245, 245, 244); }
+.reazione-numero { font-size: 18px; -unity-font-style: bold; }
+.reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(245, 245, 244); padding: 0 5px; border-radius: 3px; background-color: rgba(28, 25, 23, 0.88); }

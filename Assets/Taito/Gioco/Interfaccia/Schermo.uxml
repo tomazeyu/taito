@@ -13,6 +13,7 @@
                 <ui:VisualElement name="destra" class="colonna destra" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="reazioni" class="strato" picking-mode="Ignore" />
         <ui:VisualElement name="menu" class="schermo-menu" />
     </ui:VisualElement>
 </ui:UXML>

@@ -11,6 +11,9 @@ namespace Taito.Gioco
         public TipoAzione Tipo => Azione.Tipo;
     }
 
+    /// <summary>Una scelta di un evento: possibile o no (il nucleo mette in <see cref="Evento.Scelte"/> solo le possibili) e quanto costa.</summary>
+    public sealed record VoceScelta(SceltaEvento Scelta, bool Possibile, int Tempo, int Denaro);
+
     /// <summary>Un'origine possibile per gli uomini da portare in un isolato (B2).</summary>
     public sealed record OrigineUomini(int Da, int Disponibili);
 
@@ -88,5 +91,58 @@ namespace Taito.Gioco
         /// <summary>B2: rimanda uomini dell'isolato tra i liberi.</summary>
         public static VoceAzione Ritira(Partita partita, int isolato, int quanti) =>
             Voce(partita, Azione.Presidiare(Tu, isolato, Azione.NonAssegnati, quanti));
+
+        /// <summary>Le tre scelte di ogni evento (§6), nell'ordine del nucleo.</summary>
+        public static SceltaEvento[] ScelteDi(TipoEvento tipo)
+        {
+            switch (tipo)
+            {
+                case TipoEvento.PizzoAlNegoziante:
+                    return new[] { SceltaEvento.OrganizzareIVicini, SceltaEvento.PagareTu, SceltaEvento.LasciarCorrere };
+                case TipoEvento.Retata:
+                    return new[] { SceltaEvento.FarSparireGliUomini, SceltaEvento.ComprareIlSilenzio, SceltaEvento.Rischiare };
+                case TipoEvento.ChiudeLaFabbrica:
+                    return new[] { SceltaEvento.AiutareLeFamiglie, SceltaEvento.OffrireLavoro, SceltaEvento.NonFareNiente };
+                default:
+                    return new[] { SceltaEvento.AndareERibattere, SceltaEvento.Screditarlo, SceltaEvento.LasciarFare };
+            }
+        }
+
+        /// <summary>
+        /// Tempo e denaro che una scelta scala, letti dai Parametri come fa il nucleo in ApplicaScelta.
+        /// Workaround: il nucleo non li espone come CostoDi; un test controlla che coincidano con quello che Scegli scala.
+        /// </summary>
+        public static (int Tempo, int Denaro) CostoScelta(SceltaEvento scelta, ParametriSimulazione p)
+        {
+            switch (scelta)
+            {
+                case SceltaEvento.OrganizzareIVicini: return (p.TempoDifesa, 0);
+                case SceltaEvento.PagareTu: return (0, p.CostoNegoziante);
+                case SceltaEvento.ComprareIlSilenzio: return (0, p.CostoSilenzioRetata);
+                case SceltaEvento.AiutareLeFamiglie: return (0, p.CostoFamiglie);
+                case SceltaEvento.OffrireLavoro: return (0, p.CostoLavoro);
+                case SceltaEvento.AndareERibattere: return (p.TempoRibattere, 0);
+                case SceltaEvento.Screditarlo: return (p.TempoScreditare, 0);
+                default: return (0, 0);
+            }
+        }
+
+        /// <summary>Le scelte dell'evento in attesa, tutte e tre: le impossibili restano, spente.</summary>
+        public static List<VoceScelta> Scelte(Partita partita)
+        {
+            var voci = new List<VoceScelta>();
+            Evento evento = partita.EventoInAttesa;
+            if (evento == null) return voci;
+
+            foreach (SceltaEvento scelta in ScelteDi(evento.Tipo))
+            {
+                (int tempo, int denaro) = CostoScelta(scelta, partita.Parametri);
+                bool possibile = false;
+                foreach (SceltaEvento s in evento.Scelte) possibile |= s == scelta;
+                voci.Add(new VoceScelta(scelta, possibile, tempo, denaro));
+            }
+
+            return voci;
+        }
     }
 }

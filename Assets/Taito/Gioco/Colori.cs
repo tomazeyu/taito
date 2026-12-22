@@ -14,13 +14,25 @@ namespace Taito.Gioco
         public static readonly Color TuPiegati = Esadecimale(0x1E3A8A);
         public static readonly Color RivaleSeguaci = Esadecimale(0xF97316);
         public static readonly Color RivalePiegati = Esadecimale(0x9A3412);
-        public static readonly Color IsolatoDiNessuno = Esadecimale(0xD6D3D1);
+        /// <summary>Il blocco che nessuno tiene: piu' scuro delle pedine bianche, che cosi' si vedono (T17).</summary>
+        public static readonly Color IsolatoDiNessuno = Esadecimale(0xA8A29E);
+
+        /// <summary>Il grigio verso cui si schiariscono i blocchi tenuti (T15).</summary>
+        public static readonly Color GrigioDeiNeutri = Esadecimale(0xD6D3D1);
         public static readonly Color PedinaDiNessuno = Esadecimale(0xF5F5F4);
         public static readonly Color PedinaDivisa = Esadecimale(0xA855F7);
         public static readonly Color Strade = Esadecimale(0x57534E);
 
         /// <summary>Anello sotto la pedina e cornice dell'isolato selezionati.</summary>
         public static readonly Color Selezione = Esadecimale(0xFACC15);
+
+        /// <summary>Le reazioni: sostegno, paura, rancore.</summary>
+        public static readonly Color Sostegno = Esadecimale(0x60A5FA);
+        public static readonly Color Paura = Esadecimale(0xFB923C);
+        public static readonly Color Rancore = Esadecimale(0xF87171);
+
+        public static Color DellaGrandezza(Grandezza grandezza) =>
+            grandezza == Grandezza.Sostegno ? Sostegno : grandezza == Grandezza.Paura ? Paura : Rancore;
 
         /// <summary>I colori delle pedine, nell'ordine di <see cref="Frasi.Legenda"/>.</summary>
         public static readonly Color[] Legenda = { TuSeguaci, TuPiegati, RivaleSeguaci, RivalePiegati, PedinaDivisa, PedinaDiNessuno };
@@ -61,7 +73,7 @@ namespace Taito.Gioco
                 else if (posizione.SiPiega(fazione)) piegati++;
             }
 
-            return Color.Lerp(Fazione(fazione, piegati > seguaci), IsolatoDiNessuno, SchiarimentoBlocchi);
+            return Color.Lerp(Fazione(fazione, piegati > seguaci), GrigioDeiNeutri, SchiarimentoBlocchi);
         }
 
         private static Color Esadecimale(int rgb) =>

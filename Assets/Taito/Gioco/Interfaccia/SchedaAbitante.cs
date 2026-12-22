@@ -13,11 +13,6 @@ namespace Taito.Gioco
     /// </summary>
     public static class SchedaAbitante
     {
-        /// <summary>Quante settimane indietro e quante righe al massimo in "perche' e' cambiata".</summary>
-        public const int SettimaneDiCause = 3;
-
-        public const int RigheDiCause = 8;
-
         public static void Ridisegna(VisualElement scheda, Partita p, int id, IReadOnlyList<string> nomi, Action<Azione> fai)
         {
             scheda.Clear();
@@ -50,7 +45,7 @@ namespace Taito.Gioco
             scheda.Add(Testo("PERCHÉ È CAMBIATA", "sezione"));
             var cause = new ScrollView(ScrollViewMode.Vertical);
             cause.AddToClassList("cause");
-            foreach (string riga in Cause(p, id)) cause.Add(Testo(riga, "piccolo", "riga-causa"));
+            foreach (string riga in PercheECambiata.Testi(p, id)) cause.Add(Testo(riga, "piccolo", "riga-causa"));
             if (cause.childCount == 0) cause.Add(Testo(Frasi.NienteDiNuovo, "piccolo", "attenuato"));
             scheda.Add(cause);
         }
@@ -84,23 +79,6 @@ namespace Taito.Gioco
             riga.Add(Testo(((int)Math.Round(tu)).ToString(), "tabella-valore"));
             riga.Add(Testo(((int)Math.Round(rivale)).ToString(), "tabella-valore"));
             tabella.Add(riga);
-        }
-
-        /// <summary>Le variazioni delle ultime settimane, sommate per settimana, fazione, grandezza e causa; le piu' recenti in alto.</summary>
-        public static List<string> Cause(Partita p, int id)
-        {
-            int dalla = p.SettimanaInCorso - SettimaneDiCause;
-            return p.Cause.Di(id)
-                .Where(v => v.Settimana >= dalla)
-                .GroupBy(v => (v.Settimana, v.Fazione, v.Grandezza, v.Causa))
-                .Select(g => (g.Key, Totale: g.Sum(v => v.Quantita)))
-                .Where(x => Math.Round(x.Totale) != 0)
-                .OrderByDescending(x => x.Key.Settimana)
-                .ThenByDescending(x => Math.Abs(x.Totale))
-                .Take(RigheDiCause)
-                .Select(x => $"Sett. {x.Key.Settimana} · {Frasi.Grandezza(x.Key.Grandezza, x.Key.Fazione, p.Rivale)} "
-                             + $"{Frasi.ConSegno(Math.Round(x.Totale))} · {Frasi.Causa(x.Key.Causa)}")
-                .ToList();
         }
     }
 }

@@ -6,9 +6,9 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// In basso al centro: l'evento da scegliere, o la pausa dei 5 isolati (§5.1).
-    /// Intanto si possono cliccare abitanti e isolati per leggerne i dati; le azioni sono spente.
-    /// In 5a i testi sono minimi; le frasi complete delle scelte arrivano con 5b.
+    /// In basso al centro: l'evento da scegliere (§6), o la pausa dei 5 isolati (§5.1).
+    /// Ogni scelta mostra costo, effetto e rischio; quelle impossibili restano, spente, con il motivo.
+    /// Sta in basso e non al posto della scheda: durante l'evento si possono ancora leggere abitanti e isolati.
     /// </summary>
     public static class FinestraEvento
     {
@@ -20,6 +20,7 @@ namespace Taito.Gioco
             bool evento = orologio.Motivo == MotivoPausa.Evento && p.EventoInAttesa != null;
             bool cinque = orologio.Motivo == MotivoPausa.CinqueIsolati;
             Mostra(finestra, evento || cinque);
+            finestra.EnableInClassList("finestra-evento", evento);
 
             if (cinque)
             {
@@ -32,20 +33,30 @@ namespace Taito.Gioco
             if (!evento) return;
             Evento e = p.EventoInAttesa;
             finestra.Add(Testo(Frasi.TitoloEvento(e.Tipo), "titolo"));
-            if (e.Isolati.Count > 0)
-                finestra.Add(Testo((e.Isolati.Count == 1 ? "Isolato " : "Isolati ") + string.Join(", ", e.Isolati), "piccolo"));
-            if (e.Abitante.HasValue)
-                finestra.Add(Testo($"Riguarda {Frasi.Nome(nomi, e.Abitante.Value)}", "piccolo"));
+            finestra.Add(Testo(Frasi.DescrizioneEvento(e, p, nomi), "testo-evento"));
             finestra.Add(Testo(Frasi.SceltaDaFare, "piccolo", "attenuato"));
 
-            VisualElement scelte = Blocco("riga", "scelte");
-            foreach (SceltaEvento scelta in e.Scelte)
+            Fazione tu = p.Fazione(IdFazione.Giocatore);
+            foreach (VoceScelta voce in ElencoAzioni.Scelte(p))
             {
-                SceltaEvento questa = scelta;
-                scelte.Add(Pulsante(Frasi.Scelta(scelta), () => avvio.Scegli(questa), "scelta"));
-            }
+                string nome = Frasi.Scelta(voce.Scelta);
+                if (!voce.Possibile)
+                {
+                    finestra.Add(Testo($"<b>{nome}</b>  {Frasi.RifiutoScelta(voce, tu)}", "azione-spenta"));
+                    continue;
+                }
 
-            finestra.Add(scelte);
+                SceltaEvento scelta = voce.Scelta;
+                Button pulsante = Pulsante("", () => avvio.Scegli(scelta), "azione", "scelta-evento");
+                VisualElement testa = Blocco("riga", "azione-testa");
+                testa.Add(Testo(nome, "azione-nome"));
+                testa.Add(Testo(Frasi.Costo(voce.Tempo, voce.Denaro), "azione-costo"));
+                pulsante.Add(testa);
+                pulsante.Add(Testo(Frasi.EffettoScelta(scelta, p.Parametri), "azione-effetto"));
+                string rischio = Frasi.RischioScelta(scelta, p.Parametri, p.Rivale);
+                if (rischio.Length > 0) pulsante.Add(Testo("Rischio: " + rischio, "azione-rischio"));
+                finestra.Add(pulsante);
+            }
         }
     }
 }

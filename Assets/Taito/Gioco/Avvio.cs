@@ -12,6 +12,22 @@ namespace Taito.Gioco
         Fine
     }
 
+    /// <summary>Le risorse del giocatore prima di una mossa: la barra mostra la differenza (reazione immediata).</summary>
+    public readonly struct Risorse
+    {
+        public readonly int Tempo, Denaro, Uomini;
+        public readonly double Sospetto;
+
+        public Risorse(Partita p)
+        {
+            Fazione tu = p.Fazione(IdFazione.Giocatore);
+            Tempo = tu.Tempo;
+            Denaro = tu.Denaro;
+            Uomini = p.UominiTotali(IdFazione.Giocatore);
+            Sospetto = tu.Sospetto;
+        }
+    }
+
     /// <summary>
     /// Il filo del gioco: menu di partenza, partita, fine e di nuovo menu.
     /// Chiede scatti e scelte al nucleo; non cambia le regole.
@@ -33,6 +49,9 @@ namespace Taito.Gioco
         public FaseGioco Fase { get; private set; } = FaseGioco.Menu;
 
         public Partita Partita { get; private set; }
+
+        /// <summary>Dopo ogni azione o scelta fatta: le risorse di prima e che cosa mostrare sulla mappa.</summary>
+        public event Action<Risorse, System.Collections.Generic.List<Reazione>> DopoUnaMossa;
 
         public Orologio Orologio { get; private set; }
 
@@ -76,7 +95,9 @@ namespace Taito.Gioco
         /// <summary>Un'azione del giocatore: il nucleo decide se si puo' fare.</summary>
         public EsitoAzione Esegui(Azione azione)
         {
+            var prima = new Risorse(Partita);
             EsitoAzione esito = Partita.Esegui(azione);
+            if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             Orologio.DopoLAzione();
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
             _mappa.Aggiorna(DurataSfumatura());
@@ -87,7 +108,11 @@ namespace Taito.Gioco
         /// <summary>La scelta per l'evento in attesa. Restituisce il rifiuto del nucleo, se c'e'.</summary>
         public EsitoAzione Scegli(SceltaEvento scelta)
         {
+            var prima = new Risorse(Partita);
+            Evento evento = Partita.EventoInAttesa;
             EsitoAzione esito = Partita.Scegli(scelta);
+            if (esito.Fatta && evento != null)
+                DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
             Orologio.DopoLaScelta();
             _mappa.Aggiorna(DurataSfumatura());
             Versione++;

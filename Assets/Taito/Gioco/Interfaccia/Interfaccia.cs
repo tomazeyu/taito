@@ -11,10 +11,13 @@ namespace Taito.Gioco
     /// Si ridisegna quando cambia lo stato o la selezione; la barra si aggiorna a ogni fotogramma.
     /// </summary>
     [RequireComponent(typeof(Avvio), typeof(UIDocument), typeof(Selezione))]
+    [RequireComponent(typeof(Mappa))]
     public sealed class Interfaccia : MonoBehaviour
     {
         private Avvio _avvio;
         private Selezione _selezione;
+        private Mappa _mappa;
+        private ReazioniVisibili _reazioni;
         private UIDocument _documento;
         private Camera _camera;
 
@@ -35,6 +38,7 @@ namespace Taito.Gioco
         {
             _avvio = GetComponent<Avvio>();
             _selezione = GetComponent<Selezione>();
+            _mappa = GetComponent<Mappa>();
             _documento = GetComponent<UIDocument>();
         }
 
@@ -55,15 +59,29 @@ namespace Taito.Gioco
             _libere = new AzioniSenzaBersaglio(sinistra);
             PannelloQuartiere.Legenda(sinistra);
             _menu = new Menu(radice.Q("menu"), _avvio);
+            _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
+            _avvio.DopoUnaMossa += Reagisci;
 
             VisualElement strato = radice.Q("numeri");
             _numeri = new Label[Rete.NumeroIsolati];
             for (int id = 0; id < _numeri.Length; id++)
             {
                 _numeri[id] = Testo(id.ToString(), "numero-isolato");
+                _numeri[id].style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
                 _numeri[id].pickingMode = PickingMode.Ignore;
                 strato.Add(_numeri[id]);
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
+        }
+
+        private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
+        {
+            foreach (Reazione reazione in reazioni) _reazioni.Mostra(reazione);
+            _barra.Differenze(prima, _avvio.Partita, _reazioni);
         }
 
         private void Update()
@@ -77,7 +95,12 @@ namespace Taito.Gioco
                 _menu.Mostra(inMenu);
                 Mostra(_gioco, !inMenu);
                 foreach (Label numero in _numeri) Mostra(numero, !inMenu);
-                if (inMenu) _menu.Apri();
+                if (inMenu)
+                {
+                    _menu.Apri();
+                    _reazioni.Svuota();
+                }
+
                 _versione = -1;
             }
 
@@ -85,6 +108,7 @@ namespace Taito.Gioco
 
             _barra.Aggiorna();
             MettiNumeri();
+            if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
 
             MotivoPausa motivo = _avvio.Orologio.Motivo;
             if (_versione == _avvio.Versione && _versioneSelezione == _selezione.Versione && _motivo == motivo) return;
@@ -105,6 +129,7 @@ namespace Taito.Gioco
             _libere.Ridisegna(p, Fai);
             Scheda(p);
             FinestraEvento.Ridisegna(_evento, _avvio, _avvio.NomiAbitanti);
+            _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
             FineDellaPartita.Ridisegna(_fine, _avvio);
         }
 
@@ -128,19 +153,29 @@ namespace Taito.Gioco
 
         private void Fai(Azione azione) => _avvio.Esegui(azione);
 
-        /// <summary>Il numero di ogni isolato sopra il suo blocco (in 5b si sposta sulla strada).</summary>
+        /// <summary>Quanto il numero sta fuori dallo spigolo del blocco, sulla strada.</summary>
+        public const float NumeroFuoriDalBlocco = 0.35f;
+
+        /// <summary>
+        /// Il numero di ogni isolato sulla strada, davanti allo spigolo piu' vicino alla telecamera:
+        /// segue la rotazione e non copre le pedine.
+        /// </summary>
         private void MettiNumeri()
         {
             if (_camera == null) _camera = Camera.main;
             IPanel pannello = _documento.rootVisualElement.panel;
             if (_camera == null || pannello == null) return;
 
+            Vector3 verso = -_camera.transform.forward;
+            float sx = verso.x >= 0 ? 1f : -1f, sz = verso.z >= 0 ? 1f : -1f;
+            float fuori = Mappa.LatoBlocco / 2f + NumeroFuoriDalBlocco;
+            var spigolo = new Vector3(sx * fuori, 0.02f, sz * fuori);
+
             for (int id = 0; id < _numeri.Length; id++)
             {
-                Vector3 mondo = Mappa.CentroIsolato(id) + Vector3.up * Mappa.AltezzaBlocco;
-                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, mondo, _camera);
-                _numeri[id].style.left = punto.x - 15f;
-                _numeri[id].style.top = punto.y - 12f;
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + spigolo, _camera);
+                _numeri[id].style.left = punto.x;
+                _numeri[id].style.top = punto.y;
             }
         }
     }

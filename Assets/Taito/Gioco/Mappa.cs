@@ -55,7 +55,11 @@ namespace Taito.Gioco
 
         private readonly Dictionary<int, Pedina> _pedinaDi = new Dictionary<int, Pedina>();
         private Renderer _anello;
-        private readonly Renderer[] _cornice = new Renderer[4];
+        private Renderer[] _cornice;
+
+        /// <summary>Le cornici degli isolati coinvolti nell'evento in attesa (§6, passo 5b).</summary>
+        private readonly List<Renderer[]> _corniciEvento = new List<Renderer[]>();
+        private Material _materialeCornici;
         private int? _abitanteScelto;
         private MaterialPropertyBlock _proprieta;
         private Partita _partita;
@@ -139,11 +143,8 @@ namespace Taito.Gioco
             _anello = Crea(PrimitiveType.Cylinder, "Selezione: anello", blocco, transform, false);
             _anello.transform.localScale = new Vector3(DiametroAnello, 0.005f, DiametroAnello);
             Colora(_anello, Colori.Selezione);
-            for (int i = 0; i < _cornice.Length; i++)
-            {
-                _cornice[i] = Crea(PrimitiveType.Cube, $"Selezione: cornice {i}", blocco, transform, false);
-                Colora(_cornice[i], Colori.Selezione);
-            }
+            _materialeCornici = blocco;
+            _cornice = CreaCornice("Selezione");
 
             Seleziona(null, null);
             Aggiorna(0f);
@@ -166,16 +167,52 @@ namespace Taito.Gioco
             if (_anello != null) _anello.gameObject.SetActive(_abitanteScelto.HasValue);
             MettiAnello();
 
-            foreach (Renderer barra in _cornice)
-                if (barra != null) barra.gameObject.SetActive(isolato.HasValue);
-            if (!isolato.HasValue || _cornice[0] == null) return;
+            if (_cornice != null) MettiCornice(_cornice, isolato);
+        }
+
+        /// <summary>Incornicia gli isolati dell'evento in attesa; null o vuoto le toglie.</summary>
+        public void Evidenzia(IReadOnlyList<int> isolati)
+        {
+            if (_materialeCornici == null) return;
+            int quanti = isolati?.Count ?? 0;
+            while (_corniciEvento.Count < quanti) _corniciEvento.Add(CreaCornice($"Evento {_corniciEvento.Count}"));
+            for (int i = 0; i < _corniciEvento.Count; i++)
+                MettiCornice(_corniciEvento[i], i < quanti ? isolati[i] : (int?)null);
+        }
+
+        /// <summary>Il punto sopra la testa di una pedina, dove si mostra la sua reazione.</summary>
+        public Vector3 SopraLaPedina(int abitante)
+        {
+            if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;
+            Transform t = pedina.Renderer.transform;
+            return transform.TransformPoint(t.localPosition + Vector3.up * (pedina.AltezzaAttuale / 2f));
+        }
+
+        private Renderer[] CreaCornice(string nome)
+        {
+            var barre = new Renderer[4];
+            for (int i = 0; i < barre.Length; i++)
+            {
+                barre[i] = Crea(PrimitiveType.Cube, $"{nome}: cornice {i}", _materialeCornici, transform, false);
+                Colora(barre[i], Colori.Selezione);
+                barre[i].gameObject.SetActive(false);
+            }
+
+            return barre;
+        }
+
+        /// <summary>4 listelli gialli intorno al blocco; null li nasconde.</summary>
+        private static void MettiCornice(Renderer[] barre, int? isolato)
+        {
+            foreach (Renderer barra in barre) barra.gameObject.SetActive(isolato.HasValue);
+            if (!isolato.HasValue) return;
 
             Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaCornice / 2f);
             float fuori = LatoBlocco / 2f + LarghezzaCornice / 2f, lungo = LatoBlocco + 2f * LarghezzaCornice;
-            Metti(_cornice[0], c + Vector3.forward * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
-            Metti(_cornice[1], c + Vector3.back * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
-            Metti(_cornice[2], c + Vector3.right * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
-            Metti(_cornice[3], c + Vector3.left * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
+            Metti(barre[0], c + Vector3.forward * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
+            Metti(barre[1], c + Vector3.back * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
+            Metti(barre[2], c + Vector3.right * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
+            Metti(barre[3], c + Vector3.left * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
         }
 
         private static void Metti(Renderer r, Vector3 dove, Vector3 scala)
@@ -221,7 +258,9 @@ namespace Taito.Gioco
             _pedinaDi.Clear();
             _sottoIlClic.Clear();
             _anello = null;
-            for (int i = 0; i < _cornice.Length; i++) _cornice[i] = null;
+            _cornice = null;
+            _corniciEvento.Clear();
+            _materialeCornici = null;
             _abitanteScelto = null;
             _partita = null;
         }

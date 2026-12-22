@@ -266,7 +266,7 @@ namespace Taito.Gioco
             }
         }
 
-        // --- Eventi (in 5a solo nomi; le frasi complete arrivano con 5b) ---
+        // --- Eventi (§6) ---
 
         public static string TitoloEvento(TipoEvento tipo)
         {
@@ -277,6 +277,32 @@ namespace Taito.Gioco
                 case TipoEvento.ChiudeLaFabbrica: return "Chiude la fabbrica";
                 case TipoEvento.AssembleaDelRivale: return "L'assemblea del rivale";
                 default: return tipo.ToString();
+            }
+        }
+
+        /// <summary>Che cosa succede, in due frasi: chi, dove e perche' tocca a te scegliere.</summary>
+        public static string DescrizioneEvento(Evento evento, Partita partita, IReadOnlyList<string> nomi)
+        {
+            ParametriSimulazione p = partita.Parametri;
+            switch (evento.Tipo)
+            {
+                case TipoEvento.PizzoAlNegoziante:
+                {
+                    string chi = evento.Abitante.HasValue ? Nome(nomi, evento.Abitante.Value) : "un negoziante";
+                    return $"La banda chiede il pizzo a {chi}, che ha un negozio nell'isolato {evento.Isolati[0]}. "
+                           + "Nel palazzo aspettano di vedere chi si muove.";
+                }
+                case TipoEvento.Retata:
+                    return "La polizia ha cominciato a fare domande sui tuoi uomini. "
+                           + $"Il sospetto è a {Numero(System.Math.Round(partita.Fazione(IdFazione.Giocatore).Sospetto))}.";
+                case TipoEvento.ChiudeLaFabbrica:
+                    return $"Chiude la fabbrica: negli isolati {evento.Isolati[0]} e {evento.Isolati[1]} la ricchezza scende di "
+                           + $"{Numero(p.CaloRicchezzaFabbrica)}. Le famiglie aspettano di vedere chi le aiuta.";
+                case TipoEvento.AssembleaDelRivale:
+                    return $"L'attivista rivale ha convocato un'assemblea nell'isolato {evento.Isolati[0]}, che tieni tu. "
+                           + "Ci andranno in molti.";
+                default:
+                    return "";
             }
         }
 
@@ -300,26 +326,189 @@ namespace Taito.Gioco
             }
         }
 
-        // --- Fine partita (le frasi definitive arrivano con 5b) ---
+        /// <summary>Una probabilita' a parole: "una volta su due", "3 volte su 10", "25% delle volte".</summary>
+        public static string Probabilita(double quota)
+        {
+            if (System.Math.Abs(quota - 0.5) < 1e-9) return "una volta su due";
+            double decimi = quota * 10;
+            if (System.Math.Abs(decimi - System.Math.Round(decimi)) < 1e-9) return $"{Numero(decimi)} volte su 10";
+            return $"{Percento(quota)} delle volte";
+        }
+
+        private static string Maiuscola(string testo) =>
+            testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo.Substring(1);
+
+        /// <summary>L'effetto della scelta, con i numeri dei Parametri (variante a, come per le azioni).</summary>
+        public static string EffettoScelta(SceltaEvento scelta, ParametriSimulazione p)
+        {
+            switch (scelta)
+            {
+                case SceltaEvento.OrganizzareIVicini: return Effetto(TipoAzione.OrganizzareLaDifesa, p);
+                case SceltaEvento.PagareTu:
+                    return $"Sostegno +{Numero(p.SostegnoNegoziante)} dal negozio, +{Numero(p.SostegnoNegozianteConoscenti)} dai suoi conoscenti.";
+                case SceltaEvento.LasciarCorrere: return $"Nell'isolato la paura della banda sale di {Numero(p.PauraLasciarCorrere)} per tutti.";
+                case SceltaEvento.FarSparireGliUomini:
+                    return $"Tutti i tuoi uomini tornano liberi; per {p.SettimaneSenzaPresidi} settimane niente presidi.";
+                case SceltaEvento.ComprareIlSilenzio: return $"Sospetto -{Numero(p.CaloSospettoSilenzio)}.";
+                case SceltaEvento.Rischiare:
+                    return $"{Maiuscola(Probabilita(p.ProbabilitaRischioRiuscito))} va bene: sospetto -{Numero(p.CaloSospettoRischio)}.";
+                case SceltaEvento.AiutareLeFamiglie: return $"Sostegno +{Numero(p.SostegnoFamiglie)} a tutti gli abitanti dei due isolati.";
+                case SceltaEvento.OffrireLavoro: return $"Uomini +{p.UominiLavoro}.";
+                case SceltaEvento.NonFareNiente: return $"Sostegno a te -{Numero(p.CaloSostegnoFabbrica)} nei due isolati.";
+                case SceltaEvento.AndareERibattere:
+                    return System.Math.Abs(p.QuotaRibattere - 0.5) < 1e-9
+                        ? "L'assemblea del rivale conta la metà."
+                        : $"L'assemblea del rivale conta il {Percento(p.QuotaRibattere)}.";
+                case SceltaEvento.Screditarlo:
+                    return $"Sostegno al rivale -{Numero(p.CaloSostegnoScreditare)} per tutti nell'isolato; l'assemblea conta per intero.";
+                case SceltaEvento.LasciarFare: return "L'assemblea del rivale conta per intero.";
+                default: return "";
+            }
+        }
+
+        /// <summary>I rischi della scelta; vuoto se non ce ne sono.</summary>
+        public static string RischioScelta(SceltaEvento scelta, ParametriSimulazione p, TipoRivale rivale)
+        {
+            switch (scelta)
+            {
+                case SceltaEvento.OrganizzareIVicini: return Rischio(TipoAzione.OrganizzareLaDifesa, p, rivale);
+                case SceltaEvento.Rischiare:
+                    return $"Altrimenti perdi un uomo e il sospetto sale di {Numero(p.AumentoSospettoRischio)}.";
+                case SceltaEvento.OffrireLavoro: return $"Stipendio {p.StipendioUomo} crediti a settimana per uomo.";
+                case SceltaEvento.NonFareNiente:
+                    return rivale == TipoRivale.BandaDelMercato
+                        ? $"Per {p.SettimaneFabbrica} settimane lì la paura della banda pesa {Numero(p.MoltiplicatorePauraFabbrica)} volte."
+                        : "";
+                case SceltaEvento.Screditarlo:
+                    return $"{Maiuscola(Probabilita(p.ProbabilitaScreditoScoperto))} ti scoprono: sostegno a te -{Numero(p.CaloSostegnoScoperto)} nell'isolato.";
+                default: return "";
+            }
+        }
+
+        /// <summary>Perche' una scelta e' spenta: quasi sempre manca tempo o denaro.</summary>
+        public static string RifiutoScelta(VoceScelta voce, Fazione tu)
+        {
+            if (voce.Tempo > tu.Tempo) return $"Servono {Costo(voce.Tempo, 0)}: te ne restano {tu.Tempo}.";
+            if (voce.Denaro > tu.Denaro) return $"Servono {voce.Denaro} crediti: ne hai {tu.Denaro}.";
+            return "Adesso non si può fare.";
+        }
+
+        // --- Reazioni sopra la pedina o il blocco ---
+
+        /// <summary>Una frase breve per la variazione piu' grande su una persona.</summary>
+        public static string ReazioneDiUnaPersona(Grandezza grandezza, double quantita)
+        {
+            bool sale = quantita > 0;
+            switch (grandezza)
+            {
+                case Simulazione.Grandezza.Sostegno: return sale ? "Annuisce." : "Scuote la testa.";
+                case Simulazione.Grandezza.Paura: return sale ? "Abbassa lo sguardo." : "Alza la testa.";
+                default: return sale ? "Stringe i denti." : "Si calma.";
+            }
+        }
+
+        /// <summary>Il numero della reazione: "Paura +25"; verso il rivale "Sostegno alla banda -10".</summary>
+        public static string NumeroReazione(Grandezza grandezza, IdFazione fazione, double quantita, TipoRivale rivale)
+        {
+            string quanto = ConSegno(System.Math.Round(quantita));
+            if (fazione == IdFazione.Giocatore)
+            {
+                string nome = grandezza == Simulazione.Grandezza.Sostegno ? "Sostegno" : grandezza == Simulazione.Grandezza.Paura ? "Paura" : "Rancore";
+                return $"{nome} {quanto}";
+            }
+
+            bool banda = rivale == TipoRivale.BandaDelMercato;
+            switch (grandezza)
+            {
+                case Simulazione.Grandezza.Sostegno: return $"Sostegno {(banda ? "alla banda" : "all'attivista")} {quanto}";
+                case Simulazione.Grandezza.Paura: return $"Paura {(banda ? "della banda" : "dell'attivista")} {quanto}";
+                default: return $"Rancore verso {(banda ? "la banda" : "l'attivista")} {quanto}";
+            }
+        }
+
+        // --- Fine partita (§5.1) ---
 
         public static bool Vinta(EsitoPartita esito) =>
             esito == EsitoPartita.VittoriaPerControllo || esito == EsitoPartita.VittoriaAllaFine;
 
+        /// <summary>Quota di chi sta con te che serve per dire "portavoce" (ti segue) o "padrone" (si piega): 2/3 (T17).</summary>
+        public const double QuotaStile = 2.0 / 3.0;
+
+        public enum Stile { Portavoce, Padrone, Misto }
+
+        /// <summary>Come stanno con te: almeno 2/3 ti seguono (portavoce), almeno 2/3 si piegano (padrone), altrimenti misto.</summary>
+        public static Stile StileDi(int seguaci, int piegati)
+        {
+            int con = seguaci + piegati;
+            if (con > 0 && seguaci >= QuotaStile * con) return Stile.Portavoce;
+            if (con > 0 && piegati >= QuotaStile * con) return Stile.Padrone;
+            return Stile.Misto;
+        }
+
+        public static (int Seguaci, int Piegati) ConTe(Partita partita)
+        {
+            int seguaci = 0, piegati = 0;
+            foreach (Abitante a in partita.Quartiere.Abitanti)
+            {
+                Posizione pos = partita.PosizioneDi(a);
+                if (pos.Segue(IdFazione.Giocatore)) seguaci++;
+                else if (pos.SiPiega(IdFazione.Giocatore)) piegati++;
+            }
+
+            return (seguaci, piegati);
+        }
+
+        /// <summary>Com'e' finita: per la vittoria dice anche come hai vinto (portavoce o padrone).</summary>
         public static string Esito(Partita partita)
         {
             ParametriSimulazione p = partita.Parametri;
             switch (partita.Esito)
             {
                 case EsitoPartita.VittoriaPerControllo:
-                    return $"Il quartiere è tuo: {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila.";
-                case EsitoPartita.VittoriaAllaFine: return "Il tempo è finito e sei in testa.";
-                case EsitoPartita.BattutoDalRivale: return "Il rivale ha preso il quartiere.";
-                case EsitoPartita.Arrestato: return "Ti hanno arrestato.";
-                case EsitoPartita.RovesciatoDaUnaRivolta: return "Una rivolta ti ha cacciato dal quartiere.";
-                case EsitoPartita.Abbandonato: return "Nessuno sta più con te.";
-                case EsitoPartita.SconfittaAllaFine: return "Il tempo è finito e non sei in testa.";
+                case EsitoPartita.VittoriaAllaFine:
+                {
+                    (int seguaci, int piegati) = ConTe(partita);
+                    switch (StileDi(seguaci, piegati))
+                    {
+                        case Stile.Portavoce: return "L'assemblea del quartiere ti ha scelto come portavoce. Nessuno ha dovuto minacciare nessuno.";
+                        case Stile.Padrone: return "Il quartiere è tuo. Pagano, abbassano gli occhi e non fanno domande.";
+                        default: return "Il quartiere è tuo. Qualcuno ti segue, qualcuno ha solo paura di te.";
+                    }
+                }
+                case EsitoPartita.BattutoDalRivale:
+                    return partita.Rivale == TipoRivale.BandaDelMercato
+                        ? "Adesso il quartiere lo comanda la banda del mercato. Anche chi ti seguiva ha cominciato a pagare."
+                        : "Il quartiere ha scelto l'attivista rivale. Alle assemblee il tuo nome non lo fa più nessuno.";
+                case EsitoPartita.Arrestato: return "Ti hanno arrestato davanti al bar. Il quartiere ha guardato, poi è tornato al lavoro.";
+                case EsitoPartita.RovesciatoDaUnaRivolta: return "Il tuo isolato si è ribellato e ti ha cacciato. Troppa paura, troppo rancore.";
+                case EsitoPartita.Abbandonato: return "Nessuno sta più con te. Il quartiere va avanti come se non ci fossi mai stato.";
+                case EsitoPartita.SconfittaAllaFine: return "Il tempo è finito e non sei in testa. Il quartiere resta diviso.";
                 default: return "";
             }
+        }
+
+        /// <summary>Il motivo tecnico della fine, in una riga: come si e' arrivati all'esito.</summary>
+        public static string ComeEFinita(Partita partita)
+        {
+            ParametriSimulazione p = partita.Parametri;
+            switch (partita.Esito)
+            {
+                case EsitoPartita.VittoriaPerControllo: return $"Hai tenuto {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila.";
+                case EsitoPartita.VittoriaAllaFine: return $"Il tempo è finito: hai almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.";
+                case EsitoPartita.BattutoDalRivale: return $"Il rivale ha tenuto {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila.";
+                case EsitoPartita.Arrestato: return $"Il sospetto è arrivato a {Numero(p.SospettoArresto)}.";
+                case EsitoPartita.RovesciatoDaUnaRivolta: return "Una rivolta nel tuo isolato di partenza.";
+                case EsitoPartita.Abbandonato: return $"Per {p.SettimanePerAbbandono} settimane nessuno ti ha seguito né si è piegato a te.";
+                case EsitoPartita.SconfittaAllaFine: return $"Il tempo è finito: per vincere servivano almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.";
+                default: return "";
+            }
+        }
+
+        public static string Bilancio(Partita partita)
+        {
+            (int seguaci, int piegati) = ConTe(partita);
+            return $"Ti seguono {seguaci}, si piegano a te {piegati} · isolati: tu {partita.IsolatiTenuti(IdFazione.Giocatore)}, "
+                   + $"rivale {partita.IsolatiTenuti(IdFazione.Rivale)}";
         }
 
         public const string LegendaBlocchi = "Il blocco prende il colore di chi lo tiene: più scuro se lo tiene con la paura.";

@@ -26,12 +26,21 @@ namespace Taito.Gioco
             if (!rivale.InScena) _contenuto.Add(Testo(Frasi.RivaleFuoriScena, "piccolo", "attenuato"));
 
             Voce ultima = null;
-            foreach (Voce voce in p.Voci)
-                if (voce.Fazione == IdFazione.Rivale) ultima = voce;
+            foreach (Voce v in p.Voci)
+                if (v.Fazione == IdFazione.Rivale) ultima = v;
 
-            _contenuto.Add(ultima == null
-                ? Testo(Frasi.NessunaVoce, "piccolo", "attenuato")
-                : Testo($"Settimana {ultima.Settimana}: {Frasi.Voce(ultima, p.Rivale)}", "piccolo", "voce"));
+            if (ultima == null)
+            {
+                _contenuto.Add(Testo(Frasi.NessunaVoce, "piccolo", "attenuato"));
+                return;
+            }
+
+            // La voce di questa settimana si nota: dice dove il rivale colpira' la settimana dopo.
+            bool nuova = ultima.Settimana >= p.SettimanaInCorso;
+            Label voce = Testo(nuova ? $"<b>Voce nuova</b> · {Frasi.Voce(ultima, p.Rivale)}" : $"Settimana {ultima.Settimana}: {Frasi.Voce(ultima, p.Rivale)}",
+                "piccolo", "voce");
+            voce.EnableInClassList("voce-nuova", nuova);
+            _contenuto.Add(voce);
         }
     }
 }

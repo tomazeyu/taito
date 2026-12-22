@@ -18,7 +18,7 @@ namespace Taito.Gioco
         public const float DurataRotazione = 0.35f;
 
         /// <summary>Dimensione ortografica: meta' dell'altezza inquadrata, in unita' di mondo.</summary>
-        public const float ZoomIniziale = 9f;
+        public const float ZoomIniziale = 10f;
 
         public const float ZoomMinimo = 4f;
         public const float ZoomMassimo = 14f;

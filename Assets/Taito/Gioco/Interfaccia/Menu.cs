@@ -1,0 +1,102 @@
+using Taito.Simulazione;
+using UnityEngine.UIElements;
+using static Taito.Gioco.Elementi;
+
+namespace Taito.Gioco
+{
+    /// <summary>Il menu di partenza: rivale (anche a caso), durata, difficolta', seme.</summary>
+    public sealed class Menu
+    {
+        private static readonly string[] Rivali = { "Banda del mercato", "Attivista rivale", "A caso" };
+        private static readonly string[] Difficolta = { "Facile (8)", "Normale (10)", "Difficile (12)" };
+
+        private readonly Avvio _avvio;
+        private readonly VisualElement _schermo;
+        private readonly Button[] _rivali = new Button[3];
+        private readonly Button[] _durate = new Button[Avvio.Durate.Length];
+        private readonly Button[] _difficolta = new Button[Avvio.TempiDelRivale.Length];
+        private readonly TextField _seme;
+        private readonly Label _errore;
+        private readonly Button _inizia;
+
+        public Menu(VisualElement schermo, Avvio avvio)
+        {
+            _avvio = avvio;
+            _schermo = schermo;
+            VisualElement scatola = Blocco("menu");
+            schermo.Add(scatola);
+            scatola.Add(Testo("Taitō", "titolo-grande"));
+            scatola.Add(Testo("Il quartiere", "piccolo", "attenuato"));
+
+            scatola.Add(Testo("Rivale", "sezione"));
+            VisualElement rivali = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _rivali.Length; i++)
+            {
+                var tipo = (TipoRivale)i;
+                _rivali[i] = Pulsante(Rivali[i], () => { _avvio.Rivale = tipo; Aggiorna(); }, "scelta-menu");
+                rivali.Add(_rivali[i]);
+            }
+
+            scatola.Add(rivali);
+
+            scatola.Add(Testo("Durata (settimane)", "sezione"));
+            VisualElement durate = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _durate.Length; i++)
+            {
+                int durata = Avvio.Durate[i];
+                _durate[i] = Pulsante(durata.ToString(), () => { _avvio.Durata = durata; Aggiorna(); }, "scelta-menu");
+                durate.Add(_durate[i]);
+            }
+
+            scatola.Add(durate);
+
+            scatola.Add(Testo("Difficoltà (mezze giornate del rivale a settimana)", "sezione"));
+            VisualElement difficolta = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _difficolta.Length; i++)
+            {
+                int tempo = Avvio.TempiDelRivale[i];
+                _difficolta[i] = Pulsante(Difficolta[i], () => { _avvio.TempoRivale = tempo; Aggiorna(); }, "scelta-menu");
+                difficolta.Add(_difficolta[i]);
+            }
+
+            scatola.Add(difficolta);
+
+            scatola.Add(Testo("Seme (stesso seme, stessa partita)", "sezione"));
+            _seme = new TextField { maxLength = 9 };
+            _seme.AddToClassList("seme");
+            _seme.RegisterValueChangedCallback(_ => Aggiorna());
+            scatola.Add(_seme);
+            _errore = Testo("Il seme deve essere un numero intero.", "piccolo", "errore");
+            scatola.Add(_errore);
+
+            _inizia = Pulsante("Inizia", Inizia, "principale");
+            scatola.Add(_inizia);
+        }
+
+        /// <summary>Si apre con le scelte dell'ultima partita: lo stesso seme si rigioca subito.</summary>
+        public void Apri()
+        {
+            _seme.SetValueWithoutNotify(_avvio.Seme.ToString());
+            Aggiorna();
+        }
+
+        public void Mostra(bool visibile) => Elementi.Mostra(_schermo, visibile);
+
+        private void Aggiorna()
+        {
+            for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", (int)_avvio.Rivale == i);
+            for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
+            for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
+            bool valido = int.TryParse(_seme.value, out _);
+            Elementi.Mostra(_errore, !valido);
+            _inizia.SetEnabled(valido);
+        }
+
+        private void Inizia()
+        {
+            if (!int.TryParse(_seme.value, out int seme)) return;
+            _avvio.Seme = seme;
+            _avvio.Inizia();
+        }
+    }
+}

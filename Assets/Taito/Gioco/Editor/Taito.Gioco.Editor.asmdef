@@ -3,7 +3,9 @@
     "rootNamespace": "Taito.Gioco.Editor",
     "references": [
         "Taito.Gioco",
-        "Taito.Simulazione"
+        "Taito.Simulazione",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

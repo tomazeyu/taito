@@ -36,6 +36,12 @@ namespace Taito.Gioco
 
         public Orologio Orologio { get; private set; }
 
+        /// <summary>I nomi degli abitanti di questa partita, per id (solo estetica: <see cref="Nomi"/>).</summary>
+        public string[] NomiAbitanti { get; private set; }
+
+        /// <summary>Cresce a ogni cambiamento dello stato (scatto, azione, scelta, nuova partita): l'interfaccia si ridisegna solo allora.</summary>
+        public int Versione { get; private set; }
+
         // Scelte del menu: restano per la partita dopo, cosi' lo stesso seme si rigioca subito.
         public TipoRivale Rivale { get; set; } = TipoRivale.ACaso;
         public int Durata { get; set; } = 52;
@@ -54,6 +60,7 @@ namespace Taito.Gioco
             // "A caso" lo risolve il nucleo con il seme: lo stesso seme da' sempre lo stesso rivale.
             Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
             Orologio = new Orologio(new PartitaInCorso(Partita));
+            NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale);
             if (_telecamera != null)
             {
@@ -63,6 +70,18 @@ namespace Taito.Gioco
             }
 
             Fase = FaseGioco.InPartita;
+            Versione++;
+        }
+
+        /// <summary>Un'azione del giocatore: il nucleo decide se si puo' fare.</summary>
+        public EsitoAzione Esegui(Azione azione)
+        {
+            EsitoAzione esito = Partita.Esegui(azione);
+            Orologio.DopoLAzione();
+            if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
+            _mappa.Aggiorna(DurataSfumatura());
+            Versione++;
+            return esito;
         }
 
         /// <summary>La scelta per l'evento in attesa. Restituisce il rifiuto del nucleo, se c'e'.</summary>
@@ -71,6 +90,7 @@ namespace Taito.Gioco
             EsitoAzione esito = Partita.Scegli(scelta);
             Orologio.DopoLaScelta();
             _mappa.Aggiorna(DurataSfumatura());
+            Versione++;
             return esito;
         }
 
@@ -79,6 +99,8 @@ namespace Taito.Gioco
             _mappa.Svuota();
             Partita = null;
             Orologio = null;
+            NomiAbitanti = null;
+            Versione++;
             if (_telecamera != null) _telecamera.Comandi = false;
             Fase = FaseGioco.Menu;
         }
@@ -96,7 +118,11 @@ namespace Taito.Gioco
                 if (tastiera.digit3Key.wasPressedThisFrame || tastiera.numpad3Key.wasPressedThisFrame) Orologio.ImpostaVelocita(3);
             }
 
-            if (Orologio.Avanza(Time.deltaTime)) _mappa.Aggiorna(DurataSfumatura());
+            if (Orologio.Avanza(Time.deltaTime))
+            {
+                _mappa.Aggiorna(DurataSfumatura());
+                Versione++;
+            }
             _mappa.Cammina = !Orologio.InPausa;
 
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;

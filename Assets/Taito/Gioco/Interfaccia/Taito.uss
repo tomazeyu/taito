@@ -1,0 +1,104 @@
+/* Taito: stili dell'interfaccia (passo 5a). Unità di riferimento 1920x1080, scalate sull'altezza dello schermo.
+   Testo di base 18, minimo 16, titoli 22. */
+
+/* Le etichette del tema predefinito hanno margini e spaziature propri: si tolgono qui, in cima,
+   cosi' le classi qui sotto (stessa forza, scritte dopo) decidono lo spazio. */
+.unity-label { margin: 0; padding: 1px 0; }
+
+.radice { position: absolute; left: 0; top: 0; right: 0; bottom: 0; font-size: 18px; color: rgb(231, 229, 228); }
+.strato { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.gioco { flex-direction: column; }
+.riga { flex-direction: row; }
+.riga-centrata { align-items: center; }
+
+/* Barra in alto */
+.barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(28, 25, 23); border-bottom-width: 1px; border-bottom-color: rgb(68, 64, 60); }
+.barra-gruppo { align-items: center; margin-right: 24px; }
+.barra-voce { font-size: 16px; color: rgb(168, 162, 158); margin-right: 6px; }
+.barra-valore { -unity-font-style: bold; margin-right: 6px; }
+.barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; }
+.quadratini { margin-right: 6px; }
+.quadratino { width: 10px; height: 18px; margin-right: 2px; border-radius: 2px; }
+.pallino { width: 14px; height: 14px; margin-right: 4px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
+.pallino-pieno { background-color: rgb(250, 204, 21); }
+.barretta { height: 10px; border-radius: 3px; overflow: hidden; background-color: rgb(68, 64, 60); }
+.barretta-piena { height: 100%; width: 0; }
+.barretta-scatto { width: 110px; }
+.barretta-sospetto { width: 90px; }
+.barretta-quota { width: 90px; margin-left: 8px; flex-shrink: 0; }
+
+/* Colonne */
+.corpo { flex-grow: 1; flex-direction: row; }
+.colonna { flex-shrink: 0; padding: 8px 10px; background-color: rgb(28, 25, 23); }
+.sinistra { width: 300px; border-right-width: 1px; border-right-color: rgb(68, 64, 60); }
+.destra { width: 380px; flex-direction: column; border-left-width: 1px; border-left-color: rgb(68, 64, 60); }
+.centro { flex-grow: 1; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 16px; }
+.scheda-fissa { flex-shrink: 0; }
+.cause { flex-grow: 1; flex-shrink: 1; min-height: 60px; }
+.scheda-scorre { flex-grow: 1; flex-shrink: 1; }
+.riga-causa { margin-bottom: 2px; }
+
+/* Testi */
+.titolo { font-size: 22px; -unity-font-style: bold; white-space: normal; margin-bottom: 4px; }
+.titolo-grande { font-size: 30px; -unity-font-style: bold; margin-bottom: 6px; }
+.sezione { font-size: 16px; -unity-font-style: bold; color: rgb(168, 162, 158); margin-top: 8px; margin-bottom: 3px; }
+.piccolo { font-size: 16px; white-space: normal; margin-bottom: 2px; }
+.attenuato { color: rgb(168, 162, 158); }
+.errore { color: rgb(252, 165, 165); }
+.voce { color: rgb(253, 186, 116); }
+
+/* Righe e legenda */
+.quadratino-legenda { width: 14px; height: 14px; margin-right: 8px; border-radius: 3px; flex-shrink: 0; }
+.riga-legenda { align-items: center; margin-bottom: 3px; }
+.riga-fazione { align-items: center; margin-bottom: 4px; }
+.riga-fazione-nome { flex-grow: 1; }
+.riga-fazione-valore { -unity-font-style: bold; }
+.quota-testo { flex-grow: 1; flex-shrink: 1; }
+
+/* Scheda */
+.etichette { flex-wrap: wrap; margin-top: 4px; }
+.etichetta { font-size: 16px; padding: 0 8px; margin: 0 4px 4px 0; border-radius: 10px; background-color: rgb(68, 64, 60); }
+.tabella { margin-top: 2px; margin-bottom: 2px; }
+.tabella-riga { height: 24px; align-items: center; }
+.tabella-voce { width: 110px; font-size: 16px; color: rgb(168, 162, 158); }
+.tabella-testa { width: 120px; font-size: 16px; color: rgb(168, 162, 158); -unity-text-align: middle-center; }
+.tabella-valore { width: 120px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.tabella-valore-largo { flex-grow: 1; flex-shrink: 1; font-size: 16px; white-space: normal; }
+
+/* Pulsanti */
+.unity-button.velocita, .unity-button.scelta-menu, .unity-button.passo, .unity-button.scelta, .unity-button.principale, .unity-button.azione {
+    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 4px;
+}
+.unity-button.velocita { min-width: 48px; height: 32px; margin: 0 2px; font-size: 16px; }
+.unity-button.scelto { color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
+.unity-button.principale { height: 40px; margin: 12px 0 0 0; color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
+.unity-button.principale:disabled { background-color: rgb(87, 83, 78); color: rgb(168, 162, 158); }
+.unity-button.passo { width: 30px; height: 26px; margin: 0 4px; }
+.quanti { width: 76px; -unity-text-align: middle-center; }
+.unity-button.azione { flex-direction: column; align-items: stretch; margin: 0 0 4px 0; padding: 3px 7px; -unity-text-align: upper-left; white-space: normal; }
+.unity-button.azione:hover, .unity-button.velocita:hover, .unity-button.scelta:hover, .unity-button.scelta-menu:hover { border-color: rgb(250, 204, 21); }
+.azione-testa { flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.azione-nome { -unity-font-style: bold; flex-grow: 1; flex-shrink: 0; margin-right: 8px; }
+.azione-costo { font-size: 16px; flex-shrink: 0; color: rgb(214, 211, 209); }
+.azione-effetto { margin-top: 2px; font-size: 16px; white-space: normal; color: rgb(214, 211, 209); }
+.azione-rischio { font-size: 16px; white-space: normal; color: rgb(253, 186, 116); }
+.azione-spenta { font-size: 16px; white-space: normal; color: rgb(140, 133, 128); padding: 1px 8px; margin-bottom: 2px; }
+.presidio { margin-top: 6px; }
+
+/* Finestre al centro: evento, 5 isolati, fine partita */
+.finestra { width: 620px; margin-top: 8px; padding: 12px 16px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(28, 25, 23); }
+.scelte { flex-wrap: wrap; margin-top: 8px; }
+.unity-button.scelta { height: 36px; padding: 0 14px; margin: 0 8px 6px 0; }
+
+/* Menu */
+.schermo-menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgb(28, 25, 23); }
+.menu { width: 660px; padding: 22px 26px; border-width: 1px; border-radius: 8px; border-color: rgb(68, 64, 60); background-color: rgb(41, 37, 36); }
+.scelte-menu { flex-wrap: wrap; }
+.unity-button.scelta-menu { height: 36px; padding: 0 14px; margin: 0 6px 6px 0; }
+.seme { font-size: 18px; margin: 0; }
+.seme .unity-base-text-field__input { background-color: rgb(28, 25, 23); color: rgb(231, 229, 228); border-color: rgb(87, 83, 78); border-radius: 4px; padding: 4px 8px; }
+.seme .unity-base-text-field__input > * { color: rgb(231, 229, 228); }
+
+/* Numeri degli isolati sulla mappa */
+.numero-isolato { position: absolute; width: 30px; height: 24px; font-size: 16px; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; border-radius: 3px; background-color: rgb(28, 25, 23); }
+

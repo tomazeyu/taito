@@ -1,8 +1,12 @@
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace Taito.Gioco.Editor
 {
@@ -15,6 +19,7 @@ namespace Taito.Gioco.Editor
         private const string Cartella = "Assets/Taito/Gioco";
         private const string CartellaMateriali = Cartella + "/Materiali";
         public const string PercorsoScena = Cartella + "/Quartiere.unity";
+        private const string CartellaInterfaccia = Cartella + "/Interfaccia";
 
         /// <summary>Sfondo dietro la mappa: quasi nero, caldo come le strade.</summary>
         private static readonly Color Sfondo = new Color(0x1C / 255f, 0x19 / 255f, 0x17 / 255f);
@@ -25,6 +30,8 @@ namespace Taito.Gioco.Editor
             if (!AssetDatabase.IsValidFolder(CartellaMateriali)) AssetDatabase.CreateFolder(Cartella, "Materiali");
             Material blocco = Materiale("Blocco", 0.2f);
             Material pedina = Materiale("Pedina", 0.4f);
+            PanelSettings pannello = Pannello();
+            var schermo = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(CartellaInterfaccia + "/Schermo.uxml");
 
             Scene scena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -47,7 +54,14 @@ namespace Taito.Gioco.Editor
             l.shadows = LightShadows.Soft;
             luce.transform.rotation = Quaternion.Euler(50f, 20f, 0f);
 
-            var gioco = new GameObject("Gioco", typeof(Mappa), typeof(Avvio), typeof(InterfacciaProvvisoria));
+            var gioco = new GameObject("Gioco", typeof(Mappa), typeof(Avvio), typeof(UIDocument), typeof(Selezione), typeof(Interfaccia));
+            var documento = gioco.GetComponent<UIDocument>();
+            documento.panelSettings = pannello;
+            documento.visualTreeAsset = schermo;
+
+            // UI Toolkit riceve mouse e tastiera dal nuovo Input System. Senza comandi assegnati il modulo
+            // prende quelli predefiniti all'avvio (OnEnable): cosi' la scena non ne contiene una copia.
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             var avvio = new SerializedObject(gioco.GetComponent<Avvio>());
             avvio.FindProperty("_bloccoMateriale").objectReferenceValue = blocco;
             avvio.FindProperty("_pedinaMateriale").objectReferenceValue = pedina;
@@ -57,6 +71,36 @@ namespace Taito.Gioco.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(PercorsoScena, true) };
             AssetDatabase.SaveAssets();
             Debug.Log($"Taito: scena creata in {PercorsoScena}");
+        }
+
+        /// <summary>
+        /// Tema predefinito di Unity e PanelSettings: scala con lo schermo, riferimento 1920x1080, sull'altezza.
+        /// Cosi' i testi restano leggibili a 1600x900 e a 1920x1080.
+        /// </summary>
+        private static PanelSettings Pannello()
+        {
+            string percorsoTema = CartellaInterfaccia + "/Tema.tss";
+            if (!File.Exists(percorsoTema))
+            {
+                File.WriteAllText(percorsoTema, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(percorsoTema);
+            }
+
+            string percorso = CartellaInterfaccia + "/Pannello.asset";
+            var pannello = AssetDatabase.LoadAssetAtPath<PanelSettings>(percorso);
+            if (pannello == null)
+            {
+                pannello = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(pannello, percorso);
+            }
+
+            pannello.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(percorsoTema);
+            pannello.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            pannello.referenceResolution = new Vector2Int(1920, 1080);
+            pannello.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            pannello.match = 1f;
+            EditorUtility.SetDirty(pannello);
+            return pannello;
         }
 
         /// <summary>URP Lit bianco: il colore lo da' la mappa a ogni oggetto.</summary>

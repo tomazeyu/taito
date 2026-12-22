@@ -120,6 +120,16 @@ namespace Taito.Gioco
             Controlla(false);
         }
 
+        /// <summary>
+        /// Da chiamare dopo un'azione del giocatore: anche un'azione puo' chiudere la partita
+        /// (l'arresto per sospetto) e allora l'orologio si ferma. Una pausa del giocatore resta com'e'.
+        /// </summary>
+        public void DopoLAzione()
+        {
+            if (Motivo == MotivoPausa.FinePartita) return;
+            Controlla(false);
+        }
+
         /// <param name="dopoUnoScatto">Solo dopo uno scatto si guarda se e' la prima settimana con 5 isolati.</param>
         private void Controlla(bool dopoUnoScatto)
         {

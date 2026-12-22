@@ -39,10 +39,24 @@ namespace Taito.Gioco
 
         public const float RaggioPasseggio = 0.3f;
 
+        /// <summary>Selezione: anello sotto la pedina e cornice intorno al blocco.</summary>
+        public const float DiametroAnello = 0.6f;
+
+        public const float LarghezzaCornice = 0.12f;
+        public const float AltezzaCornice = 0.46f;
+
         private static readonly int ColoreBase = Shader.PropertyToID("_BaseColor");
 
         private readonly List<Pezzo> _blocchi = new List<Pezzo>();
         private readonly List<Pedina> _pedine = new List<Pedina>();
+
+        /// <summary>Che cosa c'e' sotto un collider: un abitante o un isolato, con il suo id.</summary>
+        private readonly Dictionary<Collider, (bool Abitante, int Id)> _sottoIlClic = new Dictionary<Collider, (bool, int)>();
+
+        private readonly Dictionary<int, Pedina> _pedinaDi = new Dictionary<int, Pedina>();
+        private Renderer _anello;
+        private readonly Renderer[] _cornice = new Renderer[4];
+        private int? _abitanteScelto;
         private MaterialPropertyBlock _proprieta;
         private Partita _partita;
         private float _tempo, _durata = 1f;
@@ -89,14 +103,15 @@ namespace Taito.Gioco
             _proprieta ??= new MaterialPropertyBlock();
 
             float lato = 2f * (MezzaMappa + Strada);
-            Renderer terreno = Crea(PrimitiveType.Cube, "Terreno", blocco, transform);
+            Renderer terreno = Crea(PrimitiveType.Cube, "Terreno", blocco, transform, false);
             terreno.transform.localPosition = new Vector3(0f, -0.05f, 0f);
             terreno.transform.localScale = new Vector3(lato, 0.1f, lato);
             Colora(terreno, Colori.Strade);
 
             foreach (Isolato isolato in partita.Quartiere.Isolati)
             {
-                Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform);
+                Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform, true);
+                _sottoIlClic[r.GetComponent<Collider>()] = (false, isolato.Id);
                 r.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaBlocco / 2f);
                 r.transform.localScale = new Vector3(LatoBlocco, AltezzaBlocco, LatoBlocco);
                 _blocchi.Add(new Pezzo { Renderer = r });
@@ -107,18 +122,74 @@ namespace Taito.Gioco
                     Abitante abitante = isolato.Abitanti[k];
                     var posto = new Vector3(posti[k].x, 0f, posti[k].y);
 
-                    Renderer p = Crea(PrimitiveType.Cylinder, $"Abitante {abitante.Id}", pedina, transform);
-                    _pedine.Add(new Pedina
+                    Renderer p = Crea(PrimitiveType.Cylinder, $"Abitante {abitante.Id}", pedina, transform, true);
+                    _sottoIlClic[p.GetComponent<Collider>()] = (true, abitante.Id);
+                    var nuova = new Pedina
                     {
                         Renderer = p,
                         Abitante = abitante,
                         Posto = CentroIsolato(isolato.Id) + posto,
                         Caso = new System.Random(abitante.Id)
-                    });
+                    };
+                    _pedine.Add(nuova);
+                    _pedinaDi[abitante.Id] = nuova;
                 }
             }
 
+            _anello = Crea(PrimitiveType.Cylinder, "Selezione: anello", blocco, transform, false);
+            _anello.transform.localScale = new Vector3(DiametroAnello, 0.005f, DiametroAnello);
+            Colora(_anello, Colori.Selezione);
+            for (int i = 0; i < _cornice.Length; i++)
+            {
+                _cornice[i] = Crea(PrimitiveType.Cube, $"Selezione: cornice {i}", blocco, transform, false);
+                Colora(_cornice[i], Colori.Selezione);
+            }
+
+            Seleziona(null, null);
             Aggiorna(0f);
+        }
+
+        /// <summary>Che cosa c'e' sotto il clic. Falso se il collider non e' un abitante ne' un isolato.</summary>
+        public bool Trova(Collider collider, out bool abitante, out int id)
+        {
+            abitante = false;
+            id = -1;
+            if (collider == null || !_sottoIlClic.TryGetValue(collider, out var dove)) return false;
+            (abitante, id) = dove;
+            return true;
+        }
+
+        /// <summary>Mostra la selezione: un abitante (anello) o un isolato (cornice), o niente.</summary>
+        public void Seleziona(int? abitante, int? isolato)
+        {
+            _abitanteScelto = abitante.HasValue && _pedinaDi.ContainsKey(abitante.Value) ? abitante : null;
+            if (_anello != null) _anello.gameObject.SetActive(_abitanteScelto.HasValue);
+            MettiAnello();
+
+            foreach (Renderer barra in _cornice)
+                if (barra != null) barra.gameObject.SetActive(isolato.HasValue);
+            if (!isolato.HasValue || _cornice[0] == null) return;
+
+            Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaCornice / 2f);
+            float fuori = LatoBlocco / 2f + LarghezzaCornice / 2f, lungo = LatoBlocco + 2f * LarghezzaCornice;
+            Metti(_cornice[0], c + Vector3.forward * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
+            Metti(_cornice[1], c + Vector3.back * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
+            Metti(_cornice[2], c + Vector3.right * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
+            Metti(_cornice[3], c + Vector3.left * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
+        }
+
+        private static void Metti(Renderer r, Vector3 dove, Vector3 scala)
+        {
+            r.transform.localPosition = dove;
+            r.transform.localScale = scala;
+        }
+
+        /// <summary>L'anello segue la pedina, che passeggia.</summary>
+        private void MettiAnello()
+        {
+            if (!_abitanteScelto.HasValue || _anello == null) return;
+            Vector3 piede = _pedinaDi[_abitanteScelto.Value].Renderer.transform.localPosition;
+            _anello.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.005f, piede.z);
         }
 
         /// <summary>Legge lo stato nuovo e fa partire la sfumatura dai colori di adesso.</summary>
@@ -147,6 +218,11 @@ namespace Taito.Gioco
                 Destroy(transform.GetChild(i).gameObject);
             _blocchi.Clear();
             _pedine.Clear();
+            _pedinaDi.Clear();
+            _sottoIlClic.Clear();
+            _anello = null;
+            for (int i = 0; i < _cornice.Length; i++) _cornice[i] = null;
+            _abitanteScelto = null;
             _partita = null;
         }
 
@@ -161,12 +237,14 @@ namespace Taito.Gioco
                 Disegna(_tempo / _durata);
             }
 
-            if (!Cammina) return;
-            foreach (Pedina pedina in _pedine)
-            {
-                pedina.Passeggia(dt);
-                pedina.Metti();
-            }
+            if (Cammina)
+                foreach (Pedina pedina in _pedine)
+                {
+                    pedina.Passeggia(dt);
+                    pedina.Metti();
+                }
+
+            MettiAnello();
         }
 
         private void Disegna(float t)
@@ -188,11 +266,12 @@ namespace Taito.Gioco
             r.SetPropertyBlock(_proprieta);
         }
 
-        private static Renderer Crea(PrimitiveType tipo, string nome, Material materiale, Transform genitore)
+        /// <param name="cliccabile">Blocchi e pedine tengono il collider, per la selezione con il clic.</param>
+        private static Renderer Crea(PrimitiveType tipo, string nome, Material materiale, Transform genitore, bool cliccabile)
         {
             GameObject oggetto = GameObject.CreatePrimitive(tipo);
             oggetto.name = nome;
-            Destroy(oggetto.GetComponent<Collider>());
+            if (!cliccabile) Destroy(oggetto.GetComponent<Collider>());
             oggetto.transform.SetParent(genitore, false);
             var r = oggetto.GetComponent<Renderer>();
             r.sharedMaterial = materiale;

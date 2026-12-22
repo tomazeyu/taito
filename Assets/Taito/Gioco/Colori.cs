@@ -19,6 +19,12 @@ namespace Taito.Gioco
         public static readonly Color PedinaDivisa = Esadecimale(0xA855F7);
         public static readonly Color Strade = Esadecimale(0x57534E);
 
+        /// <summary>Anello sotto la pedina e cornice dell'isolato selezionati.</summary>
+        public static readonly Color Selezione = Esadecimale(0xFACC15);
+
+        /// <summary>I colori delle pedine, nell'ordine di <see cref="Frasi.Legenda"/>.</summary>
+        public static readonly Color[] Legenda = { TuSeguaci, TuPiegati, RivaleSeguaci, RivalePiegati, PedinaDivisa, PedinaDiNessuno };
+
         /// <summary>
         /// I blocchi tenuti sono il colore della fazione schiarito verso il grigio dei neutri:
         /// le pedine, nei colori pieni, si vedono anche sul blocco della loro fazione.

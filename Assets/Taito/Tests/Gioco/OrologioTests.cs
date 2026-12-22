@@ -187,6 +187,31 @@ namespace Taito.Gioco.Tests
         }
 
         [Test]
+        public void Azione_ChiudeLaPartita_SiFerma_SenzaAltriScatti()
+        {
+            var partita = new PartitaFinta();
+            var orologio = InCorsa(partita);
+
+            partita.Finita = true; // per esempio arrestato dopo un'intimidazione
+            orologio.DopoLAzione();
+
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.FinePartita));
+            Assert.That(orologio.Avanza(15), Is.False); // altrimenti AvanzaScatto lancerebbe l'eccezione
+        }
+
+        [Test]
+        public void Azione_NonTogliePausaDelGiocatore()
+        {
+            var partita = new PartitaFinta();
+            var orologio = InCorsa(partita);
+            orologio.Pausa();
+
+            orologio.DopoLAzione();
+
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Giocatore));
+        }
+
+        [Test]
         public void CinqueIsolati_PausaSoloLaPrimaSettimana_RiprendeIlGiocatore()
         {
             var partita = new PartitaFinta();

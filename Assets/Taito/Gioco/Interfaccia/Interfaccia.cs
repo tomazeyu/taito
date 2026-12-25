@@ -90,7 +90,6 @@ namespace Taito.Gioco
             for (int id = 0; id < _targhe.Length; id++)
             {
                 _targhe[id] = new Targa(id);
-                _targhe[id].style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
                 _targhe[id].pickingMode = PickingMode.Ignore;
                 strato.Add(_targhe[id]);
             }
@@ -286,11 +285,15 @@ namespace Taito.Gioco
             float fuori = Mappa.LatoBlocco / 2f + NumeroFuoriDalBlocco;
             var spigolo = new Vector3(sx * fuori, 0.02f, sz * fuori);
 
+            // Centrata sullo spigolo con la sua misura vera: lo spostamento del -50% non seguiva la targa quando
+            // cresceva con i simboli, e la targa si allargava solo verso destra, sopra l'isolato accanto.
             for (int id = 0; id < _targhe.Length; id++)
             {
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + spigolo, _camera);
-                _targhe[id].style.left = punto.x;
-                _targhe[id].style.top = punto.y;
+                Rect misura = _targhe[id].layout;
+                float larga = float.IsNaN(misura.width) ? 0f : misura.width, alta = float.IsNaN(misura.height) ? 0f : misura.height;
+                _targhe[id].style.left = punto.x - larga / 2f;
+                _targhe[id].style.top = punto.y - alta / 2f;
             }
         }
     }

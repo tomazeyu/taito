@@ -5,7 +5,10 @@ using static Taito.Gioco.Elementi;
 
 namespace Taito.Gioco
 {
-    /// <summary>In alto: settimana e scatto, velocita', tempo, denaro, uomini, sospetto, notorieta'.</summary>
+    /// <summary>
+    /// In alto: settimana e scatto, velocita' con "Pausa ogni settimana", tempo, denaro, uomini, sospetto, notorieta'.
+    /// Con un'azione in mano i quadratini del tempo che userebbe sono tratteggiati (T19).
+    /// </summary>
     public sealed class BarraInAlto
     {
         private static readonly Color Spento = new Color(0.27f, 0.25f, 0.24f);
@@ -15,6 +18,11 @@ namespace Taito.Gioco
         private readonly Label _settimana, _motivo, _tempo, _denaro, _uomini, _sospetto;
         private readonly VisualElement _scatto, _sospettoPieno, _quadratini, _pallini;
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
+        private readonly Button _settimanale;
+        private static Texture2D _righe;
+
+        /// <summary>Il tempo che userebbe l'azione in mano: tanti quadratini tratteggiati, gli ultimi pieni.</summary>
+        public int TempoPrevisto { get; set; }
 
         public BarraInAlto(VisualElement barra, Avvio avvio)
         {
@@ -35,6 +43,8 @@ namespace Taito.Gioco
                 velocita.Add(_velocita[v]);
             }
 
+            _settimanale = Pulsante("", () => avvio.PausaOgniSettimana = !avvio.PausaOgniSettimana, "velocita", "interruttore");
+            velocita.Add(_settimanale);
             _motivo = Testo("", "barra-motivo");
             velocita.Add(_motivo);
 
@@ -104,6 +114,8 @@ namespace Taito.Gioco
             for (int v = 0; v < _velocita.Length; v++)
                 _velocita[v].EnableInClassList("scelto", v == 0 ? fermo : !fermo && orologio.Velocita == v);
             _motivo.text = Frasi.MotivoPausa(orologio.Motivo);
+            _settimanale.text = Frasi.PausaSettimanale; // accesa: gialla come la velocita' scelta
+            _settimanale.EnableInClassList("scelto", orologio.PausaOgniSettimana);
 
             Fazione tu = p.Fazione(IdFazione.Giocatore);
             int totale = p.Parametri.TempoSettimanale;
@@ -113,8 +125,13 @@ namespace Taito.Gioco
                 for (int i = 0; i < totale; i++) _quadratini.Add(Quadratino(Spento));
             }
 
+            int primoUsato = tu.Tempo - Mathf.Min(TempoPrevisto, tu.Tempo);
             for (int i = 0; i < totale; i++)
-                _quadratini[i].style.backgroundColor = i < tu.Tempo ? Colori.Selezione : Spento;
+            {
+                bool usato = i >= primoUsato && i < tu.Tempo;
+                _quadratini[i].style.backgroundColor = usato ? Spento : i < tu.Tempo ? Colori.Selezione : Spento;
+                _quadratini[i].style.backgroundImage = usato ? new StyleBackground(Righe()) : new StyleBackground(StyleKeyword.None);
+            }
             _tempo.text = $"{tu.Tempo}/{totale}";
 
             _denaro.text = $"{tu.Denaro} crediti";
@@ -131,5 +148,18 @@ namespace Taito.Gioco
 
             for (int i = 0; i < _pallini.childCount; i++) _pallini[i].EnableInClassList("pallino-pieno", i < pallini);
         }
-    }
+    
+        /// <summary>Righe gialle oblique su fondo spento, fatte una volta dal codice.</summary>
+        private static Texture2D Righe()
+        {
+            if (_righe != null) return _righe;
+            const int lato = 16;
+            _righe = new Texture2D(lato, lato, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < lato; y++)
+            for (int x = 0; x < lato; x++)
+                _righe.SetPixel(x, y, (x + y) % 8 < 4 ? Colori.Selezione : Spento);
+            _righe.Apply();
+            return _righe;
+        }
+}
 }

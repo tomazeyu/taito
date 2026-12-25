@@ -6,9 +6,10 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// L'interfaccia in UI Toolkit (passo 5a): menu, barra in alto, pannelli a sinistra, scheda a destra,
-    /// evento e fine partita. Legge lo stato e chiede azioni e scelte solo tramite Avvio (PuoFare, Esegui, Scegli).
-    /// Si ridisegna quando cambia lo stato o la selezione; la barra si aggiorna a ogni fotogramma.
+    /// L'interfaccia in UI Toolkit (passo 5a, T19): menu, barra in alto, evento e pannelli a sinistra, scheda a destra,
+    /// barra delle azioni in basso, riga dell'azione in mano e riquadro sulla mappa, fine partita al centro.
+    /// Legge lo stato e chiede azioni e scelte solo tramite Avvio (PuoFare, Esegui, Scegli).
+    /// Si ridisegna quando cambia lo stato o la selezione; le barre si aggiornano a ogni fotogramma.
     /// </summary>
     [RequireComponent(typeof(Avvio), typeof(UIDocument), typeof(Selezione))]
     [RequireComponent(typeof(Mappa))]
@@ -22,15 +23,20 @@ namespace Taito.Gioco
         private Camera _camera;
 
         private VisualElement _gioco, _destra, _evento, _fine;
+        private Label _rigaMano;
         private BarraInAlto _barra;
+        private BarraAzioni _azioni;
+        private Suggerimento _suggerimento;
+        private RiquadroMappa _riquadro;
         private PannelloQuartiere _quartiere;
         private PannelloRivale _rivale;
-        private AzioniSenzaBersaglio _libere;
         private readonly SchedaIsolato _schedaIsolato = new SchedaIsolato();
         private Menu _menu;
         private Label[] _numeri;
 
         private int _versione = -1, _versioneSelezione = -1;
+        private int _versioneRiquadro = -1, _versioneManoRiquadro = -1;
+        private int? _sottoAbitante, _sottoIsolato;
         private MotivoPausa _motivo;
         private FaseGioco? _fase;
 
@@ -51,13 +57,17 @@ namespace Taito.Gioco
             _destra = radice.Q("destra");
             _evento = radice.Q("evento");
             _fine = radice.Q("fine");
-            VisualElement sinistra = radice.Q("sinistra");
+            _rigaMano = radice.Q<Label>("riga-mano");
+            VisualElement sinistra = radice.Q("sinistra-contenuto");
+            VisualElement sopra = radice.Q("sopra");
 
+            _suggerimento = new Suggerimento(sopra);
+            _riquadro = new RiquadroMappa(sopra);
             _barra = new BarraInAlto(radice.Q("barra"), _avvio);
+            _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
             _rivale = new PannelloRivale(sinistra);
-            _libere = new AzioniSenzaBersaglio(sinistra);
-            PannelloQuartiere.Legenda(sinistra);
+            _selezione.Rifiutato += Rifiuto;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
@@ -76,6 +86,15 @@ namespace Taito.Gioco
         private void OnDestroy()
         {
             if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
+            if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
+        }
+
+        /// <summary>Un clic non valido con l'azione in mano: il motivo sopra il bersaglio, come le reazioni.</summary>
+        private void Rifiuto(ClicMano clic)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null || !_selezione.Mano.Tipo.HasValue) return;
+            _reazioni.Mostra(new Reazione(clic.SuAbitante, clic.Id, Frasi.RifiutoAzione(_selezione.Mano.Tipo.Value, clic.Motivo, p)));
         }
 
         private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
@@ -99,6 +118,8 @@ namespace Taito.Gioco
                 {
                     _menu.Apri();
                     _reazioni.Svuota();
+                    _riquadro.Nascondi();
+                    _suggerimento.Chiudi();
                 }
 
                 _versione = -1;
@@ -106,7 +127,12 @@ namespace Taito.Gioco
 
             if (_avvio.Fase == FaseGioco.Menu || _avvio.Partita == null) return;
 
+            _barra.TempoPrevisto = _selezione.StatoMano == StatoMano.Attiva ? _avvio.Partita.CostoDi(_selezione.Mano.Tipo.Value).Tempo : 0;
             _barra.Aggiorna();
+            _azioni.Aggiorna();
+            _suggerimento.Aggiorna();
+            RigaMano();
+            Riquadro();
             MettiNumeri();
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
 
@@ -126,7 +152,6 @@ namespace Taito.Gioco
             Partita p = _avvio.Partita;
             _quartiere.Ridisegna(p);
             _rivale.Ridisegna(p);
-            _libere.Ridisegna(p, Fai);
             Scheda(p);
             FinestraEvento.Ridisegna(_evento, _avvio, _avvio.NomiAbitanti);
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
@@ -137,19 +162,62 @@ namespace Taito.Gioco
         {
             if (_selezione.Abitante.HasValue)
             {
-                SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai);
+                SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento);
             }
             else if (_selezione.Isolato.HasValue)
             {
-                _schedaIsolato.Ridisegna(_destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra);
+                _schedaIsolato.Ridisegna(_destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra, _suggerimento);
             }
             else
             {
+                // Senza selezione: come si gioca e i colori delle pedine.
                 _destra.Clear();
-                _destra.Add(Testo("Che cosa puoi fare", "titolo"));
+                _destra.Add(Testo(Frasi.ComeSiGioca, "titolo"));
                 _destra.Add(Testo(Frasi.Istruzioni, "piccolo"));
+                PannelloQuartiere.Legenda(_destra);
             }
         }
+
+        /// <summary>La riga in alto sulla mappa: come si usa l'azione in mano, o perche' e' in attesa.</summary>
+        private void RigaMano()
+        {
+            TipoAzione? tipo = _selezione.Mano.Tipo;
+            Mostra(_rigaMano, tipo.HasValue);
+            if (!tipo.HasValue) return;
+            bool attesa = _selezione.StatoMano == StatoMano.InAttesa;
+            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa) : Frasi.ComeUsare(tipo.Value);
+            _rigaMano.EnableInClassList("attesa", attesa);
+        }
+
+        /// <summary>Il riquadro vicino al mouse: chi c'e' sotto e, con un'azione in mano, che cosa farebbe.</summary>
+        private void Riquadro()
+        {
+            IPanel pannello = _documento.rootVisualElement.panel;
+            int? abitante = _selezione.SottoAbitante, isolato = _selezione.SottoIsolato;
+            if (pannello == null || (!abitante.HasValue && !isolato.HasValue))
+            {
+                _riquadro.Nascondi();
+                _sottoAbitante = _sottoIsolato = null;
+                return;
+            }
+
+            Vector2 schermo = _selezione.PuntoMouse;
+            Vector2 punto = RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(schermo.x, Screen.height - schermo.y));
+            bool uguale = abitante == _sottoAbitante && isolato == _sottoIsolato && _versioneRiquadro == _avvio.Versione
+                          && _versioneManoRiquadro == _selezione.Mano.Versione;
+            if (!uguale)
+            {
+                _sottoAbitante = abitante;
+                _sottoIsolato = isolato;
+                _versioneRiquadro = _avvio.Versione;
+                _versioneManoRiquadro = _selezione.Mano.Versione;
+                _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
+            }
+
+            _riquadro.Mostra(_ultimaDescrizione, punto);
+        }
+
+        private Descrizione _ultimaDescrizione;
 
         private void Fai(Azione azione) => _avvio.Esegui(azione);
 

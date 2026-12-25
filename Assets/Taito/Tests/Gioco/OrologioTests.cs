@@ -300,5 +300,90 @@ namespace Taito.Gioco.Tests
             Assert.That(partita.Settimana, Is.LessThanOrEqualTo(26));
             Assert.That(eventi, Is.GreaterThan(0), "in 26 settimane almeno un evento");
         }
+    
+
+        // ---------------------------------------------------------------- pausa a ogni settimana (T19)
+
+        private static Orologio OgniSettimana(PartitaFinta partita)
+        {
+            Orologio orologio = InCorsa(partita);
+            orologio.PausaOgniSettimana = true;
+            return orologio;
+        }
+
+        [Test]
+        public void PausaOgniSettimana_DaSola_SiFermaDopoOgniScatto_RiparteSoloIlGiocatore()
+        {
+            var partita = new PartitaFinta();
+            Orologio orologio = OgniSettimana(partita);
+
+            Assert.That(orologio.Avanza(15), Is.True);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.FineSettimana));
+            Assert.That(orologio.Avanza(60), Is.False, "ferma finche' non riparte il giocatore");
+            Assert.That(partita.Scatti, Is.EqualTo(1));
+
+            orologio.Riprendi();
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Nessuno));
+            Assert.That(orologio.Avanza(15), Is.True);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.FineSettimana));
+
+            orologio.ImpostaVelocita(2);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Nessuno), "anche scegliere la velocita' fa ripartire");
+        }
+
+        [Test]
+        public void PausaOgniSettimana_Spenta_NonSiFerma()
+        {
+            var partita = new PartitaFinta();
+            Orologio orologio = InCorsa(partita);
+            Assert.That(orologio.PausaOgniSettimana, Is.False);
+            orologio.Avanza(15);
+            orologio.Avanza(15);
+            Assert.That(partita.Scatti, Is.EqualTo(2));
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Nessuno));
+        }
+
+        [Test]
+        public void PausaOgniSettimana_ConUnEvento_PrimaLEvento_PoiLaPausa()
+        {
+            var partita = new PartitaFinta { DopoLoScatto = p => p.EventoInAttesa = true };
+            Orologio orologio = OgniSettimana(partita);
+
+            orologio.Avanza(15);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Evento), "l'evento ha la precedenza");
+
+            partita.EventoInAttesa = false;
+            orologio.DopoLaScelta();
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.FineSettimana), "dopo la scelta resta la pausa di fine settimana");
+        }
+
+        [Test]
+        public void PausaOgniSettimana_ConICinqueIsolati_UnaPausaSola()
+        {
+            var partita = new PartitaFinta { DopoLoScatto = p => p.PrimaSettimanaConCinque = true };
+            Orologio orologio = OgniSettimana(partita);
+
+            orologio.Avanza(15);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.CinqueIsolati), "la pausa dei 5 isolati ha la precedenza");
+            orologio.Riprendi();
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Nessuno), "non si aggiunge una seconda pausa");
+
+            partita.DopoLoScatto = null;
+            orologio.Avanza(15);
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.FineSettimana));
+        }
+
+        [Test]
+        public void PausaOgniSettimana_SpentaMentreAspetta_NienteDopoLaScelta()
+        {
+            var partita = new PartitaFinta { DopoLoScatto = p => p.EventoInAttesa = true };
+            Orologio orologio = OgniSettimana(partita);
+            orologio.Avanza(15);
+            orologio.PausaOgniSettimana = false;
+
+            partita.EventoInAttesa = false;
+            orologio.DopoLaScelta();
+            Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Nessuno));
+        }
     }
 }

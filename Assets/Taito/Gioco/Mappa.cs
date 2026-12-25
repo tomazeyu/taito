@@ -45,6 +45,18 @@ namespace Taito.Gioco
         public const float LarghezzaCornice = 0.12f;
         public const float AltezzaCornice = 0.46f;
 
+        /// <summary>Azione in mano (T19): anello sottile ai piedi dei bersagli validi, spesso sotto il mouse.</summary>
+        public const float DiametroAnelloBersaglio = 0.5f;
+        public const float DiametroAnelloSotto = 0.72f;
+
+        /// <summary>Cornici degli isolati validi: un filo sottile lungo il bordo in alto, spessa quella sotto il mouse.</summary>
+        public const float LarghezzaCorniceBersaglio = 0.08f;
+        public const float AltezzaCorniceBersaglio = 0.08f;
+        public const float LarghezzaCorniceSotto = 0.2f;
+
+        /// <summary>Quanto scuriscono i non validi mentre si ha un'azione in mano.</summary>
+        public const float Attenuati = 0.45f;
+
         private static readonly int ColoreBase = Shader.PropertyToID("_BaseColor");
 
         private readonly List<Pezzo> _blocchi = new List<Pezzo>();
@@ -59,6 +71,14 @@ namespace Taito.Gioco
 
         /// <summary>Le cornici degli isolati coinvolti nell'evento in attesa (§6, passo 5b).</summary>
         private readonly List<Renderer[]> _corniciEvento = new List<Renderer[]>();
+
+        /// <summary>Bersagli dell'azione in mano (T19). Null: nessuna azione in mano.</summary>
+        private HashSet<int> _abitantiValidi, _isolatiValidi;
+        private int? _sotto;
+        private readonly List<Renderer> _anelliBersaglio = new List<Renderer>();
+        private readonly List<int> _abitantiConAnello = new List<int>();
+        private readonly List<Renderer[]> _corniciBersaglio = new List<Renderer[]>();
+        private float _ultimoT = 1f;
         private Material _materialeCornici;
         private int? _abitanteScelto;
         private MaterialPropertyBlock _proprieta;
@@ -202,17 +222,74 @@ namespace Taito.Gioco
         }
 
         /// <summary>4 listelli gialli intorno al blocco; null li nasconde.</summary>
-        private static void MettiCornice(Renderer[] barre, int? isolato)
+        /// <param name="quota">L'altezza del centro dei listelli; senza, poggiano a terra.</param>
+        private static void MettiCornice(Renderer[] barre, int? isolato, float larghezza = LarghezzaCornice, float altezza = AltezzaCornice, float? quota = null)
         {
             foreach (Renderer barra in barre) barra.gameObject.SetActive(isolato.HasValue);
             if (!isolato.HasValue) return;
 
-            Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaCornice / 2f);
-            float fuori = LatoBlocco / 2f + LarghezzaCornice / 2f, lungo = LatoBlocco + 2f * LarghezzaCornice;
-            Metti(barre[0], c + Vector3.forward * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
-            Metti(barre[1], c + Vector3.back * fuori, new Vector3(lungo, AltezzaCornice, LarghezzaCornice));
-            Metti(barre[2], c + Vector3.right * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
-            Metti(barre[3], c + Vector3.left * fuori, new Vector3(LarghezzaCornice, AltezzaCornice, LatoBlocco));
+            Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (quota ?? altezza / 2f);
+            float fuori = LatoBlocco / 2f + larghezza / 2f, lungo = LatoBlocco + 2f * larghezza;
+            Metti(barre[0], c + Vector3.forward * fuori, new Vector3(lungo, altezza, larghezza));
+            Metti(barre[1], c + Vector3.back * fuori, new Vector3(lungo, altezza, larghezza));
+            Metti(barre[2], c + Vector3.right * fuori, new Vector3(larghezza, altezza, LatoBlocco));
+            Metti(barre[3], c + Vector3.left * fuori, new Vector3(larghezza, altezza, LatoBlocco));
+        }
+
+        /// <summary>
+        /// L'azione in mano (T19): bersagli validi con anello o cornice gialla sottile, quello sotto il mouse spesso,
+        /// i non validi scuriti. Con abitanti e isolati null si toglie tutto.
+        /// </summary>
+        public void MostraBersagli(IReadOnlyCollection<int> abitanti, IReadOnlyCollection<int> isolati, int? sotto)
+        {
+            if (_partita == null) return;
+            _abitantiValidi = abitanti == null ? null : new HashSet<int>(abitanti);
+            _isolatiValidi = isolati == null ? null : new HashSet<int>(isolati);
+            _sotto = sotto;
+
+            _abitantiConAnello.Clear();
+            if (_abitantiValidi != null) _abitantiConAnello.AddRange(_abitantiValidi);
+            while (_anelliBersaglio.Count < _abitantiConAnello.Count)
+            {
+                Renderer anello = Crea(PrimitiveType.Cylinder, $"Bersaglio: anello {_anelliBersaglio.Count}", _materialeCornici, transform, false);
+                Colora(anello, Colori.Selezione);
+                _anelliBersaglio.Add(anello);
+            }
+
+            for (int i = 0; i < _anelliBersaglio.Count; i++)
+            {
+                bool usato = i < _abitantiConAnello.Count;
+                _anelliBersaglio[i].gameObject.SetActive(usato);
+                if (!usato) continue;
+                float diametro = _abitantiConAnello[i] == _sotto ? DiametroAnelloSotto : DiametroAnelloBersaglio;
+                _anelliBersaglio[i].transform.localScale = new Vector3(diametro, 0.004f, diametro);
+            }
+
+            MettiAnelliBersaglio();
+
+            int quante = _isolatiValidi?.Count ?? 0;
+            while (_corniciBersaglio.Count < quante) _corniciBersaglio.Add(CreaCornice($"Bersaglio {_corniciBersaglio.Count}"));
+            int j = 0;
+            if (_isolatiValidi != null)
+                foreach (int isolato in _isolatiValidi)
+                {
+                    bool spessa = isolato == _sotto;
+                    if (spessa) MettiCornice(_corniciBersaglio[j++], isolato, LarghezzaCorniceSotto, AltezzaCornice);
+                    else MettiCornice(_corniciBersaglio[j++], isolato, LarghezzaCorniceBersaglio, AltezzaCorniceBersaglio, AltezzaBlocco);
+                }
+
+            for (; j < _corniciBersaglio.Count; j++) MettiCornice(_corniciBersaglio[j], null);
+            Disegna(_ultimoT);
+        }
+
+        private void MettiAnelliBersaglio()
+        {
+            for (int i = 0; i < _abitantiConAnello.Count && i < _anelliBersaglio.Count; i++)
+            {
+                if (!_pedinaDi.TryGetValue(_abitantiConAnello[i], out Pedina pedina)) continue;
+                Vector3 piede = pedina.Renderer.transform.localPosition;
+                _anelliBersaglio[i].transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.003f, piede.z);
+            }
         }
 
         private static void Metti(Renderer r, Vector3 dove, Vector3 scala)
@@ -260,6 +337,11 @@ namespace Taito.Gioco
             _anello = null;
             _cornice = null;
             _corniciEvento.Clear();
+            _anelliBersaglio.Clear();
+            _abitantiConAnello.Clear();
+            _corniciBersaglio.Clear();
+            _abitantiValidi = _isolatiValidi = null;
+            _sotto = null;
             _materialeCornici = null;
             _abitanteScelto = null;
             _partita = null;
@@ -284,19 +366,30 @@ namespace Taito.Gioco
                 }
 
             MettiAnello();
+            MettiAnelliBersaglio();
         }
 
         private void Disegna(float t)
         {
-            foreach (Pezzo blocco in _blocchi) Colora(blocco.Renderer, blocco.Colore(t));
+            _ultimoT = t;
+            for (int i = 0; i < _blocchi.Count; i++)
+            {
+                Color colore = _blocchi[i].Colore(t);
+                if (_isolatiValidi != null && !_isolatiValidi.Contains(i)) colore = Scurito(colore);
+                Colora(_blocchi[i].Renderer, colore);
+            }
 
             foreach (Pedina pedina in _pedine)
             {
-                Colora(pedina.Renderer, pedina.Colore(t));
+                Color colore = pedina.Colore(t);
+                if (_abitantiValidi != null && !_abitantiValidi.Contains(pedina.Abitante.Id)) colore = Scurito(colore);
+                Colora(pedina.Renderer, colore);
                 pedina.AltezzaAttuale = pedina.Altezza(t);
                 pedina.Metti();
             }
         }
+
+        private static Color Scurito(Color c) => new Color(c.r * Attenuati, c.g * Attenuati, c.b * Attenuati, c.a);
 
         private void Colora(Renderer r, Color colore)
         {

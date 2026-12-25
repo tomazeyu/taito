@@ -5,15 +5,24 @@
         <ui:VisualElement name="gioco" class="strato gioco" picking-mode="Ignore">
             <ui:VisualElement name="barra" class="barra" />
             <ui:VisualElement name="corpo" class="corpo" picking-mode="Ignore">
-                <ui:VisualElement name="sinistra" class="colonna sinistra" />
+                <ui:VisualElement name="sinistra" class="colonna sinistra">
+                    <ui:ScrollView name="sinistra-scorre" class="colonna-scorre">
+                        <ui:VisualElement name="evento" class="evento-colonna" />
+                        <ui:VisualElement name="sinistra-contenuto" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
                 <ui:VisualElement name="centro" class="centro" picking-mode="Ignore">
+                    <ui:VisualElement name="riga-mano-contenitore" class="riga-mano-contenitore" picking-mode="Ignore">
+                        <ui:Label name="riga-mano" class="riga-mano" picking-mode="Ignore" />
+                    </ui:VisualElement>
                     <ui:VisualElement name="fine" class="finestra" />
-                    <ui:VisualElement name="evento" class="finestra" />
                 </ui:VisualElement>
                 <ui:VisualElement name="destra" class="colonna destra" />
             </ui:VisualElement>
+            <ui:VisualElement name="azioni" class="barra-azioni" />
         </ui:VisualElement>
         <ui:VisualElement name="reazioni" class="strato" picking-mode="Ignore" />
+        <ui:VisualElement name="sopra" class="strato" picking-mode="Ignore" />
         <ui:VisualElement name="menu" class="schermo-menu" />
     </ui:VisualElement>
 </ui:UXML>

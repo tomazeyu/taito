@@ -13,26 +13,27 @@
 
 /* Barra in alto */
 .barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(28, 25, 23); border-bottom-width: 1px; border-bottom-color: rgb(68, 64, 60); }
-.barra-gruppo { align-items: center; margin-right: 24px; }
+.barra-gruppo { align-items: center; margin-right: 14px; flex-shrink: 0; }
 .barra-voce { font-size: 16px; color: rgb(168, 162, 158); margin-right: 6px; }
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
-.barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; }
+.barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; white-space: nowrap; }
 .quadratini { margin-right: 6px; }
 .quadratino { width: 10px; height: 18px; margin-right: 2px; border-radius: 2px; }
 .pallino { width: 14px; height: 14px; margin-right: 4px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
 .pallino-pieno { background-color: rgb(250, 204, 21); }
 .barretta { height: 10px; border-radius: 3px; overflow: hidden; background-color: rgb(68, 64, 60); }
 .barretta-piena { height: 100%; width: 0; }
-.barretta-scatto { width: 110px; }
-.barretta-sospetto { width: 90px; }
+.barretta-scatto { width: 80px; }
+.barretta-sospetto { width: 70px; }
 .barretta-quota { width: 90px; margin-left: 8px; flex-shrink: 0; }
 
 /* Colonne */
 .corpo { flex-grow: 1; flex-direction: row; }
 .colonna { flex-shrink: 0; padding: 8px 10px; background-color: rgb(28, 25, 23); }
-.sinistra { width: 300px; border-right-width: 1px; border-right-color: rgb(68, 64, 60); }
+.sinistra { width: 360px; border-right-width: 1px; border-right-color: rgb(68, 64, 60); }
 .destra { width: 380px; flex-direction: column; border-left-width: 1px; border-left-color: rgb(68, 64, 60); }
-.centro { flex-grow: 1; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 16px; }
+.centro { flex-grow: 1; flex-direction: column; justify-content: center; align-items: center; }
+.colonna-scorre { flex-grow: 1; }
 .scheda-fissa { flex-shrink: 0; }
 .cause { flex-grow: 1; flex-shrink: 1; min-height: 60px; }
 .scheda-scorre { flex-grow: 1; flex-shrink: 1; }
@@ -118,3 +119,55 @@
 .reazione-frase { font-size: 16px; color: rgb(245, 245, 244); }
 .reazione-numero { font-size: 18px; -unity-font-style: bold; }
 .reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(245, 245, 244); padding: 0 5px; border-radius: 3px; background-color: rgba(28, 25, 23, 0.88); }
+
+
+/* ---------------------------------------------------------------- Passo A (T19) */
+
+/* Barra delle azioni in basso, sempre visibile */
+.barra-azioni { height: 132px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 0 14px 10px 14px;
+    background-color: rgb(28, 25, 23); border-top-width: 1px; border-top-color: rgb(68, 64, 60); }
+.gruppo-azioni { margin: 0 14px; }
+.gruppo-azioni-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(214, 211, 209); margin-bottom: 4px; }
+.unity-button.azione-barra { width: 100px; height: 92px; margin: 0 3px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
+    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 6px; }
+.unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); }
+.unity-button.azione-barra.in-mano { color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); }
+.unity-button.azione-barra.in-attesa { color: rgb(231, 229, 228); background-color: rgb(66, 58, 30); border-color: rgb(250, 204, 21); opacity: 0.75; }
+.unity-button.azione-barra.spento { opacity: 0.4; }
+.tasto { position: absolute; left: 6px; top: 3px; font-size: 16px; -unity-font-style: bold; }
+.icona { width: 28px; height: 28px; margin-bottom: 2px; }
+.azione-barra-nome { font-size: 16px; -unity-text-align: middle-center; }
+.costo-breve { flex-direction: row; align-items: center; justify-content: center; }
+.costo-breve > .unity-label { font-size: 16px; }
+.quadratino-costo { width: 7px; height: 12px; margin: 0 4px 0 2px; border-radius: 1px; }
+
+/* Riga in alto sulla mappa con l'azione in mano */
+.riga-mano-contenitore { position: absolute; left: 0; right: 0; top: 12px; align-items: center; }
+.riga-mano { font-size: 18px; -unity-font-style: bold; color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); padding: 6px 16px; border-radius: 18px; }
+.riga-mano.attesa { color: rgb(250, 204, 21); background-color: rgba(28, 25, 23, 0.92); border-width: 2px; border-color: rgb(250, 204, 21); }
+
+/* Suggerimenti al passaggio del mouse (pulsanti) e riquadro della mappa */
+.suggerimento, .riquadro { position: absolute; max-width: 420px; padding: 6px 10px; border-radius: 6px; border-width: 1px; border-color: rgb(87, 83, 78);
+    background-color: rgba(28, 25, 23, 0.95); }
+.suggerimento > .unity-label, .riquadro > .unity-label { font-size: 16px; white-space: normal; }
+.riquadro-titolo { -unity-font-style: bold; }
+.riquadro-rifiuto { color: rgb(168, 162, 158); }
+
+/* Evento in cima alla colonna sinistra */
+.evento-colonna { margin-bottom: 8px; padding: 8px 10px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(41, 37, 36); }
+
+/* Schede corte: barrette con la tacca della soglia, azioni di una riga */
+.barra-soglia-riga { height: 24px; flex-direction: row; align-items: center; }
+.barra-soglia-nome { width: 100px; font-size: 16px; color: rgb(214, 211, 209); }
+.barra-soglia { flex-grow: 1; height: 10px; border-radius: 3px; background-color: rgb(68, 64, 60); }
+.barra-soglia-piena { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.tacca { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
+.barra-soglia-valore { width: 44px; -unity-font-style: bold; -unity-text-align: middle-right; }
+.unity-button.azione-riga { flex-direction: row; justify-content: space-between; align-items: center; height: 36px; margin: 0 0 4px 0; padding: 0 10px;
+    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 4px; }
+.unity-button.azione-riga:hover { border-color: rgb(250, 204, 21); }
+.azione-riga-nome { -unity-font-style: bold; }
+.non-ora { font-size: 16px; white-space: normal; color: rgb(168, 162, 158); margin-top: 2px; }
+
+/* Interruttore "Pausa ogni settimana" */
+.unity-button.interruttore { width: auto; padding: 0 10px; }

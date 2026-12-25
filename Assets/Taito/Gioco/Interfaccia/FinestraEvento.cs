@@ -6,9 +6,9 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// In basso al centro: l'evento da scegliere (§6), o la pausa dei 5 isolati (§5.1).
+    /// In cima alla colonna sinistra (T19): l'evento da scegliere (§6), o la pausa dei 5 isolati (§5.1).
     /// Ogni scelta mostra costo, effetto e rischio; quelle impossibili restano, spente, con il motivo.
-    /// Sta in basso e non al posto della scheda: durante l'evento si possono ancora leggere abitanti e isolati.
+    /// Non copre la mappa ne' la scheda: durante l'evento si possono ancora leggere abitanti e isolati.
     /// </summary>
     public static class FinestraEvento
     {
@@ -20,7 +20,6 @@ namespace Taito.Gioco
             bool evento = orologio.Motivo == MotivoPausa.Evento && p.EventoInAttesa != null;
             bool cinque = orologio.Motivo == MotivoPausa.CinqueIsolati;
             Mostra(finestra, evento || cinque);
-            finestra.EnableInClassList("finestra-evento", evento);
 
             if (cinque)
             {

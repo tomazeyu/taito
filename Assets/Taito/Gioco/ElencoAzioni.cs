@@ -72,6 +72,83 @@ namespace Taito.Gioco
             return voci;
         }
 
+        /// <summary>Le 13 azioni nell'ordine della barra: A1-A6, poi B1-B7.</summary>
+        public static readonly TipoAzione[] Tutte =
+        {
+            TipoAzione.Parlare, TipoAzione.Assemblea, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante,
+            TipoAzione.OrganizzareLaDifesa, TipoAzione.Denunciare,
+            TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo,
+            TipoAzione.PunizioneEsemplare, TipoAzione.ComprareIlSilenzio, TipoAzione.FareUnFavore
+        };
+
+        /// <summary>Reclutare e Comprare il silenzio: si fanno subito, senza bersaglio.</summary>
+        public static bool SenzaBersaglioDa(TipoAzione tipo) => tipo == TipoAzione.Reclutare || tipo == TipoAzione.ComprareIlSilenzio;
+
+        /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio.</summary>
+        public static bool SuIsolatoDa(TipoAzione tipo) =>
+            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0;
+
+        /// <summary>
+        /// L'azione su un bersaglio. Presidiare dall'azione in mano manda 1 uomo libero
+        /// (<see cref="Azione.NonAssegnati"/>); spostare tra isolati e ritirare restano nella scheda.
+        /// </summary>
+        public static Azione AzioneSu(TipoAzione tipo, int bersaglio) =>
+            tipo == TipoAzione.Presidiare ? Azione.Presidiare(Tu, Azione.NonAssegnati, bersaglio, 1) : new Azione(Tu, tipo, bersaglio);
+
+        /// <summary>Ogni bersaglio possibile (tutti gli abitanti o tutti gli isolati) con il motivo di PuoFare.</summary>
+        public static List<(int Id, MotivoRifiuto Motivo)> Candidati(Partita partita, TipoAzione tipo)
+        {
+            var candidati = new List<(int, MotivoRifiuto)>();
+            if (SenzaBersaglioDa(tipo)) return candidati;
+            int quanti = SuIsolatoDa(tipo) ? partita.Quartiere.Isolati.Count : partita.Quartiere.Abitanti.Count;
+            for (int id = 0; id < quanti; id++) candidati.Add((id, partita.PuoFare(AzioneSu(tipo, id))));
+            return candidati;
+        }
+
+        /// <summary>I bersagli validi adesso: quelli per cui PuoFare dice Nessuno.</summary>
+        public static List<int> Bersagli(Partita partita, TipoAzione tipo)
+        {
+            var bersagli = new List<int>();
+            foreach ((int id, MotivoRifiuto motivo) in Candidati(partita, tipo))
+                if (motivo == MotivoRifiuto.Nessuno) bersagli.Add(id);
+            return bersagli;
+        }
+
+        /// <summary>
+        /// Manca solo una risorsa: tempo, crediti o (per il presidio) uomini liberi. PuoFare controlla i requisiti
+        /// del bersaglio prima delle risorse, quindi un bersaglio con questo motivo sarebbe valido.
+        /// </summary>
+        public static bool MancaUnaRisorsa(TipoAzione tipo, MotivoRifiuto motivo) =>
+            motivo == MotivoRifiuto.TempoInsufficiente || motivo == MotivoRifiuto.DenaroInsufficiente
+            || (tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti);
+
+        /// <summary>
+        /// Il pulsante della barra: acceso se c'e' almeno un bersaglio valido (o, senza bersaglio, se PuoFare dice si').
+        /// Spento: il motivo piu' frequente tra i bersagli; a parita', il primo nell'ordine dei motivi.
+        /// </summary>
+        public static MotivoRifiuto MotivoDelPulsante(Partita partita, TipoAzione tipo)
+        {
+            if (SenzaBersaglioDa(tipo)) return partita.PuoFare(new Azione(Tu, tipo));
+
+            var conti = new Dictionary<MotivoRifiuto, int>();
+            foreach ((int _, MotivoRifiuto motivo) in Candidati(partita, tipo))
+            {
+                if (motivo == MotivoRifiuto.Nessuno) return MotivoRifiuto.Nessuno;
+                conti[motivo] = conti.TryGetValue(motivo, out int n) ? n + 1 : 1;
+            }
+
+            MotivoRifiuto scelto = MotivoRifiuto.BersaglioNonValido;
+            int massimo = 0;
+            foreach (var kv in conti)
+                if (kv.Value > massimo || (kv.Value == massimo && kv.Key < scelto))
+                {
+                    scelto = kv.Key;
+                    massimo = kv.Value;
+                }
+
+            return scelto;
+        }
+
         /// <summary>Da dove si possono portare uomini nell'isolato: prima i liberi, poi gli isolati con uomini tuoi.</summary>
         public static List<OrigineUomini> Origini(Partita partita, int isolato)
         {

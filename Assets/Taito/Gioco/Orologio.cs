@@ -17,7 +17,10 @@ namespace Taito.Gioco
         /// <summary>§5.1: prima settimana con 5 isolati. Riparte solo il giocatore.</summary>
         CinqueIsolati,
 
-        FinePartita
+        FinePartita,
+
+        /// <summary>"Pausa a ogni settimana" (T19): dopo ogni scatto. Riparte solo il giocatore.</summary>
+        FineSettimana
     }
 
     /// <summary>
@@ -38,6 +41,25 @@ namespace Taito.Gioco
 
         /// <summary>Dopo un evento resta da mostrare la pausa dei 5 isolati, se lo scatto l'aveva fatta scattare insieme.</summary>
         private bool _cinqueInSospeso;
+
+        /// <summary>Lo scatto ha chiesto la pausa di fine settimana, ma un evento ha la precedenza: arriva dopo la scelta.</summary>
+        private bool _settimanaInSospeso;
+
+        private bool _pausaOgniSettimana;
+
+        /// <summary>
+        /// Acceso: dopo ogni scatto l'orologio si ferma e riparte solo il giocatore (T19).
+        /// Evento, pausa dei 5 isolati e fine partita hanno la precedenza.
+        /// </summary>
+        public bool PausaOgniSettimana
+        {
+            get => _pausaOgniSettimana;
+            set
+            {
+                _pausaOgniSettimana = value;
+                if (!value) _settimanaInSospeso = false;
+            }
+        }
 
         /// <param name="inPausa">Si comincia fermi, con il tempo di guardare la mappa.</param>
         public Orologio(IPartitaInCorso partita, int velocita = 1, bool inPausa = true)
@@ -102,7 +124,8 @@ namespace Taito.Gioco
         /// <summary>Riparte solo dalle pause che il giocatore puo' togliere.</summary>
         public void Riprendi()
         {
-            if (Motivo == MotivoPausa.Giocatore || Motivo == MotivoPausa.CinqueIsolati) Motivo = MotivoPausa.Nessuno;
+            if (Motivo == MotivoPausa.Giocatore || Motivo == MotivoPausa.CinqueIsolati || Motivo == MotivoPausa.FineSettimana)
+                Motivo = MotivoPausa.Nessuno;
         }
 
         /// <summary>Il tasto Spazio.</summary>
@@ -134,11 +157,13 @@ namespace Taito.Gioco
         private void Controlla(bool dopoUnoScatto)
         {
             if (dopoUnoScatto && _partita.PrimaSettimanaConCinque) _cinqueInSospeso = true;
+            if (dopoUnoScatto && PausaOgniSettimana) _settimanaInSospeso = true;
 
             if (_partita.Finita)
             {
                 Motivo = MotivoPausa.FinePartita;
                 _cinqueInSospeso = false;
+                _settimanaInSospeso = false;
             }
             else if (_partita.EventoInAttesa)
             {
@@ -146,8 +171,15 @@ namespace Taito.Gioco
             }
             else if (_cinqueInSospeso)
             {
+                // Anche questa la toglie solo il giocatore: vale come pausa di fine settimana.
                 Motivo = MotivoPausa.CinqueIsolati;
                 _cinqueInSospeso = false;
+                _settimanaInSospeso = false;
+            }
+            else if (_settimanaInSospeso)
+            {
+                if (Motivo == MotivoPausa.Nessuno) Motivo = MotivoPausa.FineSettimana;
+                _settimanaInSospeso = false;
             }
         }
 

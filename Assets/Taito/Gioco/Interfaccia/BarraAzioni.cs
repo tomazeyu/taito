@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using Taito.Simulazione;
+using UnityEngine.UIElements;
+using static Taito.Gioco.Elementi;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// La barra delle azioni in basso (T19): due gruppi, Attivista (A1-A6) e Banda (B1-B7). Ogni pulsante ha il tasto
+    /// nell'angolo, l'icona, il nome breve e il costo breve. Spento se non c'e' nessun bersaglio valido (il motivo al
+    /// passaggio del mouse); giallo se e' in mano; attenuato con bordo giallo se e' in mano ma in attesa.
+    /// </summary>
+    public sealed class BarraAzioni
+    {
+        private readonly Avvio _avvio;
+        private readonly Selezione _selezione;
+        private readonly Dictionary<TipoAzione, Button> _pulsanti = new Dictionary<TipoAzione, Button>();
+        private readonly Dictionary<TipoAzione, MotivoRifiuto> _motivi = new Dictionary<TipoAzione, MotivoRifiuto>();
+        private int _versionePartita = -1, _versioneMano = -1;
+        private StatoMano _statoDisegnato;
+
+        public BarraAzioni(VisualElement barra, Avvio avvio, Selezione selezione, Suggerimento suggerimento)
+        {
+            _avvio = avvio;
+            _selezione = selezione;
+
+            VisualElement attivista = Gruppo(barra, "Attivista");
+            VisualElement banda = Gruppo(barra, "Banda");
+            for (int i = 0; i < ElencoAzioni.Tutte.Length; i++)
+            {
+                TipoAzione tipo = ElencoAzioni.Tutte[i];
+                Button pulsante = Pulsante("", () => _selezione.Usa(tipo), "azione-barra");
+                pulsante.Add(Testo(Selezione.NomiTasti[i], "tasto"));
+                pulsante.Add(new Icona(tipo));
+                pulsante.Add(Testo(Frasi.NomeBreve(tipo), "azione-barra-nome"));
+                pulsante.Add(Blocco("costo-breve"));
+                suggerimento.Collega(pulsante, () => Spiega(tipo));
+                (ElencoAzioni.DellAttivista(tipo) ? attivista : banda).Add(pulsante);
+                _pulsanti[tipo] = pulsante;
+            }
+        }
+
+        private static VisualElement Gruppo(VisualElement barra, string titolo)
+        {
+            VisualElement gruppo = Blocco("gruppo-azioni");
+            gruppo.Add(Testo(titolo.ToUpperInvariant(), "gruppo-azioni-titolo"));
+            VisualElement riga = Blocco("riga");
+            gruppo.Add(riga);
+            barra.Add(gruppo);
+            return riga;
+        }
+
+        /// <summary>Il testo al passaggio del mouse: effetto e rischio, oppure perche' e' spento.</summary>
+        private string Spiega(TipoAzione tipo)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null) return null;
+            string testo = EffettoERischio(tipo, p);
+            MotivoRifiuto motivo = _motivi.TryGetValue(tipo, out MotivoRifiuto m) ? m : MotivoRifiuto.Nessuno;
+            if (_selezione.Mano.Tipo == tipo && _selezione.StatoMano == StatoMano.InAttesa)
+                return $"{Frasi.InAttesa(tipo, _selezione.MotivoAttesa)}\n{testo}";
+            return motivo == MotivoRifiuto.Nessuno ? testo : $"{Frasi.RifiutoAzione(tipo, motivo, p)}\n{testo}";
+        }
+
+        /// <summary>Ogni fotogramma; ricalcola solo quando cambiano la partita o la mano.</summary>
+        public void Aggiorna()
+        {
+            Partita p = _avvio.Partita;
+            if (p == null) return;
+            if (_versionePartita == _avvio.Versione && _versioneMano == _selezione.Mano.Versione && _statoDisegnato == _selezione.StatoMano) return;
+            _versionePartita = _avvio.Versione;
+            _versioneMano = _selezione.Mano.Versione;
+            _statoDisegnato = _selezione.StatoMano;
+
+            foreach (KeyValuePair<TipoAzione, Button> coppia in _pulsanti)
+            {
+                TipoAzione tipo = coppia.Key;
+                Button pulsante = coppia.Value;
+                MotivoRifiuto motivo = ElencoAzioni.MotivoDelPulsante(p, tipo);
+                _motivi[tipo] = motivo;
+
+                bool inMano = _selezione.Mano.Tipo == tipo;
+                bool attesa = inMano && _selezione.StatoMano == StatoMano.InAttesa;
+                pulsante.EnableInClassList("in-mano", inMano && !attesa);
+                pulsante.EnableInClassList("in-attesa", attesa);
+                pulsante.EnableInClassList("spento", !inMano && motivo != MotivoRifiuto.Nessuno);
+
+                (int tempo, int denaro) = p.CostoDi(tipo);
+                VisualElement vecchio = pulsante.Q(className: "costo-breve");
+                int indice = pulsante.IndexOf(vecchio);
+                pulsante.RemoveAt(indice);
+                pulsante.Insert(indice, CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0));
+            }
+        }
+    }
+}

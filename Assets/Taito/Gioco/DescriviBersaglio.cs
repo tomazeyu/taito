@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// Il riquadro al passaggio del mouse. <see cref="Effetto"/> e <see cref="Rischio"/> sono a parole
+    /// (workaround, T19): quando il nucleo dara' l'anteprima esatta, cambia solo questo testo.
+    /// </summary>
+    public sealed record Descrizione(string Titolo, IReadOnlyList<string> Righe, string Effetto, string Rischio, string Rifiuto);
+
+    /// <summary>La grandezza di una persona piu' vicina alla sua soglia di posizione.</summary>
+    public readonly struct SogliaVicina
+    {
+        public SogliaVicina(Grandezza grandezza, IdFazione fazione, double valore, double soglia)
+        {
+            Grandezza = grandezza;
+            Fazione = fazione;
+            Valore = valore;
+            Soglia = soglia;
+        }
+
+        public Grandezza Grandezza { get; }
+        public IdFazione Fazione { get; }
+        public double Valore { get; }
+        public double Soglia { get; }
+    }
+
+    /// <summary>Che cosa dire di una persona o di un isolato sotto il mouse. C# puro; soglie solo da Parametri.</summary>
+    public static class DescriviBersaglio
+    {
+        /// <summary>
+        /// Sostegno contro <see cref="ParametriSimulazione.SogliaSegue"/> e paura contro
+        /// <see cref="ParametriSimulazione.SogliaSiPiega"/>, verso te e verso il rivale: vince la distanza minore;
+        /// a parita', prima te, prima il sostegno.
+        /// </summary>
+        public static SogliaVicina PiuVicina(Abitante a, ParametriSimulazione p)
+        {
+            var candidati = new[]
+            {
+                new SogliaVicina(Grandezza.Sostegno, IdFazione.Giocatore, a.Sostegno(IdFazione.Giocatore), p.SogliaSegue),
+                new SogliaVicina(Grandezza.Paura, IdFazione.Giocatore, a.Paura(IdFazione.Giocatore), p.SogliaSiPiega),
+                new SogliaVicina(Grandezza.Sostegno, IdFazione.Rivale, a.Sostegno(IdFazione.Rivale), p.SogliaSegue),
+                new SogliaVicina(Grandezza.Paura, IdFazione.Rivale, a.Paura(IdFazione.Rivale), p.SogliaSiPiega)
+            };
+
+            SogliaVicina migliore = candidati[0];
+            foreach (SogliaVicina c in candidati)
+                if (Math.Abs(c.Valore - c.Soglia) < Math.Abs(migliore.Valore - migliore.Soglia)) migliore = c;
+            return migliore;
+        }
+
+        /// <summary>
+        /// Persona o isolato sotto il mouse; con un'azione in mano anche effetto e rischio, o il motivo del rifiuto.
+        /// Con un'azione sull'isolato, una persona vale per il suo isolato (come il clic).
+        /// </summary>
+        public static Descrizione Di(Partita p, int? abitante, int? isolato, IReadOnlyList<string> nomi, TipoAzione? inMano)
+        {
+            if (inMano.HasValue && ElencoAzioni.SuIsolatoDa(inMano.Value) && abitante.HasValue)
+            {
+                isolato = p.Quartiere.Abitanti[abitante.Value].Isolato;
+                abitante = null;
+            }
+
+            Descrizione base_;
+            int id;
+            bool suIsolato;
+            if (abitante.HasValue)
+            {
+                id = abitante.Value;
+                suIsolato = false;
+                Abitante a = p.Quartiere.Abitanti[id];
+                string titolo = $"{Frasi.Nome(nomi, id)} {Frasi.Minuscola(Frasi.Posizione(p.PosizioneDi(a), p.Rivale))}";
+                base_ = new Descrizione(titolo, new[] { Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) }, null, null, null);
+            }
+            else if (isolato.HasValue)
+            {
+                id = isolato.Value;
+                suIsolato = true;
+                Isolato i = p.Quartiere.Isolati[id];
+                int conTe = 0, colRivale = 0;
+                foreach (Abitante a in i.Abitanti)
+                {
+                    Posizione pos = p.PosizioneDi(a);
+                    if (pos.StaCon(IdFazione.Giocatore)) conTe++;
+                    else if (pos.StaCon(IdFazione.Rivale)) colRivale++;
+                }
+
+                string chi = i.TenutoDa == null ? "non lo tiene nessuno"
+                    : i.TenutoDa == IdFazione.Giocatore ? "lo tieni tu" : $"lo tiene {Frasi.IlRivale(p.Rivale)}";
+                base_ = new Descrizione($"Isolato {id} · {chi}",
+                    new[] { $"Con te {conTe} · col rivale {colRivale} · con nessuno {i.Abitanti.Count - conTe - colRivale}" }, null, null, null);
+            }
+            else
+            {
+                return null;
+            }
+
+            if (!inMano.HasValue || ElencoAzioni.SenzaBersaglioDa(inMano.Value) || ElencoAzioni.SuIsolatoDa(inMano.Value) != suIsolato)
+                return base_;
+
+            TipoAzione tipo = inMano.Value;
+            MotivoRifiuto motivo = p.PuoFare(ElencoAzioni.AzioneSu(tipo, id));
+            if (motivo != MotivoRifiuto.Nessuno) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, motivo, p) };
+
+            string rischio = Frasi.Rischio(tipo, p.Parametri, p.Rivale);
+            return base_ with { Effetto = Frasi.Effetto(tipo, p.Parametri), Rischio = rischio.Length > 0 ? rischio : null };
+        }
+    }
+}

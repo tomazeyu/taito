@@ -56,44 +56,90 @@ namespace Taito.Gioco
         public static void Mostra(VisualElement elemento, bool visibile) =>
             elemento.style.display = visibile ? DisplayStyle.Flex : DisplayStyle.None;
 
-        /// <summary>
-        /// Un'azione: se si puo' fare, un pulsante con nome, costo, effetto e rischi;
-        /// se no, una riga compatta con il motivo (da PuoFare, scritto in Frasi).
-        /// </summary>
-        public static VisualElement PulsanteAzione(VoceAzione voce, Partita partita, Action<Simulazione.Azione> fai, string nome = null, bool dettagli = true)
+        /// <summary>Il costo corto (T19): "1 ■ · 20 cr", dove ■ e' un quadratino giallo come quelli del tempo.</summary>
+        public static VisualElement CostoBreve(int tempo, int denaro, int uomini = 0)
         {
-            nome ??= Frasi.NomeAzione(voce.Tipo);
-            if (!voce.Possibile)
+            VisualElement costo = Blocco("costo-breve");
+            if (uomini > 0)
             {
-                // Compatta: una riga sola, nome in grassetto e motivo.
-                return Testo($"<b>{nome}</b>  {Frasi.Rifiuto(voce.Motivo, partita)}", "azione-spenta");
+                costo.Add(Testo(uomini == 1 ? "1 uomo" : $"{uomini} uomini"));
+                return costo;
             }
 
-            Button pulsante = Pulsante("", () => fai(voce.Azione), "azione");
-            VisualElement testa = Blocco("riga", "azione-testa");
-            testa.Add(Testo(nome, "azione-nome"));
-            testa.Add(Testo(Frasi.Costo(voce.Tempo, voce.Denaro), "azione-costo"));
-            pulsante.Add(testa);
-            if (!dettagli) return pulsante;
-            pulsante.Add(Testo(Frasi.Effetto(voce.Tipo, partita.Parametri), "azione-effetto"));
-            string rischio = Frasi.Rischio(voce.Tipo, partita.Parametri, partita.Rivale);
-            if (rischio.Length > 0) pulsante.Add(Testo("Rischio: " + rischio, "azione-rischio"));
+            if (tempo > 0)
+            {
+                costo.Add(Testo(tempo.ToString()));
+                costo.Add(Quadratino(Colori.Selezione, "quadratino-costo"));
+            }
+
+            if (denaro > 0) costo.Add(Testo(tempo > 0 ? $"· {denaro} cr" : $"{denaro} cr"));
+            if (tempo <= 0 && denaro <= 0) costo.Add(Testo("gratis"));
+            return costo;
+        }
+
+        /// <summary>Effetto e rischio di un'azione, per il suggerimento al passaggio del mouse.</summary>
+        public static string EffettoERischio(TipoAzione tipo, Partita partita, string nome = null)
+        {
+            string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita.Parametri)}";
+            string rischio = Frasi.Rischio(tipo, partita.Parametri, partita.Rivale);
+            return rischio.Length > 0 ? $"{testo}\nRischio: {rischio}" : testo;
+        }
+
+        /// <summary>
+        /// "Fai subito" nelle schede (T19): un pulsante di una riga, nome e costo, che agisce subito sulla persona
+        /// o sull'isolato aperto (tramite Avvio.Esegui). Effetto e rischio al passaggio del mouse.
+        /// </summary>
+        public static Button RigaAzione(VoceAzione voce, Partita partita, Action<Azione> fai, Suggerimento suggerimento, string nome = null)
+        {
+            nome ??= Frasi.NomeBreve(voce.Tipo);
+            Button pulsante = Pulsante("", () => fai(voce.Azione), "azione-riga");
+            pulsante.Add(Testo(nome, "azione-riga-nome"));
+            pulsante.Add(CostoBreve(voce.Tempo, voce.Denaro, voce.Tipo == TipoAzione.Presidiare ? voce.Azione.Quanti : 0));
+            suggerimento?.Collega(pulsante, () => EffettoERischio(voce.Tipo, partita, nome));
             return pulsante;
         }
 
         /// <summary>
-        /// Un gruppo di azioni: prima quelle possibili, per intero; poi quelle spente, una riga per motivo
-        /// (per esempio durante un evento: tutte in una riga sola invece della stessa frase ripetuta).
+        /// "Fai subito" e poi "Non ora": le possibili come pulsanti di una riga, le altre in una riga sola
+        /// con i motivi al passaggio del mouse.
         /// </summary>
-        public static void Azioni(VisualElement dove, IEnumerable<VoceAzione> voci, Partita partita, Action<Simulazione.Azione> fai)
+        public static void FaiSubitoENonOra(VisualElement dove, IEnumerable<VoceAzione> voci, Partita partita, Action<Azione> fai, Suggerimento suggerimento)
         {
             List<VoceAzione> elenco = voci.ToList();
-            foreach (VoceAzione voce in elenco.Where(v => v.Possibile)) dove.Add(PulsanteAzione(voce, partita, fai));
-            foreach (var motivo in elenco.Where(v => !v.Possibile).GroupBy(v => Frasi.Rifiuto(v.Motivo, partita)))
+            List<VoceAzione> possibili = elenco.Where(v => v.Possibile).ToList();
+            List<VoceAzione> no = elenco.Where(v => !v.Possibile).ToList();
+
+            dove.Add(Testo(Frasi.FaiSubito.ToUpperInvariant(), "sezione"));
+            foreach (VoceAzione voce in possibili) dove.Add(RigaAzione(voce, partita, fai, suggerimento));
+            if (possibili.Count == 0) dove.Add(Testo("Niente, adesso.", "piccolo", "attenuato"));
+            if (no.Count == 0) return;
+
+            Label nonOra = Testo($"{Frasi.NonOra}: {string.Join(", ", no.Select(v => Frasi.Minuscola(Frasi.NomeBreve(v.Tipo))))}", "non-ora");
+            suggerimento?.Collega(nonOra, () => string.Join("\n",
+                no.Select(v => $"{Frasi.NomeBreve(v.Tipo)}: {Frasi.RifiutoAzione(v.Tipo, v.Motivo, partita)}")));
+            dove.Add(nonOra);
+        }
+
+        /// <summary>Una barretta da 0 a 100 con la tacca della soglia (se c'e') e il valore a destra.</summary>
+        public static VisualElement BarraSoglia(string nome, double valore, double? soglia, Color colore, double massimo = 100)
+        {
+            VisualElement riga = Blocco("barra-soglia-riga");
+            riga.Add(Testo(nome, "barra-soglia-nome"));
+            VisualElement barra = Blocco("barra-soglia");
+            VisualElement piena = Blocco("barra-soglia-piena");
+            piena.style.backgroundColor = colore;
+            piena.style.width = Length.Percent((float)(100 * Math.Max(0, Math.Min(1, valore / massimo))));
+            barra.Add(piena);
+            if (soglia.HasValue)
             {
-                string nomi = string.Join(" · ", motivo.Select(v => Frasi.NomeAzione(v.Tipo)));
-                dove.Add(Testo($"<b>{nomi}</b>  {motivo.Key}", "azione-spenta"));
+                VisualElement tacca = Blocco("tacca");
+                tacca.style.left = Length.Percent((float)(100 * Math.Max(0, Math.Min(1, soglia.Value / massimo))));
+                barra.Add(tacca);
             }
+
+            riga.Add(barra);
+            riga.Add(Testo(((int)Math.Round(valore)).ToString(), "barra-soglia-valore"));
+            return riga;
         }
     }
 }

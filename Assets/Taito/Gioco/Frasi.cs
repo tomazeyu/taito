@@ -101,6 +101,71 @@ namespace Taito.Gioco
             }
         }
 
+        /// <summary>Il nome sui pulsanti della barra delle azioni (T19), come nella bozza.</summary>
+        public static string NomeBreve(TipoAzione tipo)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.ChiedereAUnMilitante: return "Passaparola";
+                case TipoAzione.OrganizzareLaDifesa: return "Difesa";
+                case TipoAzione.Denunciare: return "Denunciare";
+                case TipoAzione.Reclutare: return "Reclutare";
+                case TipoAzione.ChiedereIlPizzo: return "Pizzo";
+                case TipoAzione.PunizioneEsemplare: return "Punizione";
+                case TipoAzione.ComprareIlSilenzio: return "Silenzio";
+                case TipoAzione.FareUnFavore: return "Favore";
+                default: return NomeAzione(tipo);
+            }
+        }
+
+        /// <summary>La riga in alto sulla mappa con un'azione in mano.</summary>
+        public static string ComeUsare(TipoAzione tipo)
+        {
+            if (tipo == TipoAzione.Presidiare)
+                return "Presidiare: clicca un isolato con il bordo giallo per mandare 1 uomo libero. Esc per smettere";
+            return ElencoAzioni.SuIsolatoDa(tipo)
+                ? $"{NomeBreve(tipo)}: clicca un isolato con il bordo giallo. Esc per smettere"
+                : $"{NomeBreve(tipo)}: clicca le persone con il bordo giallo. Esc per smettere";
+        }
+
+        /// <summary>La riga in alto quando l'azione in mano aspetta: manca tempo, crediti o uomini liberi.</summary>
+        public static string InAttesa(TipoAzione tipo, MotivoRifiuto motivo)
+        {
+            string perche;
+            switch (motivo)
+            {
+                case MotivoRifiuto.TempoInsufficiente: perche = "Tempo finito: riprendi la prossima settimana"; break;
+                case MotivoRifiuto.DenaroInsufficiente: perche = "Crediti finiti: riprendi quando ne avrai abbastanza"; break;
+                default: perche = "Nessun uomo libero: recluta per continuare"; break;
+            }
+
+            return $"{NomeBreve(tipo)} in attesa · {perche}. Esc per smettere";
+        }
+
+        /// <summary>Il motivo del rifiuto per un'azione: per il presidio "uomini insufficienti" vuol dire uomini liberi.</summary>
+        public static string RifiutoAzione(TipoAzione tipo, MotivoRifiuto motivo, Partita partita) =>
+            tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
+                ? "Nessun uomo libero: prima recluta."
+                : Rifiuto(motivo, partita);
+
+        /// <summary>"Sostegno 50 (ti segue a 60)": la grandezza piu' vicina alla sua soglia, nel riquadro della mappa.</summary>
+        public static string Soglia(SogliaVicina s, TipoRivale rivale)
+        {
+            bool tu = s.Fazione == IdFazione.Giocatore;
+            bool banda = rivale == TipoRivale.BandaDelMercato;
+            bool sostegno = s.Grandezza == Simulazione.Grandezza.Sostegno;
+            string nome = sostegno
+                ? (tu ? "Sostegno" : banda ? "Sostegno alla banda" : "Sostegno all'attivista rivale")
+                : (tu ? "Paura di te" : banda ? "Paura della banda" : "Paura dell'attivista rivale");
+            string diventa = sostegno
+                ? (tu ? "ti segue" : $"segue {IlRivale(rivale)}")
+                : (tu ? "si piega a te" : banda ? "si piega alla banda" : "si piega all'attivista rivale");
+            string valore = Numero(System.Math.Round(s.Valore));
+            return s.Valore < s.Soglia
+                ? $"{nome} {valore} ({diventa} a {Numero(s.Soglia)})"
+                : $"{nome} {valore} (sopra {Numero(s.Soglia)}: {diventa})";
+        }
+
         /// <summary>L'effetto previsto, con i numeri base di Parametri (§3.2, §3.3).</summary>
         public static string Effetto(TipoAzione tipo, ParametriSimulazione p)
         {
@@ -262,6 +327,7 @@ namespace Taito.Gioco
                 case Gioco.MotivoPausa.Evento: return "In pausa: c'è da scegliere";
                 case Gioco.MotivoPausa.CinqueIsolati: return "In pausa: 5 isolati";
                 case Gioco.MotivoPausa.FinePartita: return "Partita finita";
+                case Gioco.MotivoPausa.FineSettimana: return "In pausa: fine settimana";
                 default: return "";
             }
         }
@@ -334,6 +400,10 @@ namespace Taito.Gioco
             if (System.Math.Abs(decimi - System.Math.Round(decimi)) < 1e-9) return $"{Numero(decimi)} volte su 10";
             return $"{Percento(quota)} delle volte";
         }
+
+        /// <summary>"Non sta con nessuno" dentro una frase: "Jole non sta con nessuno".</summary>
+        public static string Minuscola(string testo) =>
+            string.IsNullOrEmpty(testo) ? testo : char.ToLowerInvariant(testo[0]) + testo.Substring(1);
 
         private static string Maiuscola(string testo) =>
             testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo.Substring(1);
@@ -520,7 +590,16 @@ namespace Taito.Gioco
 
         /// <summary>Che cosa fare quando non c'e' niente di selezionato: per chi gioca la prima volta.</summary>
         public const string Istruzioni =
-            "Clicca un abitante o un isolato sulla mappa: vedi chi è e che cosa puoi fare.\n\n" +
-            "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\nEsc: togli la selezione";
+            "Scegli un'azione in basso (o con il suo tasto), poi clicca le persone o gli isolati con il bordo giallo. " +
+            "L'azione resta in mano finché non premi Esc o il tasto destro.\n" +
+            "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n\n" +
+            "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\n" +
+            "Esc: posa l'azione, poi togli la selezione";
+
+        public const string ComeSiGioca = "Come si gioca";
+        public const string ColoriDellePedine = "Colori delle pedine";
+        public const string FaiSubito = "Fai subito";
+        public const string NonOra = "Non ora";
+        public const string PausaSettimanale = "Pausa ogni settimana";
     }
 }

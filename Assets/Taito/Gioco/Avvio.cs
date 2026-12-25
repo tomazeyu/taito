@@ -48,6 +48,21 @@ namespace Taito.Gioco
             }
         }
 
+        public const string ChiavePausaSettimanale = "Taito.PausaOgniSettimana";
+
+        /// <summary>"Pausa ogni settimana" (T19): spenta all'inizio, ricordata tra le sessioni; vale subito anche in partita.</summary>
+        public bool PausaOgniSettimana
+        {
+            get => PlayerPrefs.GetInt(ChiavePausaSettimanale, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ChiavePausaSettimanale, value ? 1 : 0);
+                PlayerPrefs.Save();
+                if (Orologio != null) Orologio.PausaOgniSettimana = value;
+                Versione++;
+            }
+        }
+
         /// <summary>Nell'Editor Partite/ nella radice del progetto (fuori da Assets); nel gioco compilato nei dati dell'utente.</summary>
         public static string CartellaPartite =>
 #if UNITY_EDITOR
@@ -91,7 +106,7 @@ namespace Taito.Gioco
         {
             // "A caso" lo risolve il nucleo con il seme: lo stesso seme da' sempre lo stesso rivale.
             Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
-            Orologio = new Orologio(new PartitaInCorso(Partita));
+            Orologio = new Orologio(new PartitaInCorso(Partita)) { PausaOgniSettimana = PausaOgniSettimana };
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
             _inizioReale = Time.realtimeSinceStartupAsDouble;
             if (RegistroAcceso)

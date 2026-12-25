@@ -1,0 +1,181 @@
+using Taito.Simulazione;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// Le icone delle 13 azioni (T19): linee semplici disegnate dal codice con il pennello vettoriale di UI Toolkit,
+    /// nessun pacchetto. Si disegnano in un quadrato di 24 unita', scalato sull'elemento; il colore e' quello del testo.
+    /// </summary>
+    public sealed class Icona : VisualElement
+    {
+        private readonly TipoAzione _tipo;
+
+        public Icona(TipoAzione tipo)
+        {
+            _tipo = tipo;
+            AddToClassList("icona");
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Disegna;
+        }
+
+        private void Disegna(MeshGenerationContext contesto)
+        {
+            Rect r = contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            float s = Mathf.Min(r.width, r.height) / 24f;
+            var o = new Vector2(r.x + (r.width - 24f * s) / 2f, r.y + (r.height - 24f * s) / 2f);
+            Painter2D p = contesto.painter2D;
+            p.strokeColor = resolvedStyle.color;
+            p.fillColor = resolvedStyle.color;
+            p.lineWidth = 2f * s;
+            p.lineJoin = LineJoin.Round;
+            p.lineCap = LineCap.Round;
+            new Pennello(p, o, s).Disegna(_tipo);
+        }
+
+        /// <summary>Coordinate nel quadrato 24x24.</summary>
+        private readonly struct Pennello
+        {
+            private readonly Painter2D _p;
+            private readonly Vector2 _o;
+            private readonly float _s;
+
+            public Pennello(Painter2D p, Vector2 o, float s)
+            {
+                _p = p;
+                _o = o;
+                _s = s;
+            }
+
+            private Vector2 P(float x, float y) => _o + new Vector2(x, y) * _s;
+
+            private void Linea(params float[] xy)
+            {
+                _p.BeginPath();
+                _p.MoveTo(P(xy[0], xy[1]));
+                for (int i = 2; i < xy.Length; i += 2) _p.LineTo(P(xy[i], xy[i + 1]));
+                _p.Stroke();
+            }
+
+            private void Chiusa(params float[] xy)
+            {
+                _p.BeginPath();
+                _p.MoveTo(P(xy[0], xy[1]));
+                for (int i = 2; i < xy.Length; i += 2) _p.LineTo(P(xy[i], xy[i + 1]));
+                _p.ClosePath();
+                _p.Stroke();
+            }
+
+            private void Cerchio(float x, float y, float raggio, bool pieno = false)
+            {
+                _p.BeginPath();
+                _p.Arc(P(x, y), raggio * _s, Angle.Degrees(0), Angle.Degrees(360));
+                _p.ClosePath();
+                if (pieno) _p.Fill();
+                else _p.Stroke();
+            }
+
+            private void ArcoAlto(float x, float y, float raggio)
+            {
+                _p.BeginPath();
+                _p.Arc(P(x, y), raggio * _s, Angle.Degrees(180), Angle.Degrees(360));
+                _p.Stroke();
+            }
+
+            public void Disegna(TipoAzione tipo)
+            {
+                switch (tipo)
+                {
+                    case TipoAzione.Parlare: // fumetto
+                        Chiusa(4, 5, 20, 5, 20, 15, 11, 15, 7, 19, 7, 15, 4, 15);
+                        break;
+                    case TipoAzione.Assemblea: // tre persone
+                        Cerchio(12, 8, 2.5f);
+                        ArcoAlto(12, 17, 4.5f);
+                        Cerchio(5, 10, 2f);
+                        ArcoAlto(5, 18, 3.5f);
+                        Cerchio(19, 10, 2f);
+                        ArcoAlto(19, 18, 3.5f);
+                        break;
+                    case TipoAzione.Aiutare: // cuore
+                        _p.BeginPath();
+                        _p.MoveTo(P(12, 20));
+                        _p.BezierCurveTo(P(2, 13), P(3, 4), P(12, 8));
+                        _p.BezierCurveTo(P(21, 4), P(22, 13), P(12, 20));
+                        _p.ClosePath();
+                        _p.Stroke();
+                        break;
+                    case TipoAzione.ChiedereAUnMilitante: // megafono
+                        Chiusa(4, 10, 8, 10, 18, 5, 18, 19, 8, 14, 4, 14);
+                        Linea(8, 14, 9, 19);
+                        break;
+                    case TipoAzione.OrganizzareLaDifesa: // scudo
+                        _p.BeginPath();
+                        _p.MoveTo(P(12, 3));
+                        _p.LineTo(P(20, 6));
+                        _p.BezierCurveTo(P(20, 14), P(17, 18), P(12, 21));
+                        _p.BezierCurveTo(P(7, 18), P(4, 14), P(4, 6));
+                        _p.ClosePath();
+                        _p.Stroke();
+                        break;
+                    case TipoAzione.Denunciare: // foglio
+                        Chiusa(6, 3, 15, 3, 19, 7, 19, 21, 6, 21);
+                        Linea(9, 11, 16, 11);
+                        Linea(9, 15, 16, 15);
+                        break;
+                    case TipoAzione.Reclutare: // persona e piu'
+                        Cerchio(9, 8, 3);
+                        ArcoAlto(9, 19, 6);
+                        Linea(19, 6, 19, 12);
+                        Linea(16, 9, 22, 9);
+                        break;
+                    case TipoAzione.Presidiare: // bandiera
+                        Linea(6, 21, 6, 3);
+                        Chiusa(6, 4, 18, 4, 15, 8, 18, 12, 6, 12);
+                        break;
+                    case TipoAzione.Intimidire: // occhio e sopracciglio
+                        _p.BeginPath();
+                        _p.MoveTo(P(3, 13));
+                        _p.QuadraticCurveTo(P(12, 5), P(21, 13));
+                        _p.QuadraticCurveTo(P(12, 21), P(3, 13));
+                        _p.Stroke();
+                        Cerchio(12, 13, 2.2f, true);
+                        Linea(5, 6, 11, 8);
+                        Linea(19, 6, 13, 8);
+                        break;
+                    case TipoAzione.ChiedereIlPizzo: // pila di monete
+                        Cerchio(12, 6, 5);
+                        Linea(7, 6, 7, 17);
+                        Linea(17, 6, 17, 17);
+                        _p.BeginPath();
+                        _p.Arc(P(12, 17), 5 * _s, Angle.Degrees(0), Angle.Degrees(180));
+                        _p.Stroke();
+                        _p.BeginPath();
+                        _p.Arc(P(12, 11.5f), 5 * _s, Angle.Degrees(0), Angle.Degrees(180));
+                        _p.Stroke();
+                        break;
+                    case TipoAzione.PunizioneEsemplare: // fulmine
+                        Chiusa(13, 2, 5, 13, 11, 13, 9, 22, 19, 9, 13, 9);
+                        break;
+                    case TipoAzione.ComprareIlSilenzio: // altoparlante barrato
+                        Chiusa(3, 9, 7, 9, 12, 5, 12, 19, 7, 15, 3, 15);
+                        Linea(15, 9, 21, 15);
+                        Linea(21, 9, 15, 15);
+                        break;
+                    case TipoAzione.FareUnFavore: // pacco regalo
+                        Chiusa(4, 10, 20, 10, 20, 21, 4, 21);
+                        Linea(3, 7, 21, 7, 21, 10, 3, 10, 3, 7);
+                        Linea(12, 7, 12, 21);
+                        _p.BeginPath();
+                        _p.MoveTo(P(12, 7));
+                        _p.BezierCurveTo(P(8, 2), P(5, 6), P(12, 7));
+                        _p.BezierCurveTo(P(19, 6), P(16, 2), P(12, 7));
+                        _p.Stroke();
+                        break;
+                }
+            }
+        }
+    }
+}

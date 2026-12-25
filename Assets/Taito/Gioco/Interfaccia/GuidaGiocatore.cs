@@ -132,7 +132,7 @@ namespace Taito.Gioco
             VisualElement testa = Blocco("riga", "riga-centrata");
             var icona = new Icona(tipo);
             testa.Add(icona);
-            testa.Add(Testo($"{Frasi.NomeAzione(tipo)}  ({tasto})", "guida-azione-nome"));
+            testa.Add(Testo(Frasi.NomeNellaGuida(tipo, tasto), "guida-azione-nome"));
             (int tempo, int denaro) = p.CostoDi(tipo);
             testa.Add(CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0));
             blocco.Add(testa);

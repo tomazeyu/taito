@@ -43,8 +43,8 @@ namespace Taito.Gioco
             int abitanti = isolato.Abitanti.Count;
             int conTe = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Tu));
             int colRivale = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(IdFazione.Rivale));
-            fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci));
-            fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci));
+            fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci, unita: "%"));
+            fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci, unita: "%"));
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
 
             VisualElement dati = Blocco("tabella");

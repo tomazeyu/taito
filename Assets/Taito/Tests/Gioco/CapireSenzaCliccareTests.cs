@@ -166,7 +166,10 @@ namespace Taito.Gioco.Tests
 
         // ---------------------------------------------------------------- cronaca
 
-        private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, bool banda, int settimane)
+        private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, bool banda, int settimane) =>
+            ConCronaca(seme, rivale, banda ? x => Banda(x, true) : Attivista, settimane);
+
+        private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, Action<Giocata> turno, int settimane)
         {
             var g = new Giocata(new ImpostazioniPartita(seme, rivale, 52), null);
             var c = new Cronaca();
@@ -176,8 +179,64 @@ namespace Taito.Gioco.Tests
                 c.Osserva(x);
                 c.Osserva(x); // osservare due volte non aggiunge niente
             };
-            g.Gioca(banda ? x => Banda(x, true) : Attivista, Prima, settimane);
+            g.Gioca(turno, Prima, settimane);
             return (g, c);
+        }
+
+        private static void Fai(Giocata g, VoceAzione voce)
+        {
+            if (voce != null && voce.Possibile) g.Esegui(voce.Azione);
+        }
+
+        /// <summary>
+        /// Una banda prepotente: recluta, presidia un isolato dopo l'altro (non quello di partenza), chiede il pizzo
+        /// e intimidisce chi vive negli isolati che tiene e chi non sta con lei; compra il silenzio a 45 di sospetto.
+        /// Il rancore sale finche' scoppia una rivolta (seme 5 contro la banda).
+        /// </summary>
+        private static void Prepotente(Giocata g)
+        {
+            Partita p = g.P;
+            Fazione io = p.Fazione(Tu);
+            if (io.Sospetto >= 45) Fai(g, ElencoAzioni.Libere(p).First(v => v.Azione.Tipo == TipoAzione.ComprareIlSilenzio));
+            VoceAzione recluta = ElencoAzioni.Libere(p).First(v => v.Azione.Tipo == TipoAzione.Reclutare);
+            if (p.UominiTotali(Tu) < 8 && io.Denaro >= recluta.Denaro + 20) Fai(g, recluta);
+            int casa = io.IsolatoDiPartenza;
+            int verso = p.Quartiere.Isolati.Where(i => i.TenutoDa != Tu && i.Id != casa).Select(i => i.Id).DefaultIfEmpty(-1).First();
+            if (io.UominiNonAssegnati > 0 && verso >= 0) Fai(g, ElencoAzioni.Porta(p, Azione.NonAssegnati, verso, io.UominiNonAssegnati));
+            foreach (Isolato i in p.Quartiere.Isolati)
+                Fai(g, ElencoAzioni.PerIsolato(p, i.Id).First(v => v.Azione.Tipo == TipoAzione.ChiedereIlPizzo));
+            foreach (Isolato i in p.Quartiere.Isolati.Where(i => i.TenutoDa == Tu && i.Id != casa))
+                foreach (Abitante a in i.Abitanti)
+                    Fai(g, ElencoAzioni.PerAbitante(p, a.Id).FirstOrDefault(v => v.Azione.Tipo == TipoAzione.Intimidire));
+            foreach (Abitante a in p.Quartiere.Abitanti)
+                if (!p.PosizioneDi(a).StaCon(Tu))
+                    Fai(g, ElencoAzioni.PerAbitante(p, a.Id).FirstOrDefault(v => v.Azione.Tipo == TipoAzione.Intimidire));
+        }
+
+        [Test]
+        public void Cronaca_RivoltaVera_UnaVoltaSola()
+        {
+            (Giocata g, Cronaca c) = ConCronaca(5, TipoRivale.BandaDelMercato, Prepotente, 52);
+            Partita p = g.P;
+            var conRivolta = new HashSet<(int Settimana, int Isolato)>();
+            foreach (Abitante a in p.Quartiere.Abitanti)
+                foreach (Variazione v in p.Cause.Di(a.Id).Where(v => v.Causa == Causa.Rivolta))
+                    conRivolta.Add((v.Settimana, a.Isolato));
+            Assert.That(conRivolta.Count, Is.GreaterThan(0), "in questa partita una rivolta deve avvenire davvero");
+
+            List<FattoCronaca> fatti = c.Fatti.Where(f => f.Genere == GenereFatto.Rivolta).ToList();
+            foreach ((int settimana, int isolato) in conRivolta)
+            {
+                Assert.That(fatti.Count(f => f.Settimana == settimana && f.Isolato == isolato), Is.EqualTo(1),
+                    $"rivolta nell'isolato {isolato}, settimana {settimana}: una riga sola");
+                Assert.That(fatti.Single(f => f.Settimana == settimana && f.Isolato == isolato).Fazione, Is.EqualTo(Tu),
+                    "la rivolta e' contro chi tiene l'isolato: qui il giocatore");
+            }
+
+            Assert.That(fatti.Count, Is.EqualTo(conRivolta.Count));
+            // Non anche "isolato perso" per lo stesso isolato e la stessa settimana.
+            foreach ((int settimana, int isolato) in conRivolta)
+                Assert.That(c.Fatti.Count(f => f.Genere == GenereFatto.IsolatoPerso && f.Settimana == settimana && f.Isolato == isolato), Is.EqualTo(0));
         }
 
         [TestCase(1, TipoRivale.BandaDelMercato, false)]
@@ -400,6 +459,44 @@ namespace Taito.Gioco.Tests
             orologio.ApriGuida();
             orologio.ChiudiGuida();
             Assert.That(orologio.Motivo, Is.EqualTo(MotivoPausa.Evento), "l'evento resta");
+        }
+        // ---------------------------------------------------------------- ritocchi dopo il passo B
+
+        [Test]
+        public void Guida_NomeDellaBarra_Prima_PerTutteLeAzioni()
+        {
+            foreach (TipoAzione tipo in ElencoAzioni.Tutte)
+            {
+                string nome = Frasi.NomeNellaGuida(tipo, "Z");
+                Assert.That(nome, Does.StartWith(Frasi.NomeBreve(tipo) + "  (Z)"), tipo.ToString());
+                if (Frasi.NomeBreve(tipo) != Frasi.NomeAzione(tipo)) Assert.That(nome, Does.Contain(Frasi.NomeAzione(tipo)));
+            }
+        }
+
+        [Test]
+        public void Riquadro_DivisiAParte_ConINumeriDellaTarga()
+        {
+            int conDivisi = 0;
+            foreach (Giocata g in Partite())
+            {
+                Partita p = g.P;
+                foreach (Isolato i in p.Quartiere.Isolati)
+                {
+                    DatiTarga t = Targhe.Di(p, i.Id, 0);
+                    string riga = DescriviBersaglio.Di(p, null, i.Id, Nomi.Assegna(1, p.Quartiere.Abitanti.Count), null).Righe[0];
+                    int nessuno = t.Abitanti - t.ConTe - t.ColRivale - t.Divisi;
+                    Assert.That(riga, Does.Contain($"Con te {t.ConTe} · col rivale {t.ColRivale}"));
+                    Assert.That(riga, Does.EndWith($"con nessuno {nessuno}"));
+                    if (t.Divisi > 0)
+                    {
+                        Assert.That(riga, Does.Contain($"divisi {t.Divisi}"));
+                        conDivisi++;
+                    }
+                    else Assert.That(riga, Does.Not.Contain("divisi"));
+                }
+            }
+
+            Assert.That(conDivisi, Is.GreaterThan(0), "serve almeno un isolato con divisi");
         }
     }
 }

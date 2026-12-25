@@ -121,7 +121,8 @@ namespace Taito.Gioco
         }
 
         /// <summary>Una barretta da 0 a 100 con la tacca della soglia (se c'e') e il valore a destra.</summary>
-        public static VisualElement BarraSoglia(string nome, double valore, double? soglia, Color colore, double massimo = 100)
+        /// <param name="unita">Scritta dopo il valore, per esempio "%".</param>
+        public static VisualElement BarraSoglia(string nome, double valore, double? soglia, Color colore, double massimo = 100, string unita = "")
         {
             VisualElement riga = Blocco("barra-soglia-riga");
             riga.Add(Testo(nome, "barra-soglia-nome"));
@@ -138,7 +139,7 @@ namespace Taito.Gioco
             }
 
             riga.Add(barra);
-            riga.Add(Testo(((int)Math.Round(valore)).ToString(), "barra-soglia-valore"));
+            riga.Add(Testo(((int)Math.Round(valore)) + unita, "barra-soglia-valore"));
             return riga;
         }
     }

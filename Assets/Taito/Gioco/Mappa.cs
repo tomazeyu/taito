@@ -45,13 +45,20 @@ namespace Taito.Gioco
         public const float LarghezzaCornice = 0.12f;
         public const float AltezzaCornice = 0.46f;
 
-        /// <summary>Azione in mano (T19): anello sottile ai piedi dei bersagli validi, spesso sotto il mouse.</summary>
-        public const float DiametroAnelloBersaglio = 0.62f;
-        public const float DiametroAnelloSotto = 0.8f;
+        /// <summary>
+        /// Azione in mano (T19, ritoccato dopo T20): anello vuoto ai piedi dei bersagli validi, fuori dall'arco della
+        /// quota, cosi' non lo copre; piu' largo sotto il mouse. Raggi interno ed esterno.
+        /// </summary>
+        public const float RaggioAnelloDentro = 0.37f;
+        public const float RaggioAnelloFuori = 0.43f;
+        public const float RaggioAnelloSotto = 0.5f;
 
-        /// <summary>Arco della quota (T20), dentro l'anello giallo dei bersagli: raggi interno ed esterno.</summary>
-        public const float RaggioArcoDentro = 0.19f;
-        public const float RaggioArcoFuori = 0.25f;
+        /// <summary>Arco della quota (T20), largo quanto basta a uscire bene da sotto la pedina: raggi interno ed esterno.</summary>
+        public const float RaggioArcoDentro = 0.21f;
+        public const float RaggioArcoFuori = 0.34f;
+
+        /// <summary>Archi e anelli stanno sopra il disco della selezione, che altrimenti li copre.</summary>
+        public const float SopraIlBlocco = 0.014f;
 
         /// <summary>Stella dei militanti (T20): raggio, bordo scuro e altezza sopra la testa.</summary>
         public const float RaggioStella = 0.13f;
@@ -101,7 +108,7 @@ namespace Taito.Gioco
         /// <summary>Segni del passo B (T20): arco della quota e stella per pedina, tratteggio dell'isolato puntato.</summary>
         private readonly Dictionary<int, Renderer> _archi = new Dictionary<int, Renderer>();
         private readonly Dictionary<int, (Renderer Stella, Renderer Bordo)> _stelle = new Dictionary<int, (Renderer, Renderer)>();
-        private readonly Dictionary<int, Mesh> _formeArco = new Dictionary<int, Mesh>();
+        private readonly Dictionary<(float, float, int), Mesh> _formeArco = new Dictionary<(float, float, int), Mesh>();
         private Mesh _formaStella, _formaBordoStella;
         private Renderer[] _tratteggio;
         private int? _puntato;
@@ -279,7 +286,7 @@ namespace Taito.Gioco
             if (_abitantiValidi != null) _abitantiConAnello.AddRange(_abitantiValidi);
             while (_anelliBersaglio.Count < _abitantiConAnello.Count)
             {
-                Renderer anello = Crea(PrimitiveType.Cylinder, $"Bersaglio: anello {_anelliBersaglio.Count}", _materialeCornici, transform, false);
+                Renderer anello = Crea(PrimitiveType.Quad, $"Bersaglio: anello {_anelliBersaglio.Count}", _materialeCornici, transform, false);
                 Colora(anello, Colori.Selezione);
                 _anelliBersaglio.Add(anello);
             }
@@ -289,8 +296,10 @@ namespace Taito.Gioco
                 bool usato = i < _abitantiConAnello.Count;
                 _anelliBersaglio[i].gameObject.SetActive(usato);
                 if (!usato) continue;
-                float diametro = _abitantiConAnello[i] == _sotto ? DiametroAnelloSotto : DiametroAnelloBersaglio;
-                _anelliBersaglio[i].transform.localScale = new Vector3(diametro, 0.004f, diametro);
+                float fuori = _abitantiConAnello[i] == _sotto ? RaggioAnelloSotto : RaggioAnelloFuori;
+                _anelliBersaglio[i].GetComponent<MeshFilter>().sharedMesh = FormaCorona(RaggioAnelloDentro, fuori, PassiArco);
+                _anelliBersaglio[i].transform.localScale = Vector3.one;
+                _anelliBersaglio[i].transform.localRotation = Quaternion.identity;
             }
 
             MettiAnelliBersaglio();
@@ -316,7 +325,7 @@ namespace Taito.Gioco
             {
                 if (!_pedinaDi.TryGetValue(_abitantiConAnello[i], out Pedina pedina)) continue;
                 Vector3 piede = pedina.Renderer.transform.localPosition;
-                _anelliBersaglio[i].transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.003f, piede.z);
+                _anelliBersaglio[i].transform.localPosition = new Vector3(piede.x, AltezzaBlocco + SopraIlBlocco, piede.z);
             }
         }
 
@@ -371,8 +380,8 @@ namespace Taito.Gioco
                         _archi[id] = arco;
                     }
 
-                    int passi = Mathf.Clamp(Mathf.RoundToInt((float)quota.Value.Quota * 20f), 1, 20);
-                    arco.GetComponent<MeshFilter>().sharedMesh = FormaArco(passi);
+                    int passi = Mathf.Clamp(Mathf.RoundToInt((float)quota.Value.Quota * PassiArco), 1, PassiArco);
+                    arco.GetComponent<MeshFilter>().sharedMesh = FormaCorona(RaggioArcoDentro, RaggioArcoFuori, passi);
                     arco.transform.localScale = Vector3.one;
                     arco.transform.localRotation = Quaternion.identity;
                     Colora(arco, quota.Value.Verso == IdFazione.Giocatore ? Colori.TuSeguaci : Colori.RivaleSeguaci);
@@ -450,7 +459,7 @@ namespace Taito.Gioco
             {
                 if (!arco.Value.gameObject.activeSelf || !_pedinaDi.TryGetValue(arco.Key, out Pedina pedina)) continue;
                 Vector3 piede = pedina.Renderer.transform.localPosition;
-                arco.Value.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.006f, piede.z);
+                arco.Value.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + SopraIlBlocco, piede.z);
             }
 
             foreach (KeyValuePair<int, (Renderer Stella, Renderer Bordo)> stella in _stelle)
@@ -467,12 +476,19 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>Un settore di corona circolare piatto, da 0 a passi/20 del giro; una forma per passo, riusata.</summary>
-        private Mesh FormaArco(int passi)
+        /// <summary>In quanti passi si divide il giro dell'arco: la quota si arrotonda a 1/20.</summary>
+        public const int PassiArco = 20;
+
+        /// <summary>
+        /// Un settore di corona circolare piatto, da 0 a passi/20 del giro (20: l'anello intero); una forma per
+        /// raggi e passi, riusata.
+        /// </summary>
+        private Mesh FormaCorona(float dentro, float fuori, int passi)
         {
-            if (_formeArco.TryGetValue(passi, out Mesh forma)) return forma;
+            var chiave = (dentro, fuori, passi);
+            if (_formeArco.TryGetValue(chiave, out Mesh forma)) return forma;
             int spicchi = passi * 3;
-            float giro = passi / 20f * Mathf.PI * 2f;
+            float giro = (float)passi / PassiArco * Mathf.PI * 2f;
             var vertici = new Vector3[(spicchi + 1) * 2];
             var triangoli = new int[spicchi * 6];
             for (int i = 0; i <= spicchi; i++)
@@ -480,8 +496,8 @@ namespace Taito.Gioco
                 // Parte da davanti (verso -z) e gira in senso orario visto dall'alto.
                 float a = -Mathf.PI / 2f - giro * i / spicchi;
                 var verso = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                vertici[2 * i] = verso * RaggioArcoDentro;
-                vertici[2 * i + 1] = verso * RaggioArcoFuori;
+                vertici[2 * i] = verso * dentro;
+                vertici[2 * i + 1] = verso * fuori;
                 if (i == spicchi) break;
                 int t = i * 6, v = 2 * i;
                 triangoli[t] = v; triangoli[t + 1] = v + 1; triangoli[t + 2] = v + 3;
@@ -493,7 +509,7 @@ namespace Taito.Gioco
             if (forma.normals.Length > 0 && forma.normals[0].y < 0) forma.triangles = Rovescia(triangoli);
             forma.RecalculateNormals();
             forma.RecalculateBounds();
-            _formeArco[passi] = forma;
+            _formeArco[chiave] = forma;
             return forma;
         }
 

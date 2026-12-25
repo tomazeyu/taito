@@ -8,7 +8,8 @@ namespace Taito.Gioco
     /// <summary>
     /// La targa di un isolato (T20), sulla strada davanti allo spigolo verso la telecamera: numero, barra (da sinistra
     /// chi sta con te, da destra chi sta col rivale; pieno chi sta con la parte, chiaro chi e' almeno a meta' soglia),
-    /// tacca della conquista dal lato di chi e' avanti, freccia della differenza, divisi, uomini, pizzo, difesa.
+    /// tacca della conquista dal lato di chi e' avanti, freccia della differenza, divisi, uomini, pizzo, difesa,
+    /// tutto su una riga.
     /// Bordo del colore di chi tiene l'isolato. Con il mouse sull'isolato o sulla targa diventa semitrasparente.
     /// </summary>
     public sealed class Targa : VisualElement
@@ -51,6 +52,7 @@ namespace Taito.Gioco
             riga.Add(_differenza);
             Add(riga);
 
+            // I simboli sulla stessa riga del numero: una targa bassa copre meno le persone dell'isolato dietro.
             _simboli = Blocco("riga", "riga-centrata", "targa-simboli");
             _divisiBlocco = Blocco("riga", "riga-centrata");
             _mezzoMezzo = new Segno { Forma = Segno.Tipo.MezzoMezzo };
@@ -68,7 +70,7 @@ namespace Taito.Gioco
             _difesa.AddToClassList("targa-icona");
             _simboli.Add(_pizzo);
             _simboli.Add(_difesa);
-            Add(_simboli);
+            riga.Add(_simboli);
 
             // Non prende i clic: la selezione la trova con TargaSotto, dopo le persone (una persona sotto ha la precedenza).
             this.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);

@@ -100,18 +100,10 @@ namespace Taito.Gioco
                 id = isolato.Value;
                 suIsolato = true;
                 Isolato i = p.Quartiere.Isolati[id];
-                int conTe = 0, colRivale = 0;
-                foreach (Abitante a in i.Abitanti)
-                {
-                    Posizione pos = p.PosizioneDi(a);
-                    if (pos.StaCon(IdFazione.Giocatore)) conTe++;
-                    else if (pos.StaCon(IdFazione.Rivale)) colRivale++;
-                }
-
                 string chi = i.TenutoDa == null ? "non lo tiene nessuno"
                     : i.TenutoDa == IdFazione.Giocatore ? "lo tieni tu" : $"lo tiene {Frasi.IlRivale(p.Rivale)}";
                 base_ = new Descrizione($"Isolato {id} · {chi}",
-                    new[] { $"Con te {conTe} · col rivale {colRivale} · con nessuno {i.Abitanti.Count - conTe - colRivale}" }, null, null, null);
+                    new[] { Frasi.ChiStaConChi(Targhe.Di(p, id, 0)) }, null, null, null);
             }
             else
             {

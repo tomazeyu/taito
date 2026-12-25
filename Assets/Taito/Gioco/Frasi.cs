@@ -118,6 +118,16 @@ namespace Taito.Gioco
             }
         }
 
+        /// <summary>
+        /// Il nome di un'azione nella guida: prima quello della barra, poi il tasto e, se e' diverso, il nome lungo
+        /// ("Passaparola  (V) · Chiedere di parlare ai vicini").
+        /// </summary>
+        public static string NomeNellaGuida(TipoAzione tipo, string tasto)
+        {
+            string breve = NomeBreve(tipo), lungo = NomeAzione(tipo);
+            return breve == lungo ? $"{breve}  ({tasto})" : $"{breve}  ({tasto}) · {lungo}";
+        }
+
         /// <summary>La riga in alto sulla mappa con un'azione in mano.</summary>
         public static string ComeUsare(TipoAzione tipo)
         {
@@ -157,6 +167,17 @@ namespace Taito.Gioco
 
         /// <summary>Un valore arrotondato all'intero, senza decimali.</summary>
         public static string Intero(double valore) => ((int)System.Math.Round(valore)).ToString();
+
+        /// <summary>
+        /// La riga del riquadro di un isolato, con gli stessi numeri della targa: i divisi a parte (quando ce ne sono)
+        /// e non dentro "con nessuno".
+        /// </summary>
+        public static string ChiStaConChi(DatiTarga d)
+        {
+            int nessuno = d.Abitanti - d.ConTe - d.ColRivale - d.Divisi;
+            string divisi = d.Divisi > 0 ? $" · divisi {d.Divisi}" : "";
+            return $"Con te {d.ConTe} · col rivale {d.ColRivale}{divisi} · con nessuno {nessuno}";
+        }
 
         public static string Soglia(SogliaVicina s, TipoRivale rivale)
         {
@@ -415,7 +436,7 @@ namespace Taito.Gioco
                     return new VoceGuida(
                         $"Chi ti conosce nell'isolato e ha sostegno almeno {Numero(p.SogliaSostegnoAssemblea)} (o è molto socievole) prende +{Numero(p.SostegnoAssemblea)}, più 1 ogni {Numero(p.PartecipantiPerPunto)} partecipanti, fino a +{Numero(p.SostegnoAssembleaMassimo)}. Coesione +{Numero(p.CoesioneAssemblea)}.",
                         $"Dove molti ti conoscono e sono già almeno a {Numero(p.SogliaSostegnoAssemblea)}.",
-                        $"Non tocca chi è sotto {Numero(p.SogliaSostegnoAssemblea)} o non ti conosce.");
+                        $"Non tocca chi non ti conosce, né chi è sotto {Numero(p.SogliaSostegnoAssemblea)} e non è molto socievole.");
                 case TipoAzione.Aiutare:
                     return new VoceGuida(
                         $"Sostegno +{Numero(p.SostegnoAiuto)}, anche a chi è difficile da convincere; +{Numero(p.SostegnoAiutoConoscenti)} ai suoi conoscenti.",
@@ -478,7 +499,7 @@ namespace Taito.Gioco
 
         public static List<string> GuidaCombinazioni(ParametriSimulazione p) => new List<string>
         {
-            $"Parlare finché arriva a {Numero(p.SogliaSostegnoAssemblea)}, poi Assemblea: adesso partecipa anche lui.",
+            $"Parlare con una persona finché il sostegno arriva a {Numero(p.SogliaSostegnoAssemblea)}, poi Assemblea: da quel momento partecipa anche questa persona.",
             $"Aiutare chi ha molti conoscenti, poi aspettare: chi ha {p.ConoscentiPerContagio} conoscenti che ti seguono si convince da solo.",
             "Su chi è difficile da convincere, Aiutare rende più di Parlare.",
             $"Difesa prima che la paura dei tuoi arrivi a {Numero(p.SogliaSiPiega)}: restano con te, e per questa settimana e le {p.SettimaneDifesa} dopo niente intimidazioni lì.",

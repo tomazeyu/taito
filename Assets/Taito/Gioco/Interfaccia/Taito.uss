@@ -161,7 +161,7 @@
 .barra-soglia { flex-grow: 1; height: 10px; border-radius: 3px; background-color: rgb(68, 64, 60); }
 .barra-soglia-piena { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
 .tacca { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
-.barra-soglia-valore { width: 44px; -unity-font-style: bold; -unity-text-align: middle-right; }
+.barra-soglia-valore { width: 54px; -unity-font-style: bold; -unity-text-align: middle-right; }
 .unity-button.azione-riga { flex-direction: row; justify-content: space-between; align-items: center; height: 36px; margin: 0 0 4px 0; padding: 0 10px;
     color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 4px; }
 .unity-button.azione-riga:hover { border-color: rgb(250, 204, 21); }
@@ -185,7 +185,7 @@
 .targa-parte { position: absolute; top: 0; bottom: 0; }
 .targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
 .targa-piccolo { font-size: 16px; color: rgb(231, 229, 228); margin-right: 4px; }
-.targa-simboli { margin-top: 2px; }
+.targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
 .icona.targa-icona { width: 18px; height: 18px; margin: 0 4px 0 2px; }
@@ -218,3 +218,15 @@
 .guida-azione-nome { font-size: 18px; -unity-font-style: bold; flex-grow: 1; }
 .guida-voce { margin-top: 2px; }
 .guida-voce-nome { width: 92px; font-size: 16px; -unity-font-style: bold; color: rgb(168, 162, 158); flex-shrink: 0; }
+
+/* ---------------------------------------------------------------- Ritocchi dopo il passo B */
+
+/* Barre di scorrimento (colonna sinistra, schede, guida) nei colori dell'interfaccia al posto del grigio chiaro */
+.radice .unity-scroller--vertical { width: 12px; border-width: 0; background-color: rgb(28, 25, 23); }
+.radice .unity-scroller .unity-base-slider__tracker { border-width: 0; border-radius: 4px; background-color: rgb(41, 37, 36); }
+.radice .unity-scroller .unity-base-slider__dragger { border-width: 0; border-radius: 4px; background-color: rgb(87, 83, 78); }
+.radice .unity-scroller .unity-base-slider__dragger:hover { background-color: rgb(120, 113, 108); }
+.radice .unity-scroller .unity-base-slider__dragger:active { background-color: rgb(250, 204, 21); }
+.radice .unity-scroller .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.radice .unity-scroller .unity-repeat-button { border-width: 0; background-color: rgb(28, 25, 23); -unity-background-image-tint-color: rgb(168, 162, 158); }
+.radice .unity-scroller .unity-repeat-button:hover { background-color: rgb(41, 37, 36); -unity-background-image-tint-color: rgb(250, 204, 21); }

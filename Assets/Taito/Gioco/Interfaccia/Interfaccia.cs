@@ -185,9 +185,9 @@ namespace Taito.Gioco
             Partita p = _avvio.Partita;
             _quartiere.Ridisegna(p);
             _rivale.Ridisegna(p);
-            _cronaca.Ridisegna(_avvio.Cronaca);
             Scheda(p);
             FinestraEvento.Ridisegna(_evento, _avvio, _avvio.NomiAbitanti);
+            _cronaca.Ridisegna(_avvio.Cronaca, _evento.style.display.value == DisplayStyle.None ? null : _evento);
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
             FineDellaPartita.Ridisegna(_fine, _avvio);
         }

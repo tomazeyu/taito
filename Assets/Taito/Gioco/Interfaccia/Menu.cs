@@ -4,7 +4,7 @@ using static Taito.Gioco.Elementi;
 
 namespace Taito.Gioco
 {
-    /// <summary>Il menu di partenza: rivale (anche a caso), durata, difficolta', seme.</summary>
+    /// <summary>Il menu di partenza: rivale (anche a caso), durata, difficolta', seme, registro della partita.</summary>
     public sealed class Menu
     {
         private static readonly string[] Rivali = { "Banda del mercato", "Attivista rivale", "A caso" };
@@ -18,6 +18,7 @@ namespace Taito.Gioco
         private readonly TextField _seme;
         private readonly Label _errore;
         private readonly Button _inizia;
+        private readonly Button _registro;
 
         public Menu(VisualElement schermo, Avvio avvio)
         {
@@ -69,6 +70,11 @@ namespace Taito.Gioco
             _errore = Testo("Il seme deve essere un numero intero.", "piccolo", "errore");
             scatola.Add(_errore);
 
+            scatola.Add(Testo("Registro", "sezione"));
+            _registro = Pulsante("", () => { Avvio.RegistroAcceso = !Avvio.RegistroAcceso; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_registro);
+            scatola.Add(Testo(Avvio.CartellaPartite, "piccolo", "attenuato"));
+
             _inizia = Pulsante("Inizia", Inizia, "principale");
             scatola.Add(_inizia);
         }
@@ -87,6 +93,9 @@ namespace Taito.Gioco
             for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", (int)_avvio.Rivale == i);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
+            bool registro = Avvio.RegistroAcceso;
+            _registro.text = registro ? "Registra la partita: sì" : "Registra la partita: no";
+            _registro.EnableInClassList("scelto", registro);
             bool valido = int.TryParse(_seme.value, out _);
             Elementi.Mostra(_errore, !valido);
             _inizia.SetEnabled(valido);

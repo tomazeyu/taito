@@ -49,3 +49,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 .DS_Store
 Thumbs.db
+
+# Registri delle partite giocate nell'Editor (T18)
+/[Pp]artite/

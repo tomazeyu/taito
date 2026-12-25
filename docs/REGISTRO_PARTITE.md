@@ -1,0 +1,59 @@
+# Registro delle partite (formato 1)
+
+Ogni partita giocata con "Registra la partita: sì" lascia un file di testo (T18).
+Il codice sta in `Assets/Taito/Gioco/Registro/`; il nucleo non scrive file e non cambia.
+
+## Dove
+- **Editor:** `Partite/` nella radice del progetto (fuori da `Assets`, esclusa da git).
+- **Gioco compilato:** `Partite/` dentro `Application.persistentDataPath`.
+- **Nome:** `AAAA-MM-GG_hh-mm-ss_semeN.jsonl`. Se il nome c'è già, si aggiunge `_2`, `_3`, …: non si sovrascrive mai.
+
+## Interruttore
+- Nel menu di partenza c'è la voce "Registra la partita", con sotto la cartella. La scelta si ricorda (`PlayerPrefs`, chiave `Taito.RegistraPartita`).
+- **Valore iniziale:** acceso nell'Editor e nelle build di sviluppo, spento nella build definitiva.
+- **Spento:** nessun file, nessuna cartella, nessun lavoro in più.
+- Il registro legge soltanto: acceso o spento, la partita è identica.
+
+## Formato
+- Una riga JSON per fatto, nell'ordine in cui succede, in UTF-8.
+- Numeri sempre con il punto decimale, qualunque sia la lingua del PC.
+- Ogni riga va subito su disco: un file di una partita interrotta resta leggibile.
+- Se la scrittura fallisce: un avviso in Console, registro spento per quella partita, il gioco continua.
+
+Campi comuni a ogni riga:
+
+| Campo | Significato |
+|---|---|
+| `tipo` | che cosa è successo (tabella sotto) |
+| `t` | secondi reali dall'inizio della partita, pause comprese |
+| `vel` | velocità dell'orologio (1, 2, 3) |
+| `sett` | settimana in corso (`Partita.SettimanaInCorso`) |
+
+| `tipo` | Quando | Contenuto |
+|---|---|---|
+| `inizio` | una volta, all'inizio | `formato`, `data`, `app` (`Application.version`), `seme`, `rivaleScelto` (anche `ACaso`), `rivale` (in campo), `durata`, `tempoRivale`, `parametri` (tutti i valori di `ParametriSimulazione`), `abitanti` (`id`, `nome`, `isolato`) |
+| `situazione` | all'inizio, dopo ogni scatto, dopo ogni scelta e subito prima di `fine` o `interrotta` | `momento` (`inizio`, `scatto`, `scelta`, `fine`) e `stato`: per fazione `isolati`, `uomini`, `liberi`, `denaro`, `sospetto`, `tempo`, `vantaggio` (`SettimaneInVantaggio`), `inScena`, `arresti`; per isolato `tenutoDa`, `uomini`, `seguaci`, `piegati` (coppie [giocatore, rivale]), `pizzo` |
+| `azione` | ogni azione del giocatore, anche rifiutata | `azione` (`chi`, `tipo`, `bersaglio`, `da`, `quanti`), `motivo`, risorse `prima` e `dopo` (`tempo`, `denaro`, `uomini`, `liberi`, `sospetto`), `effetto` e `rischio` promessi (testi di `Frasi`), poi l'esito vero: `variazioni` (`ab`, `faz`, `gr`, `causa`, `q`, `orig`), `coinvolti`, `scontro`, `scoperta` |
+| `scatto` | ogni scatto dell'orologio | nessun campo in più |
+| `evento` | quando un evento si apre | `evento`, `settimanaEvento`, `abitante`, `isolati`, `scelte` possibili |
+| `scelta` | ogni scelta per un evento | `evento`, `scelta`, `motivo`, risorse `prima` e `dopo`, `effetto` e `rischio` promessi, esito vero come per `azione` |
+| `rivale` | azioni nuove del rivale (da `Partita.Azioni`), dopo ogni scatto, azione e scelta, senza doppioni | `settimanaAzione`, `azione`, `motivo`. L'esito dettagliato non è esposto dal nucleo: si ricava rigiocando |
+| `voce` | voci nuove (`Partita.Voci`) | `fazione`, `isolato`, `settimanaVoce`, `dallaSettimana` |
+| `fine` / `interrotta` | una volta sola: a partita finita, oppure se si esce prima (nuova partita, chiusura del gioco, uscita da Play) | `esito`, `isolati` delle due fazioni, `durataReale` |
+
+**Attenzione:** dopo uno scatto senza evento in attesa, la `situazione` contiene già le mosse del rivale. Se lo scatto apre un evento, il rivale agisce dopo la scelta, e le sue righe stanno tra la `scelta` e la sua `situazione`.
+
+## Rigiocare
+`RigiocaPartita.DaFile(percorso)`:
+1. ricrea la partita con seme e impostazioni del file;
+2. controlla che i `parametri` e il `rivale` in campo siano gli stessi, altrimenti si ferma;
+3. riesegue in ordine `azione`, `scelta` e `scatto`;
+4. `StessaSituazione` confronta il risultato con l'ultima `situazione` del file.
+
+Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità di versione del codice.
+
+Il confronto usa i totali (isolati, uomini, seguaci, piegati), non i valori di ogni persona. I test confrontano anche quelli, partita contro partita.
+
+## Peso
+Una partita da 52 settimane con circa 10 azioni a settimana pesa intorno ai 400–450 KB.
+Esempio misurato: seme 11, vittoria alla settimana 43, 364 KB, 813 righe.

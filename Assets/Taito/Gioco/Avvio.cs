@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Taito.Simulazione;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,22 +11,6 @@ namespace Taito.Gioco
         Menu,
         InPartita,
         Fine
-    }
-
-    /// <summary>Le risorse del giocatore prima di una mossa: la barra mostra la differenza (reazione immediata).</summary>
-    public readonly struct Risorse
-    {
-        public readonly int Tempo, Denaro, Uomini;
-        public readonly double Sospetto;
-
-        public Risorse(Partita p)
-        {
-            Fazione tu = p.Fazione(IdFazione.Giocatore);
-            Tempo = tu.Tempo;
-            Denaro = tu.Denaro;
-            Uomini = p.UominiTotali(IdFazione.Giocatore);
-            Sospetto = tu.Sospetto;
-        }
     }
 
     /// <summary>
@@ -45,6 +30,34 @@ namespace Taito.Gioco
 
         private Mappa _mappa;
         private Telecamera _telecamera;
+
+        /// <summary>Il registro della partita in corso (T18); null se spento: nessun lavoro in piu'.</summary>
+        private RegistroPartita _registro;
+        private double _inizioReale;
+
+        public const string ChiaveRegistro = "Taito.RegistraPartita";
+
+        /// <summary>"Registra la partita": acceso nell'Editor e nelle build di sviluppo, ricordato tra le sessioni.</summary>
+        public static bool RegistroAcceso
+        {
+            get => PlayerPrefs.GetInt(ChiaveRegistro, Debug.isDebugBuild ? 1 : 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ChiaveRegistro, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>Nell'Editor Partite/ nella radice del progetto (fuori da Assets); nel gioco compilato nei dati dell'utente.</summary>
+        public static string CartellaPartite =>
+#if UNITY_EDITOR
+            Path.Combine(Path.GetDirectoryName(Application.dataPath), "Partite");
+#else
+            Path.Combine(Application.persistentDataPath, "Partite");
+#endif
+
+        /// <summary>Secondi reali dall'inizio della partita, per il registro.</summary>
+        private double Adesso => Time.realtimeSinceStartupAsDouble - _inizioReale;
 
         public FaseGioco Fase { get; private set; } = FaseGioco.Menu;
 
@@ -80,6 +93,14 @@ namespace Taito.Gioco
             Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
             Orologio = new Orologio(new PartitaInCorso(Partita));
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
+            _inizioReale = Time.realtimeSinceStartupAsDouble;
+            if (RegistroAcceso)
+            {
+                DateTime adesso = DateTime.Now;
+                _registro = RegistroPartita.Apri(CartellaPartite, adesso, Seme, Debug.LogWarning);
+                _registro?.Inizio(Partita, NomiAbitanti, Application.version, adesso, 0, Orologio.Velocita);
+            }
+
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale);
             if (_telecamera != null)
             {
@@ -97,6 +118,7 @@ namespace Taito.Gioco
         {
             var prima = new Risorse(Partita);
             EsitoAzione esito = Partita.Esegui(azione);
+            _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             Orologio.DopoLAzione();
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
@@ -111,6 +133,7 @@ namespace Taito.Gioco
             var prima = new Risorse(Partita);
             Evento evento = Partita.EventoInAttesa;
             EsitoAzione esito = Partita.Scegli(scelta);
+            _registro?.Scelta(Partita, evento, scelta, esito, prima, Adesso, Orologio.Velocita);
             if (esito.Fatta && evento != null)
                 DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
             Orologio.DopoLaScelta();
@@ -121,6 +144,7 @@ namespace Taito.Gioco
 
         public void NuovaPartita()
         {
+            ChiudiRegistro();
             _mappa.Svuota();
             Partita = null;
             Orologio = null;
@@ -145,12 +169,26 @@ namespace Taito.Gioco
 
             if (Orologio.Avanza(Time.deltaTime))
             {
+                _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 _mappa.Aggiorna(DurataSfumatura());
                 Versione++;
             }
             _mappa.Cammina = !Orologio.InPausa;
 
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
+        }
+
+        // Uscita da Play o dal gioco: "interrotta" se la partita non era finita. Il registro scrive una volta sola.
+        private void OnApplicationQuit() => ChiudiRegistro();
+
+        private void OnDestroy() => ChiudiRegistro();
+
+        private void ChiudiRegistro()
+        {
+            if (_registro == null) return;
+            _registro.Chiudi(Partita, Adesso, Orologio?.Velocita ?? 1);
+            _registro.Dispose();
+            _registro = null;
         }
 
         private float DurataSfumatura() => Mappa.DurataTransizione / Orologio.Velocita;

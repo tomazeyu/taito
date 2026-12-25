@@ -96,6 +96,9 @@ namespace Taito.Gioco
     {
         private const float Scarto = 18f;
 
+        /// <summary>Distanza dai bordi della zona della mappa.</summary>
+        private const float Margine = 12f;
+
         private readonly VisualElement _strato;
         private readonly VisualElement _scatola;
         private Descrizione _ultima;
@@ -109,7 +112,12 @@ namespace Taito.Gioco
             _strato.Add(_scatola);
         }
 
-        public void Mostra(Descrizione descrizione, Vector2 puntoPannello)
+        /// <summary>
+        /// In un posto fisso (T20): l'angolo in basso a sinistra della zona della mappa, sopra la barra delle azioni;
+        /// se il mouse ci cade dentro, l'angolo in basso a destra. Cosi' non insegue il mouse e non copre il bersaglio.
+        /// </summary>
+        /// <param name="zona">La zona della mappa tra le colonne e sopra la barra delle azioni, in coordinate del pannello.</param>
+        public void Mostra(Descrizione descrizione, Vector2 puntoPannello, Rect zona)
         {
             if (descrizione == null)
             {
@@ -132,9 +140,9 @@ namespace Taito.Gioco
             float larghezza = _scatola.resolvedStyle.width, altezza = _scatola.resolvedStyle.height;
             if (float.IsNaN(larghezza)) larghezza = 300f;
             if (float.IsNaN(altezza)) altezza = 80f;
-            float x = puntoPannello.x + Scarto, y = puntoPannello.y + Scarto;
-            if (x + larghezza > _strato.layout.width - 4f) x = puntoPannello.x - Scarto - larghezza;
-            if (y + altezza > _strato.layout.height - 4f) y = puntoPannello.y - Scarto - altezza;
+            float x = zona.xMin + Margine, y = zona.yMax - Margine - altezza;
+            var aSinistra = new Rect(x - Scarto, y - Scarto, larghezza + 2f * Scarto, altezza + 2f * Scarto);
+            if (aSinistra.Contains(puntoPannello)) x = zona.xMax - Margine - larghezza;
             _scatola.style.left = x;
             _scatola.style.top = y;
         }

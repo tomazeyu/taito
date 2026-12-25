@@ -33,7 +33,7 @@ namespace Taito.Gioco
         /// <summary>
         /// Sostegno contro <see cref="ParametriSimulazione.SogliaSegue"/> e paura contro
         /// <see cref="ParametriSimulazione.SogliaSiPiega"/>, verso te e verso il rivale: vince la distanza minore;
-        /// a parita', prima te, prima il sostegno.
+        /// a parita', prima te, prima il sostegno. Con tutti i valori a 0 vale il sostegno verso di te (T20).
         /// </summary>
         public static SogliaVicina PiuVicina(Abitante a, ParametriSimulazione p)
         {
@@ -46,9 +46,27 @@ namespace Taito.Gioco
             };
 
             SogliaVicina migliore = candidati[0];
+            if (Array.TrueForAll(candidati, c => c.Valore == 0)) return migliore;
             foreach (SogliaVicina c in candidati)
                 if (Math.Abs(c.Valore - c.Soglia) < Math.Abs(migliore.Valore - migliore.Soglia)) migliore = c;
             return migliore;
+        }
+
+        /// <summary>
+        /// Un diviso sta con te e col rivale insieme e non conta per nessuno (T20). Dice che cosa del rivale
+        /// deve scendere perche' conti per te, con i valori veri e le soglie di Parametri. Null se non e' diviso.
+        /// </summary>
+        public static string PercheDiviso(Abitante a, Partita p)
+        {
+            if (p.PosizioneDi(a).Tipo != TipoPosizione.Diviso) return null;
+            ParametriSimulazione par = p.Parametri;
+            var manca = new List<string>();
+            double sostegno = a.Sostegno(IdFazione.Rivale), paura = a.Paura(IdFazione.Rivale);
+            if (sostegno >= par.SogliaSegue)
+                manca.Add($"{Frasi.Minuscola(Frasi.SostegnoAlRivale(p.Rivale))} {Frasi.Intero(sostegno)}, deve scendere sotto {Frasi.Intero(par.SogliaSegue)}");
+            if (paura >= par.SogliaSiPiega)
+                manca.Add($"{Frasi.Minuscola(Frasi.PauraDelRivale(p.Rivale))} {Frasi.Intero(paura)}, deve scendere sotto {Frasi.Intero(par.SogliaSiPiega)}");
+            return $"Non conta ancora per te: {string.Join("; ", manca)}.";
         }
 
         /// <summary>
@@ -72,7 +90,10 @@ namespace Taito.Gioco
                 suIsolato = false;
                 Abitante a = p.Quartiere.Abitanti[id];
                 string titolo = $"{Frasi.Nome(nomi, id)} {Frasi.Minuscola(Frasi.Posizione(p.PosizioneDi(a), p.Rivale))}";
-                base_ = new Descrizione(titolo, new[] { Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) }, null, null, null);
+                var righe = new List<string> { Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) };
+                string diviso = PercheDiviso(a, p);
+                if (diviso != null) righe.Add(diviso);
+                base_ = new Descrizione(titolo, righe, null, null, null);
             }
             else if (isolato.HasValue)
             {

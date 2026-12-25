@@ -83,6 +83,9 @@ namespace Taito.Gioco
 
         public Orologio Orologio { get; private set; }
 
+        /// <summary>"Che cosa e' successo" e la differenza delle targhe (T20): osserva dopo ogni mossa e ogni scatto.</summary>
+        public Cronaca Cronaca { get; private set; }
+
         /// <summary>I nomi degli abitanti di questa partita, per id (solo estetica: <see cref="Nomi"/>).</summary>
         public string[] NomiAbitanti { get; private set; }
 
@@ -108,6 +111,8 @@ namespace Taito.Gioco
             Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
             Orologio = new Orologio(new PartitaInCorso(Partita)) { PausaOgniSettimana = PausaOgniSettimana };
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
+            Cronaca = new Cronaca();
+            Cronaca.Osserva(Partita);
             _inizioReale = Time.realtimeSinceStartupAsDouble;
             if (RegistroAcceso)
             {
@@ -134,6 +139,7 @@ namespace Taito.Gioco
             var prima = new Risorse(Partita);
             EsitoAzione esito = Partita.Esegui(azione);
             _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
+            Cronaca.Osserva(Partita);
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             Orologio.DopoLAzione();
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
@@ -149,6 +155,7 @@ namespace Taito.Gioco
             Evento evento = Partita.EventoInAttesa;
             EsitoAzione esito = Partita.Scegli(scelta);
             _registro?.Scelta(Partita, evento, scelta, esito, prima, Adesso, Orologio.Velocita);
+            Cronaca.Osserva(Partita);
             if (esito.Fatta && evento != null)
                 DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
             Orologio.DopoLaScelta();
@@ -163,6 +170,7 @@ namespace Taito.Gioco
             _mappa.Svuota();
             Partita = null;
             Orologio = null;
+            Cronaca = null;
             NomiAbitanti = null;
             Versione++;
             if (_telecamera != null) _telecamera.Comandi = false;
@@ -185,6 +193,7 @@ namespace Taito.Gioco
             if (Orologio.Avanza(Time.deltaTime))
             {
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
+                Cronaca.Osserva(Partita);
                 _mappa.Aggiorna(DurataSfumatura());
                 Versione++;
             }

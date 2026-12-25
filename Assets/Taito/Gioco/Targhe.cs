@@ -1,0 +1,95 @@
+using System;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// Che cosa mostra la targa di un isolato (T20). Barra da sinistra chi sta con te (<see cref="ConTe"/>, pieno)
+    /// e chi non sta con nessuno ma e' almeno a meta' soglia verso di te (<see cref="VersoTe"/>, chiaro); da destra
+    /// lo stesso per il rivale. I divisi a parte. <see cref="Avanti"/>: chi ha piu' persone con se', null a pari.
+    /// </summary>
+    public sealed record DatiTarga(
+        int Isolato,
+        int Abitanti,
+        int ConTe,
+        int VersoTe,
+        int ColRivale,
+        int VersoRivale,
+        int Divisi,
+        IdFazione? Avanti,
+        int PercentualeTacca,
+        int UominiTuoi,
+        int UominiRivale,
+        bool Pizzo,
+        bool DifesaTua,
+        bool DifesaRivale,
+        IdFazione? TenutoDa,
+        int Differenza);
+
+    /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
+    public static class Targhe
+    {
+        public static DatiTarga Di(Partita p, int isolato, int differenza)
+        {
+            Isolato i = p.Quartiere.Isolati[isolato];
+            int conTe = 0, versoTe = 0, colRivale = 0, versoRivale = 0, divisi = 0;
+            foreach (Abitante a in i.Abitanti)
+            {
+                Posizione pos = p.PosizioneDi(a);
+                if (pos.StaCon(IdFazione.Giocatore)) conTe++;
+                else if (pos.StaCon(IdFazione.Rivale)) colRivale++;
+                else if (pos.Tipo == TipoPosizione.Diviso) divisi++;
+                else
+                {
+                    double tu = AMetaSoglia(a, IdFazione.Giocatore, p.Parametri);
+                    double lui = p.Fazione(IdFazione.Rivale).InScena ? AMetaSoglia(a, IdFazione.Rivale, p.Parametri) : 0;
+                    if (tu >= 0.5 && tu >= lui) versoTe++;
+                    else if (lui >= 0.5) versoRivale++;
+                }
+            }
+
+            IdFazione? avanti = conTe > colRivale ? IdFazione.Giocatore : colRivale > conTe ? IdFazione.Rivale : (IdFazione?)null;
+            int settimana = p.SettimanaInCorso;
+            return new DatiTarga(isolato, i.Abitanti.Count, conTe, versoTe, colRivale, versoRivale, divisi, avanti,
+                p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
+                i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza);
+        }
+
+        /// <summary>
+        /// L'isolato puntato dal rivale: l'ultima voce, finche' la settimana in corso non supera quella in cui
+        /// il rivale colpisce (<see cref="Voce.DallaSettimana"/>) [inventata per il gioco, T20].
+        /// </summary>
+        public static int? IsolatoPuntato(Partita p)
+        {
+            if (!p.Fazione(IdFazione.Rivale).InScena) return null;
+            Voce ultima = null;
+            foreach (Voce v in p.Voci)
+                if (v.Fazione == IdFazione.Rivale) ultima = v;
+            return ultima != null && p.SettimanaInCorso <= ultima.DallaSettimana ? ultima.Isolato : (int?)null;
+        }
+
+        /// <summary>La quota piu' alta verso una fazione: sostegno su SogliaSegue o paura su SogliaSiPiega.</summary>
+        internal static double AMetaSoglia(Abitante a, IdFazione f, ParametriSimulazione p) =>
+            Math.Max(a.Sostegno(f) / p.SogliaSegue, a.Paura(f) / p.SogliaSiPiega);
+    }
+
+    /// <summary>
+    /// L'arco ai piedi di chi non sta con nessuno (T20): quanto e' vicino alla soglia piu' prossima, verso chi.
+    /// C# puro. Sotto <see cref="Minima"/> niente arco [inventata per il gioco, da provare].
+    /// </summary>
+    public static class QuotaAnello
+    {
+        public const double Minima = 0.25;
+
+        /// <returns>Null se la persona sta con qualcuno, e' divisa o la quota e' sotto <see cref="Minima"/>.</returns>
+        public static (IdFazione Verso, double Quota)? Di(Partita p, Abitante a)
+        {
+            if (p.PosizioneDi(a).Tipo != TipoPosizione.Nessuno) return null;
+            double tu = Targhe.AMetaSoglia(a, IdFazione.Giocatore, p.Parametri);
+            double lui = p.Fazione(IdFazione.Rivale).InScena ? Targhe.AMetaSoglia(a, IdFazione.Rivale, p.Parametri) : 0;
+            IdFazione verso = tu >= lui ? IdFazione.Giocatore : IdFazione.Rivale;
+            double quota = Math.Min(1, Math.Max(tu, lui));
+            return quota < Minima ? ((IdFazione, double)?)null : (verso, quota);
+        }
+    }
+}

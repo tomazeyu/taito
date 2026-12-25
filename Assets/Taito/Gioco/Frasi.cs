@@ -149,14 +149,23 @@ namespace Taito.Gioco
                 : Rifiuto(motivo, partita);
 
         /// <summary>"Sostegno 50 (ti segue a 60)": la grandezza piu' vicina alla sua soglia, nel riquadro della mappa.</summary>
+        public static string SostegnoAlRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "Sostegno alla banda" : "Sostegno all'attivista rivale";
+
+        public static string PauraDelRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "Paura della banda" : "Paura dell'attivista rivale";
+
+        /// <summary>Un valore arrotondato all'intero, senza decimali.</summary>
+        public static string Intero(double valore) => ((int)System.Math.Round(valore)).ToString();
+
         public static string Soglia(SogliaVicina s, TipoRivale rivale)
         {
             bool tu = s.Fazione == IdFazione.Giocatore;
             bool banda = rivale == TipoRivale.BandaDelMercato;
             bool sostegno = s.Grandezza == Simulazione.Grandezza.Sostegno;
             string nome = sostegno
-                ? (tu ? "Sostegno" : banda ? "Sostegno alla banda" : "Sostegno all'attivista rivale")
-                : (tu ? "Paura di te" : banda ? "Paura della banda" : "Paura dell'attivista rivale");
+                ? (tu ? "Sostegno" : SostegnoAlRivale(rivale))
+                : (tu ? "Paura di te" : PauraDelRivale(rivale));
             string diventa = sostegno
                 ? (tu ? "ti segue" : $"segue {IlRivale(rivale)}")
                 : (tu ? "si piega a te" : banda ? "si piega alla banda" : "si piega all'attivista rivale");
@@ -328,9 +337,168 @@ namespace Taito.Gioco
                 case Gioco.MotivoPausa.CinqueIsolati: return "In pausa: 5 isolati";
                 case Gioco.MotivoPausa.FinePartita: return "Partita finita";
                 case Gioco.MotivoPausa.FineSettimana: return "In pausa: fine settimana";
+                case Gioco.MotivoPausa.Guida: return "In pausa: guida aperta";
                 default: return "";
             }
         }
+
+        // --- Cronaca (T20) ---
+
+        public static string RivaleArrestato(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato
+                ? "La banda è stata arrestata: perde metà degli uomini."
+                : "L'attivista rivale è stato arrestato: perde metà degli uomini.";
+
+        /// <summary>Le azioni del rivale raggruppate: "La banda ha intimidito 2 persone nell'isolato 4".</summary>
+        public static string AzioneDelRivale(TipoAzione tipo, int quanti, int? isolato, TipoRivale rivale)
+        {
+            string chi = Maiuscola(IlRivale(rivale));
+            string dove = isolato.HasValue ? $" nell'isolato {isolato.Value}" : "";
+            string persone = quanti == 1 ? "1 persona" : $"{quanti} persone";
+            switch (tipo)
+            {
+                case TipoAzione.Parlare: return $"{chi} ha parlato con {persone}{dove}.";
+                case TipoAzione.Assemblea: return quanti == 1 ? $"{chi} ha fatto un'assemblea{dove}." : $"{chi} ha fatto {quanti} assemblee{dove}.";
+                case TipoAzione.Aiutare: return $"{chi} ha aiutato {persone}{dove}.";
+                case TipoAzione.ChiedereAUnMilitante:
+                    return quanti == 1 ? $"{chi} ha mandato un militante a parlare{dove}." : $"{chi} ha mandato {quanti} militanti a parlare{dove}.";
+                case TipoAzione.OrganizzareLaDifesa: return $"{chi} ha organizzato la difesa{dove}.";
+                case TipoAzione.Denunciare: return $"{chi} ti ha denunciato: il tuo sospetto sale.";
+                case TipoAzione.Reclutare: return quanti == 1 ? $"{chi} ha reclutato un uomo." : $"{chi} ha reclutato {quanti} uomini.";
+                case TipoAzione.Presidiare:
+                    return quanti == 1 ? $"{chi} ha spostato un uomo{dove}." : $"{chi} ha spostato {quanti} uomini{dove}.";
+                case TipoAzione.Intimidire: return $"{chi} ha intimidito {persone}{dove}.";
+                case TipoAzione.ChiedereIlPizzo: return $"{chi} chiede il pizzo{dove}.";
+                case TipoAzione.PunizioneEsemplare: return $"{chi} ha punito {persone}{dove}.";
+                case TipoAzione.ComprareIlSilenzio: return $"{chi} ha comprato il silenzio.";
+                case TipoAzione.FareUnFavore: return $"{chi} ha fatto un favore a {persone}{dove}.";
+                default: return $"{chi}: {NomeAzione(tipo)}{dove}.";
+            }
+        }
+
+        public const string CheCosaESuccesso = "CHE COSA È SUCCESSO";
+        public const string NienteAncora = "Ancora niente: i fatti arrivano a fine settimana.";
+
+        // --- Guida del giocatore (T20). I consigli seguono le regole di oggi del nucleo; numeri solo da Parametri. ---
+
+        public static readonly string[] SchedeGuida = { "Le basi", "Le azioni", "Come si combinano", "Colori e simboli" };
+
+        public const string TitoloGuida = "Guida";
+        public const string ChiudiGuida = "Chiudi (Esc o ?)";
+
+        /// <summary>Una voce della guida per azione: una riga per "Fa", "Conviene", "Non fa".</summary>
+        public sealed record VoceGuida(string Fa, string Conviene, string NonFa);
+
+        public static List<string> GuidaBasi(ParametriSimulazione p) => new List<string>
+        {
+            "Ogni persona ha sostegno, paura e rancore verso di te e verso il rivale, da 0 a 100.",
+            $"Ti segue con sostegno almeno {Numero(p.SogliaSegue)}. Si piega a te con paura almeno {Numero(p.SogliaSiPiega)}, se non ti segue.",
+            "Divisa: sta con te e col rivale insieme, e non conta per nessuno.",
+            $"Un isolato lo prendi a fine settimana quando almeno il {Numero(p.PercentualeConquista)}% sta con te; lo perdi sotto il {Numero(p.PercentualePerdita)}%.",
+            $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
+            $"La paura cala di {Numero(p.CaloPaura)} a settimana dove non hai uomini.",
+            $"Rivolta: in un isolato tenuto più con la paura che col sostegno, quando più del {Numero(p.PercentualeRivolta)}% ha rancore sopra la propria prudenza. L'isolato si perde, gli uomini se ne vanno e per {p.DurataRivolta} settimane non lo riprendi. Se è il tuo isolato di partenza, hai perso.",
+            $"Vinci con {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila, oppure alla fine con almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.",
+            $"Perdi se il sospetto arriva a {Numero(p.SospettoArresto)}, se c'è una rivolta nel tuo isolato di partenza, se nessuno sta con te per {p.SettimanePerAbbandono} settimane (dalla settimana {p.PrimaSettimanaAbbandono}) o se il rivale tiene {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane."
+        };
+
+        public static VoceGuida Guida(TipoAzione tipo, ParametriSimulazione p)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.Parlare:
+                    return new VoceGuida(
+                        $"Sostegno +{Numero(p.SostegnoParlare)}, meno a chi è difficile da convincere; solo il {Percento(p.QuotaSuGliSchierati)} a chi è schierato col rivale (sostegno o paura verso di lui almeno {Numero(p.SogliaSchierato)}). Una volta a settimana per persona.",
+                        $"Su chi è vicino a {Numero(p.SogliaSegue)}, non schierato e facile da convincere.",
+                        "Non abbassa paura né rancore; non arriva ai suoi conoscenti.");
+                case TipoAzione.Assemblea:
+                    return new VoceGuida(
+                        $"Chi ti conosce nell'isolato e ha sostegno almeno {Numero(p.SogliaSostegnoAssemblea)} (o è molto socievole) prende +{Numero(p.SostegnoAssemblea)}, più 1 ogni {Numero(p.PartecipantiPerPunto)} partecipanti, fino a +{Numero(p.SostegnoAssembleaMassimo)}. Coesione +{Numero(p.CoesioneAssemblea)}.",
+                        $"Dove molti ti conoscono e sono già almeno a {Numero(p.SogliaSostegnoAssemblea)}.",
+                        $"Non tocca chi è sotto {Numero(p.SogliaSostegnoAssemblea)} o non ti conosce.");
+                case TipoAzione.Aiutare:
+                    return new VoceGuida(
+                        $"Sostegno +{Numero(p.SostegnoAiuto)}, anche a chi è difficile da convincere; +{Numero(p.SostegnoAiutoConoscenti)} ai suoi conoscenti.",
+                        "Su chi è difficile da convincere o ha molti conoscenti.",
+                        $"Non abbassa la paura; costa {p.CostoAiuto} crediti.");
+                case TipoAzione.ChiedereAUnMilitante:
+                    return new VoceGuida(
+                        $"Un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}) convince fino a {p.VicinDelMilitante} suoi conoscenti che non ti seguono: +{Numero(p.SostegnoMilitante)} a ciascuno.",
+                        $"Militanti con conoscenti vicini a {Numero(p.SogliaSegue)}.",
+                        "Non tocca chi ti segue già.");
+                case TipoAzione.OrganizzareLaDifesa:
+                    return new VoceGuida(
+                        $"A chi ti segue nell'isolato paura del rivale -{Numero(p.CaloPauraDifesa)}; coesione +{Numero(p.CoesioneDifesa)}; il rivale non può intimidire né punire lì per questa settimana e le {p.SettimaneDifesa} dopo.",
+                        $"Dove ti seguono persone con paura del rivale vicina a {Numero(p.SogliaSiPiega)}, e i tuoi militanti sono almeno quanti gli uomini del rivale.",
+                        "Non aiuta i divisi né chi non ti segue; se è respinta non protegge.");
+                case TipoAzione.Denunciare:
+                    return new VoceGuida(
+                        $"Sospetto del rivale +{Numero(p.SospettoDenuncia)}; a {Numero(p.SospettoArresto)} il rivale è arrestato.",
+                        "Quando il sospetto del rivale è già alto.",
+                        $"Non cambia nessuna persona; si può una volta ogni {p.SettimaneTraDenunce} settimane.");
+                case TipoAzione.Reclutare:
+                    return new VoceGuida(
+                        "Un uomo libero in più.",
+                        $"Quando hai i crediti per lo stipendio: {p.StipendioUomo} a settimana.",
+                        "Un uomo libero non fa paura a nessuno finché non presidia un isolato.");
+                case TipoAzione.Presidiare:
+                    return new VoceGuida(
+                        $"Ogni settimana paura a chi vive lì: +{Numero(p.PauraPerUomo)} per uomo, di più per i prudenti e dove la coesione è bassa.",
+                        "In isolati poco coesi con persone prudenti.",
+                        $"Non dà sostegno; dove non hai uomini la paura cala di {Numero(p.CaloPaura)} a settimana.");
+                case TipoAzione.Intimidire:
+                    return new VoceGuida(
+                        $"Paura +{Numero(p.PauraIntimidazione)} e rancore +{Numero(p.RancoreIntimidazione)} alla persona; paura +{Numero(p.PauraIntimidazioneConoscenti)} e rancore +{Numero(p.RancoreIntimidazioneConoscenti)} ai suoi conoscenti.",
+                        $"Su chi ha la paura vicina a {Numero(p.SogliaSiPiega)} e molti conoscenti.",
+                        $"Non funziona dove c'è la difesa del rivale; chi ti seguiva perde il {Percento(p.QuotaSostegnoPersa)} del sostegno.");
+                case TipoAzione.ChiedereIlPizzo:
+                    return new VoceGuida(
+                        $"In un tuo isolato, {p.CreditiPizzo} crediti a settimana da ogni persona che si piega a te.",
+                        "Dove molti si piegano e l'isolato è ricco: il rancore sale meno.",
+                        "Chi ti segue non paga; la paura non sale.");
+                case TipoAzione.PunizioneEsemplare:
+                    return new VoceGuida(
+                        $"Paura +{Numero(p.PauraPunizione)} alla persona e +{Numero(p.PauraPunizioneIsolato)} a tutto l'isolato; rancore +{Numero(p.RancorePunizione)} a tutti; sospetto +{Numero(p.SospettoPunizione)}.",
+                        $"In isolati con coesione sotto {Numero(p.SogliaContraccolpo)}.",
+                        $"Dove la coesione è almeno {Numero(p.SogliaContraccolpo)} non fa paura: tutti danno +{Numero(p.SostegnoContraccolpo)} di sostegno al rivale.");
+                case TipoAzione.ComprareIlSilenzio:
+                    return new VoceGuida(
+                        $"Sospetto -{Numero(p.CaloSospettoSilenzio)}.",
+                        $"Quando ti avvicini a {Numero(p.SospettoArresto)}.",
+                        "Non tocca nessuna persona.");
+                case TipoAzione.FareUnFavore:
+                    return new VoceGuida(
+                        $"Rancore -{Numero(p.CaloRancoreFavore)} e sostegno +{Numero(p.SostegnoFavore)}.",
+                        "Su chi si piega a te con rancore alto: allontana la rivolta.",
+                        "Non abbassa la paura; da solo non basta a far seguire.");
+                default:
+                    return new VoceGuida("", "", "");
+            }
+        }
+
+        public static List<string> GuidaCombinazioni(ParametriSimulazione p) => new List<string>
+        {
+            $"Parlare finché arriva a {Numero(p.SogliaSostegnoAssemblea)}, poi Assemblea: adesso partecipa anche lui.",
+            $"Aiutare chi ha molti conoscenti, poi aspettare: chi ha {p.ConoscentiPerContagio} conoscenti che ti seguono si convince da solo.",
+            "Su chi è difficile da convincere, Aiutare rende più di Parlare.",
+            $"Difesa prima che la paura dei tuoi arrivi a {Numero(p.SogliaSiPiega)}: restano con te, e per questa settimana e le {p.SettimaneDifesa} dopo niente intimidazioni lì.",
+            $"Presidiare, poi Pizzo: gli uomini fanno piegare, e chi si piega paga {p.CreditiPizzo} crediti a settimana.",
+            "Favore a chi si piega con rancore alto: allontana la rivolta.",
+            $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
+        };
+
+        public static List<string> GuidaSimboli(ParametriSimulazione p) => new List<string>
+        {
+            "Targa dell'isolato: numero; barra da sinistra chi sta con te, da destra chi sta col rivale.",
+            $"Parte piena: chi sta con quella parte. Parte chiara: chi non sta con nessuno ma è almeno a metà soglia (sostegno {Numero(p.SogliaSegue / 2)} o paura {Numero(p.SogliaSiPiega / 2)}).",
+            $"Tacca sulla barra: il {Numero(p.PercentualeConquista)}% che serve per prendere l'isolato. Bordo della targa: chi lo tiene.",
+            "Freccia: quanto è cambiato con l'ultima settimana (con te meno col rivale). Pallino metà e metà: i divisi.",
+            "Simboli: uomini tuoi e del rivale, moneta del pizzo, scudo della difesa.",
+            $"Arco ai piedi di chi non sta con nessuno: quanto è vicino alla soglia, azzurro verso di te, arancio verso il rivale. Sotto il {Percento(QuotaAnello.Minima)} non c'è.",
+            $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
+            "Anello o filo giallo: la selezione e i bersagli dell'azione in mano.",
+            "Bordo arancio tratteggiato: l'isolato dove il rivale ha detto che colpirà."
+        };
 
         // --- Eventi (§6) ---
 
@@ -405,7 +573,7 @@ namespace Taito.Gioco
         public static string Minuscola(string testo) =>
             string.IsNullOrEmpty(testo) ? testo : char.ToLowerInvariant(testo[0]) + testo.Substring(1);
 
-        private static string Maiuscola(string testo) =>
+        public static string Maiuscola(string testo) =>
             testo.Length == 0 ? testo : char.ToUpperInvariant(testo[0]) + testo.Substring(1);
 
         /// <summary>L'effetto della scelta, con i numeri dei Parametri (variante a, come per le azioni).</summary>

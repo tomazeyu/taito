@@ -12,6 +12,8 @@ namespace Taito.Gioco
     /// Senza azione in mano: clic sinistro per scegliere, Esc o un clic nel vuoto per togliere.
     /// Con un'azione in mano: il clic agisce sul bersaglio e non cambia la selezione; Esc, lo stesso tasto
     /// o un clic destro senza trascinare la posano. I clic sull'interfaccia non arrivano alla mappa.
+    /// Targhe (T20): una persona sotto il mouse ha la precedenza; poi la targa vale come il suo isolato.
+    /// Esc chiude prima la guida, poi posa l'azione, poi toglie la selezione; F1 apre e chiude la guida.
     /// Ogni azione passa da <see cref="Avvio.Esegui"/>, cosi' finisce nel registro.
     /// </summary>
     [RequireComponent(typeof(Avvio), typeof(Mappa))]
@@ -61,6 +63,12 @@ namespace Taito.Gioco
 
         /// <summary>Il mouse, in coordinate dello schermo (origine in basso).</summary>
         public Vector2 PuntoMouse { get; private set; }
+
+        /// <summary>L'isolato della targa sotto un punto del pannello, se c'e' (le targhe non prendono i clic da sole).</summary>
+        public Func<Vector2, int?> TargaSotto { get; set; }
+
+        /// <summary>La guida del giocatore: aperta, ferma i tasti delle azioni; Esc la chiude per prima.</summary>
+        public GuidaGiocatore Guida { get; set; }
 
         /// <summary>Un clic non valido con l'azione in mano: l'interfaccia mostra il motivo sopra il bersaglio.</summary>
         public event Action<ClicMano> Rifiutato;
@@ -122,13 +130,17 @@ namespace Taito.Gioco
             Keyboard tastiera = Keyboard.current;
             if (tastiera != null)
             {
+                bool guidaAperta = Guida != null && Guida.Aperta;
                 if (tastiera.escapeKey.wasPressedThisFrame)
                 {
-                    if (Mano.Tipo.HasValue) Mano.Posa();
+                    if (guidaAperta) Guida.Chiudi();
+                    else if (Mano.Tipo.HasValue) Mano.Posa();
                     else Togli();
                 }
 
-                if (_avvio.Fase == FaseGioco.InPartita)
+                if (tastiera.f1Key.wasPressedThisFrame && _avvio.Fase == FaseGioco.InPartita) Guida?.ApriOChiudi();
+
+                if (_avvio.Fase == FaseGioco.InPartita && !guidaAperta)
                     for (int i = 0; i < Tasti.Length; i++)
                         if (tastiera[Tasti[i]].wasPressedThisFrame)
                             Usa(ElencoAzioni.Tutte[i]);
@@ -192,11 +204,19 @@ namespace Taito.Gioco
             if (_camera == null) return;
 
             Ray raggio = _camera.ScreenPointToRay(PuntoMouse);
-            if (Physics.Raycast(raggio, out RaycastHit colpo, 500f) && _mappa.Trova(colpo.collider, out bool eAbitante, out int id))
+            bool eAbitante = false;
+            int id = -1;
+            bool colpito = Physics.Raycast(raggio, out RaycastHit colpo, 500f) && _mappa.Trova(colpo.collider, out eAbitante, out id);
+            if (colpito && eAbitante)
             {
-                if (eAbitante) SottoAbitante = id;
-                else SottoIsolato = id;
+                SottoAbitante = id;
+                return;
             }
+
+            IPanel pannello = _documento != null ? _documento.rootVisualElement?.panel : null;
+            int? targa = pannello == null ? null : TargaSotto?.Invoke(RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(PuntoMouse.x, Screen.height - PuntoMouse.y)));
+            if (targa.HasValue) SottoIsolato = targa;
+            else if (colpito) SottoIsolato = id;
         }
 
         /// <summary>

@@ -20,7 +20,10 @@ namespace Taito.Gioco
         FinePartita,
 
         /// <summary>"Pausa a ogni settimana" (T19): dopo ogni scatto. Riparte solo il giocatore.</summary>
-        FineSettimana
+        FineSettimana,
+
+        /// <summary>La guida del giocatore e' aperta (T20): chiusa, si riparte alla velocita' di prima.</summary>
+        Guida
     }
 
     /// <summary>
@@ -126,6 +129,21 @@ namespace Taito.Gioco
         {
             if (Motivo == MotivoPausa.Giocatore || Motivo == MotivoPausa.CinqueIsolati || Motivo == MotivoPausa.FineSettimana)
                 Motivo = MotivoPausa.Nessuno;
+        }
+
+        /// <summary>
+        /// Guida aperta: ferma il tempo, ma solo se scorreva. Se c'era gia' un'altra pausa resta quella,
+        /// e chiudendo la guida non riparte niente.
+        /// </summary>
+        public void ApriGuida()
+        {
+            if (Motivo == MotivoPausa.Nessuno) Motivo = MotivoPausa.Guida;
+        }
+
+        /// <summary>Guida chiusa: riparte alla velocita' di prima, se l'aveva fermata la guida.</summary>
+        public void ChiudiGuida()
+        {
+            if (Motivo == MotivoPausa.Guida) Motivo = MotivoPausa.Nessuno;
         }
 
         /// <summary>Il tasto Spazio.</summary>

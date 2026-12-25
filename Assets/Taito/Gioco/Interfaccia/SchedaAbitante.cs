@@ -27,6 +27,8 @@ namespace Taito.Gioco
             dove.Add(Quadratino(Colori.DellaPedina(posizione), "quadratino-legenda"));
             dove.Add(Testo($"Isolato {a.Isolato} · {Frasi.Posizione(posizione, p.Rivale)}", "piccolo"));
             fissa.Add(dove);
+            string diviso = DescriviBersaglio.PercheDiviso(a, p);
+            if (diviso != null) fissa.Add(Testo(diviso, "piccolo", "frase-diviso"));
 
             List<string> tratti = Frasi.Tratti(a, par);
             if (tratti.Count > 0)

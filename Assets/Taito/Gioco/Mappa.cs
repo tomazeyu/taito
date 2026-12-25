@@ -46,8 +46,26 @@ namespace Taito.Gioco
         public const float AltezzaCornice = 0.46f;
 
         /// <summary>Azione in mano (T19): anello sottile ai piedi dei bersagli validi, spesso sotto il mouse.</summary>
-        public const float DiametroAnelloBersaglio = 0.5f;
-        public const float DiametroAnelloSotto = 0.72f;
+        public const float DiametroAnelloBersaglio = 0.62f;
+        public const float DiametroAnelloSotto = 0.8f;
+
+        /// <summary>Arco della quota (T20), dentro l'anello giallo dei bersagli: raggi interno ed esterno.</summary>
+        public const float RaggioArcoDentro = 0.19f;
+        public const float RaggioArcoFuori = 0.25f;
+
+        /// <summary>Stella dei militanti (T20): raggio, bordo scuro e altezza sopra la testa.</summary>
+        public const float RaggioStella = 0.13f;
+        public const float BordoStella = 0.035f;
+        public const float SopraLaTesta = 0.17f;
+
+        /// <summary>
+        /// Bordo tratteggiato dell'isolato puntato dal rivale (T20): sopra il blocco, lungo il bordo e dentro il filo
+        /// giallo dei bersagli, cosi' si vede da tutte e 4 le viste. Trattini per lato, spessore, altezza, rientro.
+        /// </summary>
+        public const int TrattiniPerLato = 7;
+        public const float LarghezzaTratteggio = 0.14f;
+        public const float AltezzaTratteggio = 0.05f;
+        public const float RientroTratteggio = 0.16f;
 
         /// <summary>Cornici degli isolati validi: un filo sottile lungo il bordo in alto, spessa quella sotto il mouse.</summary>
         public const float LarghezzaCorniceBersaglio = 0.08f;
@@ -79,6 +97,16 @@ namespace Taito.Gioco
         private readonly List<int> _abitantiConAnello = new List<int>();
         private readonly List<Renderer[]> _corniciBersaglio = new List<Renderer[]>();
         private float _ultimoT = 1f;
+
+        /// <summary>Segni del passo B (T20): arco della quota e stella per pedina, tratteggio dell'isolato puntato.</summary>
+        private readonly Dictionary<int, Renderer> _archi = new Dictionary<int, Renderer>();
+        private readonly Dictionary<int, (Renderer Stella, Renderer Bordo)> _stelle = new Dictionary<int, (Renderer, Renderer)>();
+        private readonly Dictionary<int, Mesh> _formeArco = new Dictionary<int, Mesh>();
+        private Mesh _formaStella, _formaBordoStella;
+        private Renderer[] _tratteggio;
+        private int? _puntato;
+        private static readonly Color ScuroStella = new Color(0.11f, 0.1f, 0.09f);
+        private static readonly Color Militante = new Color(0.58f, 0.77f, 0.99f);
         private Material _materialeCornici;
         private int? _abitanteScelto;
         private MaterialPropertyBlock _proprieta;
@@ -324,6 +352,184 @@ namespace Taito.Gioco
             _tempo = 0f;
             _durata = durata;
             Disegna(durata <= 0f ? 1f : 0f);
+            AggiornaSegni();
+        }
+
+        /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
+        private void AggiornaSegni()
+        {
+            if (_partita == null || _materialeCornici == null) return;
+            foreach (Pedina pedina in _pedine)
+            {
+                int id = pedina.Abitante.Id;
+                (IdFazione Verso, double Quota)? quota = QuotaAnello.Di(_partita, pedina.Abitante);
+                if (quota.HasValue)
+                {
+                    if (!_archi.TryGetValue(id, out Renderer arco))
+                    {
+                        arco = Crea(PrimitiveType.Quad, $"Arco {id}", _materialeCornici, transform, false);
+                        _archi[id] = arco;
+                    }
+
+                    int passi = Mathf.Clamp(Mathf.RoundToInt((float)quota.Value.Quota * 20f), 1, 20);
+                    arco.GetComponent<MeshFilter>().sharedMesh = FormaArco(passi);
+                    arco.transform.localScale = Vector3.one;
+                    arco.transform.localRotation = Quaternion.identity;
+                    Colora(arco, quota.Value.Verso == IdFazione.Giocatore ? Colori.TuSeguaci : Colori.RivaleSeguaci);
+                    arco.gameObject.SetActive(true);
+                }
+                else if (_archi.TryGetValue(id, out Renderer arco))
+                {
+                    arco.gameObject.SetActive(false);
+                }
+
+                bool militante = _partita.EMilitante(pedina.Abitante, IdFazione.Giocatore);
+                if (militante && !_stelle.ContainsKey(id))
+                {
+                    Renderer bordo = Crea(PrimitiveType.Quad, $"Stella {id}: bordo", _materialeCornici, transform, false);
+                    bordo.GetComponent<MeshFilter>().sharedMesh = FormaStella(RaggioStella + BordoStella, ref _formaBordoStella);
+                    Colora(bordo, ScuroStella);
+                    Renderer stella = Crea(PrimitiveType.Quad, $"Stella {id}", _materialeCornici, transform, false);
+                    stella.GetComponent<MeshFilter>().sharedMesh = FormaStella(RaggioStella, ref _formaStella);
+                    Colora(stella, Militante);
+                    _stelle[id] = (stella, bordo);
+                }
+
+                if (_stelle.TryGetValue(id, out var segno))
+                {
+                    segno.Stella.gameObject.SetActive(militante);
+                    segno.Bordo.gameObject.SetActive(militante);
+                }
+            }
+
+            _puntato = Targhe.IsolatoPuntato(_partita);
+            if (_tratteggio == null)
+            {
+                _tratteggio = new Renderer[4 * TrattiniPerLato];
+                for (int i = 0; i < _tratteggio.Length; i++)
+                {
+                    _tratteggio[i] = Crea(PrimitiveType.Cube, $"Puntato: trattino {i}", _materialeCornici, transform, false);
+                    Colora(_tratteggio[i], Colori.RivaleSeguaci);
+                }
+            }
+
+            MettiTratteggio(_puntato);
+            MettiSegni();
+        }
+
+        /// <summary>Trattini arancio lungo i 4 lati, sul bordo del blocco.</summary>
+        private void MettiTratteggio(int? isolato)
+        {
+            foreach (Renderer t in _tratteggio) t.gameObject.SetActive(isolato.HasValue);
+            if (!isolato.HasValue) return;
+
+            Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaBlocco + AltezzaTratteggio / 2f);
+            float fuori = LatoBlocco / 2f - RientroTratteggio;
+            float lungo = 2f * fuori / (2f * TrattiniPerLato - 1f);
+            int k = 0;
+            for (int lato = 0; lato < 4; lato++)
+            {
+                Vector3 normale = lato == 0 ? Vector3.forward : lato == 1 ? Vector3.back : lato == 2 ? Vector3.right : Vector3.left;
+                Vector3 lungoIl = lato < 2 ? Vector3.right : Vector3.forward;
+                for (int i = 0; i < TrattiniPerLato; i++)
+                {
+                    float x = -fuori + lungo / 2f + i * 2f * lungo;
+                    Vector3 scala = lato < 2
+                        ? new Vector3(lungo, AltezzaTratteggio, LarghezzaTratteggio)
+                        : new Vector3(LarghezzaTratteggio, AltezzaTratteggio, lungo);
+                    Metti(_tratteggio[k++], c + normale * fuori + lungoIl * x, scala);
+                }
+            }
+        }
+
+        /// <summary>Archi ai piedi, stelle sopra la testa e rivolte alla telecamera: seguono le pedine che passeggiano.</summary>
+        private void MettiSegni()
+        {
+            Camera camera = Camera.main;
+            foreach (KeyValuePair<int, Renderer> arco in _archi)
+            {
+                if (!arco.Value.gameObject.activeSelf || !_pedinaDi.TryGetValue(arco.Key, out Pedina pedina)) continue;
+                Vector3 piede = pedina.Renderer.transform.localPosition;
+                arco.Value.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.006f, piede.z);
+            }
+
+            foreach (KeyValuePair<int, (Renderer Stella, Renderer Bordo)> stella in _stelle)
+            {
+                if (!stella.Value.Stella.gameObject.activeSelf || !_pedinaDi.TryGetValue(stella.Key, out Pedina pedina)) continue;
+                Transform t = pedina.Renderer.transform;
+                Vector3 sopra = t.localPosition + Vector3.up * (pedina.AltezzaAttuale / 2f + SopraLaTesta);
+                Quaternion verso = camera != null ? Quaternion.Inverse(transform.rotation) * camera.transform.rotation : Quaternion.identity;
+                Vector3 dietro = camera != null ? transform.InverseTransformDirection(camera.transform.forward) * 0.01f : Vector3.zero;
+                stella.Value.Stella.transform.localPosition = sopra;
+                stella.Value.Stella.transform.localRotation = verso;
+                stella.Value.Bordo.transform.localPosition = sopra + dietro;
+                stella.Value.Bordo.transform.localRotation = verso;
+            }
+        }
+
+        /// <summary>Un settore di corona circolare piatto, da 0 a passi/20 del giro; una forma per passo, riusata.</summary>
+        private Mesh FormaArco(int passi)
+        {
+            if (_formeArco.TryGetValue(passi, out Mesh forma)) return forma;
+            int spicchi = passi * 3;
+            float giro = passi / 20f * Mathf.PI * 2f;
+            var vertici = new Vector3[(spicchi + 1) * 2];
+            var triangoli = new int[spicchi * 6];
+            for (int i = 0; i <= spicchi; i++)
+            {
+                // Parte da davanti (verso -z) e gira in senso orario visto dall'alto.
+                float a = -Mathf.PI / 2f - giro * i / spicchi;
+                var verso = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                vertici[2 * i] = verso * RaggioArcoDentro;
+                vertici[2 * i + 1] = verso * RaggioArcoFuori;
+                if (i == spicchi) break;
+                int t = i * 6, v = 2 * i;
+                triangoli[t] = v; triangoli[t + 1] = v + 1; triangoli[t + 2] = v + 3;
+                triangoli[t + 3] = v; triangoli[t + 4] = v + 3; triangoli[t + 5] = v + 2;
+            }
+
+            forma = new Mesh { name = $"Arco {passi}", vertices = vertici, triangles = triangoli };
+            forma.RecalculateNormals();
+            if (forma.normals.Length > 0 && forma.normals[0].y < 0) forma.triangles = Rovescia(triangoli);
+            forma.RecalculateNormals();
+            forma.RecalculateBounds();
+            _formeArco[passi] = forma;
+            return forma;
+        }
+
+        /// <summary>Una stella a 5 punte nel piano XY, con la faccia verso -Z (verso la telecamera, che guarda lungo +Z).</summary>
+        private static Mesh FormaStella(float raggio, ref Mesh forma)
+        {
+            if (forma != null) return forma;
+            var vertici = new Vector3[11];
+            vertici[0] = Vector3.zero;
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Mathf.PI / 2f + i * Mathf.PI / 5f;
+                float r = i % 2 == 0 ? raggio : raggio * 0.45f;
+                vertici[i + 1] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0f);
+            }
+
+            var triangoli = new List<int>();
+            for (int i = 0; i < 10; i++)
+            {
+                int a = i + 1, b = (i + 1) % 10 + 1;
+                triangoli.AddRange(new[] { 0, a, b });
+            }
+
+            forma = new Mesh { name = "Stella", vertices = vertici, triangles = triangoli.ToArray() };
+            forma.RecalculateNormals();
+            if (forma.normals[0].z > 0) forma.triangles = Rovescia(triangoli.ToArray());
+            forma.RecalculateNormals();
+            forma.RecalculateBounds();
+            return forma;
+        }
+
+        private static int[] Rovescia(int[] triangoli)
+        {
+            var rovesciati = (int[])triangoli.Clone();
+            for (int i = 0; i < rovesciati.Length; i += 3) (rovesciati[i + 1], rovesciati[i + 2]) = (rovesciati[i + 2], rovesciati[i + 1]);
+            return rovesciati;
         }
 
         public void Svuota()
@@ -338,6 +544,10 @@ namespace Taito.Gioco
             _cornice = null;
             _corniciEvento.Clear();
             _anelliBersaglio.Clear();
+            _archi.Clear();
+            _stelle.Clear();
+            _tratteggio = null;
+            _puntato = null;
             _abitantiConAnello.Clear();
             _corniciBersaglio.Clear();
             _abitantiValidi = _isolatiValidi = null;
@@ -367,6 +577,7 @@ namespace Taito.Gioco
 
             MettiAnello();
             MettiAnelliBersaglio();
+            MettiSegni();
         }
 
         private void Disegna(float t)

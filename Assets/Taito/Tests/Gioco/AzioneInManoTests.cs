@@ -330,6 +330,8 @@ namespace Taito.Gioco.Tests
             ParametriSimulazione par = p.Parametri;
             foreach (Abitante a in p.Quartiere.Abitanti)
             {
+                if (a.Sostegno(IdFazione.Giocatore) == 0 && a.Paura(IdFazione.Giocatore) == 0
+                    && a.Sostegno(IdFazione.Rivale) == 0 && a.Paura(IdFazione.Rivale) == 0) continue; // vedi Soglia_TuttiAZero
                 SogliaVicina s = DescriviBersaglio.PiuVicina(a, par);
                 double distanza = System.Math.Abs(s.Valore - s.Soglia);
                 foreach (IdFazione f in new[] { IdFazione.Giocatore, IdFazione.Rivale })

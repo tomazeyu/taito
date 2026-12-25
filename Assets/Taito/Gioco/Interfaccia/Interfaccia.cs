@@ -8,6 +8,7 @@ namespace Taito.Gioco
     /// <summary>
     /// L'interfaccia in UI Toolkit (passo 5a, T19): menu, barra in alto, evento e pannelli a sinistra, scheda a destra,
     /// barra delle azioni in basso, riga dell'azione in mano e riquadro sulla mappa, fine partita al centro.
+    /// Passo B (T20): targhe degli isolati al posto dei numeri, cronaca nella colonna sinistra, guida del giocatore.
     /// Legge lo stato e chiede azioni e scelte solo tramite Avvio (PuoFare, Esegui, Scegli).
     /// Si ridisegna quando cambia lo stato o la selezione; le barre si aggiornano a ogni fotogramma.
     /// </summary>
@@ -30,9 +31,13 @@ namespace Taito.Gioco
         private RiquadroMappa _riquadro;
         private PannelloQuartiere _quartiere;
         private PannelloRivale _rivale;
+        private PannelloCronaca _cronaca;
+        private GuidaGiocatore _guida;
+        private VisualElement _centro;
         private readonly SchedaIsolato _schedaIsolato = new SchedaIsolato();
         private Menu _menu;
-        private Label[] _numeri;
+        private Targa[] _targhe;
+        private int _versioneTarghe = -1;
 
         private int _versione = -1, _versioneSelezione = -1;
         private int _versioneRiquadro = -1, _versioneManoRiquadro = -1;
@@ -66,21 +71,48 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra);
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
+            _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
+            _centro = radice.Q("centro");
+            _guida = new GuidaGiocatore(sopra, _avvio);
+            _selezione.Guida = _guida;
+            _azioni.ApriGuida = tipo => _guida.Apri(tipo);
+            Button guida = Pulsante("?", _guida.ApriOChiudi, "velocita", "pulsante-guida");
+            _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
+            radice.Q("barra").Add(guida);
             _selezione.Rifiutato += Rifiuto;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
 
             VisualElement strato = radice.Q("numeri");
-            _numeri = new Label[Rete.NumeroIsolati];
-            for (int id = 0; id < _numeri.Length; id++)
+            _targhe = new Targa[Rete.NumeroIsolati];
+            for (int id = 0; id < _targhe.Length; id++)
             {
-                _numeri[id] = Testo(id.ToString(), "numero-isolato");
-                _numeri[id].style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
-                _numeri[id].pickingMode = PickingMode.Ignore;
-                strato.Add(_numeri[id]);
+                _targhe[id] = new Targa(id);
+                _targhe[id].style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+                _targhe[id].pickingMode = PickingMode.Ignore;
+                strato.Add(_targhe[id]);
             }
+
+            _selezione.TargaSotto = TargaSotto;
+        }
+
+        /// <summary>Clic su una riga della cronaca, sulla voce del rivale: seleziona l'isolato.</summary>
+        private void SelezionaIsolato(int isolato)
+        {
+            if (_avvio.Partita == null || _avvio.Fase == FaseGioco.Menu) return;
+            _selezione.SelezionaIsolato(isolato);
+        }
+
+        /// <summary>La targa sotto un punto del pannello (per la selezione: le targhe non prendono i clic da sole).</summary>
+        private int? TargaSotto(Vector2 punto)
+        {
+            if (_targhe == null || _avvio.Fase == FaseGioco.Menu) return null;
+            for (int id = 0; id < _targhe.Length; id++)
+                if (_targhe[id].resolvedStyle.display != DisplayStyle.None && _targhe[id].worldBound.Contains(punto))
+                    return id;
+            return null;
         }
 
         private void OnDestroy()
@@ -113,9 +145,10 @@ namespace Taito.Gioco
                 bool inMenu = _fase == FaseGioco.Menu;
                 _menu.Mostra(inMenu);
                 Mostra(_gioco, !inMenu);
-                foreach (Label numero in _numeri) Mostra(numero, !inMenu);
+                foreach (Targa targa in _targhe) Mostra(targa, !inMenu);
                 if (inMenu)
                 {
+                    _guida.Chiudi();
                     _menu.Apri();
                     _reazioni.Svuota();
                     _riquadro.Nascondi();
@@ -133,7 +166,7 @@ namespace Taito.Gioco
             _suggerimento.Aggiorna();
             RigaMano();
             Riquadro();
-            MettiNumeri();
+            MettiTarghe();
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
 
             MotivoPausa motivo = _avvio.Orologio.Motivo;
@@ -152,6 +185,7 @@ namespace Taito.Gioco
             Partita p = _avvio.Partita;
             _quartiere.Ridisegna(p);
             _rivale.Ridisegna(p);
+            _cronaca.Ridisegna(_avvio.Cronaca);
             Scheda(p);
             FinestraEvento.Ridisegna(_evento, _avvio, _avvio.NomiAbitanti);
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
@@ -214,22 +248,35 @@ namespace Taito.Gioco
                 _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
             }
 
-            _riquadro.Mostra(_ultimaDescrizione, punto);
+            _riquadro.Mostra(_ultimaDescrizione, punto, _centro.worldBound);
         }
 
         private Descrizione _ultimaDescrizione;
 
         private void Fai(Azione azione) => _avvio.Esegui(azione);
 
-        /// <summary>Quanto il numero sta fuori dallo spigolo del blocco, sulla strada.</summary>
+        /// <summary>Quanto la targa sta fuori dallo spigolo del blocco, sulla strada.</summary>
         public const float NumeroFuoriDalBlocco = 0.35f;
 
         /// <summary>
-        /// Il numero di ogni isolato sulla strada, davanti allo spigolo piu' vicino alla telecamera:
-        /// segue la rotazione e non copre le pedine.
+        /// La targa di ogni isolato (T20) sulla strada, davanti allo spigolo piu' vicino alla telecamera (come il numero
+        /// di T17): segue la rotazione e non copre le pedine. Il contenuto si rifa' quando cambia la partita;
+        /// la targa dell'isolato sotto il mouse diventa semitrasparente.
         /// </summary>
-        private void MettiNumeri()
+        private void MettiTarghe()
         {
+            Partita p = _avvio.Partita;
+            if (_versioneTarghe != _avvio.Versione)
+            {
+                _versioneTarghe = _avvio.Versione;
+                for (int id = 0; id < _targhe.Length; id++)
+                    _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0));
+            }
+
+            int? sotto = _selezione.SottoIsolato
+                         ?? (_selezione.SottoAbitante.HasValue ? p.Quartiere.Abitanti[_selezione.SottoAbitante.Value].Isolato : (int?)null);
+            for (int id = 0; id < _targhe.Length; id++) _targhe[id].Attenua(sotto == id);
+
             if (_camera == null) _camera = Camera.main;
             IPanel pannello = _documento.rootVisualElement.panel;
             if (_camera == null || pannello == null) return;
@@ -239,11 +286,11 @@ namespace Taito.Gioco
             float fuori = Mappa.LatoBlocco / 2f + NumeroFuoriDalBlocco;
             var spigolo = new Vector3(sx * fuori, 0.02f, sz * fuori);
 
-            for (int id = 0; id < _numeri.Length; id++)
+            for (int id = 0; id < _targhe.Length; id++)
             {
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + spigolo, _camera);
-                _numeri[id].style.left = punto.x;
-                _numeri[id].style.top = punto.y;
+                _targhe[id].style.left = punto.x;
+                _targhe[id].style.top = punto.y;
             }
         }
     }

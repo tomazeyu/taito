@@ -51,6 +51,9 @@ namespace Taito.Gioco.Tests
             public ChiusaDa FinitaCon { get; private set; }
             public int Scelte { get; private set; }
 
+            /// <summary>Dopo ogni azione, scelta e scatto (per chi osserva la partita, come la cronaca).</summary>
+            public Action<Partita> DopoOgniPasso { get; set; }
+
             public void Esegui(Azione azione)
             {
                 if (P.Esito != EsitoPartita.InCorso) return;
@@ -91,6 +94,7 @@ namespace Taito.Gioco.Tests
 
             private void Segna(ChiusaDa da)
             {
+                DopoOgniPasso?.Invoke(P);
                 if (P.Esito != EsitoPartita.InCorso && FinitaCon == ChiusaDa.Nessuno) FinitaCon = da;
             }
 

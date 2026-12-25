@@ -8,7 +8,8 @@ namespace Taito.Gioco
     /// <summary>
     /// La barra delle azioni in basso (T19): due gruppi, Attivista (A1-A6) e Banda (B1-B7). Ogni pulsante ha il tasto
     /// nell'angolo, l'icona, il nome breve e il costo breve. Spento se non c'e' nessun bersaglio valido (il motivo al
-    /// passaggio del mouse); giallo se e' in mano; attenuato con bordo giallo se e' in mano ma in attesa.
+    /// passaggio del mouse); giallo se e' in mano, con testo, icona e quadratino scuri (T20); attenuato con bordo giallo
+    /// se e' in mano ma in attesa. Clic destro senza trascinare su un pulsante: la guida su quell'azione (T20).
     /// </summary>
     public sealed class BarraAzioni
     {
@@ -18,6 +19,13 @@ namespace Taito.Gioco
         private readonly Dictionary<TipoAzione, MotivoRifiuto> _motivi = new Dictionary<TipoAzione, MotivoRifiuto>();
         private int _versionePartita = -1, _versioneMano = -1;
         private StatoMano _statoDisegnato;
+        private UnityEngine.Vector2? _destroPremuto;
+
+        /// <summary>Scuro sul giallo del pulsante in mano.</summary>
+        private static readonly UnityEngine.Color ScuroSulGiallo = new UnityEngine.Color32(28, 25, 23, 255);
+
+        /// <summary>Clic destro su un pulsante: apre la guida su quell'azione.</summary>
+        public System.Action<TipoAzione> ApriGuida { get; set; }
 
         public BarraAzioni(VisualElement barra, Avvio avvio, Selezione selezione, Suggerimento suggerimento)
         {
@@ -35,6 +43,17 @@ namespace Taito.Gioco
                 pulsante.Add(Testo(Frasi.NomeBreve(tipo), "azione-barra-nome"));
                 pulsante.Add(Blocco("costo-breve"));
                 suggerimento.Collega(pulsante, () => Spiega(tipo));
+                pulsante.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (e.button == 1) _destroPremuto = e.position;
+                });
+                pulsante.RegisterCallback<PointerUpEvent>(e =>
+                {
+                    if (e.button != 1 || !_destroPremuto.HasValue) return;
+                    bool fermo = UnityEngine.Vector2.Distance(_destroPremuto.Value, e.position) < Selezione.PixelClicDestro;
+                    _destroPremuto = null;
+                    if (fermo) ApriGuida?.Invoke(tipo);
+                });
                 (ElencoAzioni.DellAttivista(tipo) ? attivista : banda).Add(pulsante);
                 _pulsanti[tipo] = pulsante;
             }
@@ -89,7 +108,12 @@ namespace Taito.Gioco
                 VisualElement vecchio = pulsante.Q(className: "costo-breve");
                 int indice = pulsante.IndexOf(vecchio);
                 pulsante.RemoveAt(indice);
-                pulsante.Insert(indice, CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0));
+                VisualElement costo = CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0);
+                pulsante.Insert(indice, costo);
+
+                // Il quadratino ha il colore scritto nel codice: sul giallo diventa scuro. L'icona si ridisegna col colore nuovo.
+                if (inMano && !attesa) costo.Query(className: "quadratino-costo").ForEach(q => q.style.backgroundColor = ScuroSulGiallo);
+                pulsante.Q<Icona>()?.MarkDirtyRepaint();
             }
         }
     }

@@ -7,7 +7,7 @@ namespace Taito.Gioco.Tests
     public class OrologioTests
     {
         /// <summary>Una partita finta: conta gli scatti e, dopo ognuno, fa quello che il test le dice.</summary>
-        private sealed class PartitaFinta : IPartitaInCorso
+        internal sealed class PartitaFinta : IPartitaInCorso
         {
             public int Scatti;
             public Action<PartitaFinta> DopoLoScatto;

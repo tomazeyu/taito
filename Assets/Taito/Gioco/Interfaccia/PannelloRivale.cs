@@ -8,9 +8,12 @@ namespace Taito.Gioco
     public sealed class PannelloRivale
     {
         private readonly VisualElement _contenuto;
+        private readonly System.Action<int> _seleziona;
 
-        public PannelloRivale(VisualElement colonna)
+        /// <param name="seleziona">Clic sulla voce: seleziona l'isolato di cui parla (T20).</param>
+        public PannelloRivale(VisualElement colonna, System.Action<int> seleziona)
         {
+            _seleziona = seleziona;
             colonna.Add(Testo("IL RIVALE", "sezione"));
             _contenuto = Blocco();
             colonna.Add(_contenuto);
@@ -40,6 +43,9 @@ namespace Taito.Gioco
             Label voce = Testo(nuova ? $"<b>Voce nuova</b> · {Frasi.Voce(ultima, p.Rivale)}" : $"Settimana {ultima.Settimana}: {Frasi.Voce(ultima, p.Rivale)}",
                 "piccolo", "voce");
             voce.EnableInClassList("voce-nuova", nuova);
+            voce.AddToClassList("cliccabile");
+            int isolato = ultima.Isolato;
+            voce.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(isolato));
             _contenuto.Add(voce);
         }
     }

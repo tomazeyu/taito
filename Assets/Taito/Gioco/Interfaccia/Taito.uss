@@ -13,7 +13,7 @@
 
 /* Barra in alto */
 .barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(28, 25, 23); border-bottom-width: 1px; border-bottom-color: rgb(68, 64, 60); }
-.barra-gruppo { align-items: center; margin-right: 14px; flex-shrink: 0; }
+.barra-gruppo { align-items: center; margin-right: 10px; flex-shrink: 0; }
 .barra-voce { font-size: 16px; color: rgb(168, 162, 158); margin-right: 6px; }
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
 .barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; white-space: nowrap; }
@@ -101,8 +101,7 @@
 .seme .unity-base-text-field__input { background-color: rgb(28, 25, 23); color: rgb(231, 229, 228); border-color: rgb(87, 83, 78); border-radius: 4px; padding: 4px 8px; }
 .seme .unity-base-text-field__input > * { color: rgb(231, 229, 228); }
 
-/* Numeri degli isolati sulla mappa */
-.numero-isolato { position: absolute; width: 24px; height: 20px; font-size: 16px; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; border-radius: 3px; background-color: rgb(28, 25, 23); }
+/* Numeri degli isolati sulla mappa: ora le targhe (T20, in fondo) */
 
 
 /* Voce nuova del rivale: si nota subito */
@@ -171,3 +170,51 @@
 
 /* Interruttore "Pausa ogni settimana" */
 .unity-button.interruttore { width: auto; padding: 0 10px; }
+
+/* ---------------------------------------------------------------- Passo B (T20) */
+
+/* Pulsante in mano: testo e icona scuri sul giallo (il quadratino lo scurisce il codice) */
+.unity-button.azione-barra.in-mano .unity-label, .unity-button.azione-barra.in-mano .icona { color: rgb(28, 25, 23); }
+.unity-button.azione-barra.in-mano .unity-label { -unity-font-style: bold; }
+
+/* Targhe degli isolati */
+.targa { position: absolute; padding: 3px 6px; border-width: 2px; border-radius: 5px; background-color: rgba(28, 25, 23, 0.92);
+    transition-property: opacity; transition-duration: 0.15s; }
+.targa-numero { font-size: 16px; -unity-font-style: bold; color: rgb(255, 255, 255); margin-right: 6px; }
+.targa-barra { width: 64px; height: 10px; border-radius: 2px; background-color: rgb(68, 64, 60); overflow: hidden; }
+.targa-parte { position: absolute; top: 0; bottom: 0; }
+.targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
+.targa-piccolo { font-size: 16px; color: rgb(231, 229, 228); margin-right: 4px; }
+.targa-simboli { margin-top: 2px; }
+.targa-simboli > * { margin-right: 2px; }
+.segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
+.icona.targa-icona { width: 18px; height: 18px; margin: 0 4px 0 2px; }
+
+/* Obiettivo a caselle */
+.obiettivo { margin-bottom: 6px; }
+.obiettivo-nome { flex-grow: 1; flex-shrink: 1; font-size: 16px; -unity-font-style: bold; margin-right: 8px; }
+.casella { width: 18px; height: 18px; margin-right: 4px; border-width: 2px; border-radius: 3px; }
+
+/* Cronaca e voce cliccabili */
+.cliccabile:hover { background-color: rgb(41, 37, 36); }
+.riga-cronaca { align-items: flex-start; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; }
+.pallino-cronaca { width: 10px; height: 10px; border-radius: 5px; margin: 6px 8px 0 0; flex-shrink: 0; }
+.testo-cronaca { flex-shrink: 1; flex-grow: 1; }
+
+/* Frase dei divisi nella scheda */
+.frase-diviso { color: rgb(214, 211, 209); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(168, 162, 158); margin-top: 4px; }
+
+/* Guida del giocatore */
+.unity-button.pulsante-guida { -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
+.guida-fondo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(12, 10, 9, 0.72); }
+.guida { width: 900px; height: 78%; padding: 12px 16px; border-width: 2px; border-radius: 8px; border-color: rgb(250, 204, 21); background-color: rgb(28, 25, 23); }
+.guida-testa { margin-bottom: 8px; flex-wrap: wrap; }
+.guida-titolo { margin: 0 12px 0 0; }
+.spazio { flex-grow: 1; }
+.guida-scorre { flex-grow: 1; }
+.guida-riga { font-size: 16px; white-space: normal; margin-bottom: 4px; flex-shrink: 1; }
+.guida-azione { margin-bottom: 10px; padding: 6px 8px; border-radius: 6px; background-color: rgb(41, 37, 36); }
+.guida-azione .icona { margin-right: 6px; }
+.guida-azione-nome { font-size: 18px; -unity-font-style: bold; flex-grow: 1; }
+.guida-voce { margin-top: 2px; }
+.guida-voce-nome { width: 92px; font-size: 16px; -unity-font-style: bold; color: rgb(168, 162, 158); flex-shrink: 0; }

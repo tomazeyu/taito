@@ -21,8 +21,8 @@ namespace Taito.Gioco.Editor
         public const string PercorsoScena = Cartella + "/Quartiere.unity";
         private const string CartellaInterfaccia = Cartella + "/Interfaccia";
 
-        /// <summary>Sfondo dietro la mappa: quasi nero, caldo come le strade.</summary>
-        private static readonly Color Sfondo = new Color(0x1C / 255f, 0x19 / 255f, 0x17 / 255f);
+        /// <summary>Sfondo dietro la mappa (T22): verde petrolio scuro, come il bordo della sfumatura della mappa.</summary>
+        private static readonly Color Sfondo = new Color(0x1D / 255f, 0x47 / 255f, 0x44 / 255f);
 
         [MenuItem("Taito/Crea scena del quartiere")]
         public static void Esegui()

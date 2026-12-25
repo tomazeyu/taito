@@ -111,13 +111,7 @@ namespace Taito.Gioco
                     break;
                 default:
                     _corpo.Add(Testo(Frasi.ColoriDellePedine.ToUpperInvariant(), "sezione"));
-                    for (int i = 0; i < Colori.Legenda.Length; i++)
-                    {
-                        VisualElement riga = Blocco("riga", "riga-legenda");
-                        riga.Add(Quadratino(Colori.Legenda[i], "quadratino-legenda"));
-                        riga.Add(Testo(Frasi.Legenda[i], "guida-riga"));
-                        _corpo.Add(riga);
-                    }
+                    PannelloQuartiere.RigheLegenda(_corpo, "guida-riga");
 
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
                     foreach (string riga in Frasi.GuidaSimboli(par)) _corpo.Add(Testo("· " + riga, "guida-riga"));

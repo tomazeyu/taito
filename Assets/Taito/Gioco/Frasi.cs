@@ -53,11 +53,14 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>La legenda dei colori delle pedine, nello stesso ordine di <see cref="Colori.Legenda"/>.</summary>
+        /// <summary>La legenda delle persone (T22), nello stesso ordine di <see cref="AspettoPersona.Legenda"/>.</summary>
         public static readonly string[] Legenda =
         {
-            "ti segue", "si piega a te", "segue il rivale", "si piega al rivale", "non sa da che parte stare", "non sta con nessuno"
+            "ti segue", "si piega a te: curvo", "segue il rivale", "si piega al rivale: curvo",
+            "segue una parte e teme l'altra: bordo di chi teme", "segue o teme tutte e due: metà e metà", "non sta con nessuno"
         };
+
+        public const string LegendaStaccionata = "staccionata: isolato difeso";
 
         /// <summary>Soglia sotto cui un tratto si dice "basso"; quella alta e' SocievolezzaAlta del nucleo.</summary>
         public const int TrattoBasso = 35;
@@ -172,6 +175,12 @@ namespace Taito.Gioco
         /// La riga del riquadro di un isolato, con gli stessi numeri della targa: i divisi a parte (quando ce ne sono)
         /// e non dentro "con nessuno".
         /// </summary>
+        public static string Difeso(int settimane, IdFazione chi, TipoRivale rivale)
+        {
+            string da = chi == IdFazione.Giocatore ? "" : rivale == TipoRivale.BandaDelMercato ? " dalla banda" : " dall'attivista rivale";
+            return $"Difeso{da}: ancora {settimane} {(settimane == 1 ? "settimana" : "settimane")}";
+        }
+
         public static string ChiStaConChi(DatiTarga d)
         {
             int nessuno = d.Abitanti - d.ConTe - d.ColRivale - d.Divisi;
@@ -210,7 +219,7 @@ namespace Taito.Gioco
                 case TipoAzione.ChiedereAUnMilitante:
                     return $"{p.VicinDelMilitante} suoi conoscenti: sostegno +{Numero(p.SostegnoMilitante)} ciascuno.";
                 case TipoAzione.OrganizzareLaDifesa:
-                    return $"A chi ti sostiene qui (sostegno almeno {Numero(p.SogliaSegue)}, anche i divisi): paura del rivale -{Numero(p.CaloPauraDifesa)}. Coesione +{Numero(p.CoesioneDifesa)}; niente intimidazioni per {p.SettimaneDifesa} settimane.";
+                    return $"A chi ti sostiene qui (sostegno almeno {Numero(p.SogliaSegue)}, anche i divisi): paura del rivale -{Numero(p.CaloPauraDifesa)}. Coesione +{Numero(p.CoesioneDifesa)}; niente intimidazioni per questa settimana e le {p.SettimaneDifesa} dopo.";
                 case TipoAzione.Denunciare:
                     return $"Sospetto del rivale +{Numero(p.SospettoDenuncia)}.";
                 case TipoAzione.Reclutare:
@@ -511,6 +520,11 @@ namespace Taito.Gioco
 
         public static List<string> GuidaSimboli(ParametriSimulazione p) => new List<string>
         {
+            "Persona curva in avanti: si piega a quella parte, per paura. Dritta: la segue, o non sta con nessuno.",
+            "Bordo colorato: segue una parte ma teme l'altra; il bordo è del colore di chi teme.",
+            "Metà e metà: segue tutte e due le parti, oppure le teme tutte e due (e allora è anche curva).",
+            $"Staccionata intorno all'isolato: la difesa, nel colore di chi l'ha organizzata. Dura questa settimana e le {p.SettimaneDifesa} dopo; nell'ultima è più bassa e con qualche asse mancante.",
+            "Blocco color sabbia: l'isolato non lo tiene nessuno.",
             "Targa dell'isolato: numero; barra da sinistra chi sta con te, da destra chi sta col rivale.",
             $"Parte piena: chi sta con quella parte. Parte chiara: chi non sta con nessuno ma è almeno a metà soglia (sostegno {Numero(p.SogliaSegue / 2)} o paura {Numero(p.SogliaSiPiega / 2)}).",
             $"Tacca sulla barra: il {Numero(p.PercentualeConquista)}% che serve per prendere l'isolato. Bordo della targa: chi lo tiene.",
@@ -787,7 +801,7 @@ namespace Taito.Gioco
             "Esc: posa l'azione, poi togli la selezione";
 
         public const string ComeSiGioca = "Come si gioca";
-        public const string ColoriDellePedine = "Colori delle pedine";
+        public const string ColoriDellePedine = "Le persone";
         public const string FaiSubito = "Fai subito";
         public const string NonOra = "Non ora";
         public const string PausaSettimanale = "Pausa ogni settimana";

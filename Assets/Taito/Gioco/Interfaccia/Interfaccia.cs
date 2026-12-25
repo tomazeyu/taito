@@ -159,7 +159,7 @@ namespace Taito.Gioco
 
             if (_avvio.Fase == FaseGioco.Menu || _avvio.Partita == null) return;
 
-            _barra.TempoPrevisto = _selezione.StatoMano == StatoMano.Attiva ? _avvio.Partita.CostoDi(_selezione.Mano.Tipo.Value).Tempo : 0;
+            _barra.TempoPrevisto = _selezione.StatoMano == StatoMano.Attiva && _selezione.Mano.Tipo.HasValue ? _avvio.Partita.CostoDi(_selezione.Mano.Tipo.Value).Tempo : 0;
             _barra.Aggiorna();
             _azioni.Aggiorna();
             _suggerimento.Aggiorna();
@@ -254,8 +254,20 @@ namespace Taito.Gioco
 
         private void Fai(Azione azione) => _avvio.Esegui(azione);
 
-        /// <summary>Quanto la targa sta fuori dallo spigolo del blocco, sulla strada.</summary>
-        public const float NumeroFuoriDalBlocco = 0.35f;
+        /// <summary>
+        /// Di quanto la targa scende verso il davanti dell'isolato (-z) dallo spigolo del blocco verso la telecamera (T22).
+        /// Con la strada da 1 la targa sull'incrocio copriva le persone (fino a 10 in una vista): cosi' cade tra due file
+        /// di persone sullo schermo, in tutte e 4 le viste, con 10-14 persone per isolato e la targa piu' larga.
+        /// </summary>
+        public const float ScartoTarga = 0.5f;
+
+        /// <summary>Dove sta la targa rispetto al centro del suo isolato: allo spigolo verso chi guarda, poi verso il davanti.</summary>
+        public static Vector3 SpigoloTarga(Vector3 versoLaTelecamera)
+        {
+            float sx = versoLaTelecamera.x >= 0 ? 1f : -1f, sz = versoLaTelecamera.z >= 0 ? 1f : -1f;
+            float mezzo = Mappa.LatoBlocco / 2f;
+            return new Vector3(sx * mezzo, 0.02f, sz * mezzo - ScartoTarga);
+        }
 
         /// <summary>
         /// La targa di ogni isolato (T20) sulla strada, davanti allo spigolo piu' vicino alla telecamera (come il numero
@@ -280,10 +292,7 @@ namespace Taito.Gioco
             IPanel pannello = _documento.rootVisualElement.panel;
             if (_camera == null || pannello == null) return;
 
-            Vector3 verso = -_camera.transform.forward;
-            float sx = verso.x >= 0 ? 1f : -1f, sz = verso.z >= 0 ? 1f : -1f;
-            float fuori = Mappa.LatoBlocco / 2f + NumeroFuoriDalBlocco;
-            var spigolo = new Vector3(sx * fuori, 0.02f, sz * fuori);
+            var spigolo = SpigoloTarga(-_camera.transform.forward);
 
             // Centrata sullo spigolo con la sua misura vera: lo spostamento del -50% non seguiva la targa quando
             // cresceva con i simboli, e la targa si allargava solo verso destra, sopra l'isolato accanto.

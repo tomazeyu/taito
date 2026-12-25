@@ -5,74 +5,67 @@ using UnityEngine;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// I 9 isolati come blocchi e gli abitanti come pedine. Legge lo stato della partita e non lo cambia.
-    /// Dopo uno scatto o una scelta i colori e le altezze sfumano verso quelli nuovi.
+    /// I 9 isolati come blocchi e gli abitanti come omini (T22). Legge lo stato della partita e non lo cambia.
+    /// Dopo uno scatto o una scelta i colori e la postura sfumano verso quelli nuovi.
     /// </summary>
-    public sealed class Mappa : MonoBehaviour
+    public sealed partial class Mappa : MonoBehaviour
     {
-        public const float LatoBlocco = 4f;
+        /// <summary>Il blocco con il marciapiede (T22, come la bozza): lotto 4 e marciapiede 0,25; strade da 1.</summary>
+        public const float LatoBlocco = 4.5f;
+        public const float LatoLotto = PostiPersone.LatoLotto;
         public const float AltezzaBlocco = 0.4f;
-        public const float Strada = 1.5f;
+        public const float AltezzaMarciapiede = 0.3f;
+        public const float Strada = 1f;
         public const float Passo = LatoBlocco + Strada;
 
         /// <summary>Mezzo lato della mappa, dal centro al bordo esterno dei blocchi d'angolo.</summary>
         public const float MezzaMappa = (Rete.Lato * LatoBlocco + (Rete.Lato - 1) * Strada) / 2f;
 
-        public const float DiametroPedina = 0.35f;
-        public const float AltezzaPedina = 0.6f;
-
-        /// <summary>La pedina che si piega "china la testa".</summary>
-        public const float AltezzaPedinaPiegata = 0.42f;
-
-        /// <summary>Al massimo 4 pedine per fila; con 4 il passo tra due pedine e' 0,85.</summary>
-        public const int PedinePerLato = 4;
-        public const float PassoPedine = 0.85f;
-
-        /// <summary>Il quadrato centrale del blocco dove stanno le pedine: 3,4 di lato.</summary>
-        public const float LatoOccupato = PedinePerLato * PassoPedine;
-
         /// <summary>Durata della sfumatura a 1x; a 2x e 3x si divide per la velocita'.</summary>
         public const float DurataTransizione = 1.5f;
 
-        /// <summary>Solo estetica: la simulazione non la vede. Ogni pedina gira intorno al suo posto.</summary>
-        public const float VelocitaPasseggio = 0.3f;
+        /// <summary>Solo estetica: la simulazione non la vede. Ogni persona gira intorno al suo posto.</summary>
+        public const float VelocitaPasseggio = 0.12f;
 
-        public const float RaggioPasseggio = 0.3f;
+        /// <summary>Selezione: disco sotto la persona (largo quanto l'anello dei bersagli) e cornice intorno al blocco.</summary>
+        public const float DiametroAnello = 0.74f;
 
-        /// <summary>Selezione: anello sotto la pedina e cornice intorno al blocco.</summary>
-        public const float DiametroAnello = 0.6f;
-
+        /// <summary>
+        /// Cornice della selezione intorno al marciapiede: poco piu' alta di lui (T22), cosi' la staccionata della difesa
+        /// resta visibile sopra.
+        /// </summary>
         public const float LarghezzaCornice = 0.12f;
-        public const float AltezzaCornice = 0.46f;
+        public const float AltezzaCornice = AltezzaMarciapiede + 0.07f;
 
         /// <summary>
         /// Azione in mano (T19, ritoccato dopo T20): anello vuoto ai piedi dei bersagli validi, fuori dall'arco della
-        /// quota, cosi' non lo copre; piu' largo sotto il mouse. Raggi interno ed esterno.
+        /// quota, cosi' non lo copre; piu' largo sotto il mouse. Raggi interno ed esterno. Con gli omini (T22): da fermi
+        /// gli anelli di due vicini non si sovrappongono.
         /// </summary>
-        public const float RaggioAnelloDentro = 0.37f;
-        public const float RaggioAnelloFuori = 0.43f;
-        public const float RaggioAnelloSotto = 0.5f;
+        public const float RaggioAnelloDentro = 0.335f;
+        public const float RaggioAnelloFuori = 0.37f;
+        public const float RaggioAnelloSotto = 0.42f;
 
-        /// <summary>Arco della quota (T20), largo quanto basta a uscire bene da sotto la pedina: raggi interno ed esterno.</summary>
-        public const float RaggioArcoDentro = 0.21f;
-        public const float RaggioArcoFuori = 0.34f;
+        /// <summary>Arco della quota (T20), largo quanto basta a uscire bene da sotto l'omino: raggi interno ed esterno.</summary>
+        public const float RaggioArcoDentro = 0.225f;
+        public const float RaggioArcoFuori = 0.325f;
 
         /// <summary>Archi e anelli stanno sopra il disco della selezione, che altrimenti li copre.</summary>
         public const float SopraIlBlocco = 0.014f;
 
         /// <summary>Stella dei militanti (T20): raggio, bordo scuro e altezza sopra la testa.</summary>
-        public const float RaggioStella = 0.13f;
+        public const float RaggioStella = 0.12f;
         public const float BordoStella = 0.035f;
-        public const float SopraLaTesta = 0.17f;
+        public const float SopraLaTesta = 0.14f;
 
         /// <summary>
-        /// Bordo tratteggiato dell'isolato puntato dal rivale (T20): sopra il blocco, lungo il bordo e dentro il filo
+        /// Bordo tratteggiato dell'isolato puntato dal rivale (T20): sopra il lotto, lungo il bordo e dentro il filo
         /// giallo dei bersagli, cosi' si vede da tutte e 4 le viste. Trattini per lato, spessore, altezza, rientro.
         /// </summary>
         public const int TrattiniPerLato = 7;
         public const float LarghezzaTratteggio = 0.14f;
         public const float AltezzaTratteggio = 0.05f;
-        public const float RientroTratteggio = 0.16f;
+        public const float RientroTratteggio = 0.07f;
 
         /// <summary>Cornici degli isolati validi: un filo sottile lungo il bordo in alto, spessa quella sotto il mouse.</summary>
         public const float LarghezzaCorniceBersaglio = 0.08f;
@@ -131,65 +124,35 @@ namespace Taito.Gioco
             return new Vector3((colonna - mezzo) * Passo, 0f, (mezzo - riga) * Passo);
         }
 
-        /// <summary>
-        /// Dove stanno le pedine nel blocco, rispetto al suo centro (x verso destra, y verso il fondo).
-        /// Tante file quante ne servono con al massimo 4 pedine, i posti divisi in parti uguali tra le file;
-        /// ogni fila divide il lato occupato in celle uguali e mette una pedina al centro di ogni cella.
-        /// Cosi' le pedine coprono tutto il blocco, centrate, con 10 come con 14 abitanti.
-        /// </summary>
-        public static Vector2[] PostiPedine(int quante)
-        {
-            var posti = new Vector2[quante];
-            if (quante == 0) return posti;
-
-            int file = (quante + PedinePerLato - 1) / PedinePerLato;
-            int k = 0;
-            for (int fila = 0; fila < file; fila++)
-            {
-                int inFila = quante / file + (fila < quante % file ? 1 : 0);
-                float y = LatoOccupato / 2f - (fila + 0.5f) * LatoOccupato / file;
-                for (int i = 0; i < inFila; i++)
-                    posti[k++] = new Vector2(-LatoOccupato / 2f + (i + 0.5f) * LatoOccupato / inFila, y);
-            }
-
-            return posti;
-        }
-
         public void Costruisci(Partita partita, Material blocco, Material pedina)
         {
             Svuota();
             _partita = partita;
             _proprieta ??= new MaterialPropertyBlock();
 
-            float lato = 2f * (MezzaMappa + Strada);
-            Renderer terreno = Crea(PrimitiveType.Cube, "Terreno", blocco, transform, false);
-            terreno.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            terreno.transform.localScale = new Vector3(lato, 0.1f, lato);
-            Colora(terreno, Colori.Strade);
+            _materialeCornici = blocco;
+            CostruisciFondale(blocco);
 
             foreach (Isolato isolato in partita.Quartiere.Isolati)
             {
+                Renderer marciapiede = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}: marciapiede", blocco, transform, true);
+                _sottoIlClic[marciapiede.GetComponent<Collider>()] = (false, isolato.Id);
+                marciapiede.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaMarciapiede / 2f);
+                marciapiede.transform.localScale = new Vector3(LatoBlocco, AltezzaMarciapiede, LatoBlocco);
+                Colora(marciapiede, Colori.Marciapiede);
+
                 Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform, true);
                 _sottoIlClic[r.GetComponent<Collider>()] = (false, isolato.Id);
                 r.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaBlocco / 2f);
-                r.transform.localScale = new Vector3(LatoBlocco, AltezzaBlocco, LatoBlocco);
+                r.transform.localScale = new Vector3(LatoLotto, AltezzaBlocco, LatoLotto);
                 _blocchi.Add(new Pezzo { Renderer = r });
 
-                Vector2[] posti = PostiPedine(isolato.Abitanti.Count);
+                (float X, float Z)[] posti = PostiPersone.Di(isolato.Abitanti.Count);
                 for (int k = 0; k < isolato.Abitanti.Count; k++)
                 {
                     Abitante abitante = isolato.Abitanti[k];
-                    var posto = new Vector3(posti[k].x, 0f, posti[k].y);
-
-                    Renderer p = Crea(PrimitiveType.Cylinder, $"Abitante {abitante.Id}", pedina, transform, true);
-                    _sottoIlClic[p.GetComponent<Collider>()] = (true, abitante.Id);
-                    var nuova = new Pedina
-                    {
-                        Renderer = p,
-                        Abitante = abitante,
-                        Posto = CentroIsolato(isolato.Id) + posto,
-                        Caso = new System.Random(abitante.Id)
-                    };
+                    Pedina nuova = CreaOmino(abitante, pedina);
+                    nuova.Posto = CentroIsolato(isolato.Id) + new Vector3(posti[k].X, 0f, posti[k].Z);
                     _pedine.Add(nuova);
                     _pedinaDi[abitante.Id] = nuova;
                 }
@@ -198,7 +161,6 @@ namespace Taito.Gioco
             _anello = Crea(PrimitiveType.Cylinder, "Selezione: anello", blocco, transform, false);
             _anello.transform.localScale = new Vector3(DiametroAnello, 0.005f, DiametroAnello);
             Colora(_anello, Colori.Selezione);
-            _materialeCornici = blocco;
             _cornice = CreaCornice("Selezione");
 
             Seleziona(null, null);
@@ -235,12 +197,11 @@ namespace Taito.Gioco
                 MettiCornice(_corniciEvento[i], i < quanti ? isolati[i] : (int?)null);
         }
 
-        /// <summary>Il punto sopra la testa di una pedina, dove si mostra la sua reazione.</summary>
+        /// <summary>Il punto in cima alla testa di una persona, dove si mostra la sua reazione.</summary>
         public Vector3 SopraLaPedina(int abitante)
         {
             if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;
-            Transform t = pedina.Renderer.transform;
-            return transform.TransformPoint(t.localPosition + Vector3.up * (pedina.AltezzaAttuale / 2f));
+            return transform.TransformPoint(pedina.CentroTesta + Vector3.up * Omino.RaggioTesta);
         }
 
         private Renderer[] CreaCornice(string nome)
@@ -312,7 +273,7 @@ namespace Taito.Gioco
                 {
                     bool spessa = isolato == _sotto;
                     if (spessa) MettiCornice(_corniciBersaglio[j++], isolato, LarghezzaCorniceSotto, AltezzaCornice);
-                    else MettiCornice(_corniciBersaglio[j++], isolato, LarghezzaCorniceBersaglio, AltezzaCorniceBersaglio, AltezzaBlocco);
+                    else MettiCornice(_corniciBersaglio[j++], isolato, LarghezzaCorniceBersaglio, AltezzaCorniceBersaglio, AltezzaMarciapiede);
                 }
 
             for (; j < _corniciBersaglio.Count; j++) MettiCornice(_corniciBersaglio[j], null);
@@ -324,7 +285,7 @@ namespace Taito.Gioco
             for (int i = 0; i < _abitantiConAnello.Count && i < _anelliBersaglio.Count; i++)
             {
                 if (!_pedinaDi.TryGetValue(_abitantiConAnello[i], out Pedina pedina)) continue;
-                Vector3 piede = pedina.Renderer.transform.localPosition;
+                Vector3 piede = pedina.Radice.localPosition;
                 _anelliBersaglio[i].transform.localPosition = new Vector3(piede.x, AltezzaBlocco + SopraIlBlocco, piede.z);
             }
         }
@@ -339,7 +300,7 @@ namespace Taito.Gioco
         private void MettiAnello()
         {
             if (!_abitanteScelto.HasValue || _anello == null) return;
-            Vector3 piede = _pedinaDi[_abitanteScelto.Value].Renderer.transform.localPosition;
+            Vector3 piede = _pedinaDi[_abitanteScelto.Value].Radice.localPosition;
             _anello.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + 0.005f, piede.z);
         }
 
@@ -351,12 +312,7 @@ namespace Taito.Gioco
             for (int i = 0; i < _blocchi.Count; i++)
                 _blocchi[i].Verso(Colori.DellIsolato(_partita, _partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
-            foreach (Pedina pedina in _pedine)
-            {
-                Posizione posizione = _partita.PosizioneDi(pedina.Abitante);
-                float altezza = posizione.Tipo == TipoPosizione.SiPiega ? AltezzaPedinaPiegata : AltezzaPedina;
-                pedina.Verso(Colori.DellaPedina(posizione), altezza);
-            }
+            foreach (Pedina pedina in _pedine) pedina.Verso(AspettoPersona.Di(_partita, pedina.Abitante));
 
             _tempo = 0f;
             _durata = durata;
@@ -423,6 +379,7 @@ namespace Taito.Gioco
             }
 
             MettiTratteggio(_puntato);
+            AggiornaStaccionate();
             MettiSegni();
         }
 
@@ -433,7 +390,7 @@ namespace Taito.Gioco
             if (!isolato.HasValue) return;
 
             Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaBlocco + AltezzaTratteggio / 2f);
-            float fuori = LatoBlocco / 2f - RientroTratteggio;
+            float fuori = LatoLotto / 2f - RientroTratteggio;
             float lungo = 2f * fuori / (2f * TrattiniPerLato - 1f);
             int k = 0;
             for (int lato = 0; lato < 4; lato++)
@@ -458,15 +415,14 @@ namespace Taito.Gioco
             foreach (KeyValuePair<int, Renderer> arco in _archi)
             {
                 if (!arco.Value.gameObject.activeSelf || !_pedinaDi.TryGetValue(arco.Key, out Pedina pedina)) continue;
-                Vector3 piede = pedina.Renderer.transform.localPosition;
+                Vector3 piede = pedina.Radice.localPosition;
                 arco.Value.transform.localPosition = new Vector3(piede.x, AltezzaBlocco + SopraIlBlocco, piede.z);
             }
 
             foreach (KeyValuePair<int, (Renderer Stella, Renderer Bordo)> stella in _stelle)
             {
                 if (!stella.Value.Stella.gameObject.activeSelf || !_pedinaDi.TryGetValue(stella.Key, out Pedina pedina)) continue;
-                Transform t = pedina.Renderer.transform;
-                Vector3 sopra = t.localPosition + Vector3.up * (pedina.AltezzaAttuale / 2f + SopraLaTesta);
+                Vector3 sopra = pedina.CentroTesta + Vector3.up * (Omino.RaggioTesta + SopraLaTesta);
                 Quaternion verso = camera != null ? Quaternion.Inverse(transform.rotation) * camera.transform.rotation : Quaternion.identity;
                 Vector3 dietro = camera != null ? transform.InverseTransformDirection(camera.transform.forward) * 0.01f : Vector3.zero;
                 stella.Value.Stella.transform.localPosition = sopra;
@@ -541,12 +497,7 @@ namespace Taito.Gioco
             return forma;
         }
 
-        private static int[] Rovescia(int[] triangoli)
-        {
-            var rovesciati = (int[])triangoli.Clone();
-            for (int i = 0; i < rovesciati.Length; i += 3) (rovesciati[i + 1], rovesciati[i + 2]) = (rovesciati[i + 2], rovesciati[i + 1]);
-            return rovesciati;
-        }
+        private static int[] Rovescia(int[] triangoli) => FormeMappa.Rovescia(triangoli);
 
         public void Svuota()
         {
@@ -570,6 +521,7 @@ namespace Taito.Gioco
             _sotto = null;
             _materialeCornici = null;
             _abitanteScelto = null;
+            _staccionate.Clear();
             _partita = null;
         }
 
@@ -594,6 +546,7 @@ namespace Taito.Gioco
             MettiAnello();
             MettiAnelliBersaglio();
             MettiSegni();
+            AlzaStaccionate(dt);
         }
 
         private void Disegna(float t)
@@ -608,10 +561,23 @@ namespace Taito.Gioco
 
             foreach (Pedina pedina in _pedine)
             {
-                Color colore = pedina.Colore(t);
-                if (_abitantiValidi != null && !_abitantiValidi.Contains(pedina.Abitante.Id)) colore = Scurito(colore);
-                Colora(pedina.Renderer, colore);
-                pedina.AltezzaAttuale = pedina.Altezza(t);
+                pedina.Sfuma(t);
+                bool scuro = _abitantiValidi != null && !_abitantiValidi.Contains(pedina.Abitante.Id);
+                for (int m = 0; m < 2; m++)
+                {
+                    Color colore = scuro ? Scurito(pedina.ColoreMeta[m]) : pedina.ColoreMeta[m];
+                    Colora(pedina.Corpo[m], colore);
+                    Colora(pedina.Testa[m], colore);
+                }
+
+                pedina.ContornoCorpo.enabled = pedina.ContornoTesta.enabled = pedina.ConContorno;
+                if (pedina.ConContorno)
+                {
+                    Color c = scuro ? Scurito(pedina.ColoreContorno) : pedina.ColoreContorno;
+                    Colora(pedina.ContornoCorpo, c);
+                    Colora(pedina.ContornoTesta, c);
+                }
+
                 pedina.Metti();
             }
         }
@@ -666,14 +632,71 @@ namespace Taito.Gioco
             public float Altezza(float t) => _altezzaAttuale = Mathf.Lerp(_altezzaDa, _altezzaA, t);
         }
 
-        private sealed class Pedina : Pezzo
+        /// <summary>
+        /// Una persona (T22): la radice ai piedi passeggia; il corpo si inclina e si abbassa, la testa va avanti e giu'
+        /// quando si piega. Corpo e testa sono in due meta' (stesso colore se non e' divisa), con il guscio del contorno.
+        /// </summary>
+        private sealed class Pedina
         {
             public Abitante Abitante;
             public Vector3 Posto;
             public System.Random Caso;
-            public float AltezzaAttuale = AltezzaPedina;
+            public Transform Radice, CorpoPerno, TestaPerno;
+            public readonly Renderer[] Corpo = new Renderer[2], Testa = new Renderer[2];
+            public Renderer ContornoCorpo, ContornoTesta;
+
+            public readonly Color[] ColoreMeta = new Color[2];
+            public Color ColoreContorno;
+            public bool ConContorno;
+            private readonly Color[] _metaDa = new Color[2], _metaA = new Color[2];
+            private Color _contornoDa, _contornoA;
+            private bool _haContornoDa, _haContornoA, _iniziata;
+            private float _piegaDa, _piegaA, _piega;
             private Vector2 _scarto, _meta;
             private bool _haMeta;
+
+            /// <summary>La sfumatura nuova parte da dov'era arrivata quella di prima.</summary>
+            public void Verso(Aspetto aspetto)
+            {
+                Color a = Colori.DellaTinta(aspetto.Meta), b = Colori.DellaTinta(aspetto.AltraMeta);
+                Color contorno = aspetto.Contorno.HasValue ? Colori.DellaTinta(aspetto.Contorno.Value) : a;
+                float piega = aspetto.Piegato ? 1f : 0f;
+                if (!_iniziata)
+                {
+                    ColoreMeta[0] = a;
+                    ColoreMeta[1] = b;
+                    ColoreContorno = contorno;
+                    _piega = piega;
+                    _haContornoA = aspetto.Contorno.HasValue;
+                    _iniziata = true;
+                }
+
+                _metaDa[0] = ColoreMeta[0];
+                _metaDa[1] = ColoreMeta[1];
+                _contornoDa = ColoreContorno;
+                _haContornoDa = _haContornoA;
+                _piegaDa = _piega;
+                _metaA[0] = a;
+                _metaA[1] = b;
+                _contornoA = contorno;
+                _haContornoA = aspetto.Contorno.HasValue;
+                _piegaA = piega;
+            }
+
+            public void Sfuma(float t)
+            {
+                ColoreMeta[0] = Color.Lerp(_metaDa[0], _metaA[0], t);
+                ColoreMeta[1] = Color.Lerp(_metaDa[1], _metaA[1], t);
+
+                // Il contorno che compare parte dal colore del corpo; quello che sparisce ci torna.
+                Color da = _haContornoDa ? _contornoDa : ColoreMeta[0], a = _haContornoA ? _contornoA : ColoreMeta[0];
+                ColoreContorno = Color.Lerp(da, a, t);
+                ConContorno = t < 1f ? _haContornoDa || _haContornoA : _haContornoA;
+                _piega = Mathf.Lerp(_piegaDa, _piegaA, t);
+            }
+
+            /// <summary>Il centro della testa, nelle coordinate della mappa.</summary>
+            public Vector3 CentroTesta => Radice.localPosition + TestaPerno.localPosition;
 
             /// <summary>Cammina verso un punto a caso vicino al suo posto; arrivata, ne sceglie un altro.</summary>
             public void Passeggia(float dt)
@@ -681,7 +704,7 @@ namespace Taito.Gioco
                 if (!_haMeta)
                 {
                     double angolo = Caso.NextDouble() * 2 * System.Math.PI;
-                    double raggio = RaggioPasseggio * System.Math.Sqrt(Caso.NextDouble());
+                    double raggio = PostiPersone.RaggioPasseggio * System.Math.Sqrt(Caso.NextDouble());
                     _meta = new Vector2((float)(raggio * System.Math.Cos(angolo)), (float)(raggio * System.Math.Sin(angolo)));
                     _haMeta = true;
                 }
@@ -692,10 +715,75 @@ namespace Taito.Gioco
 
             public void Metti()
             {
-                Transform t = Renderer.transform;
-                t.localPosition = Posto + new Vector3(_scarto.x, AltezzaBlocco + AltezzaAttuale / 2f, _scarto.y);
-                t.localScale = new Vector3(DiametroPedina, AltezzaAttuale / 2f, DiametroPedina);
+                Radice.localPosition = Posto + new Vector3(_scarto.x, AltezzaBlocco, _scarto.y);
+
+                // Piegandosi il corpo ruota intorno ai piedi verso -z (avanti) e si abbassa; la testa va avanti e giu'.
+                CorpoPerno.localRotation = Quaternion.Euler(-Omino.InclinazionePiegato * _piega, 0f, 0f);
+                CorpoPerno.localScale = new Vector3(1f, Mathf.Lerp(1f, Omino.AltezzaCorpoPiegato, _piega), 1f);
+                (float y, float z) = Omino.Testa(_piega);
+                TestaPerno.localPosition = new Vector3(0f, y, z);
             }
+        }
+
+        private Mesh[] _formeCorpo, _formeTesta;
+        private Mesh _formaCorpoIntero, _formaContornoCorpo, _formaContornoTesta;
+
+        /// <summary>Un omino: perni di corpo e testa con il loro collider (il clic prende tutti e due), meta' e contorno.</summary>
+        private Pedina CreaOmino(Abitante abitante, Material materiale)
+        {
+            if (_formeCorpo == null)
+            {
+                const float mezzo = Mathf.PI / 2f;
+                _formeCorpo = new[] { FormeMappa.Corpo(-mezzo, mezzo), FormeMappa.Corpo(mezzo, 3f * mezzo) };
+                _formeTesta = new[] { FormeMappa.Testa(-mezzo, mezzo), FormeMappa.Testa(mezzo, 3f * mezzo) };
+                _formaCorpoIntero = FormeMappa.Corpo(0f, 4f * mezzo);
+                _formaContornoCorpo = FormeMappa.Corpo(0f, 4f * mezzo, Omino.SpessoreContorno, true);
+                _formaContornoTesta = FormeMappa.Testa(0f, 4f * mezzo, Omino.SpessoreContorno, true);
+            }
+
+            var radice = new GameObject($"Abitante {abitante.Id}").transform;
+            radice.SetParent(transform, false);
+
+            var corpo = new GameObject("Corpo", typeof(MeshCollider));
+            corpo.transform.SetParent(radice, false);
+            var collider = corpo.GetComponent<MeshCollider>();
+            collider.convex = true;
+            collider.sharedMesh = _formaCorpoIntero;
+            _sottoIlClic[collider] = (true, abitante.Id);
+
+            var testa = new GameObject("Testa", typeof(SphereCollider));
+            testa.transform.SetParent(radice, false);
+            var sfera = testa.GetComponent<SphereCollider>();
+            sfera.radius = Omino.RaggioTesta;
+            _sottoIlClic[sfera] = (true, abitante.Id);
+
+            var nuova = new Pedina
+            {
+                Abitante = abitante,
+                Caso = new System.Random(abitante.Id),
+                Radice = radice,
+                CorpoPerno = corpo.transform,
+                TestaPerno = testa.transform
+            };
+            for (int m = 0; m < 2; m++)
+            {
+                nuova.Corpo[m] = Forma($"Corpo {m}", _formeCorpo[m], materiale, corpo.transform);
+                nuova.Testa[m] = Forma($"Testa {m}", _formeTesta[m], materiale, testa.transform);
+            }
+
+            nuova.ContornoCorpo = Forma("Contorno", _formaContornoCorpo, materiale, corpo.transform);
+            nuova.ContornoTesta = Forma("Contorno", _formaContornoTesta, materiale, testa.transform);
+            return nuova;
+        }
+
+        private static Renderer Forma(string nome, Mesh forma, Material materiale, Transform genitore)
+        {
+            var oggetto = new GameObject(nome, typeof(MeshFilter), typeof(MeshRenderer));
+            oggetto.transform.SetParent(genitore, false);
+            oggetto.GetComponent<MeshFilter>().sharedMesh = forma;
+            var r = oggetto.GetComponent<MeshRenderer>();
+            r.sharedMaterial = materiale;
+            return r;
         }
     }
 }

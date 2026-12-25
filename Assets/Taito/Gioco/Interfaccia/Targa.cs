@@ -18,7 +18,7 @@ namespace Taito.Gioco
         public const float Trasparente = 0.3f;
 
         private static readonly Color Chiaro = new Color(1f, 1f, 1f, 0.42f);
-        private static readonly Color SenzaPadrone = new Color(0.34f, 0.33f, 0.31f);
+        private static readonly Color SenzaPadrone = new Color(0.33f, 0.45f, 0.43f);
 
         private readonly Label _numero, _differenza, _divisi, _uominiTuoi, _uominiRivale;
         private readonly VisualElement _tePieno, _teChiaro, _luiPieno, _luiChiaro, _tacca;

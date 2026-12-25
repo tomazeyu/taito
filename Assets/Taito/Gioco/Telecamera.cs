@@ -37,6 +37,16 @@ namespace Taito.Gioco
 
         private const float Distanza = 40f;
 
+        /// <summary>
+        /// La luce gira con la telecamera (T22): rispetto a chi guarda arriva sempre dallo stesso lato, cosi' i colori
+        /// delle persone sono gli stessi in tutte e 4 le viste. Inclinazione e scarto della vista iniziale (luce a 20
+        /// gradi con la telecamera a 45).
+        /// </summary>
+        public const float InclinazioneLuce = 50f;
+        public const float ScartoLuce = 20f - RotazioneIniziale;
+
+        private Light _luce;
+
         private Camera _camera;
         private Vector3 _fuoco;
         private Vector3? _ritorno;
@@ -54,6 +64,8 @@ namespace Taito.Gioco
         {
             _camera = GetComponent<Camera>();
             _camera.orthographic = true;
+            foreach (Light luce in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (luce.type == LightType.Directional) _luce = luce;
             VistaIniziale(true);
         }
 
@@ -196,6 +208,7 @@ namespace Taito.Gioco
             Quaternion rotazione = Quaternion.Euler(Inclinazione, _imbardata, 0f);
             transform.SetPositionAndRotation(_fuoco - rotazione * Vector3.forward * Distanza, rotazione);
             if (_camera != null) _camera.orthographicSize = _zoom;
+            if (_luce != null) _luce.transform.rotation = Quaternion.Euler(InclinazioneLuce, _imbardata + ScartoLuce, 0f);
         }
 
         private static float Asse(UnityEngine.InputSystem.Controls.KeyControl a, UnityEngine.InputSystem.Controls.KeyControl b) =>

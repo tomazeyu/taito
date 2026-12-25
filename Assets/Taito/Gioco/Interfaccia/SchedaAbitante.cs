@@ -24,7 +24,7 @@ namespace Taito.Gioco
             fissa.Add(Testo(Frasi.Nome(nomi, id), "titolo"));
 
             VisualElement dove = Blocco("riga", "riga-centrata");
-            dove.Add(Quadratino(Colori.DellaPedina(posizione), "quadratino-legenda"));
+            dove.Add(new IconaPersona(AspettoPersona.Di(p, a)));
             dove.Add(Testo($"Isolato {a.Isolato} · {Frasi.Posizione(posizione, p.Rivale)}", "piccolo"));
             fissa.Add(dove);
             string diviso = DescriviBersaglio.PercheDiviso(a, p);

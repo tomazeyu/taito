@@ -14,14 +14,25 @@ namespace Taito.Gioco
         public static readonly Color TuPiegati = Esadecimale(0x1E3A8A);
         public static readonly Color RivaleSeguaci = Esadecimale(0xF97316);
         public static readonly Color RivalePiegati = Esadecimale(0x9A3412);
-        /// <summary>Il blocco che nessuno tiene: piu' scuro delle pedine bianche, che cosi' si vedono (T17).</summary>
-        public static readonly Color IsolatoDiNessuno = Esadecimale(0xA8A29E);
+        /// <summary>
+        /// Il blocco che nessuno tiene: sabbia (T22), abbastanza scura per le persone bianche (contrasto 2,3 come il
+        /// grigio di T17).
+        /// </summary>
+        public static readonly Color IsolatoDiNessuno = Esadecimale(0xB8A272);
 
         /// <summary>Il grigio verso cui si schiariscono i blocchi tenuti (T15).</summary>
         public static readonly Color GrigioDeiNeutri = Esadecimale(0xD6D3D1);
         public static readonly Color PedinaDiNessuno = Esadecimale(0xF5F5F4);
-        public static readonly Color PedinaDivisa = Esadecimale(0xA855F7);
-        public static readonly Color Strade = Esadecimale(0x57534E);
+
+        /// <summary>La mappa (T22): strade calde con la linea tratteggiata, marciapiede, bordo con gli alberi, sfondo.</summary>
+        public static readonly Color Strade = Esadecimale(0x6E6259);
+        public static readonly Color LineaStrada = Esadecimale(0xE9DFC8);
+        public static readonly Color Marciapiede = Esadecimale(0xCFC6B5);
+        public static readonly Color Bordo = Esadecimale(0x2E5F57);
+        public static readonly Color Tronco = Esadecimale(0x6B4F3A);
+        public static readonly Color Chioma = Esadecimale(0x3F8F5F);
+        public static readonly Color SfondoCentro = Esadecimale(0x2F6B66);
+        public static readonly Color SfondoBordo = Esadecimale(0x1D4744);
 
         /// <summary>Anello sotto la pedina e cornice dell'isolato selezionati.</summary>
         public static readonly Color Selezione = Esadecimale(0xFACC15);
@@ -34,8 +45,6 @@ namespace Taito.Gioco
         public static Color DellaGrandezza(Grandezza grandezza) =>
             grandezza == Grandezza.Sostegno ? Sostegno : grandezza == Grandezza.Paura ? Paura : Rancore;
 
-        /// <summary>I colori delle pedine, nell'ordine di <see cref="Frasi.Legenda"/>.</summary>
-        public static readonly Color[] Legenda = { TuSeguaci, TuPiegati, RivaleSeguaci, RivalePiegati, PedinaDivisa, PedinaDiNessuno };
 
         /// <summary>
         /// I blocchi tenuti sono il colore della fazione schiarito verso il grigio dei neutri:
@@ -48,13 +57,14 @@ namespace Taito.Gioco
                 ? conLaPaura ? TuPiegati : TuSeguaci
                 : conLaPaura ? RivalePiegati : RivaleSeguaci;
 
-        public static Color DellaPedina(Posizione posizione)
+        public static Color DellaTinta(Tinta tinta)
         {
-            switch (posizione.Tipo)
+            switch (tinta)
             {
-                case TipoPosizione.Segue: return Fazione(posizione.Fazione.Value, false);
-                case TipoPosizione.SiPiega: return Fazione(posizione.Fazione.Value, true);
-                case TipoPosizione.Diviso: return PedinaDivisa;
+                case Tinta.TuSeguaci: return TuSeguaci;
+                case Tinta.TuPiegati: return TuPiegati;
+                case Tinta.RivaleSeguaci: return RivaleSeguaci;
+                case Tinta.RivalePiegati: return RivalePiegati;
                 default: return PedinaDiNessuno;
             }
         }

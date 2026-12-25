@@ -120,8 +120,15 @@ namespace Taito.Gioco
                 Isolato i = p.Quartiere.Isolati[id];
                 string chi = i.TenutoDa == null ? "non lo tiene nessuno"
                     : i.TenutoDa == IdFazione.Giocatore ? "lo tieni tu" : $"lo tiene {Frasi.IlRivale(p.Rivale)}";
-                base_ = new Descrizione($"Isolato {id} · {chi}",
-                    new[] { Frasi.ChiStaConChi(Targhe.Di(p, id, 0)) }, null, null, null);
+                var righe = new List<string> { Frasi.ChiStaConChi(Targhe.Di(p, id, 0)) };
+                foreach (IdFazione f in new[] { IdFazione.Giocatore, IdFazione.Rivale })
+                {
+                    // La staccionata (T22): settimana in corso compresa.
+                    int rimaste = StatoStaccionata.SettimaneRimaste(p, id, f);
+                    if (rimaste > 0) righe.Add(Frasi.Difeso(rimaste, f, p.Rivale));
+                }
+
+                base_ = new Descrizione($"Isolato {id} · {chi}", righe, null, null, null);
             }
             else
             {

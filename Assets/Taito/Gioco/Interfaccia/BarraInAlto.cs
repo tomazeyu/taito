@@ -11,7 +11,7 @@ namespace Taito.Gioco
     /// </summary>
     public sealed class BarraInAlto
     {
-        private static readonly Color Spento = new Color(0.27f, 0.25f, 0.24f);
+        private static readonly Color Spento = new Color(0.18f, 0.34f, 0.32f);
         private static readonly Color Sospetto = new Color(0.98f, 0.57f, 0.24f);
 
         private readonly Avvio _avvio;

@@ -59,17 +59,28 @@ namespace Taito.Gioco
             return riga;
         }
 
+        /// <summary>Le persone della legenda (T22) e la staccionata, ogni riga con il suo disegno.</summary>
+        public static void RigheLegenda(VisualElement colonna, string classe)
+        {
+            for (int i = 0; i < AspettoPersona.Legenda.Length; i++)
+            {
+                VisualElement riga = Blocco("riga", "riga-legenda");
+                riga.Add(new IconaPersona(AspettoPersona.Legenda[i]));
+                riga.Add(Testo(Frasi.Legenda[i], classe));
+                colonna.Add(riga);
+            }
+
+            VisualElement staccionata = Blocco("riga", "riga-legenda");
+            staccionata.Add(new IconaStaccionata());
+            staccionata.Add(Testo(Frasi.LegendaStaccionata, classe));
+            colonna.Add(staccionata);
+        }
+
         /// <summary>La legenda dei colori: per chi guarda la mappa la prima volta.</summary>
         public static void Legenda(VisualElement colonna)
         {
             colonna.Add(Testo("LEGENDA", "sezione"));
-            for (int i = 0; i < Colori.Legenda.Length; i++)
-            {
-                VisualElement riga = Blocco("riga", "riga-legenda");
-                riga.Add(Quadratino(Colori.Legenda[i], "quadratino-legenda"));
-                riga.Add(Testo(Frasi.Legenda[i], "piccolo"));
-                colonna.Add(riga);
-            }
+            RigheLegenda(colonna, "piccolo");
 
             colonna.Add(Testo(Frasi.LegendaBlocchi, "piccolo", "attenuato"));
         }

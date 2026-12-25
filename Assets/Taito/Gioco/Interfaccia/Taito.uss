@@ -5,23 +5,23 @@
    cosi' le classi qui sotto (stessa forza, scritte dopo) decidono lo spazio. */
 .unity-label { margin: 0; padding: 1px 0; }
 
-.radice { position: absolute; left: 0; top: 0; right: 0; bottom: 0; font-size: 18px; color: rgb(231, 229, 228); }
+.radice { position: absolute; left: 0; top: 0; right: 0; bottom: 0; font-size: 18px; color: rgb(243, 234, 215); }
 .strato { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .gioco { flex-direction: column; }
 .riga { flex-direction: row; }
 .riga-centrata { align-items: center; }
 
 /* Barra in alto */
-.barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(28, 25, 23); border-bottom-width: 1px; border-bottom-color: rgb(68, 64, 60); }
+.barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(18, 48, 46); border-bottom-width: 1px; border-bottom-color: rgb(47, 86, 82); }
 .barra-gruppo { align-items: center; margin-right: 10px; flex-shrink: 0; }
-.barra-voce { font-size: 16px; color: rgb(168, 162, 158); margin-right: 6px; }
+.barra-voce { font-size: 16px; color: rgb(170, 189, 180); margin-right: 6px; }
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
 .barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; white-space: nowrap; }
 .quadratini { margin-right: 6px; }
 .quadratino { width: 10px; height: 18px; margin-right: 2px; border-radius: 2px; }
 .pallino { width: 14px; height: 14px; margin-right: 4px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
 .pallino-pieno { background-color: rgb(250, 204, 21); }
-.barretta { height: 10px; border-radius: 3px; overflow: hidden; background-color: rgb(68, 64, 60); }
+.barretta { height: 10px; border-radius: 3px; overflow: hidden; background-color: rgb(47, 86, 82); }
 .barretta-piena { height: 100%; width: 0; }
 .barretta-scatto { width: 80px; }
 .barretta-sospetto { width: 70px; }
@@ -29,9 +29,9 @@
 
 /* Colonne */
 .corpo { flex-grow: 1; flex-direction: row; }
-.colonna { flex-shrink: 0; padding: 8px 10px; background-color: rgb(28, 25, 23); }
-.sinistra { width: 360px; border-right-width: 1px; border-right-color: rgb(68, 64, 60); }
-.destra { width: 380px; flex-direction: column; border-left-width: 1px; border-left-color: rgb(68, 64, 60); }
+.colonna { flex-shrink: 0; padding: 8px 10px; background-color: rgb(18, 48, 46); }
+.sinistra { width: 360px; border-right-width: 1px; border-right-color: rgb(47, 86, 82); }
+.destra { width: 380px; flex-direction: column; border-left-width: 1px; border-left-color: rgb(47, 86, 82); }
 .centro { flex-grow: 1; flex-direction: column; justify-content: center; align-items: center; }
 .colonna-scorre { flex-grow: 1; }
 .scheda-fissa { flex-shrink: 0; }
@@ -42,13 +42,15 @@
 /* Testi */
 .titolo { font-size: 22px; -unity-font-style: bold; white-space: normal; margin-bottom: 4px; }
 .titolo-grande { font-size: 30px; -unity-font-style: bold; margin-bottom: 6px; }
-.sezione { font-size: 16px; -unity-font-style: bold; color: rgb(168, 162, 158); margin-top: 8px; margin-bottom: 3px; }
+.sezione { font-size: 16px; -unity-font-style: bold; color: rgb(170, 189, 180); margin-top: 8px; margin-bottom: 3px; }
 .piccolo { font-size: 16px; white-space: normal; margin-bottom: 2px; }
-.attenuato { color: rgb(168, 162, 158); }
+.attenuato { color: rgb(170, 189, 180); }
 .errore { color: rgb(252, 165, 165); }
 .voce { color: rgb(253, 186, 116); }
 
 /* Righe e legenda */
+.icona-persona { width: 20px; height: 24px; margin-right: 8px; flex-shrink: 0; }
+.riga-legenda > Label { flex-shrink: 1; white-space: normal; }
 .quadratino-legenda { width: 14px; height: 14px; margin-right: 8px; border-radius: 3px; flex-shrink: 0; }
 .riga-legenda { align-items: center; margin-bottom: 3px; }
 .riga-fazione { align-items: center; margin-bottom: 4px; }
@@ -58,48 +60,48 @@
 
 /* Scheda */
 .etichette { flex-wrap: wrap; margin-top: 4px; }
-.etichetta { font-size: 16px; padding: 0 8px; margin: 0 4px 4px 0; border-radius: 10px; background-color: rgb(68, 64, 60); }
+.etichetta { font-size: 16px; padding: 0 8px; margin: 0 4px 4px 0; border-radius: 10px; background-color: rgb(47, 86, 82); }
 .tabella { margin-top: 2px; margin-bottom: 2px; }
 .tabella-riga { height: 24px; align-items: center; }
-.tabella-voce { width: 110px; font-size: 16px; color: rgb(168, 162, 158); }
-.tabella-testa { width: 120px; font-size: 16px; color: rgb(168, 162, 158); -unity-text-align: middle-center; }
+.tabella-voce { width: 110px; font-size: 16px; color: rgb(170, 189, 180); }
+.tabella-testa { width: 120px; font-size: 16px; color: rgb(170, 189, 180); -unity-text-align: middle-center; }
 .tabella-valore { width: 120px; -unity-font-style: bold; -unity-text-align: middle-center; }
 .tabella-valore-largo { flex-grow: 1; flex-shrink: 1; font-size: 16px; white-space: normal; }
 
 /* Pulsanti */
 .unity-button.velocita, .unity-button.scelta-menu, .unity-button.passo, .unity-button.scelta, .unity-button.principale, .unity-button.azione {
-    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 4px;
+    color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 4px;
 }
 .unity-button.velocita { min-width: 48px; height: 32px; margin: 0 2px; font-size: 16px; }
-.unity-button.scelto { color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
-.unity-button.principale { height: 40px; margin: 12px 0 0 0; color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
-.unity-button.principale:disabled { background-color: rgb(87, 83, 78); color: rgb(168, 162, 158); }
+.unity-button.scelto { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
+.unity-button.principale { height: 40px; margin: 12px 0 0 0; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
+.unity-button.principale:disabled { background-color: rgb(64, 105, 100); color: rgb(170, 189, 180); }
 .unity-button.passo { width: 30px; height: 26px; margin: 0 4px; }
 .quanti { width: 76px; -unity-text-align: middle-center; }
 .unity-button.azione { flex-direction: column; align-items: stretch; margin: 0 0 4px 0; padding: 3px 7px; -unity-text-align: upper-left; white-space: normal; }
 .unity-button.azione:hover, .unity-button.velocita:hover, .unity-button.scelta:hover, .unity-button.scelta-menu:hover { border-color: rgb(250, 204, 21); }
 .azione-testa { flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .azione-nome { -unity-font-style: bold; flex-grow: 1; flex-shrink: 0; margin-right: 8px; }
-.azione-costo { font-size: 16px; flex-shrink: 0; color: rgb(214, 211, 209); }
-.azione-effetto { margin-top: 2px; font-size: 16px; white-space: normal; color: rgb(214, 211, 209); }
+.azione-costo { font-size: 16px; flex-shrink: 0; color: rgb(222, 213, 194); }
+.azione-effetto { margin-top: 2px; font-size: 16px; white-space: normal; color: rgb(222, 213, 194); }
 /* Rischi in rosa #F9A8D4 (T17): l'arancio resta al rivale e alle sue voci. */
 .azione-rischio { font-size: 16px; white-space: normal; color: rgb(249, 168, 212); }
-.azione-spenta { font-size: 16px; white-space: normal; color: rgb(140, 133, 128); padding: 1px 8px; margin-bottom: 2px; }
+.azione-spenta { font-size: 16px; white-space: normal; color: rgb(138, 160, 152); padding: 1px 8px; margin-bottom: 2px; }
 .presidio { margin-top: 6px; }
 
 /* Finestre al centro: evento, 5 isolati, fine partita */
-.finestra { width: 620px; margin-top: 8px; padding: 12px 16px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(28, 25, 23); }
+.finestra { width: 620px; margin-top: 8px; padding: 12px 16px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(18, 48, 46); }
 .scelte { flex-wrap: wrap; margin-top: 8px; }
 .unity-button.scelta { height: 36px; padding: 0 14px; margin: 0 8px 6px 0; }
 
 /* Menu */
-.schermo-menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgb(28, 25, 23); }
-.menu { width: 660px; padding: 22px 26px; border-width: 1px; border-radius: 8px; border-color: rgb(68, 64, 60); background-color: rgb(41, 37, 36); }
+.schermo-menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgb(18, 48, 46); }
+.menu { width: 660px; padding: 22px 26px; border-width: 1px; border-radius: 8px; border-color: rgb(47, 86, 82); background-color: rgb(27, 63, 60); }
 .scelte-menu { flex-wrap: wrap; }
 .unity-button.scelta-menu { height: 36px; padding: 0 14px; margin: 0 6px 6px 0; }
 .seme { font-size: 18px; margin: 0; }
-.seme .unity-base-text-field__input { background-color: rgb(28, 25, 23); color: rgb(231, 229, 228); border-color: rgb(87, 83, 78); border-radius: 4px; padding: 4px 8px; }
-.seme .unity-base-text-field__input > * { color: rgb(231, 229, 228); }
+.seme .unity-base-text-field__input { background-color: rgb(18, 48, 46); color: rgb(243, 234, 215); border-color: rgb(64, 105, 100); border-radius: 4px; padding: 4px 8px; }
+.seme .unity-base-text-field__input > * { color: rgb(243, 234, 215); }
 
 /* Numeri degli isolati sulla mappa: ora le targhe (T20, in fondo) */
 
@@ -114,24 +116,24 @@
 .fine-vinta { border-color: rgb(96, 165, 250); }
 
 /* Reazioni sulla mappa e sotto la barra */
-.reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(28, 25, 23, 0.88); }
-.reazione-frase { font-size: 16px; color: rgb(245, 245, 244); }
+.reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(18, 48, 46, 0.88); }
+.reazione-frase { font-size: 16px; color: rgb(250, 244, 230); }
 .reazione-numero { font-size: 18px; -unity-font-style: bold; }
-.reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(245, 245, 244); padding: 0 5px; border-radius: 3px; background-color: rgba(28, 25, 23, 0.88); }
+.reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); padding: 0 5px; border-radius: 3px; background-color: rgba(18, 48, 46, 0.88); }
 
 
 /* ---------------------------------------------------------------- Passo A (T19) */
 
 /* Barra delle azioni in basso, sempre visibile */
 .barra-azioni { height: 132px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 0 14px 10px 14px;
-    background-color: rgb(28, 25, 23); border-top-width: 1px; border-top-color: rgb(68, 64, 60); }
+    background-color: rgb(18, 48, 46); border-top-width: 1px; border-top-color: rgb(47, 86, 82); }
 .gruppo-azioni { margin: 0 14px; }
-.gruppo-azioni-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(214, 211, 209); margin-bottom: 4px; }
+.gruppo-azioni-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(222, 213, 194); margin-bottom: 4px; }
 .unity-button.azione-barra { width: 100px; height: 92px; margin: 0 3px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
-    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 6px; }
+    color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 6px; }
 .unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); }
-.unity-button.azione-barra.in-mano { color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); }
-.unity-button.azione-barra.in-attesa { color: rgb(231, 229, 228); background-color: rgb(66, 58, 30); border-color: rgb(250, 204, 21); opacity: 0.75; }
+.unity-button.azione-barra.in-mano { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); }
+.unity-button.azione-barra.in-attesa { color: rgb(243, 234, 215); background-color: rgb(66, 58, 30); border-color: rgb(250, 204, 21); opacity: 0.75; }
 .unity-button.azione-barra.spento { opacity: 0.4; }
 .tasto { position: absolute; left: 6px; top: 3px; font-size: 16px; -unity-font-style: bold; }
 .icona { width: 28px; height: 28px; margin-bottom: 2px; }
@@ -142,31 +144,31 @@
 
 /* Riga in alto sulla mappa con l'azione in mano */
 .riga-mano-contenitore { position: absolute; left: 0; right: 0; top: 12px; align-items: center; }
-.riga-mano { font-size: 18px; -unity-font-style: bold; color: rgb(28, 25, 23); background-color: rgb(250, 204, 21); padding: 6px 16px; border-radius: 18px; }
-.riga-mano.attesa { color: rgb(250, 204, 21); background-color: rgba(28, 25, 23, 0.92); border-width: 2px; border-color: rgb(250, 204, 21); }
+.riga-mano { font-size: 18px; -unity-font-style: bold; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); padding: 6px 16px; border-radius: 18px; }
+.riga-mano.attesa { color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.92); border-width: 2px; border-color: rgb(250, 204, 21); }
 
 /* Suggerimenti al passaggio del mouse (pulsanti) e riquadro della mappa */
-.suggerimento, .riquadro { position: absolute; max-width: 420px; padding: 6px 10px; border-radius: 6px; border-width: 1px; border-color: rgb(87, 83, 78);
-    background-color: rgba(28, 25, 23, 0.95); }
+.suggerimento, .riquadro { position: absolute; max-width: 420px; padding: 6px 10px; border-radius: 6px; border-width: 1px; border-color: rgb(64, 105, 100);
+    background-color: rgba(18, 48, 46, 0.95); }
 .suggerimento > .unity-label, .riquadro > .unity-label { font-size: 16px; white-space: normal; }
 .riquadro-titolo { -unity-font-style: bold; }
-.riquadro-rifiuto { color: rgb(168, 162, 158); }
+.riquadro-rifiuto { color: rgb(170, 189, 180); }
 
 /* Evento in cima alla colonna sinistra */
-.evento-colonna { margin-bottom: 8px; padding: 8px 10px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(41, 37, 36); }
+.evento-colonna { margin-bottom: 8px; padding: 8px 10px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(27, 63, 60); }
 
 /* Schede corte: barrette con la tacca della soglia, azioni di una riga */
 .barra-soglia-riga { height: 24px; flex-direction: row; align-items: center; }
-.barra-soglia-nome { width: 100px; font-size: 16px; color: rgb(214, 211, 209); }
-.barra-soglia { flex-grow: 1; height: 10px; border-radius: 3px; background-color: rgb(68, 64, 60); }
+.barra-soglia-nome { width: 100px; font-size: 16px; color: rgb(222, 213, 194); }
+.barra-soglia { flex-grow: 1; height: 10px; border-radius: 3px; background-color: rgb(47, 86, 82); }
 .barra-soglia-piena { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
-.tacca { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
+.tacca { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background-color: rgb(250, 244, 230); }
 .barra-soglia-valore { width: 54px; -unity-font-style: bold; -unity-text-align: middle-right; }
 .unity-button.azione-riga { flex-direction: row; justify-content: space-between; align-items: center; height: 36px; margin: 0 0 4px 0; padding: 0 10px;
-    color: rgb(231, 229, 228); background-color: rgb(41, 37, 36); border-width: 1px; border-color: rgb(87, 83, 78); border-radius: 4px; }
+    color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 4px; }
 .unity-button.azione-riga:hover { border-color: rgb(250, 204, 21); }
 .azione-riga-nome { -unity-font-style: bold; }
-.non-ora { font-size: 16px; white-space: normal; color: rgb(168, 162, 158); margin-top: 2px; }
+.non-ora { font-size: 16px; white-space: normal; color: rgb(170, 189, 180); margin-top: 2px; }
 
 /* Interruttore "Pausa ogni settimana" */
 .unity-button.interruttore { width: auto; padding: 0 10px; }
@@ -174,17 +176,17 @@
 /* ---------------------------------------------------------------- Passo B (T20) */
 
 /* Pulsante in mano: testo e icona scuri sul giallo (il quadratino lo scurisce il codice) */
-.unity-button.azione-barra.in-mano .unity-label, .unity-button.azione-barra.in-mano .icona { color: rgb(28, 25, 23); }
+.unity-button.azione-barra.in-mano .unity-label, .unity-button.azione-barra.in-mano .icona { color: rgb(18, 48, 46); }
 .unity-button.azione-barra.in-mano .unity-label { -unity-font-style: bold; }
 
 /* Targhe degli isolati */
-.targa { position: absolute; padding: 3px 6px; border-width: 2px; border-radius: 5px; background-color: rgba(28, 25, 23, 0.92);
+.targa { position: absolute; padding: 3px 6px; border-width: 2px; border-radius: 5px; background-color: rgba(18, 48, 46, 0.92);
     transition-property: opacity; transition-duration: 0.15s; }
-.targa-numero { font-size: 16px; -unity-font-style: bold; color: rgb(255, 255, 255); margin-right: 6px; }
-.targa-barra { width: 64px; height: 10px; border-radius: 2px; background-color: rgb(68, 64, 60); overflow: hidden; }
+.targa-numero { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); margin-right: 6px; }
+.targa-barra { width: 64px; height: 10px; border-radius: 2px; background-color: rgb(47, 86, 82); overflow: hidden; }
 .targa-parte { position: absolute; top: 0; bottom: 0; }
-.targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(245, 245, 244); }
-.targa-piccolo { font-size: 16px; color: rgb(231, 229, 228); margin-right: 4px; }
+.targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(250, 244, 230); }
+.targa-piccolo { font-size: 16px; color: rgb(243, 234, 215); margin-right: 4px; }
 .targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
@@ -196,37 +198,37 @@
 .casella { width: 18px; height: 18px; margin-right: 4px; border-width: 2px; border-radius: 3px; }
 
 /* Cronaca e voce cliccabili */
-.cliccabile:hover { background-color: rgb(41, 37, 36); }
+.cliccabile:hover { background-color: rgb(27, 63, 60); }
 .riga-cronaca { align-items: flex-start; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; }
 .pallino-cronaca { width: 10px; height: 10px; border-radius: 5px; margin: 6px 8px 0 0; flex-shrink: 0; }
 .testo-cronaca { flex-shrink: 1; flex-grow: 1; }
 
 /* Frase dei divisi nella scheda */
-.frase-diviso { color: rgb(214, 211, 209); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(168, 162, 158); margin-top: 4px; }
+.frase-diviso { color: rgb(222, 213, 194); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(170, 189, 180); margin-top: 4px; }
 
 /* Guida del giocatore */
 .unity-button.pulsante-guida { -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
-.guida-fondo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(12, 10, 9, 0.72); }
-.guida { width: 900px; height: 78%; padding: 12px 16px; border-width: 2px; border-radius: 8px; border-color: rgb(250, 204, 21); background-color: rgb(28, 25, 23); }
+.guida-fondo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 24, 23, 0.72); }
+.guida { width: 900px; height: 78%; padding: 12px 16px; border-width: 2px; border-radius: 8px; border-color: rgb(250, 204, 21); background-color: rgb(18, 48, 46); }
 .guida-testa { margin-bottom: 8px; flex-wrap: wrap; }
 .guida-titolo { margin: 0 12px 0 0; }
 .spazio { flex-grow: 1; }
 .guida-scorre { flex-grow: 1; }
 .guida-riga { font-size: 16px; white-space: normal; margin-bottom: 4px; flex-shrink: 1; }
-.guida-azione { margin-bottom: 10px; padding: 6px 8px; border-radius: 6px; background-color: rgb(41, 37, 36); }
+.guida-azione { margin-bottom: 10px; padding: 6px 8px; border-radius: 6px; background-color: rgb(27, 63, 60); }
 .guida-azione .icona { margin-right: 6px; }
 .guida-azione-nome { font-size: 18px; -unity-font-style: bold; flex-grow: 1; }
 .guida-voce { margin-top: 2px; }
-.guida-voce-nome { width: 92px; font-size: 16px; -unity-font-style: bold; color: rgb(168, 162, 158); flex-shrink: 0; }
+.guida-voce-nome { width: 92px; font-size: 16px; -unity-font-style: bold; color: rgb(170, 189, 180); flex-shrink: 0; }
 
 /* ---------------------------------------------------------------- Ritocchi dopo il passo B */
 
 /* Barre di scorrimento (colonna sinistra, schede, guida) nei colori dell'interfaccia al posto del grigio chiaro */
-.radice .unity-scroller--vertical { width: 12px; border-width: 0; background-color: rgb(28, 25, 23); }
-.radice .unity-scroller .unity-base-slider__tracker { border-width: 0; border-radius: 4px; background-color: rgb(41, 37, 36); }
-.radice .unity-scroller .unity-base-slider__dragger { border-width: 0; border-radius: 4px; background-color: rgb(87, 83, 78); }
-.radice .unity-scroller .unity-base-slider__dragger:hover { background-color: rgb(120, 113, 108); }
+.radice .unity-scroller--vertical { width: 12px; border-width: 0; background-color: rgb(18, 48, 46); }
+.radice .unity-scroller .unity-base-slider__tracker { border-width: 0; border-radius: 4px; background-color: rgb(27, 63, 60); }
+.radice .unity-scroller .unity-base-slider__dragger { border-width: 0; border-radius: 4px; background-color: rgb(64, 105, 100); }
+.radice .unity-scroller .unity-base-slider__dragger:hover { background-color: rgb(110, 135, 128); }
 .radice .unity-scroller .unity-base-slider__dragger:active { background-color: rgb(250, 204, 21); }
 .radice .unity-scroller .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.radice .unity-scroller .unity-repeat-button { border-width: 0; background-color: rgb(28, 25, 23); -unity-background-image-tint-color: rgb(168, 162, 158); }
-.radice .unity-scroller .unity-repeat-button:hover { background-color: rgb(41, 37, 36); -unity-background-image-tint-color: rgb(250, 204, 21); }
+.radice .unity-scroller .unity-repeat-button { border-width: 0; background-color: rgb(18, 48, 46); -unity-background-image-tint-color: rgb(170, 189, 180); }
+.radice .unity-scroller .unity-repeat-button:hover { background-color: rgb(27, 63, 60); -unity-background-image-tint-color: rgb(250, 204, 21); }

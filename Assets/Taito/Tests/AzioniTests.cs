@@ -263,6 +263,62 @@ namespace Taito.Simulazione.Tests
             Assert.IsTrue(p.Cause.Di(40).Any(v => v.Causa == Causa.Scontro));
         }
 
+        /// <summary>T21: la paura del rivale cala anche ai divisi con sostegno almeno SogliaSegue, non a chi ne ha meno.</summary>
+        [Test]
+        public void Difesa_AbbassaLaPauraAncheAiDivisi()
+        {
+            Partita p = Vuota();
+            A(p, 40).Imposta(Grandezza.Sostegno, Io, 70);
+            A(p, 40).Imposta(Grandezza.Paura, Lui, 55);
+            A(p, 41).Imposta(Grandezza.Sostegno, Io, 50);
+            A(p, 41).Imposta(Grandezza.Paura, Lui, 55);
+            A(p, 42).Imposta(Grandezza.Sostegno, Io, 100);
+            A(p, 42).Imposta(Grandezza.Paura, Lui, 20);
+            Assert.AreEqual(TipoPosizione.Diviso, p.PosizioneDi(A(p, 40)).Tipo);
+
+            Fatta(p.Esegui(Azione.OrganizzareLaDifesa(Io, 4)));
+            Assert.AreEqual(40, A(p, 40).Paura(Lui), Tolleranza, "il diviso con sostegno 70");
+            Assert.IsTrue(p.PosizioneDi(A(p, 40)).Segue(Io), "sbloccato: ora ti segue");
+            Assert.AreEqual(55, A(p, 41).Paura(Lui), Tolleranza, "sostegno 50, sotto la soglia: niente");
+            Assert.AreEqual(5, A(p, 42).Paura(Lui), Tolleranza, "chi ti segue, come prima");
+            Assert.AreEqual(55, p.Quartiere.Isolati[4].Coesione);
+        }
+
+        /// <summary>T21: i militanti si contano prima del calo: un diviso sbloccato da questa Difesa non conta nello scontro.</summary>
+        [Test]
+        public void Difesa_DivisoSbloccato_NonContaNelloScontro()
+        {
+            Partita p = Vuota();
+            A(p, 40).Imposta(Grandezza.Sostegno, Io, 90);
+            A(p, 40).Imposta(Grandezza.Paura, Lui, 55);
+            p.Quartiere.Isolati[4].ImpostaUomini(Lui, 1);
+            Assert.IsFalse(p.EMilitante(A(p, 40), Io), "diviso: non e' un militante");
+
+            Fatta(p.Esegui(Azione.OrganizzareLaDifesa(Io, 4)));
+            Assert.IsTrue(p.EMilitante(A(p, 40), Io), "dopo il calo lo sarebbe");
+            Assert.IsFalse(p.Quartiere.Isolati[4].DifesoDa(Io, 1), "respinta: 1 uomo della banda, 0 militanti prima del calo");
+            Assert.AreEqual(90, A(p, 40).Sostegno(Io), Tolleranza, "nessuna penalita' dello scontro");
+            Assert.AreEqual(40, A(p, 40).Paura(Lui), Tolleranza, "il calo vale lo stesso (V31)");
+            Assert.IsFalse(p.Cause.Di(40).Any(v => v.Causa == Causa.Scontro));
+        }
+
+        /// <summary>T21, la stessa regola per il rivale: la sua Difesa abbassa la paura di te ai divisi che lo sostengono.</summary>
+        [Test]
+        public void Difesa_DelRivale_AbbassaLaPauraAiSuoiDivisi()
+        {
+            Partita p = Vuota(TipoRivale.AttivistaRivale);
+            A(p, 80).Imposta(Grandezza.Sostegno, Lui, 70);
+            A(p, 80).Imposta(Grandezza.Paura, Io, 55);
+            A(p, 81).Imposta(Grandezza.Sostegno, Lui, 50);
+            A(p, 81).Imposta(Grandezza.Paura, Io, 55);
+            Assert.AreEqual(TipoPosizione.Diviso, p.PosizioneDi(A(p, 80)).Tipo);
+
+            Fatta(p.Esegui(Azione.OrganizzareLaDifesa(Lui, 8)));
+            Assert.AreEqual(40, A(p, 80).Paura(Io), Tolleranza);
+            Assert.IsTrue(p.PosizioneDi(A(p, 80)).Segue(Lui));
+            Assert.AreEqual(55, A(p, 81).Paura(Io), Tolleranza);
+        }
+
         // --- A6 ---
 
         [Test]

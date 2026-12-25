@@ -346,7 +346,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Diviso_Frase_ConIValoriVeriELeSoglie()
         {
-            int trovati = 0;
+            int trovati = 0, conDifesa = 0;
             foreach (Giocata g in Partite())
             {
                 Partita p = g.P;
@@ -367,10 +367,27 @@ namespace Taito.Gioco.Tests
                     if (paura) Assert.That(frase, Does.Contain($"paura {(p.Rivale == TipoRivale.BandaDelMercato ? "della banda" : "dell'attivista rivale")} {Frasi.Intero(a.Paura(Lui))}, deve scendere sotto {Frasi.Intero(par.SogliaSiPiega)}"));
                     if (sostegno) Assert.That(frase, Does.Contain($"{Frasi.Intero(a.Sostegno(Lui))}, deve scendere sotto {Frasi.Intero(par.SogliaSegue)}"));
                     Assert.That(DescriviBersaglio.Di(p, a.Id, null, null, null).Righe, Does.Contain(frase));
+
+                    // T21: la Difesa si nomina solo per chi ne e' toccato, e dice se basta.
+                    if (a.Sostegno(Tu) < par.SogliaSegue)
+                    {
+                        Assert.That(frase, Does.Not.Contain("Difesa"));
+                        continue;
+                    }
+
+                    conDifesa++;
+                    double dopo = Math.Max(0, a.Paura(Lui) - par.CaloPauraDifesa);
+                    if (!sostegno && dopo < par.SogliaSiPiega)
+                        Assert.That(frase, Does.EndWith($"Una Difesa nell'isolato abbassa la paura di {Frasi.Intero(par.CaloPauraDifesa)}: basta per farti seguire."));
+                    else if (sostegno)
+                        Assert.That(frase, Does.EndWith("Una Difesa da sola non basta: non tocca il sostegno al rivale."));
+                    else
+                        Assert.That(frase, Does.EndWith($"Una Difesa da sola non basta: la paura scenderebbe a {Frasi.Intero(dopo)}."));
                 }
             }
 
             Assert.That(trovati, Is.GreaterThan(0), "serve almeno un diviso");
+            Assert.That(conDifesa, Is.GreaterThan(0), "serve almeno un diviso che ti sostiene");
         }
 
         [Test]
@@ -424,6 +441,11 @@ namespace Taito.Gioco.Tests
             var p = new ParametriSimulazione { SostegnoParlare = 13, CaloPauraDifesa = 17, SogliaSegue = 61 };
             Assert.That(Frasi.Guida(TipoAzione.Parlare, p).Fa, Does.Contain("+13"));
             Assert.That(Frasi.Guida(TipoAzione.OrganizzareLaDifesa, p).Fa, Does.Contain("-17"));
+            Assert.That(Frasi.Guida(TipoAzione.OrganizzareLaDifesa, p).Fa, Does.Contain("almeno 61"));
+            Assert.That(Frasi.Guida(TipoAzione.OrganizzareLaDifesa, p).NonFa, Does.Contain("sotto 61"));
+            Assert.That(Frasi.Effetto(TipoAzione.OrganizzareLaDifesa, p), Does.Contain("almeno 61, anche i divisi"));
+            string sblocca = Frasi.GuidaCombinazioni(p).Single(r => r.StartsWith("Parlare e poi Difesa per sbloccare i divisi"));
+            Assert.That(sblocca, Does.Contain("sostegno 61").And.Contain("perde 17"));
             Assert.That(Frasi.GuidaBasi(p)[1], Does.Contain("61"));
         }
 

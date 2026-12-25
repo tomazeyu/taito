@@ -168,6 +168,20 @@ namespace Taito.Simulazione.Tests
             Assert.IsTrue(c.DifesoDa(Io, q.SettimanaInCorso));
         }
 
+        /// <summary>T21: "Organizzare i vicini" e' una Difesa: abbassa la paura anche ai divisi che ti sostengono.</summary>
+        [Test]
+        public void OrganizzareIVicini_AncheAiDivisi()
+        {
+            Partita p = ConMercato();
+            Abitante diviso = p.Quartiere.Isolati[p.EventoInAttesa.Isolati[0]].Abitanti[3];
+            diviso.Imposta(Grandezza.Sostegno, Io, 70);
+            diviso.Imposta(Grandezza.Paura, Lui, 55);
+            Assert.AreEqual(TipoPosizione.Diviso, p.PosizioneDi(diviso).Tipo);
+            Assert.IsTrue(p.Scegli(SceltaEvento.OrganizzareIVicini).Fatta);
+            Assert.AreEqual(40, diviso.Paura(Lui), 1e-9);
+            Assert.IsTrue(p.PosizioneDi(diviso).Segue(Io));
+        }
+
         // --- Fabbrica ---
 
         [Test]

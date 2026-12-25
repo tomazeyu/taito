@@ -281,21 +281,24 @@ namespace Taito.Simulazione
                 Varia(militante, altra, Grandezza.Paura, Parametri.PauraRiferito, Causa.ChiedereAUnMilitante, spia.Id);
         }
 
-        /// <summary>A5, V30, V31.</summary>
+        /// <summary>
+        /// A5, V30, V31. T21: la paura dell'altra cala a chi sostiene chi organizza (sostegno almeno SogliaSegue),
+        /// divisi compresi. I militanti si contano prima del calo, come prima: un diviso sbloccato da questa stessa
+        /// Difesa non conta nello scontro.
+        /// </summary>
         private void OrganizzaLaDifesa(Isolato isolato, IdFazione chi)
         {
             IdFazione altra = Altra(chi);
-            var seguaci = new List<Abitante>();
+            var sostenitori = new List<Abitante>();
             var militanti = new List<Abitante>();
             foreach (Abitante abitante in isolato.Abitanti)
             {
-                if (!PosizioneDi(abitante).Segue(chi)) continue;
-                seguaci.Add(abitante);
                 if (EMilitante(abitante, chi)) militanti.Add(abitante);
+                if (abitante.Sostegno(chi) >= Parametri.SogliaSegue) sostenitori.Add(abitante);
             }
 
-            foreach (Abitante seguace in seguaci)
-                Varia(seguace, altra, Grandezza.Paura, -Parametri.CaloPauraDifesa, Causa.OrganizzareLaDifesa);
+            foreach (Abitante sostenitore in sostenitori)
+                Varia(sostenitore, altra, Grandezza.Paura, -Parametri.CaloPauraDifesa, Causa.OrganizzareLaDifesa);
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneDifesa);
 
             bool respinta = Fazione(altra).InScena && isolato.Uomini(altra) > militanti.Count;

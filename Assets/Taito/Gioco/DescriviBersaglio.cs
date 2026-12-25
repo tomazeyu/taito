@@ -66,7 +66,25 @@ namespace Taito.Gioco
                 manca.Add($"{Frasi.Minuscola(Frasi.SostegnoAlRivale(p.Rivale))} {Frasi.Intero(sostegno)}, deve scendere sotto {Frasi.Intero(par.SogliaSegue)}");
             if (paura >= par.SogliaSiPiega)
                 manca.Add($"{Frasi.Minuscola(Frasi.PauraDelRivale(p.Rivale))} {Frasi.Intero(paura)}, deve scendere sotto {Frasi.Intero(par.SogliaSiPiega)}");
-            return $"Non conta ancora per te: {string.Join("; ", manca)}.";
+            return $"Non conta ancora per te: {string.Join("; ", manca)}.{ConLaDifesa(a, p)}";
+        }
+
+        /// <summary>
+        /// T21: la Difesa abbassa la paura del rivale a chi ti sostiene (sostegno almeno SogliaSegue), divisi compresi.
+        /// Si nomina solo per chi ne e' toccato: dice se una Difesa basta a sbloccarlo (sostegno al rivale sotto
+        /// SogliaSegue e paura, tolto CaloPauraDifesa, sotto SogliaSiPiega) o perche' da sola non basta.
+        /// </summary>
+        private static string ConLaDifesa(Abitante a, Partita p)
+        {
+            ParametriSimulazione par = p.Parametri;
+            if (a.Sostegno(IdFazione.Giocatore) < par.SogliaSegue) return "";
+            double paura = a.Paura(IdFazione.Rivale), dopo = Math.Max(0, paura - par.CaloPauraDifesa);
+            bool sostegnoAlRivale = a.Sostegno(IdFazione.Rivale) >= par.SogliaSegue;
+            if (!sostegnoAlRivale && dopo < par.SogliaSiPiega)
+                return $" Una Difesa nell'isolato abbassa la paura di {Frasi.Intero(par.CaloPauraDifesa)}: basta per farti seguire.";
+            if (sostegnoAlRivale)
+                return " Una Difesa da sola non basta: non tocca il sostegno al rivale.";
+            return $" Una Difesa da sola non basta: la paura scenderebbe a {Frasi.Intero(dopo)}.";
         }
 
         /// <summary>

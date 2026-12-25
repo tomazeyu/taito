@@ -20,7 +20,13 @@ namespace Taito.Simulazione.Tests
         AttivistaFurbo,
 
         /// <summary>Passo 3b: la banda prudente che entra negli scontri solo con piu' uomini e contro l'attivista sta sotto 40.</summary>
-        BandaFurba
+        BandaFurba,
+
+        /// <summary>
+        /// T21: AttivistaFurbo che fa la Difesa anche dove nessuno lo segue ancora ma ci sono divisi con sostegno
+        /// verso di lui almeno <see cref="ParametriSimulazione.SogliaSegue"/>.
+        /// </summary>
+        AttivistaFurboDivisi
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -139,8 +145,11 @@ namespace Taito.Simulazione.Tests
 
         private static readonly Copione[] Tutti =
         {
-            Copione.SoloA1, Copione.A1A2A4, Copione.AttivistaFurbo, Copione.SoloBanda, Copione.Misto, Copione.BandaPrudente, Copione.BandaFurba
+            Copione.SoloA1, Copione.A1A2A4, Copione.AttivistaFurbo, Copione.SoloBanda, Copione.Misto, Copione.BandaPrudente, Copione.BandaFurba,
+            Copione.AttivistaFurboDivisi
         };
+
+        // AttivistaFurboDivisi sta nella tabella ma non tra i migliori delle strade: il confronto con il passo 3b resta lo stesso.
 
         /// <summary>Mediana dei valori presenti; "mai" se mancano tutti.</summary>
         private static string Mediana(IEnumerable<int?> valori)
@@ -167,8 +176,9 @@ namespace Taito.Simulazione.Tests
                     BandaPrudente(p, PerCoesione(bersagli, false));
                     break;
                 case Copione.AttivistaFurbo:
+                case Copione.AttivistaFurboDivisi:
                     Denuncia(p);
-                    Difesa(p, bersagli);
+                    Difesa(p, bersagli, copione == Copione.AttivistaFurboDivisi);
                     Attivista(p, PerCoesione(bersagli, true), true);
                     break;
                 case Copione.BandaFurba:
@@ -341,9 +351,13 @@ namespace Taito.Simulazione.Tests
         /// <summary>
         /// A5 dove la banda minaccia: un tuo isolato (o il primo bersaglio) dove ha uomini o che la sua voce annuncia,
         /// se non sarebbe respinta (suoi uomini non piu' dei tuoi militanti). Al massimo una a settimana.
+        /// Con <paramref name="anchePerIDivisi"/> contano anche i divisi con sostegno verso di te almeno SogliaSegue.
         /// </summary>
-        private static void Difesa(Partita p, List<Isolato> bersagli)
+        private static void Difesa(Partita p, List<Isolato> bersagli, bool anchePerIDivisi = false)
         {
+            bool Sostiene(Abitante a) => p.PosizioneDi(a).Segue(Io)
+                || anchePerIDivisi && p.PosizioneDi(a).Tipo == TipoPosizione.Diviso && a.Sostegno(Io) >= p.Parametri.SogliaSegue;
+
             if (p.Rivale != TipoRivale.BandaDelMercato || !p.Fazione(Lui).InScena) return;
             int settimana = p.SettimanaInCorso;
             Voce voce = p.Voci.LastOrDefault();
@@ -351,9 +365,9 @@ namespace Taito.Simulazione.Tests
 
             Isolato scelto = p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).Concat(bersagli.Take(1))
                 .Where(b => (b.Uomini(Lui) > 0 || annunciato == b.Id) && !b.DifesoDa(Io, settimana)
-                            && b.Abitanti.Any(a => p.PosizioneDi(a).Segue(Io))
+                            && b.Abitanti.Any(Sostiene)
                             && b.Uomini(Lui) <= b.Abitanti.Count(a => p.EMilitante(a, Io)))
-                .OrderByDescending(b => b.Abitanti.Count(a => p.PosizioneDi(a).Segue(Io))).ThenBy(b => b.Id)
+                .OrderByDescending(b => b.Abitanti.Count(Sostiene)).ThenBy(b => b.Id)
                 .FirstOrDefault();
             if (scelto != null) p.Esegui(Azione.OrganizzareLaDifesa(Io, scelto.Id));
         }

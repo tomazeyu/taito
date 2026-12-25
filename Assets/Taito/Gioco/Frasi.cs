@@ -210,7 +210,7 @@ namespace Taito.Gioco
                 case TipoAzione.ChiedereAUnMilitante:
                     return $"{p.VicinDelMilitante} suoi conoscenti: sostegno +{Numero(p.SostegnoMilitante)} ciascuno.";
                 case TipoAzione.OrganizzareLaDifesa:
-                    return $"A chi ti segue qui: paura del rivale -{Numero(p.CaloPauraDifesa)}. Coesione +{Numero(p.CoesioneDifesa)}; niente intimidazioni per {p.SettimaneDifesa} settimane.";
+                    return $"A chi ti sostiene qui (sostegno almeno {Numero(p.SogliaSegue)}, anche i divisi): paura del rivale -{Numero(p.CaloPauraDifesa)}. Coesione +{Numero(p.CoesioneDifesa)}; niente intimidazioni per {p.SettimaneDifesa} settimane.";
                 case TipoAzione.Denunciare:
                     return $"Sospetto del rivale +{Numero(p.SospettoDenuncia)}.";
                 case TipoAzione.Reclutare:
@@ -449,9 +449,9 @@ namespace Taito.Gioco
                         "Non tocca chi ti segue già.");
                 case TipoAzione.OrganizzareLaDifesa:
                     return new VoceGuida(
-                        $"A chi ti segue nell'isolato paura del rivale -{Numero(p.CaloPauraDifesa)}; coesione +{Numero(p.CoesioneDifesa)}; il rivale non può intimidire né punire lì per questa settimana e le {p.SettimaneDifesa} dopo.",
-                        $"Dove ti seguono persone con paura del rivale vicina a {Numero(p.SogliaSiPiega)}, e i tuoi militanti sono almeno quanti gli uomini del rivale.",
-                        "Non aiuta i divisi né chi non ti segue; se è respinta non protegge.");
+                        $"A chi nell'isolato ha sostegno verso di te almeno {Numero(p.SogliaSegue)} (chi ti segue e i divisi) paura del rivale -{Numero(p.CaloPauraDifesa)}; coesione +{Numero(p.CoesioneDifesa)}; il rivale non può intimidire né punire lì per questa settimana e le {p.SettimaneDifesa} dopo.",
+                        $"Dove chi ti sostiene ha paura del rivale vicina a {Numero(p.SogliaSiPiega)} o è diviso, e i tuoi militanti sono almeno quanti gli uomini del rivale.",
+                        $"Non tocca chi ha sostegno sotto {Numero(p.SogliaSegue)}; non ferma la paura che cresce ogni settimana finché gli uomini del rivale restano nell'isolato; se è respinta non protegge.");
                 case TipoAzione.Denunciare:
                     return new VoceGuida(
                         $"Sospetto del rivale +{Numero(p.SospettoDenuncia)}; a {Numero(p.SospettoArresto)} il rivale è arrestato.",
@@ -503,6 +503,7 @@ namespace Taito.Gioco
             $"Aiutare chi ha molti conoscenti, poi aspettare: chi ha {p.ConoscentiPerContagio} conoscenti che ti seguono si convince da solo.",
             "Su chi è difficile da convincere, Aiutare rende più di Parlare.",
             $"Difesa prima che la paura dei tuoi arrivi a {Numero(p.SogliaSiPiega)}: restano con te, e per questa settimana e le {p.SettimaneDifesa} dopo niente intimidazioni lì.",
+            $"Parlare e poi Difesa per sbloccare i divisi: chi arriva a sostegno {Numero(p.SogliaSegue)} ma ha paura del rivale perde {Numero(p.CaloPauraDifesa)} di paura e, se scende sotto {Numero(p.SogliaSiPiega)}, ti segue.",
             $"Presidiare, poi Pizzo: gli uomini fanno piegare, e chi si piega paga {p.CreditiPizzo} crediti a settimana.",
             "Favore a chi si piega con rancore alto: allontana la rivolta.",
             $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."

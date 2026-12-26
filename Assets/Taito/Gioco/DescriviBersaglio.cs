@@ -9,8 +9,9 @@ namespace Taito.Gioco
     /// totale dell'anteprima esatta del nucleo (T29, soluzione definitiva di T19) e <see cref="Anteprima"/> la porta
     /// alla mappa per i numeri sopra le teste; <see cref="Rischio"/> resta a parole.
     /// </summary>
+    /// <remarks>T32: <see cref="Avviso"/>, se c'e', va subito sotto il titolo nel colore dei rischi (la Difesa respinta).</remarks>
     public sealed record Descrizione(string Titolo, IReadOnlyList<string> Righe, string Effetto, string Rischio, string Rifiuto,
-        Anteprima Anteprima = null);
+        Anteprima Anteprima = null, string Avviso = null);
 
     /// <summary>La grandezza di una persona piu' vicina alla sua soglia di posizione.</summary>
     public readonly struct SogliaVicina
@@ -151,7 +152,10 @@ namespace Taito.Gioco
                          || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea;
             string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
-            return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null, Anteprima = anteprima };
+            // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.
+            string avviso = Frasi.AvvisoDifesa(anteprima, p);
+            if (avviso != null) rischio = "";
+            return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null, Anteprima = anteprima, Avviso = avviso };
         }
     }
 }

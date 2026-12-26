@@ -33,6 +33,8 @@ namespace Taito.Simulazione
                 _raccolta = null;
             }
 
+            if (esito.Difesa != null) _azioni[_azioni.Count - 1] = _azioni[_azioni.Count - 1] with { Difesa = esito.Difesa };
+
             ControllaArresto();
             return esito;
         }
@@ -184,7 +186,7 @@ namespace Taito.Simulazione
                     break;
                 case TipoAzione.Aiutare: Aiuta(abitante, chi); break;
                 case TipoAzione.ChiedereAUnMilitante: FaParlareIlMilitante(abitante, chi, esito); break;
-                case TipoAzione.OrganizzareLaDifesa: OrganizzaLaDifesa(isolato, chi); break;
+                case TipoAzione.OrganizzareLaDifesa: esito.Difesa = OrganizzaLaDifesa(isolato, chi); break;
                 case TipoAzione.Denunciare: Denuncia(abitante, chi, esito); break;
                 case TipoAzione.Reclutare: fazione.UominiNonAssegnati++; break;
                 case TipoAzione.Congedare: fazione.UominiNonAssegnati--; break;
@@ -290,9 +292,9 @@ namespace Taito.Simulazione
         /// <summary>
         /// A5, V30, V31. T21: la paura dell'altra cala a chi sostiene chi organizza (sostegno almeno SogliaSegue),
         /// divisi compresi. I militanti si contano prima del calo, come prima: un diviso sbloccato da questa stessa
-        /// Difesa non conta nello scontro.
+        /// Difesa non conta nello scontro. T32: restituisce com'e' andata, senza cambiare niente.
         /// </summary>
-        private void OrganizzaLaDifesa(Isolato isolato, IdFazione chi)
+        private EsitoDifesa OrganizzaLaDifesa(Isolato isolato, IdFazione chi)
         {
             IdFazione altra = Altra(chi);
             var sostenitori = new List<Abitante>();
@@ -311,7 +313,7 @@ namespace Taito.Simulazione
             if (!respinta)
             {
                 isolato.Difendi(chi, SettimanaInCorso + Parametri.SettimaneDifesa);
-                return;
+                return new EsitoDifesa(isolato.Id, chi, false, isolato.Uomini(altra), militanti.Count, isolato.DifesoFinoA(chi));
             }
 
             foreach (Abitante militante in militanti)
@@ -319,6 +321,8 @@ namespace Taito.Simulazione
                 Varia(militante, chi, Grandezza.Sostegno, -Parametri.PenalitaDifesaRespinta, Causa.Scontro);
                 Varia(militante, altra, Grandezza.Paura, Parametri.PenalitaDifesaRespinta, Causa.Scontro);
             }
+
+            return new EsitoDifesa(isolato.Id, chi, true, isolato.Uomini(altra), militanti.Count, isolato.DifesoFinoA(chi));
         }
 
         /// <summary>A6, V33, V34.</summary>

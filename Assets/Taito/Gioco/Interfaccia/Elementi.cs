@@ -80,6 +80,10 @@ namespace Taito.Gioco
         /// <summary>Effetto e rischio di un'azione, per il suggerimento al passaggio del mouse.</summary>
         public static string EffettoERischio(TipoAzione tipo, Partita partita, string nome = null, int? bersaglio = null)
         {
+            // T32: la Difesa su un isolato preciso che verrebbe respinta: prima l'avviso, poi che cosa fa lo stesso.
+            string respinta = tipo == TipoAzione.OrganizzareLaDifesa && bersaglio.HasValue ? Frasi.DifesaRespintaQui(partita, bersaglio.Value) : null;
+            if (respinta != null) return $"{nome ?? Frasi.NomeAzione(tipo)}\n{respinta}";
+
             string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita.Parametri)}";
             // T28: quanto renderebbe il pizzo qui, adesso.
             if (tipo == TipoAzione.ChiedereIlPizzo && bersaglio.HasValue) testo += "\n" + Frasi.PizzoQui(partita, bersaglio.Value);

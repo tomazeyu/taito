@@ -60,6 +60,14 @@ namespace Taito.Simulazione
         SceltaNonDisponibile
     }
 
+    /// <summary>
+    /// Come e' andata una Difesa (A5, V31), T32: solo informazione, le regole sono quelle di prima. Respinta se il rivale
+    /// e' in scena e ha nell'isolato piu' uomini dei militanti di chi la organizza (contati prima del calo della paura).
+    /// <see cref="DifesoFinoA"/> e' la difesa dell'isolato dopo l'azione: la nuova se riuscita, quella di prima
+    /// (o una settimana gia' passata) se respinta.
+    /// </summary>
+    public sealed record EsitoDifesa(int Isolato, IdFazione Fazione, bool Respinta, int UominiDelRivale, int Militanti, int DifesoFinoA);
+
     /// <summary>Come e' andato uno scontro tra uomini (§3.4).</summary>
     public sealed record EsitoScontro(int Isolato, IdFazione Vincitore, IdFazione Perdente, int UominiVincitore, int UominiPerdente);
 
@@ -89,6 +97,9 @@ namespace Taito.Simulazione
 
         /// <summary>Lo scontro tra uomini, se c'e' stato.</summary>
         public EsitoScontro Scontro { get; internal set; }
+
+        /// <summary>A5 (anche la scelta "Organizzare i vicini"): riuscita o respinta, con i numeri.</summary>
+        public EsitoDifesa Difesa { get; internal set; }
 
         /// <summary>A6: l'altra fazione ha scoperto il testimone. Evento dell'assemblea: sei stato scoperto a screditarlo.</summary>
         public bool Scoperta { get; internal set; }

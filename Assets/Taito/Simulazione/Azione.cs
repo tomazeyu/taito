@@ -25,6 +25,9 @@ namespace Taito.Simulazione
     public sealed record AzioneFatta(int Settimana, Azione Azione, MotivoRifiuto Motivo)
     {
         public bool Fatta => Motivo == MotivoRifiuto.Nessuno;
+
+        /// <summary>T32: per una Difesa fatta, come e' andata; null per le altre azioni.</summary>
+        public EsitoDifesa Difesa { get; init; }
     }
 
     /// <summary>

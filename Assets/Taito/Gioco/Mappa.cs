@@ -539,6 +539,7 @@ namespace Taito.Gioco
             _materialeCornici = null;
             _abitanteScelto = null;
             _staccionate.Clear();
+            _tentativi.Clear();
             _sedi[0] = _sedi[1] = null;
             _stoffe[0] = _stoffe[1] = null;
             _partita = null;

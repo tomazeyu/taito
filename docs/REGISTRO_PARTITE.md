@@ -36,13 +36,15 @@ Campi comuni a ogni riga:
 |---|---|---|
 | `inizio` | una volta, all'inizio | `formato`, `data`, `app` (`Application.version`; nelle build fatte con lo strumento c'è anche il commit, per esempio `0.1.0+abc1234`), `seme`, `rivaleScelto` (anche `ACaso`), `rivale` (in campo), `durata`, `tempoRivale`, `parametri` (tutti i valori di `ParametriSimulazione`), `abitanti` (`id`, `nome`, `isolato`) |
 | `situazione` | all'inizio, dopo ogni scatto, dopo ogni scelta e subito prima di `fine` o `interrotta` | `momento` (`inizio`, `scatto`, `scelta`, `fine`) e `stato`: per fazione `isolati`, `uomini`, `liberi`, `denaro`, `sospetto`, `tempo`, `vantaggio` (`SettimaneInVantaggio`), `inScena`, `arresti`; per isolato `tenutoDa`, `uomini`, `seguaci`, `piegati` (coppie [giocatore, rivale]), `pizzo` |
-| `azione` | ogni azione del giocatore, anche rifiutata | `azione` (`chi`, `tipo`, `bersaglio`, `da`, `quanti`), `motivo`, risorse `prima` e `dopo` (`tempo`, `denaro`, `uomini`, `liberi`, `sospetto`), `effetto` e `rischio` promessi (testi di `Frasi`), poi l'esito vero: `variazioni` (`ab`, `faz`, `gr`, `causa`, `q`, `orig`), `coinvolti`, `scontro`, `scoperta` |
+| `azione` | ogni azione del giocatore, anche rifiutata | `azione` (`chi`, `tipo`, `bersaglio`, `da`, `quanti`), `motivo`, risorse `prima` e `dopo` (`tempo`, `denaro`, `uomini`, `liberi`, `sospetto`), `effetto` e `rischio` promessi (testi di `Frasi`), poi l'esito vero: `variazioni` (`ab`, `faz`, `gr`, `causa`, `q`, `orig`), `coinvolti`, `scontro`, `scoperta`, `difesa` (vedi sotto) |
 | `scatto` | ogni scatto dell'orologio | nessun campo in più |
 | `evento` | quando un evento si apre | `evento`, `settimanaEvento`, `abitante`, `isolati`, `scelte` possibili |
 | `scelta` | ogni scelta per un evento | `evento`, `scelta`, `motivo`, risorse `prima` e `dopo`, `effetto` e `rischio` promessi, esito vero come per `azione` |
-| `rivale` | azioni nuove del rivale (da `Partita.Azioni`), dopo ogni scatto, azione e scelta, senza doppioni | `settimanaAzione`, `azione`, `motivo`. L'esito dettagliato non è esposto dal nucleo: si ricava rigiocando |
+| `rivale` | azioni nuove del rivale (da `Partita.Azioni`), dopo ogni scatto, azione e scelta, senza doppioni | `settimanaAzione`, `azione`, `motivo`; per una Difesa fatta anche `difesa` (vedi sotto). Il resto dell'esito non è esposto dal nucleo: si ricava rigiocando |
 | `voce` | voci nuove (`Partita.Voci`) | `fazione`, `isolato`, `settimanaVoce`, `dallaSettimana` |
 | `fine` / `interrotta` | una volta sola: a partita finita, oppure se si esce prima (nuova partita, chiusura del gioco, uscita da Play) | `esito`, `isolati` delle due fazioni, `durataReale` |
+
+**`difesa`** (T32): com'è andata una Difesa, anche quella della scelta «Organizzare i vicini»; `null` per le altre azioni. Campi: `isolato`, `respinta` (vero se gli uomini del rivale nell'isolato erano più dei militanti), `uominiDelRivale`, `militanti` (contati prima del calo della paura, come nella regola), `difesoFinoA` (la difesa dell'isolato dopo l'azione: la nuova se riuscita; se respinta quella di prima, oppure una settimana già passata). È solo un'informazione: le partite registrate prima non hanno il campo, si leggono e si rigiocano lo stesso.
 
 **Attenzione:** dopo uno scatto senza evento in attesa, la `situazione` contiene già le mosse del rivale. Se lo scatto apre un evento, il rivale agisce dopo la scelta, e le sue righe stanno tra la `scelta` e la sua `situazione`.
 

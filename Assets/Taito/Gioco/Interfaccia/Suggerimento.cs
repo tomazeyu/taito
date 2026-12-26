@@ -130,6 +130,7 @@ namespace Taito.Gioco
                 _ultima = descrizione;
                 _scatola.Clear();
                 _scatola.Add(Testo(descrizione.Titolo, "riquadro-titolo"));
+                if (descrizione.Avviso != null) _scatola.Add(Testo(descrizione.Avviso, "riquadro-avviso"));
                 foreach (string riga in descrizione.Righe) _scatola.Add(Testo(riga));
                 if (descrizione.Effetto != null) _scatola.Add(Testo(descrizione.Effetto, "riquadro-effetto"));
                 if (descrizione.Rischio != null) _scatola.Add(Testo("Rischio: " + descrizione.Rischio, "azione-rischio"));

@@ -33,6 +33,14 @@ namespace Taito.Gioco
             string costo = Costo(a.Tempo, a.Denaro);
             var testo = new List<string>();
 
+            // T32: respinta. L'avviso con i numeri va in cima al riquadro (AvvisoDifesa); qui quello che fa lo stesso.
+            if (tipo == TipoAzione.OrganizzareLaDifesa && a.Difesa != null && a.Difesa.Respinta)
+            {
+                testo.Add(LoStessoDellaRespinta(a, azione, partita));
+                testo.AddRange(CambiDiPosizione(a, rivale));
+                return string.Join(" ", testo);
+            }
+
             if (tipo == TipoAzione.OrganizzareLaDifesa)
             {
                 int aiutati = 0;

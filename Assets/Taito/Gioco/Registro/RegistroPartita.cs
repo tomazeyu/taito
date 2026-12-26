@@ -229,10 +229,12 @@ namespace Taito.Gioco
             {
                 AzioneFatta fatta = p.Azioni[_azioniLette];
                 if (fatta.Azione.Chi != IdFazione.Rivale) continue;
-                Scrivi(Riga("rivale", p, t, vel)
+                OggettoJson riga = Riga("rivale", p, t, vel)
                     .Campo("settimanaAzione", fatta.Settimana)
                     .Campo("azione", DellAzione(fatta.Azione))
-                    .Campo("motivo", fatta.Motivo.ToString()));
+                    .Campo("motivo", fatta.Motivo.ToString());
+                if (fatta.Difesa != null) riga.Campo("difesa", DellaDifesa(fatta.Difesa)); // T32
+                Scrivi(riga);
             }
 
             for (; _vociLette < p.Voci.Count; _vociLette++)
@@ -355,8 +357,17 @@ namespace Taito.Gioco
                     .Campo("perdente", s.Perdente.ToString())
                     .Campo("uominiVincitore", s.UominiVincitore)
                     .Campo("uominiPerdente", s.UominiPerdente))
-                .Campo("scoperta", esito.Scoperta);
+                .Campo("scoperta", esito.Scoperta)
+                .Campo("difesa", esito.Difesa == null ? null : DellaDifesa(esito.Difesa));
         }
+
+        /// <summary>T32: com'e' andata una Difesa. I file scritti prima non hanno questo campo e si leggono lo stesso.</summary>
+        private static OggettoJson DellaDifesa(EsitoDifesa d) => new OggettoJson()
+            .Campo("isolato", d.Isolato)
+            .Campo("respinta", d.Respinta)
+            .Campo("uominiDelRivale", d.UominiDelRivale)
+            .Campo("militanti", d.Militanti)
+            .Campo("difesoFinoA", d.DifesoFinoA);
 
         private void Scrivi(OggettoJson riga)
         {

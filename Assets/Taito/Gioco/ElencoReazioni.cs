@@ -49,7 +49,7 @@ namespace Taito.Gioco
                         frase = esito.Coinvolti.Count == 1 ? "1 persona all'assemblea" : $"{esito.Coinvolti.Count} persone all'assemblea";
                         break;
                     case TipoAzione.OrganizzareLaDifesa:
-                        frase = "Il palazzo si organizza";
+                        frase = esito.Difesa != null ? Frasi.ReazioneDifesa(esito.Difesa, p.SettimanaInCorso) : "Il palazzo si organizza";
                         break;
                     default:
                         frase = "Da ora qui si paga il pizzo";
@@ -87,7 +87,10 @@ namespace Taito.Gioco
             {
                 var abitanti = new HashSet<int>(p.Quartiere.Isolati[isolato].Abitanti.Select(a => a.Id));
                 Variazione su = PiuGrande(esito.Variazioni.Where(v => abitanti.Contains(v.IdAbitante)));
-                reazioni.Add(Con(new Reazione(false, isolato, Frasi.Scelta(scelta)), su, p.Rivale));
+                string frase = esito.Difesa != null && esito.Difesa.Respinta && esito.Difesa.Isolato == isolato
+                    ? Frasi.ReazioneDifesa(esito.Difesa, p.SettimanaInCorso) // T32: "Organizzare i vicini" respinta
+                    : Frasi.Scelta(scelta);
+                reazioni.Add(Con(new Reazione(false, isolato, frase), su, p.Rivale));
             }
 
             if (esito.Scontro != null)

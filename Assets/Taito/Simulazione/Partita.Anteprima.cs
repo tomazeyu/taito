@@ -29,8 +29,9 @@ namespace Taito.Simulazione
     public sealed class Anteprima
     {
         internal Anteprima(MotivoRifiuto motivo, int tempo, int denaro, List<Variazione> variazioni, List<int> coinvolti,
-            List<CambioDiPosizione> cambi, List<DifesaNuova> difese, Tiro tiro)
+            List<CambioDiPosizione> cambi, List<DifesaNuova> difese, Tiro tiro, EsitoDifesa difesa = null)
         {
+            Difesa = difesa;
             Difese = difese;
             Motivo = motivo;
             Tempo = tempo;
@@ -63,6 +64,9 @@ namespace Taito.Simulazione
 
         /// <summary>Null se l'azione non dipende dal caso.</summary>
         public Tiro Tiro { get; }
+
+        /// <summary>T32: per la Difesa, se verrebbe respinta e con quali numeri; lo stesso <see cref="EsitoAzione.Difesa"/>.</summary>
+        public EsitoDifesa Difesa { get; }
     }
 
     // Sola lettura (T29). L'anteprima e' la stessa Esegui fatta su una copia della partita: le formule sono quelle,
@@ -85,7 +89,7 @@ namespace Taito.Simulazione
             List<CambioDiPosizione> cambiBassi = Cambi(copiaBassa);
             if (basso.Tiri == 0)
                 return new Anteprima(motivo, tempo, denaro, new List<Variazione>(esitoBasso.Variazioni),
-                    new List<int>(esitoBasso.Coinvolti), cambiBassi, Difese(copiaBassa), null);
+                    new List<int>(esitoBasso.Coinvolti), cambiBassi, Difese(copiaBassa), null, esitoBasso.Difesa);
 
             var alto = new DadoDellAnteprima(DadoDellAnteprima.QuasiUno);
             (Partita copiaAlta, EsitoAzione esitoAlto) = Prova(azione, alto);
@@ -109,7 +113,8 @@ namespace Taito.Simulazione
                 tiro = new Tiro(TipoTiro.DenunciaScoperta, Parametri.ProbabilitaDenunciaScoperta, null);
             }
 
-            return new Anteprima(motivo, tempo, denaro, variazioni, coinvolti, cambi, difese, tiro);
+            EsitoDifesa difesa = esitoBasso.Difesa == esitoAlto.Difesa ? esitoBasso.Difesa : null;
+            return new Anteprima(motivo, tempo, denaro, variazioni, coinvolti, cambi, difese, tiro, difesa);
         }
 
         /// <summary>§3.4, V37: la probabilita' che vinca chi attacca, con la stessa soglia di <see cref="VinceChiAttacca"/>.</summary>

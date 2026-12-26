@@ -200,6 +200,7 @@ namespace Taito.Gioco
             Crediti.Dopo(Partita, Frasi.NomeBreve(azione.Tipo));
             LeggiArchi(false);
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
+            MostraDifesaRespinta(esito);
             Orologio.DopoLAzione();
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
             _mappa.Aggiorna(DurataSfumatura());
@@ -220,10 +221,22 @@ namespace Taito.Gioco
             LeggiArchi(false);
             if (esito.Fatta && evento != null)
                 DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
+            MostraDifesaRespinta(esito);
             Orologio.DopoLaScelta();
             _mappa.Aggiorna(DurataSfumatura());
             Versione++;
             return esito;
+        }
+
+        /// <summary>
+        /// T32: la staccionata tentata che non regge, solo con le animazioni accese e solo dove non c'era gia' la tua
+        /// difesa (quella resta com'e'). La scritta sopra l'isolato c'e' sempre (ElencoReazioni).
+        /// </summary>
+        private void MostraDifesaRespinta(EsitoAzione esito)
+        {
+            EsitoDifesa d = esito.Fatta ? esito.Difesa : null;
+            if (d == null || !d.Respinta || !Animazioni || d.DifesoFinoA >= Partita.SettimanaInCorso) return;
+            _mappa.DifesaRespinta(d.Isolato, d.Fazione);
         }
 
         public void NuovaPartita()

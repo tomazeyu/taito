@@ -188,7 +188,7 @@ namespace Taito.Simulazione
             {
                 case SceltaEvento.OrganizzareIVicini:
                     giocatore.Tempo -= Parametri.TempoDifesa;
-                    OrganizzaLaDifesa(Quartiere.Isolati[evento.Isolati[0]], io);
+                    esito.Difesa = OrganizzaLaDifesa(Quartiere.Isolati[evento.Isolati[0]], io);
                     break;
 
                 case SceltaEvento.PagareTu:

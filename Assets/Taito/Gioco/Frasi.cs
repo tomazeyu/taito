@@ -478,7 +478,7 @@ namespace Taito.Gioco
             "Divisa: sta con te e col rivale insieme, e non conta per nessuno.",
             $"Un isolato lo prendi a fine settimana quando almeno il {Numero(p.PercentualeConquista)}% sta con te; lo perdi sotto il {Numero(p.PercentualePerdita)}%.",
             $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
-            $"La paura cala di {Numero(p.CaloPaura)} a settimana dove non hai uomini.",
+            ComeCalaLaPaura(p),
             $"Rivolta: in un isolato tenuto più con la paura che col sostegno, quando più del {Numero(p.PercentualeRivolta)}% ha rancore sopra la propria prudenza. L'isolato si perde, gli uomini se ne vanno e per {p.DurataRivolta} settimane non lo riprendi. Se è il tuo isolato di partenza, hai perso.",
             $"Crediti a fine settimana: lavoro +{p.CreditiLavoro}, pizzo +{p.CreditiPizzo} per ogni persona che si piega a te dove l'hai chiesto, contributi +{p.CreditiContributo} per ogni isolato tuo dove chi ti segue è più di chi si piega a te; poi gli stipendi, {p.StipendioUomo} a uomo. Se non bastano un uomo se ne va: puoi congedarne uno libero prima, con «Congeda» accanto agli uomini.",
             $"Vinci con {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila, oppure alla fine con almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.",
@@ -511,7 +511,7 @@ namespace Taito.Gioco
                         "Non tocca chi ti segue già.");
                 case TipoAzione.OrganizzareLaDifesa:
                     return new VoceGuida(
-                        $"A chi nell'isolato ha sostegno verso di te almeno {Numero(p.SogliaSegue)} (chi ti segue e i divisi) paura del rivale -{Numero(p.CaloPauraDifesa)}; coesione +{Numero(p.CoesioneDifesa)}; il rivale non può intimidire né punire lì per questa settimana e le {p.SettimaneDifesa} dopo.",
+                        $"A chi nell'isolato ha sostegno verso di te almeno {Numero(p.SogliaSegue)} (chi ti segue e i divisi) paura del rivale -{Numero(p.CaloPauraDifesa)}; coesione +{Numero(p.CoesioneDifesa)}. Riesce solo se i tuoi militanti nell'isolato (ti seguono con sostegno almeno {Numero(p.SogliaMilitante)}) sono almeno quanti gli uomini del rivale: allora si alza la staccionata, e il rivale non può intimidire né punire lì per questa settimana e le {p.SettimaneDifesa} dopo. La staccionata vuol dire che è riuscita. Se è respinta: niente staccionata e niente protezione, ai militanti sostegno -{Numero(p.PenalitaDifesaRespinta)} e paura +{Numero(p.PenalitaDifesaRespinta)}; la paura cala lo stesso.",
                         $"Dove chi ti sostiene ha paura del rivale vicina a {Numero(p.SogliaSiPiega)} o è diviso, e i tuoi militanti sono almeno quanti gli uomini del rivale.",
                         $"Non tocca chi ha sostegno sotto {Numero(p.SogliaSegue)}; non ferma la paura che cresce ogni settimana finché gli uomini del rivale restano nell'isolato; se è respinta non protegge.");
                 case TipoAzione.Denunciare:

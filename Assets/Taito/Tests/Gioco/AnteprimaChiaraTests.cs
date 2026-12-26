@@ -51,18 +51,22 @@ namespace Taito.Gioco.Tests
                     if (!a.Possibile) continue;
                     int aiutati = a.Variazioni.Count(v => v.Causa == Causa.OrganizzareLaDifesa);
                     string totale = Frasi.TotaleAnteprima(a, azione, p);
+                    // T32: se respinta, l'avviso con i numeri sta a parte (in cima al riquadro) e il totale dice "Fa lo stesso".
+                    bool respinta = a.Difesa.Respinta;
+                    Assert.That(Frasi.AvvisoDifesa(a, p) != null, Is.EqualTo(respinta));
+                    string inizio = respinta ? "Fa lo stesso: t" : "T", inizioNessuno = respinta ? "Fa lo stesso: n" : "N";
                     if (aiutati == 0)
                     {
-                        StringAssert.StartsWith("Non toglie paura a nessuno", totale);
+                        StringAssert.StartsWith(inizioNessuno + "on toglie paura a nessuno", totale);
                         senza++;
                     }
                     else
                     {
-                        StringAssert.StartsWith($"Toglie paura della banda a {Frasi.Persone(aiutati)}", totale);
+                        StringAssert.StartsWith($"{inizio}oglie paura della banda a {Frasi.Persone(aiutati)}", totale);
                         conAiuto++;
                     }
 
-                    Assert.That(totale.Contains("Niente intimidazioni qui fino alla settimana") || totale.Contains("Niente protezione")
+                    Assert.That(respinta || totale.Contains("Niente intimidazioni qui fino alla settimana")
                                 || totale.Contains("Era già difeso"), totale);
                 }
             }

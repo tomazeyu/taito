@@ -10,7 +10,10 @@ namespace Taito.Gioco
         PersoneNuove,
         AzioneDelRivale,
         Rivolta,
-        RivaleArrestato
+        RivaleArrestato,
+
+        /// <summary>T32: una tua Difesa respinta.</summary>
+        DifesaRespinta
     }
 
     /// <summary>
@@ -185,10 +188,19 @@ namespace Taito.Gioco
         private void AzioniDelRivale(Partita p)
         {
             var gruppi = new List<(int Settimana, TipoAzione Tipo, int? Isolato, int Quanti)>();
+            var difese = new List<(int Settimana, EsitoDifesa Difesa, IdFazione Chi)>();
             for (int i = _azioniLette; i < p.Azioni.Count; i++)
             {
                 AzioneFatta fatta = p.Azioni[i];
-                if (fatta.Azione.Chi != Lui || fatta.Motivo != MotivoRifiuto.Nessuno) continue;
+                if (fatta.Motivo != MotivoRifiuto.Nessuno) continue;
+                // T32: la Difesa del rivale dice se e' riuscita o respinta; la tua compare solo se respinta.
+                if (fatta.Difesa != null && (fatta.Azione.Chi == Lui || fatta.Difesa.Respinta))
+                {
+                    difese.Add((fatta.Settimana, fatta.Difesa, fatta.Azione.Chi));
+                    continue;
+                }
+
+                if (fatta.Azione.Chi != Lui) continue;
                 Azione azione = fatta.Azione;
                 int? isolato = IsolatoDi(p, azione);
                 int quanti = azione.Tipo == TipoAzione.Presidiare ? azione.Quanti : 1;
@@ -201,6 +213,12 @@ namespace Taito.Gioco
             foreach ((int settimana, TipoAzione tipo, int? isolato, int quanti) in gruppi)
                 Aggiungi(new FattoCronaca(settimana, GenereFatto.AzioneDelRivale, Lui, isolato, quanti, tipo,
                     Frasi.AzioneDelRivale(tipo, quanti, isolato, p.Rivale)));
+            foreach ((int settimana, EsitoDifesa d, IdFazione chi) in difese)
+                Aggiungi(chi == Lui
+                    ? new FattoCronaca(settimana, GenereFatto.AzioneDelRivale, Lui, d.Isolato, 1, TipoAzione.OrganizzareLaDifesa,
+                        Frasi.DifesaDelRivale(d, p.Rivale, settimana))
+                    : new FattoCronaca(settimana, GenereFatto.DifesaRespinta, Tu, d.Isolato, 1, TipoAzione.OrganizzareLaDifesa,
+                        Frasi.TuaDifesaRespinta(d, p.Rivale, settimana)));
         }
 
         /// <summary>Dove e' successa: l'isolato bersaglio, o quello della persona; per il presidio l'isolato d'arrivo.</summary>

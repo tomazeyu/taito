@@ -120,16 +120,18 @@
 .reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(18, 48, 46, 0.88); }
 .reazione-frase { font-size: 16px; color: rgb(250, 244, 230); }
 .reazione-numero { font-size: 18px; -unity-font-style: bold; }
-.fumetto { position: absolute; flex-direction: row; align-items: center; padding: 2px 8px; border-width: 2px; border-radius: 10px;
-    background-color: rgba(18, 48, 46, 0.94); }
-.fumetto-testo { font-size: 16px; color: rgb(250, 244, 230); -unity-text-align: middle-center; }
+/* T26: fumetti crema, senza bordo, con un'ombra leggera sotto (elemento a parte). */
+.fumetto { position: absolute; flex-direction: row; align-items: center; padding: 3px 9px; border-width: 0; border-radius: 10px;
+    background-color: rgb(251, 245, 230); }
+.fumetto-ombra { position: absolute; border-radius: 10px; background-color: rgba(4, 18, 17, 0.28); }
+.fumetto-testo { font-size: 16px; color: rgb(23, 48, 46); -unity-text-align: middle-center; }
 .fumetto-numero { font-size: 16px; -unity-font-style: bold; margin-left: 6px; }
 /* T25: con la reazione, due righe strette: frase sopra, numero sotto. */
 .fumetto.fumetto-reazione { flex-direction: column; padding: 2px 7px; }
 .fumetto-reazione .fumetto-testo { white-space: normal; max-width: 130px; }
 .fumetto-reazione .fumetto-numero { margin-left: 0; }
-.fumetto-coda { position: absolute; width: 9px; height: 9px; bottom: -6px; rotate: 45deg;
-    background-color: rgba(18, 48, 46, 0.94); border-right-width: 2px; border-bottom-width: 2px; }
+.fumetto-coda { position: absolute; width: 9px; height: 9px; bottom: -4px; rotate: 45deg;
+    background-color: rgb(251, 245, 230); border-width: 0; }
 .reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); padding: 0 5px; border-radius: 3px; background-color: rgba(18, 48, 46, 0.88); }
 
 

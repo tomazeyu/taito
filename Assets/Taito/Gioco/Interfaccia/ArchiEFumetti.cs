@@ -18,29 +18,40 @@ namespace Taito.Gioco
     /// </summary>
     public sealed class ArchiEFumetti
     {
-        /// <summary>Vita di un arco: si disegna, resta, svanisce (1,5 s in tutto).</summary>
-        public const float SecondiDisegno = 0.4f, SecondiFermo = 0.5f, SecondiSvanisce = 0.6f;
-        public const float VitaArco = SecondiDisegno + SecondiFermo + SecondiSvanisce;
+        /// <summary>
+        /// Vita di un arco (T26): si disegna in 0,45 s, resta fino a 1,05 s, poi in 0,6 s si ritira (la coda raggiunge
+        /// la punta, invece di sbiadire).
+        /// </summary>
+        public const float SecondiDisegno = 0.45f, FinoA = 1.05f, SecondiRitiro = 0.6f;
+        public const float VitaArco = FinoA + SecondiRitiro;
+
+        /// <summary>Le onde ai piedi di chi riceve, quando l'arco arriva; la seconda parte un po' dopo.</summary>
+        public const float SecondiOnda = 0.8f, RitardoSecondaOnda = 0.18f;
+
+        /// <summary>Ombra dell'arco a terra.</summary>
+        public const float OpacitaOmbra = 0.16f;
+
+        /// <summary>Il fumetto entra con un piccolo ingrandimento.</summary>
+        public const float ScalaIniziale = 0.86f, SecondiIngrandimento = 0.18f;
 
         /// <summary>Fumetto di chi parla e, piu' breve, di chi ascolta.</summary>
         public const float DurataParla = 1.5f, DurataAscolta = 1.0f;
 
-        /// <summary>Larghezza in pixel del pannello: arco, arco di un gruppo grande, filo scuro per parte.</summary>
-        public const float Larghezza = 3.5f, LarghezzaSottile = 2f, Filo = 1.25f;
-
         private static readonly Color FiloScuro = new Color(0.05f, 0.11f, 0.11f, 0.85f);
         private static readonly Color Conoscenti = new Color(0.95f, 0.92f, 0.84f, 0.95f);
-        private static readonly Color BordoNeutro = new Color(0.67f, 0.74f, 0.71f);
 
         private sealed class ArcoVivo
         {
             public ArcoInPartenza Arco;
             public float Eta;
+
+            /// <summary>E' arrivato (le onde partono una volta sola); disegna le onde (all'assemblea una per isolato).</summary>
+            public bool Arrivato, Onda;
         }
 
         private sealed class Fumetto
         {
-            public VisualElement Elemento;
+            public VisualElement Elemento, Ombra;
             public Label Testo, Numero;
             public int Persona;
             public float Eta, Durata;
@@ -85,6 +96,10 @@ namespace Taito.Gioco
         private Camera _camera;
         private IPanel _pannello;
 
+        /// <summary>Secondi reali da quando c'e' questa mappa viva; e fino a quando dura l'onda dell'assemblea in ogni isolato.</summary>
+        private float _orologio;
+        private readonly Dictionary<int, float> _ondaDellIsolato = new Dictionary<int, float>();
+
         public ArchiEFumetti(VisualElement stratoArchi, VisualElement stratoFumetti, Mappa mappa)
         {
             _mappa = mappa;
@@ -107,7 +122,7 @@ namespace Taito.Gioco
         }
 
         /// <summary>Una reazione su una persona (frase e numero): diventa il suo fumetto, al posto di quello che aveva.</summary>
-        public void Reazione(Reazione reazione, Color? bordo = null)
+        public void Reazione(Reazione reazione)
         {
             Fumetto f = FumettoDi(reazione.Id);
             f.Puntini = false;
@@ -117,10 +132,9 @@ namespace Taito.Gioco
             if (reazione.Numero != null)
             {
                 f.Numero.text = reazione.Numero;
-                f.Numero.style.color = Colori.DellaGrandezza(reazione.Grandezza.Value);
+                f.Numero.style.color = Colori.DellaGrandezzaSulChiaro(reazione.Grandezza.Value);
             }
 
-            Bordo(f, bordo ?? BordoNeutro);
             f.Eta = 0f;
             f.Durata = ReazioniVisibili.Durata;
             _regole.Reazione(reazione.Id, f.Durata);
@@ -163,26 +177,27 @@ namespace Taito.Gioco
                 }
 
                 _inArrivo.RemoveAt(i);
-                Color colore = Colore(arco.Arco.Chi);
                 Arco a = arco.Arco;
                 if (_fumetti.TryGetValue(persona, out Fumetto gia))
                 {
-                    // Ha gia' la reazione: frase e numero restano, il bordo dice chi ha agito.
-                    Bordo(gia, colore);
+                    // Ha gia' la reazione: frase e numero restano, il fumetto si sposta dall'altra parte dell'arco.
                     gia.Altro = (a.DaTipo, a.Da, a.Chi);
                     continue;
                 }
 
                 TipoFumetto tipo = _regole.Chiedi(persona, arco.Ascolta, DurataAscolta);
                 if (tipo != TipoFumetto.Nessuno)
-                    NuovoFumetto(persona, tipo, a.Spaventa, false, colore, DurataAscolta).Altro = (a.DaTipo, a.Da, a.Chi);
+                    NuovoFumetto(persona, tipo, a.Spaventa, false, DurataAscolta).Altro = (a.DaTipo, a.Da, a.Chi);
             }
 
+            _orologio += dt;
             for (int i = _vivi.Count - 1; i >= 0; i--)
             {
-                _vivi[i].Eta += dt;
-                if (_vivi[i].Eta < VitaArco) continue;
-                _scortaArchi.Push(_vivi[i]);
+                ArcoVivo v = _vivi[i];
+                v.Eta += dt;
+                if (!v.Arrivato && v.Eta >= SecondiDisegno) Arriva(v, animazioni);
+                if (v.Eta < VitaArco) continue;
+                _scortaArchi.Push(v);
                 _vivi.RemoveAt(i);
             }
 
@@ -195,19 +210,36 @@ namespace Taito.Gioco
             ArcoVivo vivo = _scortaArchi.Count > 0 ? _scortaArchi.Pop() : new ArcoVivo();
             vivo.Arco = nuovo;
             vivo.Eta = animazioni ? 0f : SecondiDisegno; // spente: l'arco c'e' gia' tutto
+            vivo.Arrivato = false;
+            vivo.Onda = false;
+            if (!animazioni) Arriva(vivo, false);
             _vivi.Add(vivo);
 
             Arco a = nuovo.Arco;
-            Color colore = Colore(a.Chi);
             if (a.DaTipo == Capo.Persona && nuovo.Parla != TipoFumetto.Nessuno)
             {
                 TipoFumetto tipo = _regole.Chiedi(a.Da, nuovo.Parla, DurataParla);
                 if (tipo != TipoFumetto.Nessuno)
-                    NuovoFumetto(a.Da, tipo, a.Spaventa, true, colore, DurataParla).Altro = (a.ATipo, a.A, a.Chi);
+                    NuovoFumetto(a.Da, tipo, a.Spaventa, true, DurataParla).Altro = (a.ATipo, a.A, a.Chi);
             }
 
             if (a.ATipo == Capo.Persona && nuovo.Ascolta != TipoFumetto.Nessuno)
                 _inArrivo.Add((a.A, animazioni ? SecondiDisegno : 0f, nuovo));
+        }
+
+        /// <summary>L'arco arriva: le onde partono, ma all'assemblea una sola per isolato; spente le animazioni, nessuna.</summary>
+        private void Arriva(ArcoVivo v, bool animazioni)
+        {
+            v.Arrivato = true;
+            Arco a = v.Arco.Arco;
+            if (!animazioni || a.ATipo == Capo.Sede) return;
+            if (a.ATipo == Capo.CentroIsolato)
+            {
+                if (_ondaDellIsolato.TryGetValue(a.A, out float fino) && fino > _orologio) return;
+                _ondaDellIsolato[a.A] = _orologio + SecondiOnda;
+            }
+
+            v.Onda = true;
         }
 
         private static Color Colore(IdFazione chi) => chi == IdFazione.Giocatore ? Colori.TuSeguaci : Colori.RivaleSeguaci;
@@ -223,6 +255,8 @@ namespace Taito.Gioco
             f.Posto = -1;
             f.Nascosto = false;
             f.Elemento.style.opacity = 0f;
+            f.Ombra.style.opacity = 0f;
+            _stratoFumetti.Add(f.Ombra);
             _stratoFumetti.Add(f.Elemento);
             _fumetti.Add(persona, f);
             return f;
@@ -230,8 +264,10 @@ namespace Taito.Gioco
 
         private static Fumetto Crea()
         {
-            var f = new Fumetto { Elemento = Blocco("fumetto") };
+            // L'ombra e' un elemento a parte, sotto il fumetto: UI Toolkit non ha ombre.
+            var f = new Fumetto { Elemento = Blocco("fumetto"), Ombra = Blocco("fumetto-ombra") };
             f.Elemento.pickingMode = PickingMode.Ignore;
+            f.Ombra.pickingMode = PickingMode.Ignore;
             f.Testo = Testo("", "fumetto-testo");
             f.Numero = Testo("", "fumetto-numero");
             f.Elemento.Add(f.Testo);
@@ -242,14 +278,13 @@ namespace Taito.Gioco
             return f;
         }
 
-        private Fumetto NuovoFumetto(int persona, TipoFumetto tipo, bool spaventa, bool parla, Color bordo, float durata)
+        private Fumetto NuovoFumetto(int persona, TipoFumetto tipo, bool spaventa, bool parla, float durata)
         {
             Fumetto f = FumettoDi(persona);
             f.Puntini = tipo == TipoFumetto.Puntini;
             f.Testo.text = f.Puntini ? "• • •" : FraseNuova(spaventa, parla, f);
             Mostra(f.Numero, false);
             Precedenza(f, false);
-            Bordo(f, bordo);
             f.Eta = 0f;
             f.Durata = durata;
             return f;
@@ -280,17 +315,10 @@ namespace Taito.Gioco
             f.Nascosto = false;
         }
 
-        private static void Bordo(Fumetto f, Color c)
-        {
-            IStyle s = f.Elemento.style;
-            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = c;
-            IStyle coda = f.Elemento[2].style;
-            coda.borderRightColor = coda.borderBottomColor = c;
-        }
-
         private void Riponi(Fumetto f)
         {
             f.Elemento.RemoveFromHierarchy();
+            f.Ombra.RemoveFromHierarchy();
             _scortaFumetti.Push(f);
         }
 
@@ -307,7 +335,7 @@ namespace Taito.Gioco
             {
                 f.Eta += dt;
                 if (f.Eta >= f.Durata) _daTogliere.Add(f.Persona);
-                else if (f.Nascosto) f.Elemento.style.opacity = 0f;
+                else if (f.Nascosto) f.Elemento.style.opacity = f.Ombra.style.opacity = 0f;
                 else _ordine.Add(f);
             }
 
@@ -366,7 +394,7 @@ namespace Taito.Gioco
                 if (posto < 0)
                 {
                     // Senza posto non si mostra; se era gia' misurato, non ricompare a meta' della sua vita.
-                    f.Elemento.style.opacity = 0f;
+                    f.Elemento.style.opacity = f.Ombra.style.opacity = 0f;
                     if (d.Larga > 0f && !f.Precedenza) f.Nascosto = true;
                     continue;
                 }
@@ -374,15 +402,31 @@ namespace Taito.Gioco
                 f.Posto = posto;
                 // Compare in 0,15 s (subito se le animazioni sono spente), svanisce nell'ultimo 0,4 s.
                 float entra = animazioni ? Mathf.Clamp01(f.Eta / 0.15f) : 1f;
-                f.Elemento.style.opacity = Mathf.Min(entra, Mathf.Clamp01((f.Durata - f.Eta) / 0.4f));
+                float opacita = Mathf.Min(entra, Mathf.Clamp01((f.Durata - f.Eta) / 0.4f));
                 Riquadro r = PostiDeiFumetti.Posto(d, posto);
                 Vector2 locale = _stratoFumetti.WorldToLocal(new Vector2(r.X, r.Y));
-                f.Elemento.style.left = locale.x;
-                f.Elemento.style.top = locale.y;
                 float lato = PostiDeiFumetti.LatoDelPosto(d, posto);
                 IStyle coda = f.Elemento[2].style;
                 coda.left = lato > 0 ? PostiDeiFumetti.Coda - 5f : StyleKeyword.Auto;
                 coda.right = lato > 0 ? StyleKeyword.Auto : PostiDeiFumetti.Coda - 5f;
+
+                // Entra ingrandendosi da 86% a 100% in 0,18 s, attorno alla coda (spente le animazioni, subito intero).
+                float k = animazioni ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f.Eta / SecondiIngrandimento)) : 1f;
+                float scala = Mathf.Lerp(ScalaIniziale, 1f, k);
+                var origine = new TransformOrigin(lato > 0 ? PostiDeiFumetti.Coda : d.Larga - PostiDeiFumetti.Coda, d.Alta);
+                foreach (VisualElement e in new[] { f.Elemento, f.Ombra })
+                {
+                    e.style.opacity = opacita;
+                    e.style.scale = new Scale(new Vector3(scala, scala, 1f));
+                    e.style.transformOrigin = origine;
+                }
+
+                f.Elemento.style.left = locale.x;
+                f.Elemento.style.top = locale.y;
+                f.Ombra.style.left = locale.x;
+                f.Ombra.style.top = locale.y + 3f;
+                f.Ombra.style.width = d.Larga;
+                f.Ombra.style.height = d.Alta;
             }
         }
 
@@ -430,18 +474,36 @@ namespace Taito.Gioco
             foreach (ArcoVivo v in _vivi)
             {
                 Arco a = v.Arco.Arco;
+                bool sottile = v.Arco.Sottile;
+                Color colore = Colore(a.Chi);
                 Vector3 da = Punto(a.DaTipo, a.Da, a.Chi), verso = Punto(a.ATipo, a.A, a.Chi);
-                float fatto = animazioni ? Mathf.Clamp01(v.Eta / SecondiDisegno) : 1f;
-                float alfa = Mathf.Clamp01((VitaArco - v.Eta) / SecondiSvanisce);
-                Linea linea = _disegno.Nuova();
-                linea.Colore = Colore(a.Chi);
-                linea.Alfa = alfa;
-                linea.Larghezza = v.Arco.Sottile ? LarghezzaSottile : Larghezza;
-                linea.Trattino = a.Spaventa ? 9f : 0f;
-                linea.Vuoto = 6f;
-                linea.Fatto = fatto;
-                linea.Punto = fatto >= 1f && a.ATipo == Capo.Persona;
-                Curva(linea, da, verso, 0.45f, 0.25f, camera, pannello);
+
+                // Cresce dalla partenza, resta, poi la coda raggiunge la punta. Spente le animazioni: intero e fermo.
+                float fine = animazioni ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v.Eta / SecondiDisegno)) : 1f;
+                float inizio = animazioni && v.Eta > FinoA ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((v.Eta - FinoA) / SecondiRitiro)) : 0f;
+
+                Tratto t = _disegno.NuovoTratto();
+                t.Colore = colore;
+                t.Schegge = a.Spaventa;
+                t.Da = inizio;
+                t.A = fine;
+                // Azioni su molte persone: meta' larghezza e niente ombra.
+                float meta = sottile ? 0.5f : 1f;
+                t.Partenza = Nastri.LargaPartenza * meta;
+                t.Arrivo = Nastri.LargaArrivo * meta;
+                t.ConOmbra = !sottile;
+                Curva(t.Punti, da, verso, 0.45f, 0.25f, camera, pannello);
+                t.Lunghezza = Nastri.Frazioni(t.Punti, t.Frazioni);
+                if (t.ConOmbra) Terra(t.Ombra, Terra(a.DaTipo, a.Da, a.Chi), Terra(a.ATipo, a.A, a.Chi), camera, pannello);
+
+                if (v.Onda && animazioni)
+                {
+                    float tempo = v.Eta - SecondiDisegno;
+                    bool doppia = !sottile && a.ATipo == Capo.Persona;
+                    Vector3 piedi = Terra(a.ATipo, a.A, a.Chi);
+                    Onda(piedi, tempo, 0f, colore, camera, pannello);
+                    if (doppia) Onda(piedi, tempo, RitardoSecondaOnda, colore, camera, pannello);
+                }
             }
 
             if (conoscentiDi.HasValue)
@@ -456,12 +518,51 @@ namespace Taito.Gioco
                     linea.Trattino = 2f;
                     linea.Vuoto = 5f;
                     linea.Fatto = 1f;
-                    linea.Punto = false;
-                    Curva(linea, da, _mappa.SopraLaPedina(c), 0.2f, 0.1f, camera, pannello);
+                    Curva(linea.Punti, da, _mappa.SopraLaPedina(c), 0.2f, 0.1f, camera, pannello);
                 }
             }
 
             _disegno.Fine();
+        }
+
+        /// <summary>Un'onda ellittica a terra che si allarga e svanisce; <paramref name="ritardo"/> per la seconda.</summary>
+        private void Onda(Vector3 centro, float tempo, float ritardo, Color colore, Camera camera, IPanel pannello)
+        {
+            float u = (tempo - ritardo) / (SecondiOnda - ritardo);
+            if (u < 0f || u >= 1f) return;
+            float raggio = Mathf.Lerp(0.1f, 0.42f, 1f - (1f - u) * (1f - u));
+            Giro g = _disegno.NuovoGiro();
+            g.Colore = new Color(colore.r, colore.g, colore.b, 0.9f * (1f - u));
+            g.Punti.Clear();
+            const int lati = 24;
+            for (int k = 0; k < lati; k++)
+            {
+                float ang = 2f * Mathf.PI * k / lati;
+                Vector3 p = centro + new Vector3(Mathf.Cos(ang) * raggio, 0f, Mathf.Sin(ang) * raggio);
+                g.Punti.Add(_disegno.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(pannello, p, camera)));
+            }
+        }
+
+        /// <summary>Il punto a terra sotto un capo dell'arco: i piedi della persona, il piede della bandierina, il blocco.</summary>
+        private Vector3 Terra(Capo tipo, int id, IdFazione chi)
+        {
+            switch (tipo)
+            {
+                case Capo.Persona: return _mappa.PiediDellaPedina(id);
+                case Capo.Sede: return _mappa.PiedeDellaSede(chi);
+                default: return Mappa.CentroIsolato(id) + Vector3.up * Mappa.AltezzaBlocco;
+            }
+        }
+
+        /// <summary>L'ombra a terra: la retta tra i due piedi, con gli stessi passi della curva.</summary>
+        private void Terra(List<Vector2> punti, Vector3 da, Vector3 verso, Camera camera, IPanel pannello)
+        {
+            punti.Clear();
+            for (int i = 0; i <= Passi; i++)
+            {
+                Vector3 p = Vector3.Lerp(da, verso, (float)i / Passi);
+                punti.Add(_disegno.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(pannello, p, camera)));
+            }
         }
 
         private Vector3 Punto(Capo tipo, int id, IdFazione chi)
@@ -474,35 +575,58 @@ namespace Taito.Gioco
             }
         }
 
+        private const int Passi = 24;
+
         /// <summary>Una curva da a verso, alta al centro <paramref name="alta"/> piu' <paramref name="perUnita"/> per unita' di distanza.</summary>
-        private void Curva(Linea linea, Vector3 da, Vector3 verso, float alta, float perUnita, Camera camera, IPanel pannello)
+        private void Curva(List<Vector2> punti, Vector3 da, Vector3 verso, float alta, float perUnita, Camera camera, IPanel pannello)
         {
             float distanza = Vector2.Distance(new Vector2(da.x, da.z), new Vector2(verso.x, verso.z));
             Vector3 cima = (da + verso) / 2f + Vector3.up * (alta + perUnita * distanza);
-            linea.Punti.Clear();
-            const int passi = 20;
-            for (int i = 0; i <= passi; i++)
+            punti.Clear();
+            for (int i = 0; i <= Passi; i++)
             {
-                float t = (float)i / passi;
+                float t = (float)i / Passi;
                 Vector3 p = (1 - t) * (1 - t) * da + 2 * (1 - t) * t * cima + t * t * verso;
-                linea.Punti.Add(_disegno.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(pannello, p, camera)));
+                punti.Add(_disegno.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(pannello, p, camera)));
             }
         }
 
-        /// <summary>Una linea da disegnare in questo fotogramma (riusata).</summary>
+        /// <summary>Una linea punteggiata dei conoscenti da disegnare in questo fotogramma (riusata).</summary>
         private sealed class Linea
         {
             public readonly List<Vector2> Punti = new List<Vector2>();
             public Color Colore;
             public float Alfa, Larghezza, Trattino, Vuoto, Fatto;
-            public bool Punto;
         }
 
-        /// <summary>Lo strato che disegna archi e linee con Painter2D: filo scuro sotto, colore sopra, punto in fondo.</summary>
+        /// <summary>Un arco a nastro (o a schegge) da disegnare in questo fotogramma (riusato).</summary>
+        private sealed class Tratto
+        {
+            public readonly List<Vector2> Punti = new List<Vector2>(), Ombra = new List<Vector2>();
+            public readonly List<float> Frazioni = new List<float>();
+            public float Lunghezza, Da, A, Partenza, Arrivo;
+            public Color Colore;
+            public bool Schegge, ConOmbra;
+        }
+
+        /// <summary>Un'onda a terra (riusata).</summary>
+        private sealed class Giro
+        {
+            public readonly List<Vector2> Punti = new List<Vector2>();
+            public Color Colore;
+        }
+
+        /// <summary>
+        /// Lo strato che disegna con Painter2D: prima le ombre a terra, poi le onde, poi gli archi (bordo scuro, colore,
+        /// filo chiaro), infine le linee dei conoscenti.
+        /// </summary>
         private sealed class Disegno : VisualElement
         {
+            private static readonly Color ColoreOmbra = new Color(0f, 0f, 0f, OpacitaOmbra);
             private readonly List<Linea> _linee = new List<Linea>();
-            private int _usate, _usatePrima;
+            private readonly List<Tratto> _tratti = new List<Tratto>();
+            private readonly List<Giro> _giri = new List<Giro>();
+            private int _usate, _tracciati, _onde, _primaInTutto;
 
             public Disegno()
             {
@@ -512,7 +636,7 @@ namespace Taito.Gioco
                 generateVisualContent += Genera;
             }
 
-            public void Inizia() => _usate = 0;
+            public void Inizia() => _usate = _tracciati = _onde = 0;
 
             public Linea Nuova()
             {
@@ -520,16 +644,29 @@ namespace Taito.Gioco
                 return _linee[_usate++];
             }
 
+            public Tratto NuovoTratto()
+            {
+                if (_tracciati == _tratti.Count) _tratti.Add(new Tratto());
+                return _tratti[_tracciati++];
+            }
+
+            public Giro NuovoGiro()
+            {
+                if (_onde == _giri.Count) _giri.Add(new Giro());
+                return _giri[_onde++];
+            }
+
             public void Fine()
             {
                 // Si ridisegna solo se c'e' qualcosa, o se c'era nel fotogramma prima.
-                if (_usate > 0 || _usatePrima > 0) MarkDirtyRepaint();
-                _usatePrima = _usate;
+                int tutto = _usate + _tracciati + _onde;
+                if (tutto > 0 || _primaInTutto > 0) MarkDirtyRepaint();
+                _primaInTutto = tutto;
             }
 
             public void Svuota()
             {
-                _usate = 0;
+                _usate = _tracciati = _onde = 0;
                 MarkDirtyRepaint();
             }
 
@@ -538,26 +675,46 @@ namespace Taito.Gioco
                 Painter2D p = contesto.painter2D;
                 p.lineJoin = LineJoin.Round;
                 p.lineCap = LineCap.Round;
+
+                for (int i = 0; i < _tracciati; i++)
+                {
+                    Tratto t = _tratti[i];
+                    if (!t.ConOmbra || t.Ombra.Count != t.Punti.Count) continue;
+                    Forma(p, t, t.Ombra, ColoreOmbra, 0f);
+                }
+
+                for (int i = 0; i < _onde; i++) Nastri.Onda(p, _giri[i].Punti, _giri[i].Colore);
+
+                for (int i = 0; i < _tracciati; i++)
+                {
+                    Tratto t = _tratti[i];
+                    if (t.Punti.Count < 2) continue;
+                    Forma(p, t, t.Punti, Nastri.BordoScuro, Nastri.Bordo);
+                    Forma(p, t, t.Punti, t.Colore, 0f);
+                    if (!t.Schegge) Nastri.Filo(p, t.Punti, t.Frazioni, t.Da, t.A, Nastri.FiloChiaro, t.Partenza < Nastri.LargaPartenza ? 0.6f : 1f);
+                }
+
                 for (int i = 0; i < _usate; i++)
                 {
                     Linea l = _linee[i];
                     if (l.Alfa <= 0f || l.Punti.Count < 2) continue;
                     var filo = new Color(FiloScuro.r, FiloScuro.g, FiloScuro.b, FiloScuro.a * l.Alfa);
                     var colore = new Color(l.Colore.r, l.Colore.g, l.Colore.b, l.Colore.a * l.Alfa);
-                    Traccia(p, l, filo, l.Larghezza + 2f * Filo);
+                    Traccia(p, l, filo, l.Larghezza + 2.5f);
                     Traccia(p, l, colore, l.Larghezza);
-                    if (!l.Punto) continue;
+                }
+            }
 
-                    Vector2 fine = l.Punti[l.Punti.Count - 1];
-                    float r = l.Larghezza + 1.5f;
-                    p.fillColor = filo;
-                    p.BeginPath();
-                    p.Arc(fine, r + Filo, Angle.Degrees(0), Angle.Degrees(360));
-                    p.Fill();
-                    p.fillColor = colore;
-                    p.BeginPath();
-                    p.Arc(fine, r, Angle.Degrees(0), Angle.Degrees(360));
-                    p.Fill();
+            private static void Forma(Painter2D p, Tratto t, List<Vector2> punti, Color colore, float allarga)
+            {
+                if (t.Schegge)
+                {
+                    // Le schegge dell'ombra seguono quelle dell'arco: stessa lunghezza.
+                    Nastri.Schegge(p, punti, t.Frazioni, t.Lunghezza, t.Da, t.A, t.Partenza, t.Arrivo, colore, allarga);
+                }
+                else
+                {
+                    Nastri.Nastro(p, punti, t.Frazioni, t.Da, t.A, t.Partenza, t.Arrivo, colore, allarga);
                 }
             }
 

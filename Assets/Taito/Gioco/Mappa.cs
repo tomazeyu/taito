@@ -208,6 +208,13 @@ namespace Taito.Gioco
             foreach (Pedina pedina in _pedinaDi.Values) dove.Add(transform.TransformPoint(pedina.CentroTesta));
         }
 
+        /// <summary>I piedi della persona, nel mondo: le onde e l'ombra degli archi (T26).</summary>
+        public Vector3 PiediDellaPedina(int abitante)
+        {
+            if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;
+            return transform.TransformPoint(pedina.Radice.localPosition);
+        }
+
         public Vector3 SopraLaPedina(int abitante)
         {
             if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;

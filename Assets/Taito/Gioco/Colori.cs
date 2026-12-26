@@ -45,6 +45,18 @@ namespace Taito.Gioco
         public static Color DellaGrandezza(Grandezza grandezza) =>
             grandezza == Grandezza.Sostegno ? Sostegno : grandezza == Grandezza.Paura ? Paura : Rancore;
 
+        /// <summary>
+        /// Gli stessi colori, scuri, per i numeri sul crema dei fumetti (T26): contrasto almeno 4,5:1 su #FBF5E6
+        /// (sostegno 6,2; paura 4,8; rancore 6,0).
+        /// </summary>
+        public static readonly Color SostegnoScuro = Esadecimale(0x1D4ED8), PauraScura = Esadecimale(0xC2410C),
+            RancoreScuro = Esadecimale(0xB91C1C);
+
+        public static readonly Color CremaFumetto = Esadecimale(0xFBF5E6), TestoFumetto = Esadecimale(0x17302E);
+
+        public static Color DellaGrandezzaSulChiaro(Grandezza grandezza) =>
+            grandezza == Grandezza.Sostegno ? SostegnoScuro : grandezza == Grandezza.Paura ? PauraScura : RancoreScuro;
+
 
         /// <summary>
         /// I blocchi tenuti sono il colore della fazione schiarito verso il grigio dei neutri:

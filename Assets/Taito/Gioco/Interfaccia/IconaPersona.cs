@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -211,38 +212,40 @@ namespace Taito.Gioco
             generateVisualContent += Disegna;
         }
 
+        private readonly List<Vector2> _punti = new List<Vector2>();
+        private readonly List<float> _frazioni = new List<float>();
+
+        /// <summary>Come sulla mappa (T26): nastro pieno che si allarga verso chi riceve, oppure schegge a punta.</summary>
         private void Disegna(MeshGenerationContext contesto)
         {
             Rect r = contentRect;
             if (r.width <= 0 || r.height <= 0) return;
             Painter2D p = contesto.painter2D;
-            var da = new Vector2(r.x + 1f, r.yMax - 3f);
-            var a = new Vector2(r.xMax - 3f, r.yMax - 5f);
-            var cima = new Vector2(r.center.x, r.y - r.height * 0.3f);
-            var filo = new Color(0.05f, 0.11f, 0.11f, 0.85f);
-            foreach ((Color colore, float largo) in new[] { (filo, 4.5f), (Colori.TuSeguaci, 2.5f) })
+            var da = new Vector2(r.x + 1f, r.yMax - 2f);
+            var a = new Vector2(r.xMax - 2.5f, r.yMax - 4f);
+            var cima = new Vector2(r.center.x, r.y - r.height * 0.35f);
+            _punti.Clear();
+            const int passi = 16;
+            for (int i = 0; i <= passi; i++)
             {
-                p.strokeColor = colore;
-                p.lineWidth = largo;
-                p.lineCap = LineCap.Round;
-                p.BeginPath();
-                const int passi = 12;
-                for (int i = 0; i <= passi; i++)
-                {
-                    float t = (float)i / passi;
-                    Vector2 q = (1 - t) * (1 - t) * da + 2 * (1 - t) * t * cima + t * t * a;
-                    bool acceso = !_tratteggiato || i % 4 < 2;
-                    if (i == 0 || !acceso) p.MoveTo(q);
-                    else p.LineTo(q);
-                }
-
-                p.Stroke();
+                float t = (float)i / passi;
+                _punti.Add((1 - t) * (1 - t) * da + 2 * (1 - t) * t * cima + t * t * a);
             }
 
-            p.fillColor = Colori.TuSeguaci;
-            p.BeginPath();
-            p.Arc(a, 2.8f, Angle.Degrees(0), Angle.Degrees(360));
-            p.Fill();
+            float lunghezza = Nastri.Frazioni(_punti, _frazioni);
+            const float partenza = 1f, arrivo = 4.6f;
+            if (_tratteggiato)
+            {
+                // Nell'icona le schegge sono piu' corte, perche' se ne vedano almeno tre.
+                Nastri.Schegge(p, _punti, _frazioni, lunghezza * 2f, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo);
+                Nastri.Schegge(p, _punti, _frazioni, lunghezza * 2f, 0f, 1f, partenza, arrivo, Colori.TuSeguaci);
+            }
+            else
+            {
+                Nastri.Nastro(p, _punti, _frazioni, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo);
+                Nastri.Nastro(p, _punti, _frazioni, 0f, 1f, partenza, arrivo, Colori.TuSeguaci);
+                Nastri.Filo(p, _punti, _frazioni, 0f, 1f, Nastri.FiloChiaro, 0.8f);
+            }
         }
     }
 }

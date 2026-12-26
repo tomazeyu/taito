@@ -57,6 +57,13 @@ namespace Taito.Gioco
             return new Vector3(x * DistanzaAsta, AltezzaMarciapiede, DistanzaAsta);
         }
 
+        /// <summary>Il piede dell'asta, a terra: l'ombra degli archi che partono dalla sede (T26).</summary>
+        public Vector3 PiedeDellaSede(IdFazione fazione)
+        {
+            Transform sede = _sedi[(int)fazione];
+            return sede != null ? sede.position : Vector3.zero;
+        }
+
         /// <summary>Dove l'arco di un'azione diretta comincia: in cima all'asta, sopra la stoffa che resta scoperta.</summary>
         public Vector3 PuntaDellaSede(IdFazione fazione)
         {

@@ -12,7 +12,8 @@ Il codice sta in `Assets/Taito/Gioco/Registro/`; il nucleo non scrive file e non
 
 ## Interruttore
 - Nel menu di partenza c'è la voce "Registra la partita", con sotto la cartella. La scelta si ricorda (`PlayerPrefs`, chiave `Taito.RegistraPartita`).
-- **Valore iniziale:** acceso nell'Editor e nelle build di sviluppo, spento nella build definitiva.
+- **Valore iniziale** (finché non lo si cambia nel menu): acceso nell'Editor, nelle build di sviluppo e quando il gioco parte con `-partite <cartella>` (come da `Gioca.bat`, T30); spento nel gioco compilato aperto senza l'argomento.
+- **La scelta vince:** se lo si spegne nel menu resta spento, anche con `-partite` e nelle sessioni dopo; se lo si accende resta acceso.
 - **Spento:** nessun file, nessuna cartella, nessun lavoro in più.
 - Il registro legge soltanto: acceso o spento, la partita è identica.
 

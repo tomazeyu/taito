@@ -11,7 +11,7 @@ using Debug = UnityEngine.Debug;
 namespace Taito.Gioco.Editor
 {
     /// <summary>
-    /// Strumento (T24): build Windows a 64 bit di sviluppo, in una cartella nuova per ogni build
+    /// Strumento (T24, T30): build Windows a 64 bit normale (non di sviluppo), in una cartella nuova per ogni build
     /// (Builds/Taito_&lt;data e ora&gt;_&lt;commit breve&gt;/Taito.exe), poi riscrive Builds/Gioca.bat, che apre l'ultima.
     /// Dal menu Taito, oppure in batch: -executeMethod Taito.Gioco.Editor.CostruisciBuild.Esegui
     /// Si costruisce solo a modifiche committate; la versione diventa 0.1.0+commit solo durante la build,
@@ -75,8 +75,9 @@ namespace Taito.Gioco.Editor
                     locationPathName = Path.Combine(cartella, NomeEseguibile),
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,
-                    // Di sviluppo: "Registra la partita" parte acceso (T18).
-                    options = BuildOptions.Development
+                    // Normale, non di sviluppo (T30): niente avviso del firewall. "Registra la partita" parte acceso
+                    // perche' Gioca.bat passa -partite.
+                    options = BuildOptions.None
                 });
             }
             finally

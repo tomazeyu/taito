@@ -30,5 +30,12 @@ namespace Taito.Gioco
 
             return null;
         }
+
+        /// <summary>
+        /// Il valore iniziale di "Registra la partita" (T18, T30), finche' il giocatore non lo cambia nel menu: acceso
+        /// nell'Editor e nelle build di sviluppo, o quando c'e' <c>-partite</c> con una cartella (Gioca.bat lo passa).
+        /// </summary>
+        public static bool RegistroAccesoAllInizio(bool editorOSviluppo, IReadOnlyList<string> argomenti) =>
+            editorOSviluppo || CartellaPartite(argomenti) != null;
     }
 }

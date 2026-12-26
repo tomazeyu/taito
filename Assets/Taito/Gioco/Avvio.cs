@@ -38,10 +38,14 @@ namespace Taito.Gioco
 
         public const string ChiaveRegistro = "Taito.RegistraPartita";
 
-        /// <summary>"Registra la partita": acceso nell'Editor e nelle build di sviluppo, ricordato tra le sessioni.</summary>
+        /// <summary>
+        /// "Registra la partita": all'inizio acceso nell'Editor, nelle build di sviluppo e con <c>-partite</c> (T30);
+        /// la scelta fatta nel menu e' ricordata tra le sessioni e vale da li' in poi, anche se resta spento.
+        /// </summary>
         public static bool RegistroAcceso
         {
-            get => PlayerPrefs.GetInt(ChiaveRegistro, Debug.isDebugBuild ? 1 : 0) == 1;
+            get => PlayerPrefs.GetInt(ChiaveRegistro,
+                ArgomentiDiAvvio.RegistroAccesoAllInizio(Debug.isDebugBuild, Environment.GetCommandLineArgs()) ? 1 : 0) == 1;
             set
             {
                 PlayerPrefs.SetInt(ChiaveRegistro, value ? 1 : 0);

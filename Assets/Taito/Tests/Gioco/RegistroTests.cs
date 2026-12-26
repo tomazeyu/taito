@@ -49,6 +49,16 @@ namespace Taito.Gioco.Tests
         }
 
         [Test]
+        public void RegistroAllInizio_AccesoConPartiteONelloSviluppo()
+        {
+            string cartella = Path.Combine(Path.GetTempPath(), "TaitoPartite");
+            Assert.IsTrue(ArgomentiDiAvvio.RegistroAccesoAllInizio(false, new[] { "Taito.exe", "-partite", cartella }), "build normale da Gioca.bat");
+            Assert.IsFalse(ArgomentiDiAvvio.RegistroAccesoAllInizio(false, new[] { "Taito.exe" }), "build normale senza argomento");
+            Assert.IsFalse(ArgomentiDiAvvio.RegistroAccesoAllInizio(false, new[] { "Taito.exe", "-partite" }), "argomento senza cartella");
+            Assert.IsTrue(ArgomentiDiAvvio.RegistroAccesoAllInizio(true, new[] { "Taito.exe" }), "Editor o build di sviluppo");
+        }
+
+        [Test]
         public void ArgomentoPartite_PercorsoConSpazi_ERelativo()
         {
             string conSpazi = Path.Combine(Path.GetTempPath(), "Cartella con spazi", "Le mie partite");

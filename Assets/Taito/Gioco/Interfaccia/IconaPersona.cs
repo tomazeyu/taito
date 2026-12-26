@@ -164,4 +164,85 @@ namespace Taito.Gioco
             p.Stroke();
         }
     }
+
+    /// <summary>La bandierina della sede, per la legenda (T23): asta scura e stoffa azzurra.</summary>
+    public sealed class IconaSede : VisualElement
+    {
+        public IconaSede()
+        {
+            AddToClassList("icona-persona");
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Disegna;
+        }
+
+        private void Disegna(MeshGenerationContext contesto)
+        {
+            Rect r = contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            Painter2D p = contesto.painter2D;
+            float x = r.x + r.width * 0.3f;
+            p.strokeColor = new Color(0.95f, 0.92f, 0.84f);
+            p.lineWidth = 2f;
+            p.BeginPath();
+            p.MoveTo(new Vector2(x, r.yMax));
+            p.LineTo(new Vector2(x, r.y + 1f));
+            p.Stroke();
+            p.fillColor = Colori.TuSeguaci;
+            p.BeginPath();
+            p.MoveTo(new Vector2(x + 1f, r.y + 1f));
+            p.LineTo(new Vector2(r.xMax, r.y + 1f));
+            p.LineTo(new Vector2(r.xMax, r.y + r.height * 0.45f));
+            p.LineTo(new Vector2(x + 1f, r.y + r.height * 0.45f));
+            p.ClosePath();
+            p.Fill();
+        }
+    }
+
+    /// <summary>Un arco per la legenda (T23): pieno o tratteggiato, con il filo scuro e il punto in fondo.</summary>
+    public sealed class IconaArco : VisualElement
+    {
+        private readonly bool _tratteggiato;
+
+        public IconaArco(bool tratteggiato)
+        {
+            _tratteggiato = tratteggiato;
+            AddToClassList("icona-persona");
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Disegna;
+        }
+
+        private void Disegna(MeshGenerationContext contesto)
+        {
+            Rect r = contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            Painter2D p = contesto.painter2D;
+            var da = new Vector2(r.x + 1f, r.yMax - 3f);
+            var a = new Vector2(r.xMax - 3f, r.yMax - 5f);
+            var cima = new Vector2(r.center.x, r.y - r.height * 0.3f);
+            var filo = new Color(0.05f, 0.11f, 0.11f, 0.85f);
+            foreach ((Color colore, float largo) in new[] { (filo, 4.5f), (Colori.TuSeguaci, 2.5f) })
+            {
+                p.strokeColor = colore;
+                p.lineWidth = largo;
+                p.lineCap = LineCap.Round;
+                p.BeginPath();
+                const int passi = 12;
+                for (int i = 0; i <= passi; i++)
+                {
+                    float t = (float)i / passi;
+                    Vector2 q = (1 - t) * (1 - t) * da + 2 * (1 - t) * t * cima + t * t * a;
+                    bool acceso = !_tratteggiato || i % 4 < 2;
+                    if (i == 0 || !acceso) p.MoveTo(q);
+                    else p.LineTo(q);
+                }
+
+                p.Stroke();
+            }
+
+            p.fillColor = Colori.TuSeguaci;
+            p.BeginPath();
+            p.Arc(a, 2.8f, Angle.Degrees(0), Angle.Degrees(360));
+            p.Fill();
+        }
+    }
 }

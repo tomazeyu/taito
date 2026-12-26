@@ -64,6 +64,38 @@ namespace Taito.Gioco
             }
         }
 
+        public const string ChiaveAnimazioni = "Taito.Animazioni";
+        private bool? _animazioni;
+
+        /// <summary>
+        /// "Animazioni" (T23): acceso all'inizio, ricordato tra le sessioni. Spento, archi e fumetti compaiono interi e
+        /// fermi, poi svaniscono, e le persone non passeggiano. La partita non cambia.
+        /// </summary>
+        public bool Animazioni
+        {
+            get => _animazioni ??= PlayerPrefs.GetInt(ChiaveAnimazioni, 1) == 1;
+            set
+            {
+                _animazioni = value;
+                PlayerPrefs.SetInt(ChiaveAnimazioni, value ? 1 : 0);
+                PlayerPrefs.Save();
+                Versione++;
+            }
+        }
+
+        /// <summary>Gli archi nuovi dopo ogni azione, scelta o scatto (T23); true se vengono da uno scatto.</summary>
+        public event Action<System.Collections.Generic.List<Arco>, bool> NuoviArchi;
+
+        /// <summary>Chi legge le variazioni nuove della partita in corso per farne archi.</summary>
+        public ArchiDaCause Archi { get; private set; }
+
+        private void LeggiArchi(bool dopoLoScatto)
+        {
+            if (Archi == null) return;
+            var archi = Archi.Leggi(Partita);
+            NuoviArchi?.Invoke(archi, dopoLoScatto);
+        }
+
         /// <summary>Nell'Editor Partite/ nella radice del progetto (fuori da Assets); nel gioco compilato nei dati dell'utente.</summary>
         public static string CartellaPartite =>
 #if UNITY_EDITOR
@@ -114,6 +146,7 @@ namespace Taito.Gioco
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
             Cronaca = new Cronaca();
             Cronaca.Osserva(Partita);
+            Archi = new ArchiDaCause(Partita);
             _inizioReale = Time.realtimeSinceStartupAsDouble;
             if (RegistroAcceso)
             {
@@ -141,6 +174,7 @@ namespace Taito.Gioco
             EsitoAzione esito = Partita.Esegui(azione);
             _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
             Cronaca.Osserva(Partita);
+            LeggiArchi(false);
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             Orologio.DopoLAzione();
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
@@ -157,6 +191,7 @@ namespace Taito.Gioco
             EsitoAzione esito = Partita.Scegli(scelta);
             _registro?.Scelta(Partita, evento, scelta, esito, prima, Adesso, Orologio.Velocita);
             Cronaca.Osserva(Partita);
+            LeggiArchi(false);
             if (esito.Fatta && evento != null)
                 DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
             Orologio.DopoLaScelta();
@@ -172,6 +207,7 @@ namespace Taito.Gioco
             Partita = null;
             Orologio = null;
             Cronaca = null;
+            Archi = null;
             NomiAbitanti = null;
             Versione++;
             if (_telecamera != null) _telecamera.Comandi = false;
@@ -195,10 +231,11 @@ namespace Taito.Gioco
             {
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 Cronaca.Osserva(Partita);
+                LeggiArchi(true);
                 _mappa.Aggiorna(DurataSfumatura());
                 Versione++;
             }
-            _mappa.Cammina = !Orologio.InPausa;
+            _mappa.Cammina = !Orologio.InPausa && Animazioni;
 
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
         }

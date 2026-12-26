@@ -20,6 +20,8 @@ namespace Taito.Gioco
         private Selezione _selezione;
         private Mappa _mappa;
         private ReazioniVisibili _reazioni;
+        private ArchiEFumetti _archi;
+        private Partita _partitaArchi;
         private UIDocument _documento;
         private Camera _camera;
 
@@ -84,6 +86,8 @@ namespace Taito.Gioco
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
+            _archi = new ArchiEFumetti(radice.Q("archi"), radice.Q("fumetti"), _mappa);
+            _avvio.NuoviArchi += NuoviArchi;
 
             VisualElement strato = radice.Q("numeri");
             _targhe = new Targa[Rete.NumeroIsolati];
@@ -117,6 +121,7 @@ namespace Taito.Gioco
         private void OnDestroy()
         {
             if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
+            if (_avvio != null) _avvio.NuoviArchi -= NuoviArchi;
             if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
         }
 
@@ -125,14 +130,24 @@ namespace Taito.Gioco
         {
             Partita p = _avvio.Partita;
             if (p == null || !_selezione.Mano.Tipo.HasValue) return;
-            _reazioni.Mostra(new Reazione(clic.SuAbitante, clic.Id, Frasi.RifiutoAzione(_selezione.Mano.Tipo.Value, clic.Motivo, p)));
+            MostraReazione(new Reazione(clic.SuAbitante, clic.Id, Frasi.RifiutoAzione(_selezione.Mano.Tipo.Value, clic.Motivo, p)));
         }
 
         private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
         {
-            foreach (Reazione reazione in reazioni) _reazioni.Mostra(reazione);
+            foreach (Reazione reazione in reazioni) MostraReazione(reazione);
             _barra.Differenze(prima, _avvio.Partita, _reazioni);
         }
+
+        /// <summary>Quella di una persona diventa il suo fumetto (T23), sopra la testa; quella di un isolato resta un riquadro.</summary>
+        private void MostraReazione(Reazione reazione)
+        {
+            if (reazione.SuAbitante) _archi.Reazione(reazione);
+            else _reazioni.Mostra(reazione);
+        }
+
+        private void NuoviArchi(System.Collections.Generic.List<Arco> archi, bool dopoLoScatto) =>
+            _archi.Aggiungi(archi, dopoLoScatto, _avvio.Orologio?.Velocita ?? 1);
 
         private void Update()
         {
@@ -150,6 +165,7 @@ namespace Taito.Gioco
                     _guida.Chiudi();
                     _menu.Apri();
                     _reazioni.Svuota();
+                    _archi.Svuota();
                     _riquadro.Nascondi();
                     _suggerimento.Chiudi();
                 }
@@ -166,7 +182,17 @@ namespace Taito.Gioco
             RigaMano();
             Riquadro();
             MettiTarghe();
+            if (_partitaArchi != _avvio.Partita)
+            {
+                _partitaArchi = _avvio.Partita;
+                _archi.Svuota();
+            }
+
+            _reazioni.Animazioni = _avvio.Animazioni;
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
+            if (_camera != null)
+                _archi.Aggiorna(Time.unscaledDeltaTime, _guida.Aperta, _avvio.Animazioni, _avvio.Partita, _camera,
+                    _documento.rootVisualElement.panel, _selezione.SottoAbitante ?? _selezione.Abitante, _reazioni.Riquadri);
 
             MotivoPausa motivo = _avvio.Orologio.Motivo;
             if (_versione == _avvio.Versione && _versioneSelezione == _selezione.Versione && _motivo == motivo) return;

@@ -74,6 +74,18 @@ namespace Taito.Gioco
             staccionata.Add(new IconaStaccionata());
             staccionata.Add(Testo(Frasi.LegendaStaccionata, classe));
             colonna.Add(staccionata);
+
+            Riga(colonna, new IconaSede(), Frasi.LegendaSede, classe);
+            Riga(colonna, new IconaArco(false), Frasi.LegendaArcoPieno, classe);
+            Riga(colonna, new IconaArco(true), Frasi.LegendaArcoTratteggiato, classe);
+        }
+
+        private static void Riga(VisualElement colonna, VisualElement icona, string testo, string classe)
+        {
+            VisualElement riga = Blocco("riga", "riga-legenda");
+            riga.Add(icona);
+            riga.Add(Testo(testo, classe));
+            colonna.Add(riga);
         }
 
         /// <summary>La legenda dei colori: per chi guarda la mappa la prima volta.</summary>

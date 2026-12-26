@@ -6,14 +6,16 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// Le reazioni subito dopo una mossa (passo 5b): sopra la pedina o il blocco una frase e il numero della
-    /// variazione piu' grande, che sale di 0,6 in 2 s e svanisce; sotto la barra in alto la differenza di
-    /// tempo, denaro, uomini e sospetto.
+    /// Le reazioni subito dopo una mossa (passo 5b): sopra il blocco una frase e il numero della variazione piu'
+    /// grande, che sale appena e svanisce; sotto la barra in alto la differenza di tempo, denaro, uomini e sospetto.
+    /// T23: quelle di una persona diventano il suo fumetto (<see cref="ArchiEFumetti"/>). Quelle di un isolato partono dal
+    /// bordo in fondo del lotto, sopra la striscia libera, e salgono da li': misurato nelle 4 viste, coprono al massimo
+    /// 2 persone (dal centro del blocco erano fino a 9).
     /// </summary>
     public sealed class ReazioniVisibili
     {
         public const float Durata = 2f;
-        public const float Salita = 0.6f;
+        public const float Salita = 0.2f;
 
         /// <summary>Di quanto scende, in unita' del pannello, la differenza sotto la barra.</summary>
         public const float DiscesaBarra = 16f;
@@ -38,6 +40,14 @@ namespace Taito.Gioco
         }
 
         public int Quante => _vive.Count;
+
+        private readonly List<Rect> _riquadri = new List<Rect>();
+
+        /// <summary>I riquadri delle reazioni degli isolati, nel pannello: i fumetti non ci vanno sopra.</summary>
+        public IReadOnlyList<Rect> Riquadri => _riquadri;
+
+        /// <summary>Spente le animazioni, le reazioni non salgono.</summary>
+        public bool Animazioni { get; set; } = true;
 
         /// <summary>Una reazione nuova sulla stessa pedina o sullo stesso blocco prende il posto della vecchia.</summary>
         public void Mostra(Reazione reazione)
@@ -100,6 +110,7 @@ namespace Taito.Gioco
         /// <summary>Ogni fotogramma: sale, svanisce, segue la pedina che passeggia.</summary>
         public void Aggiorna(float dt, Camera camera, IPanel pannello)
         {
+            _riquadri.Clear();
             if (camera == null || pannello == null) return;
 
             for (int i = _vive.Count - 1; i >= 0; i--)
@@ -128,11 +139,12 @@ namespace Taito.Gioco
                 Reazione r = viva.Reazione;
                 Vector3 mondo = r.SuAbitante
                     ? _mappa.SopraLaPedina(r.Id) + Vector3.up * 0.15f
-                    : Mappa.CentroIsolato(r.Id) + Vector3.up * (Mappa.AltezzaBlocco + 0.3f);
-                mondo += Vector3.up * (Salita * t);
+                    : Mappa.CentroIsolato(r.Id) + new Vector3(0f, Mappa.AltezzaBlocco, Mappa.LatoLotto / 2f);
+                if (Animazioni) mondo += Vector3.up * (Salita * t);
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, mondo, camera);
                 viva.Elemento.style.left = punto.x;
                 viva.Elemento.style.top = punto.y;
+                if (!r.SuAbitante && viva.Elemento.resolvedStyle.opacity > 0.05f) _riquadri.Add(viva.Elemento.worldBound);
             }
         }
     }

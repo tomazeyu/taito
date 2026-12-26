@@ -1,7 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="project://database/Assets/Taito/Gioco/Interfaccia/Taito.uss" />
     <ui:VisualElement name="radice" class="radice" picking-mode="Ignore">
+        <ui:VisualElement name="archi" class="strato" picking-mode="Ignore" />
         <ui:VisualElement name="numeri" class="strato" picking-mode="Ignore" />
+        <ui:VisualElement name="fumetti" class="strato" picking-mode="Ignore" />
         <ui:VisualElement name="gioco" class="strato gioco" picking-mode="Ignore">
             <ui:VisualElement name="barra" class="barra" />
             <ui:VisualElement name="corpo" class="corpo" picking-mode="Ignore">

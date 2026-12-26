@@ -62,6 +62,30 @@ namespace Taito.Gioco
 
         public const string LegendaStaccionata = "staccionata: isolato difeso";
 
+        // --- Mappa viva (T23): archi, sede, fumetti ---
+
+        public const string LegendaSede = "bandierina: la sede, da cui partono le azioni";
+        public const string LegendaArcoPieno = "arco pieno: convince, nel colore di chi agisce";
+        public const string LegendaArcoTratteggiato = "arco tratteggiato: spaventa";
+        public const string Animazioni = "Animazioni";
+
+        /// <summary>
+        /// Le frasi dei fumetti, senza genere e asciutte: chi convince, chi e' convinto, chi passa la paura ai vicini
+        /// (chi e' stato intimidito o punito; dalla sede non parla nessuno), chi ha paura.
+        /// </summary>
+        public static readonly string[] FumettoConvinceParla = { "Hai sentito?", "Pensaci.", "Ne parliamo?", "Siamo in tanti." };
+        public static readonly string[] FumettoConvinceAscolta = { "Ci penso.", "Può darsi.", "Ha senso.", "Vedremo." };
+        public static readonly string[] FumettoSpaventaParla = { "Occhio.", "Meglio tacere.", "Non immischiarti.", "Hai visto?" };
+        public static readonly string[] FumettoSpaventaAscolta = { "Non voglio guai.", "Va bene, va bene.", "Lasciami stare.", "Ho capito." };
+
+        /// <summary>Una frase per il fumetto: <paramref name="caso"/> e' un generatore solo estetico, mai quello della partita.</summary>
+        public static string Fumetto(bool spaventa, bool parla, System.Random caso)
+        {
+            string[] frasi = spaventa ? parla ? FumettoSpaventaParla : FumettoSpaventaAscolta
+                : parla ? FumettoConvinceParla : FumettoConvinceAscolta;
+            return frasi[caso.Next(frasi.Length)];
+        }
+
         /// <summary>Soglia sotto cui un tratto si dice "basso"; quella alta e' SocievolezzaAlta del nucleo.</summary>
         public const int TrattoBasso = 35;
 
@@ -525,6 +549,11 @@ namespace Taito.Gioco
             "Metà e metà: segue tutte e due le parti, oppure le teme tutte e due (e allora è anche curva).",
             $"Staccionata intorno all'isolato: la difesa, nel colore di chi l'ha organizzata. Dura questa settimana e le {p.SettimaneDifesa} dopo; nell'ultima è più bassa e con qualche asse mancante.",
             "Blocco color sabbia: l'isolato non lo tiene nessuno.",
+            "Arco tra due persone: chi influenza chi, nel colore di chi agisce. Pieno: convince. Tratteggiato: spaventa. Il punto cade su chi lo riceve.",
+            "Bandierina sull'angolo di un isolato: la sede. Da lì partono gli archi delle azioni dirette (parlare, aiutare, intimidire, favore, difesa); l'assemblea va dai partecipanti al centro dell'isolato.",
+            $"Dopo ogni settimana gli archi arrivano uno dopo l'altro: le azioni del rivale tutte, il passaparola al massimo {CalendarioArchi.ContagiPerSettimana}, prima chi ha cambiato parte. Scorrono anche in pausa.",
+            "Linee sottili punteggiate da una persona selezionata o sotto il mouse: i suoi conoscenti. Lì arrivano l'aiuto e l'intimidazione ai conoscenti.",
+            "Fumetti: chi parla e chi ascolta. Con «Animazioni» spento archi e fumetti restano fermi e le persone non passeggiano.",
             "Targa dell'isolato: numero; barra da sinistra chi sta con te, da destra chi sta col rivale.",
             $"Parte piena: chi sta con quella parte. Parte chiara: chi non sta con nessuno ma è almeno a metà soglia (sostegno {Numero(p.SogliaSegue / 2)} o paura {Numero(p.SogliaSiPiega / 2)}).",
             $"Tacca sulla barra: il {Numero(p.PercentualeConquista)}% che serve per prendere l'isolato. Bordo della targa: chi lo tiene.",

@@ -13,10 +13,11 @@
 
 /* Barra in alto */
 .barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(18, 48, 46); border-bottom-width: 1px; border-bottom-color: rgb(47, 86, 82); }
-.barra-gruppo { align-items: center; margin-right: 10px; flex-shrink: 0; }
+.barra-gruppo { align-items: center; margin-right: 6px; flex-shrink: 0; }
 .barra-voce { font-size: 16px; color: rgb(170, 189, 180); margin-right: 6px; }
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
-.barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 8px; white-space: nowrap; }
+/* Su due righe al massimo: con «Animazioni» nella barra, «In pausa: fine settimana» su una riga spingeva fuori il «?». */
+.barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 6px; max-width: 124px; white-space: normal; }
 .quadratini { margin-right: 6px; }
 .quadratino { width: 10px; height: 18px; margin-right: 2px; border-radius: 2px; }
 .pallino { width: 14px; height: 14px; margin-right: 4px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
@@ -72,7 +73,7 @@
 .unity-button.velocita, .unity-button.scelta-menu, .unity-button.passo, .unity-button.scelta, .unity-button.principale, .unity-button.azione {
     color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 4px;
 }
-.unity-button.velocita { min-width: 48px; height: 32px; margin: 0 2px; font-size: 16px; }
+.unity-button.velocita { min-width: 42px; height: 32px; margin: 0 2px; font-size: 16px; }
 .unity-button.scelto { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
 .unity-button.principale { height: 40px; margin: 12px 0 0 0; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
 .unity-button.principale:disabled { background-color: rgb(64, 105, 100); color: rgb(170, 189, 180); }
@@ -119,6 +120,12 @@
 .reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(18, 48, 46, 0.88); }
 .reazione-frase { font-size: 16px; color: rgb(250, 244, 230); }
 .reazione-numero { font-size: 18px; -unity-font-style: bold; }
+.fumetto { position: absolute; flex-direction: row; align-items: center; padding: 2px 8px; border-width: 2px; border-radius: 10px;
+    background-color: rgba(18, 48, 46, 0.94); }
+.fumetto-testo { font-size: 16px; color: rgb(250, 244, 230); -unity-text-align: middle-center; }
+.fumetto-numero { font-size: 16px; -unity-font-style: bold; margin-left: 6px; }
+.fumetto-coda { position: absolute; width: 9px; height: 9px; bottom: -6px; rotate: 45deg;
+    background-color: rgba(18, 48, 46, 0.94); border-right-width: 2px; border-bottom-width: 2px; }
 .reazione-barra { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); padding: 0 5px; border-radius: 3px; background-color: rgba(18, 48, 46, 0.88); }
 
 

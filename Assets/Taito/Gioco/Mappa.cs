@@ -164,6 +164,7 @@ namespace Taito.Gioco
             _anello.transform.localScale = new Vector3(DiametroAnello, 0.005f, DiametroAnello);
             Colora(_anello, Colori.Selezione);
             _cornice = CreaCornice("Selezione");
+            CostruisciSedi(blocco);
 
             Seleziona(null, null);
             Aggiorna(0f);
@@ -524,6 +525,8 @@ namespace Taito.Gioco
             _materialeCornici = null;
             _abitanteScelto = null;
             _staccionate.Clear();
+            _sedi[0] = _sedi[1] = null;
+            _stoffe[0] = _stoffe[1] = null;
             _partita = null;
         }
 
@@ -549,6 +552,7 @@ namespace Taito.Gioco
             MettiAnelliBersaglio();
             MettiSegni();
             AlzaStaccionate(dt);
+            MettiSedi();
         }
 
         private void Disegna(float t)

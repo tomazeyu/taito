@@ -96,7 +96,7 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Assemblea:
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
-                    if (Partecipanti(isolato, chi).Count == 0) return MotivoRifiuto.NessunPartecipante;
+                    if (Partecipanti(isolato, chi).Count + PartecipantiDaFuori(isolato, chi).Count == 0) return MotivoRifiuto.NessunPartecipante;
                     bool giaUnEvento = _assembleaDelRivale.HasValue || _settimanaUltimoEvento == settimana;
                     return ConDilemma(chi, isolato) && giaUnEvento ? MotivoRifiuto.EventoGiaQuestaSettimana : MotivoRifiuto.Nessuno;
 
@@ -227,10 +227,37 @@ namespace Taito.Simulazione
         {
             var partecipanti = new List<Abitante>();
             foreach (Abitante abitante in isolato.Abitanti)
-                if (abitante.Conosce(chi) && (abitante.Sostegno(chi) >= Parametri.SogliaSostegnoAssemblea
-                                              || abitante.Socievolezza >= Parametri.SocievolezzaAlta))
+                if (VieneAllAssemblea(abitante, chi))
                     partecipanti.Add(abitante);
             return partecipanti;
+        }
+
+        private bool VieneAllAssemblea(Abitante abitante, IdFazione chi) =>
+            abitante.Conosce(chi) && (abitante.Sostegno(chi) >= Parametri.SogliaSostegnoAssemblea || abitante.Socievolezza >= Parametri.SocievolezzaAlta);
+
+        /// <summary>
+        /// Variante B: chi verrebbe dagli isolati confinanti che la fazione non tiene, se l'isolato e' suo, il parco e' pronto e
+        /// questa settimana da fuori non e' ancora venuto nessuno. Al massimo PartecipantiDaFuoriMassimi, dai piu' socievoli
+        /// (a pari socievolezza l'id piu' basso).
+        /// </summary>
+        public List<Abitante> PartecipantiDaFuori(Isolato isolato, IdFazione chi)
+        {
+            var daFuori = new List<Abitante>();
+            int settimana = SettimanaInCorso;
+            if (!Parametri.AssembleaAlParco || !Parametri.ParcoPossibile || (chi == IdFazione.Rivale && !Parametri.ParcoDelRivale)
+                || isolato == null || isolato.TenutoDa != chi || isolato.Parco(settimana) != StatoParco.Pronto
+                || isolato.AssembleaAlParcoInSettimana == settimana)
+                return daFuori;
+
+            foreach (Isolato vicino in Quartiere.Isolati)
+                if (Rete.Confinanti(isolato.Id, vicino.Id) && vicino.TenutoDa != chi)
+                    foreach (Abitante abitante in vicino.Abitanti)
+                        if (VieneAllAssemblea(abitante, chi)) daFuori.Add(abitante);
+
+            daFuori.Sort((a, b) => a.Socievolezza != b.Socievolezza ? b.Socievolezza.CompareTo(a.Socievolezza) : a.Id.CompareTo(b.Id));
+            if (daFuori.Count > Parametri.PartecipantiDaFuoriMassimi)
+                daFuori.RemoveRange(Parametri.PartecipantiDaFuoriMassimi, daFuori.Count - Parametri.PartecipantiDaFuoriMassimi);
+            return daFuori;
         }
 
         /// <summary>V60: l'assemblea dell'attivista rivale in un isolato tuo apre un evento.</summary>
@@ -240,6 +267,14 @@ namespace Taito.Simulazione
         private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1)
         {
             List<Abitante> partecipanti = Partecipanti(isolato, chi);
+            List<Abitante> daFuori = PartecipantiDaFuori(isolato, chi);
+            if (daFuori.Count > 0)
+            {
+                // Variante B: contano come partecipanti; la coesione sale solo qui.
+                isolato.AssembleaAlParcoInSettimana = SettimanaInCorso;
+                partecipanti.AddRange(daFuori);
+            }
+
             double sostegno = quota * Math.Min(Parametri.SostegnoAssembleaMassimo,
                 Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
 

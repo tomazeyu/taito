@@ -406,6 +406,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.ChiudeLaFabbrica: return "la fabbrica chiusa";
                 case Simulazione.Causa.Screditare: return "voci messe in giro";
                 case Simulazione.Causa.Merito: return "come va l'isolato";
+                case Simulazione.Causa.VoceDelParco: return "il parco qui vicino";
                 default: return causa.ToString();
             }
         }

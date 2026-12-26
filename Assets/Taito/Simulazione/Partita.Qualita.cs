@@ -90,6 +90,30 @@ namespace Taito.Simulazione
             }
         }
 
+        /// <summary>
+        /// Variante A, la voce gira: negli isolati che la fazione non teneva a inizio scatto, se confinano con un suo isolato
+        /// con il parco pronto e merito positivo, sostegno a tutti verso di lei (il parco vicino migliore, con un massimo).
+        /// Gli aumenti seguono le idee in concorrenza (V24), non la testardaggine (V23).
+        /// </summary>
+        private void VoceDelParco(IdFazione?[] tenuti, double?[] meriti)
+        {
+            if (!Parametri.VoceDelParco || !Parametri.QualitaEMerito || !Parametri.ParcoPossibile) return;
+            int settimana = SettimanaInCorso;
+            foreach (Isolato isolato in Quartiere.Isolati)
+                foreach (Fazione fazione in _fazioni)
+                {
+                    if (tenuti[isolato.Id] == fazione.Id) continue;
+                    double sostegno = 0;
+                    foreach (Isolato vicino in Quartiere.Isolati)
+                        if (Rete.Confinanti(isolato.Id, vicino.Id) && tenuti[vicino.Id] == fazione.Id
+                            && vicino.Parco(settimana) == StatoParco.Pronto && meriti[vicino.Id] > 0)
+                            sostegno = Math.Max(sostegno,
+                                Math.Min(Parametri.SostegnoVoceDelParcoMassimo, meriti[vicino.Id].Value * Parametri.MeritoPerVoceDelParco));
+                    if (sostegno <= 0) continue;
+                    foreach (Abitante abitante in isolato.Abitanti) AumentaSostegno(abitante, fazione.Id, sostegno, Causa.VoceDelParco);
+                }
+        }
+
         /// <summary>Fine scatto: ricchezza e salute si spostano di una quota verso il loro fondo (con i valori di prima del passo).</summary>
         private void AssestaLaQualita(bool[] pizzoPagato)
         {

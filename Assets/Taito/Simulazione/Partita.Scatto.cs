@@ -27,6 +27,7 @@ namespace Taito.Simulazione
             CalaPaura();
             PresidioEPizzo(inizio);
             Giudizio(tenuti, meriti);
+            VoceDelParco(tenuti, meriti);
             int[] contributi = { Contributi(IdFazione.Giocatore, inizio), Contributi(IdFazione.Rivale, inizio) };
             ControllaArrestoDelRivale();
             AssestaRancore(inizio, tenuti, meriti);

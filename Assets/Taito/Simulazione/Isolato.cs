@@ -101,6 +101,9 @@ namespace Taito.Simulazione
         /// <summary>Chi ha aperto il cantiere. Il parco resta all'isolato: serve a chi lo tiene.</summary>
         public IdFazione? ParcoDi { get; internal set; }
 
+        /// <summary>Variante B: la settimana in cui e' venuta gente da fuori all'assemblea al parco (0: mai).</summary>
+        public int AssembleaAlParcoInSettimana { get; internal set; }
+
         public StatoParco Parco(int settimana) =>
             ParcoProntoDa == 0 ? StatoParco.Nessuno : settimana >= ParcoProntoDa ? StatoParco.Pronto : StatoParco.Cantiere;
 
@@ -120,7 +123,8 @@ namespace Taito.Simulazione
                 Salute = Salute,
                 QualitaAllaPresa = QualitaAllaPresa,
                 ParcoProntoDa = ParcoProntoDa,
-                ParcoDi = ParcoDi
+                ParcoDi = ParcoDi,
+                AssembleaAlParcoInSettimana = AssembleaAlParcoInSettimana
             };
             System.Array.Copy(_uomini, copia._uomini, 2);
             System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);

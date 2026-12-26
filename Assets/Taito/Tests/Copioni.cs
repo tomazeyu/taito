@@ -38,7 +38,13 @@ namespace Taito.Simulazione.Tests
         /// Quartiere vivo: BandaFurba con i parchi. Dopo aver spento le rivolte e prima di reclutare, un parco a pagamento
         /// alla volta, solo con i crediti oltre la riserva che tiene gia' (una B6 e una settimana di stipendi).
         /// </summary>
-        BandaFurbaConParchi
+        BandaFurbaConParchi,
+
+        /// <summary>
+        /// Quartiere vivo, varianti A e B: AttivistaFurboConParchi che costruisce solo nei suoi isolati che confinano con
+        /// almeno uno non suo; con l'assemblea al parco la fa quando da fuori verrebbero almeno 3 persone che non lo seguono.
+        /// </summary>
+        AttivistaParchiAlConfine
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -200,6 +206,13 @@ namespace Taito.Simulazione.Tests
                     Denuncia(p);
                     Difesa(p, bersagli);
                     ParcoConIVicini(p);
+                    Attivista(p, PerCoesione(bersagli, true), true);
+                    break;
+                case Copione.AttivistaParchiAlConfine:
+                    Denuncia(p);
+                    Difesa(p, bersagli);
+                    UnParco(p, TipoAzione.ParcoConIVicini, soloAlConfine: true);
+                    AssembleeAlParco(p);
                     Attivista(p, PerCoesione(bersagli, true), true);
                     break;
                 case Copione.BandaFurbaConParchi:
@@ -366,15 +379,24 @@ namespace Taito.Simulazione.Tests
         private static void ParcoConIVicini(Partita p) => UnParco(p, TipoAzione.ParcoConIVicini);
 
         /// <summary>Un cantiere alla volta: il primo isolato tuo senza parco, dalla qualita' piu' bassa, dove si puo' fare.</summary>
-        private static void UnParco(Partita p, TipoAzione tipo)
+        private static void UnParco(Partita p, TipoAzione tipo, bool soloAlConfine = false)
         {
             int settimana = p.SettimanaInCorso;
             if (p.Quartiere.Isolati.Any(b => b.ParcoDi == Io && b.Parco(settimana) == StatoParco.Cantiere)) return;
+            bool AlConfine(Isolato b) => p.Quartiere.Isolati.Any(v => Rete.Confinanti(b.Id, v.Id) && v.TenutoDa != Io);
             Isolato dove = p.Quartiere.Isolati
-                .Where(b => b.TenutoDa == Io && b.Parco(settimana) == StatoParco.Nessuno)
+                .Where(b => b.TenutoDa == Io && b.Parco(settimana) == StatoParco.Nessuno && (!soloAlConfine || AlConfine(b)))
                 .OrderBy(b => b.Qualita).ThenBy(b => b.Id)
                 .FirstOrDefault(b => p.PuoFare(new Azione(Io, tipo, b.Id)) == MotivoRifiuto.Nessuno);
             if (dove != null) p.Esegui(new Azione(Io, tipo, dove.Id));
+        }
+
+        /// <summary>Variante B: l'assemblea nei tuoi isolati con il parco pronto, se da fuori verrebbero almeno 3 che non ti seguono.</summary>
+        private static void AssembleeAlParco(Partita p)
+        {
+            foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).ToList())
+                if (p.PartecipantiDaFuori(b, Io).Count(a => !p.PosizioneDi(a).Segue(Io)) >= 3)
+                    p.Esegui(Azione.Assemblea(Io, b.Id));
         }
 
         /// <summary>A6 quando c'e' un testimone: il seguace nell'isolato piu' coeso (li' la B5 fa contraccolpo).</summary>

@@ -67,7 +67,10 @@ namespace Taito.Simulazione
         Screditare,
 
         /// <summary>Quartiere vivo: il giudizio della gente su chi tiene l'isolato (merito), su sostegno e fondo del rancore.</summary>
-        Merito
+        Merito,
+
+        /// <summary>Quartiere vivo, variante A: la voce del parco di un isolato vicino.</summary>
+        VoceDelParco
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

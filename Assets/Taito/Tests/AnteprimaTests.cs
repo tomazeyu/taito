@@ -217,8 +217,9 @@ namespace Taito.Simulazione.Tests
                 "<Id>k__BackingField,<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
-                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,<Coesione>k__BackingField,"
-                + "<FabbricaChiusaFinoA>k__BackingField,<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
+                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
+                + "<AssembleaAlParcoInSettimana>k__BackingField,<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
+                + "<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
                 + "<PizzoAttivo>k__BackingField,<QualitaAllaPresa>k__BackingField,<Ricchezza>k__BackingField,"
                 + "<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,_difesoFinoA,_ritiratoInSettimana,"
                 + "_rivoltaFinoA,_uomini"));

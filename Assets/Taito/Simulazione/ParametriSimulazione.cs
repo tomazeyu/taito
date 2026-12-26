@@ -332,5 +332,22 @@ namespace Taito.Simulazione
 
         /// <summary>L'attivista rivale fa il parco con i vicini solo con almeno questi crediti.</summary>
         public int CreditiParcoAttivistaRivale { get; init; } = 60;
+
+        /// <summary>
+        /// Variante A, la voce gira [inventata per il gioco]: a ogni scatto, negli isolati che la fazione non tiene e che
+        /// confinano con un suo isolato con il parco pronto, sostegno a tutti + merito di quell'isolato x MeritoPerVoceDelParco,
+        /// al massimo SostegnoVoceDelParcoMassimo; conta il parco vicino migliore, un merito negativo non conta.
+        /// </summary>
+        public bool VoceDelParco { get; init; }
+        public double MeritoPerVoceDelParco { get; init; } = 0.05;
+        public double SostegnoVoceDelParcoMassimo { get; init; } = 1;
+
+        /// <summary>
+        /// Variante B, l'assemblea al parco [ispirata a: Branas e altri 2018, dove il verde e' curato la gente usa di piu' gli
+        /// spazi comuni]: un'assemblea in un isolato tuo con il parco pronto richiama anche chi verrebbe dagli isolati
+        /// confinanti che non tieni, al massimo PartecipantiDaFuoriMassimi, una volta a settimana per parco.
+        /// </summary>
+        public bool AssembleaAlParco { get; init; }
+        public int PartecipantiDaFuoriMassimi { get; init; } = 4;
     }
 }

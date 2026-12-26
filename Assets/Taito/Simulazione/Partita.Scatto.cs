@@ -20,6 +20,7 @@ namespace Taito.Simulazione
             DiffondiSostegno(inizio);
             CalaPaura();
             PresidioEPizzo(inizio);
+            int[] contributi = { Contributi(IdFazione.Giocatore, inizio), Contributi(IdFazione.Rivale, inizio) };
             ControllaArrestoDelRivale();
             AssestaRancore(inizio);
 
@@ -28,7 +29,7 @@ namespace Taito.Simulazione
 
             bool rovesciato = Rivolte(Posizioni());
             AggiornaIsolati(Posizioni());
-            Stipendi();
+            Stipendi(contributi);
             Ricarica();
             Settimana++;
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
@@ -241,13 +242,14 @@ namespace Taito.Simulazione
         }
 
         /// <summary>§3.1, V15, V16: lavoro, stipendi, uomini che se ne vanno.</summary>
-        private void Stipendi()
+        /// <param name="contributi">Regole dei crediti, 2: i contributi di ogni fazione, contati a inizio scatto.</param>
+        private void Stipendi(int[] contributi)
         {
             var nonPagati = new bool[2];
             foreach (Fazione fazione in _fazioni)
             {
                 if (!fazione.InScena) continue;
-                fazione.Denaro += Parametri.CreditiLavoro;
+                fazione.Denaro += Parametri.CreditiLavoro + contributi[(int)fazione.Id];
                 int uomini = UominiTotali(fazione.Id);
                 int pagati = StipendiPagabili(fazione.Denaro, uomini);
                 fazione.Denaro -= pagati * Parametri.StipendioUomo;

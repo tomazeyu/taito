@@ -100,6 +100,19 @@ namespace Taito.Simulazione
         public int TempoSettimanale { get; init; } = 10;
         public int CreditiLavoro { get; init; } = 10;
         public int StipendioUomo { get; init; } = 5;
+
+        /// <summary>
+        /// Regole dei crediti, 1 [inventata per il gioco]: si puo' congedare un uomo non assegnato, gratis e subito;
+        /// dallo scatto non si paga piu'. Falso: regola spenta.
+        /// </summary>
+        public bool CongedoPossibile { get; init; } = true;
+
+        /// <summary>
+        /// Regole dei crediti, 2 [inventata per il gioco]: a ogni scatto, insieme al lavoro e prima degli stipendi, crediti per
+        /// ogni isolato tenuto dove chi segue la fazione e' piu' di chi si piega a lei (conta la situazione a inizio scatto,
+        /// come il pizzo). 0: regola spenta. Bozza 5, da decidere dopo le misure.
+        /// </summary>
+        public int CreditiContributo { get; init; } = 5;
         public double CaloSospetto { get; init; } = 2;
         public double SospettoArresto { get; init; } = 100;
 

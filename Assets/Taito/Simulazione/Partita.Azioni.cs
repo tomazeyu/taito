@@ -50,6 +50,7 @@ namespace Taito.Simulazione
                 case TipoAzione.OrganizzareLaDifesa: return (p.TempoDifesa, 0);
                 case TipoAzione.Reclutare: return (p.TempoAzione, p.CostoUomo);
                 case TipoAzione.Presidiare: return (0, 0);
+                case TipoAzione.Congedare: return (0, 0);
                 case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
                 case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
@@ -124,6 +125,10 @@ namespace Taito.Simulazione
                 case TipoAzione.ComprareIlSilenzio:
                     return MotivoRifiuto.Nessuno;
 
+                case TipoAzione.Congedare:
+                    if (!Parametri.CongedoPossibile) return MotivoRifiuto.BersaglioNonValido;
+                    return Fazione(chi).UominiNonAssegnati > 0 ? MotivoRifiuto.Nessuno : MotivoRifiuto.UominiInsufficienti;
+
                 case TipoAzione.Presidiare:
                     return RequisitiPresidio(azione);
 
@@ -182,6 +187,7 @@ namespace Taito.Simulazione
                 case TipoAzione.OrganizzareLaDifesa: OrganizzaLaDifesa(isolato, chi); break;
                 case TipoAzione.Denunciare: Denuncia(abitante, chi, esito); break;
                 case TipoAzione.Reclutare: fazione.UominiNonAssegnati++; break;
+                case TipoAzione.Congedare: fazione.UominiNonAssegnati--; break;
                 case TipoAzione.Presidiare: SpostaUomini(azione, esito); break;
                 case TipoAzione.Intimidire: Intimidisce(abitante, chi, esito); break;
                 case TipoAzione.ChiedereIlPizzo: isolato.PizzoAttivo = true; break;

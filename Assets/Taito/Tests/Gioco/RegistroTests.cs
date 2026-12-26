@@ -491,6 +491,23 @@ namespace Taito.Gioco.Tests
         }
 
         [Test]
+        public void Rigioco_ConRegoleDiverse_SiFermaEDiceQualiParametri()
+        {
+            Giocata g = GiocaSuFile(4, TipoRivale.BandaDelMercato, 26, Attivista, Prima);
+            g.Esci();
+            List<string> righe = File.ReadAllLines(g.R.Percorso).ToList();
+            // Come un file registrato prima delle regole dei crediti: senza CreditiContributo, con un altro stipendio.
+            int i = righe.FindIndex(r => r.Contains("\"tipo\":\"inizio\""));
+            righe[i] = System.Text.RegularExpressions.Regex.Replace(righe[i], "\"CreditiContributo\":[0-9.]+,?", "");
+            righe[i] = righe[i].Replace("\"StipendioUomo\":5", "\"StipendioUomo\":6");
+
+            var errore = Assert.Throws<InvalidDataException>(() => RigiocaPartita.Da(righe));
+            StringAssert.Contains("regole diverse", errore.Message);
+            StringAssert.Contains("Nuovi in questo codice: CreditiContributo", errore.Message);
+            StringAssert.Contains("StipendioUomo 6 nel file, 5 qui", errore.Message);
+        }
+
+        [Test]
         public void Json_Rigoroso()
         {
             Assert.That(Json.Uguali(Json.Leggi("{\"a\":[1,2.5,\"x\\\"y\",true,null]}"),

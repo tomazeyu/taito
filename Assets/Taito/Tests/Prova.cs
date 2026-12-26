@@ -17,7 +17,12 @@ namespace Taito.Simulazione.Tests
 
         /// <param name="tratti">Socievolezza, testardaggine e prudenza per id; se manca, tutti a 50.</param>
         internal static Partita Vuota(TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52, int seme = 1,
-            Func<int, (int, int, int)> tratti = null, int tempoRivale = 10, params (int, int)[] legami)
+            Func<int, (int, int, int)> tratti = null, int tempoRivale = 10, params (int, int)[] legami) =>
+            VuotaCon(new ParametriSimulazione(), rivale, durata, seme, tratti, tempoRivale, legami);
+
+        /// <summary>Come <see cref="Vuota"/>, con altri Parametri.</summary>
+        internal static Partita VuotaCon(ParametriSimulazione parametri, TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52,
+            int seme = 1, Func<int, (int, int, int)> tratti = null, int tempoRivale = 10, params (int, int)[] legami)
         {
             var abitanti = new List<Abitante>();
             var isolati = new Isolato[Rete.NumeroIsolati];
@@ -54,7 +59,7 @@ namespace Taito.Simulazione.Tests
                 new Fazione(Io, 0) { Denaro = 100, Tempo = 10 },
                 new Fazione(Lui, 8) { Denaro = 100, Tempo = 10 }
             };
-            return new Partita(new ImpostazioniPartita(seme, rivale, durata, tempoRivale), new ParametriSimulazione(),
+            return new Partita(new ImpostazioniPartita(seme, rivale, durata, tempoRivale), parametri,
                 new Quartiere(isolati, abitanti.ToArray(), new Rete(conoscenti)), fazioni);
         }
 

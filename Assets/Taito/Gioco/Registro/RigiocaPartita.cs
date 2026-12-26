@@ -95,12 +95,41 @@ namespace Taito.Gioco
             var p = new Partita(impostazioni);
 
             // A parita' di versione del codice: gli stessi Parametri e lo stesso rivale in campo.
-            if (!Json.Uguali(Json.Leggi(RegistroPartita.ParametriJson(p.Parametri).ToString()), inizio["parametri"]))
-                throw new InvalidDataException("I Parametri del file sono diversi da quelli di questo codice: e' di un'altra versione.");
+            var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(p.Parametri).ToString());
+            if (!Json.Uguali(codice, inizio["parametri"]))
+                throw new InvalidDataException(
+                    "La partita e' stata registrata con regole diverse da quelle di questo codice, quindi non si rigioca uguale. "
+                    + DifferenzeDeiParametri(inizio["parametri"] as Dictionary<string, object>, codice));
             if (p.Rivale.ToString() != (string)inizio["rivale"])
                 throw new InvalidDataException($"Il rivale rigiocato ({p.Rivale}) non e' quello del file ({inizio["rivale"]}).");
             return p;
         }
+
+        /// <summary>"Nuovi in questo codice: CreditiContributo (5). Cambiati: CostoUomo 30 nel file, 40 qui."</summary>
+        internal static string DifferenzeDeiParametri(Dictionary<string, object> file, Dictionary<string, object> codice)
+        {
+            file ??= new Dictionary<string, object>();
+            var nuovi = new List<string>();
+            var cambiati = new List<string>();
+            var tolti = new List<string>();
+            foreach (KeyValuePair<string, object> c in codice)
+            {
+                if (!file.TryGetValue(c.Key, out object valore)) nuovi.Add($"{c.Key} ({Testo(c.Value)})");
+                else if (!Json.Uguali(valore, c.Value)) cambiati.Add($"{c.Key} {Testo(valore)} nel file, {Testo(c.Value)} qui");
+            }
+
+            foreach (string nome in file.Keys)
+                if (!codice.ContainsKey(nome)) tolti.Add(nome);
+
+            var parti = new List<string>();
+            if (nuovi.Count > 0) parti.Add("Nuovi in questo codice: " + string.Join(", ", nuovi) + ".");
+            if (cambiati.Count > 0) parti.Add("Cambiati: " + string.Join("; ", cambiati) + ".");
+            if (tolti.Count > 0) parti.Add("Non piu' in questo codice: " + string.Join(", ", tolti) + ".");
+            return string.Join(" ", parti);
+        }
+
+        private static string Testo(object valore) =>
+            valore is double d ? d.ToString(CultureInfo.InvariantCulture) : valore?.ToString() ?? "null";
 
         private static Azione AzioneDa(Dictionary<string, object> a) => new Azione(
             Enum<IdFazione>(a["chi"]),

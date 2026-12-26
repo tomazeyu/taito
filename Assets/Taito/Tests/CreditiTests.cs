@@ -45,7 +45,7 @@ namespace Taito.Simulazione.Tests
                     PrevisioneCrediti prima = p.PrevisioneCrediti(Io);
                     p.AvanzaScatto();
                     Assert.That(p.Fazione(Io).Denaro, Is.EqualTo(prima.DenaroDopo), $"seme {seme}, settimana {p.SettimanaInCorso - 1}");
-                    Assert.That(prima.Saldo, Is.EqualTo(prima.Lavoro + prima.Pizzo - prima.Stipendi));
+                    Assert.That(prima.Saldo, Is.EqualTo(prima.Lavoro + prima.Pizzo + prima.Contributi - prima.Stipendi));
                     if (prima.Pizzo > 0) conPizzo++;
                     if (prima.Stipendi > 0) conStipendi++;
                 }

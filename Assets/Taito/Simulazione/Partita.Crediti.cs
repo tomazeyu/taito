@@ -8,12 +8,13 @@ namespace Taito.Simulazione
     /// che allo scatto un uomo se ne va (V15).
     /// </summary>
     public sealed record PrevisioneCrediti(
-        int DenaroOra, int Lavoro, int Pizzo, int CheSiPiegano, int Uomini, int Pagati, int StipendioUomo, int DenaroDopo)
+        int DenaroOra, int Lavoro, int Pizzo, int CheSiPiegano, int Uomini, int Pagati, int StipendioUomo, int DenaroDopo,
+        int Contributi = 0, int IsolatiCheContribuiscono = 0)
     {
         /// <summary>Quanto cambiano i crediti allo scatto.</summary>
         public int Saldo => DenaroDopo - DenaroOra;
 
-        public int Entrate => Lavoro + Pizzo;
+        public int Entrate => Lavoro + Pizzo + Contributi;
 
         public int Stipendi => Pagati * StipendioUomo;
 
@@ -36,17 +37,19 @@ namespace Taito.Simulazione
             int pizzo = cheSiPiegano * Parametri.CreditiPizzo;
             int uomini = UominiTotali(chi) + uominiInPiu;
             int denaro = fazione.Denaro + denaroInPiu + pizzo;
-            int lavoro = 0, pagati = 0;
+            int lavoro = 0, pagati = 0, contributi = 0, isolati = 0;
             if (fazione.InScena)
             {
                 lavoro = Parametri.CreditiLavoro;
-                denaro += lavoro;
+                isolati = IsolatiCheContribuiscono(chi, posizioni);
+                contributi = Contributi(chi, posizioni);
+                denaro += lavoro + contributi;
                 pagati = StipendiPagabili(denaro, uomini);
                 denaro -= pagati * Parametri.StipendioUomo;
             }
 
             return new PrevisioneCrediti(fazione.Denaro + denaroInPiu, lavoro, pizzo, cheSiPiegano, uomini, pagati,
-                Parametri.StipendioUomo, denaro);
+                Parametri.StipendioUomo, denaro, contributi, isolati);
         }
 
         /// <summary>
@@ -70,6 +73,33 @@ namespace Taito.Simulazione
                 if (PagaIlPizzo(isolato, fazione, inizio[abitante.Id])) quanti++;
             return quanti;
         }
+
+        /// <summary>
+        /// Regole dei crediti, 2: gli isolati tenuti dalla fazione dove chi la segue e' piu' di chi si piega a lei
+        /// (a pari numero, niente).
+        /// </summary>
+        private int IsolatiCheContribuiscono(IdFazione fazione, Posizione[] posizioni)
+        {
+            int quanti = 0;
+            foreach (Isolato isolato in Quartiere.Isolati)
+            {
+                if (isolato.TenutoDa != fazione) continue;
+                int seguono = 0, siPiegano = 0;
+                foreach (Abitante abitante in isolato.Abitanti)
+                {
+                    if (posizioni[abitante.Id].Segue(fazione)) seguono++;
+                    else if (posizioni[abitante.Id].SiPiega(fazione)) siPiegano++;
+                }
+
+                if (seguono > siPiegano) quanti++;
+            }
+
+            return quanti;
+        }
+
+        /// <summary>I crediti dei contributi allo scatto; 0 se la fazione e' fuori scena o la regola e' spenta.</summary>
+        private int Contributi(IdFazione fazione, Posizione[] posizioni) =>
+            Fazione(fazione).InScena ? IsolatiCheContribuiscono(fazione, posizioni) * Parametri.CreditiContributo : 0;
 
         /// <summary>V15: si pagano gli stipendi finche' bastano i crediti.</summary>
         private int StipendiPagabili(int denaro, int uomini) => Math.Min(uomini, denaro / Parametri.StipendioUomo);

@@ -15,7 +15,10 @@ namespace Taito.Simulazione
         ChiedereIlPizzo,
         PunizioneEsemplare,
         ComprareIlSilenzio,
-        FareUnFavore
+        FareUnFavore,
+
+        /// <summary>Regole dei crediti, 1: manda via un uomo non assegnato (gratis, non passa al rivale).</summary>
+        Congedare
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
@@ -50,6 +53,8 @@ namespace Taito.Simulazione
         public static Azione Denunciare(IdFazione chi, int testimone) => new Azione(chi, TipoAzione.Denunciare, testimone);
 
         public static Azione Reclutare(IdFazione chi) => new Azione(chi, TipoAzione.Reclutare);
+
+        public static Azione Congedare(IdFazione chi) => new Azione(chi, TipoAzione.Congedare);
 
         public static Azione Presidiare(IdFazione chi, int da, int a, int quanti) =>
             new Azione(chi, TipoAzione.Presidiare, a, da, quanti);

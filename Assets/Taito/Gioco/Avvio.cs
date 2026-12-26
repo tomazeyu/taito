@@ -130,6 +130,9 @@ namespace Taito.Gioco
         /// <summary>La storia per la fine partita (T27): isolati settimana per settimana, momenti decisivi, resa delle azioni.</summary>
         public StoriaDellaPartita Storia { get; private set; }
 
+        /// <summary>I crediti del giocatore (T28): previsione della settimana e ultimi movimenti.</summary>
+        public MovimentiDeiCrediti Crediti { get; private set; }
+
         /// <summary>I nomi degli abitanti di questa partita, per id (solo estetica: <see cref="Nomi"/>).</summary>
         public string[] NomiAbitanti { get; private set; }
 
@@ -159,6 +162,7 @@ namespace Taito.Gioco
             Cronaca.Osserva(Partita);
             Storia = new StoriaDellaPartita();
             Storia.Osserva(Partita);
+            Crediti = new MovimentiDeiCrediti(Partita);
             Archi = new ArchiDaCause(Partita);
             _inizioReale = Time.realtimeSinceStartupAsDouble;
             if (RegistroAcceso)
@@ -189,6 +193,7 @@ namespace Taito.Gioco
             Cronaca.Osserva(Partita);
             Storia.Azione(Partita, azione, esito);
             Storia.Osserva(Partita);
+            Crediti.Dopo(Partita, Frasi.NomeBreve(azione.Tipo));
             LeggiArchi(false);
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             Orologio.DopoLAzione();
@@ -207,6 +212,7 @@ namespace Taito.Gioco
             _registro?.Scelta(Partita, evento, scelta, esito, prima, Adesso, Orologio.Velocita);
             Cronaca.Osserva(Partita);
             Storia.Osserva(Partita);
+            Crediti.Dopo(Partita, Frasi.Scelta(scelta));
             LeggiArchi(false);
             if (esito.Fatta && evento != null)
                 DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLaScelta(Partita, evento, scelta, esito));
@@ -224,6 +230,7 @@ namespace Taito.Gioco
             Orologio = null;
             Cronaca = null;
             Storia = null;
+            Crediti = null;
             Archi = null;
             NomiAbitanti = null;
             Versione++;
@@ -249,6 +256,7 @@ namespace Taito.Gioco
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 Cronaca.Osserva(Partita);
                 Storia.Osserva(Partita);
+                Crediti.DopoLoScatto(Partita);
                 LeggiArchi(true);
                 _mappa.Aggiorna(DurataSfumatura());
                 Versione++;

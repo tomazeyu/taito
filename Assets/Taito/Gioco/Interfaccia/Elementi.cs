@@ -78,10 +78,19 @@ namespace Taito.Gioco
         }
 
         /// <summary>Effetto e rischio di un'azione, per il suggerimento al passaggio del mouse.</summary>
-        public static string EffettoERischio(TipoAzione tipo, Partita partita, string nome = null)
+        public static string EffettoERischio(TipoAzione tipo, Partita partita, string nome = null, int? bersaglio = null)
         {
             string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita.Parametri)}";
+            // T28: quanto renderebbe il pizzo qui, adesso.
+            if (tipo == TipoAzione.ChiedereIlPizzo && bersaglio.HasValue) testo += "\n" + Frasi.PizzoQui(partita, bersaglio.Value);
             string rischio = Frasi.Rischio(tipo, partita.Parametri, partita.Rivale);
+            // T28: prima di reclutare, il saldo di prima e di dopo.
+            if (tipo == TipoAzione.Reclutare)
+            {
+                string saldo = Frasi.SaldoConUominiInPiu(partita, 1, partita.CostoDi(tipo).Denaro, out bool attenzione);
+                if (saldo.Length > 0) rischio += " " + (attenzione ? "Attenzione: " + Frasi.Minuscola(saldo) : saldo);
+            }
+
             return rischio.Length > 0 ? $"{testo}\nRischio: {rischio}" : testo;
         }
 
@@ -95,7 +104,7 @@ namespace Taito.Gioco
             Button pulsante = Pulsante("", () => fai(voce.Azione), "azione-riga");
             pulsante.Add(Testo(nome, "azione-riga-nome"));
             pulsante.Add(CostoBreve(voce.Tempo, voce.Denaro, voce.Tipo == TipoAzione.Presidiare ? voce.Azione.Quanti : 0));
-            suggerimento?.Collega(pulsante, () => EffettoERischio(voce.Tipo, partita, nome));
+            suggerimento?.Collega(pulsante, () => EffettoERischio(voce.Tipo, partita, nome, voce.Azione.Bersaglio));
             return pulsante;
         }
 

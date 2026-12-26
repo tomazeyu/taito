@@ -1,0 +1,134 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using Taito.Simulazione;
+using static Taito.Gioco.Tests.RegistroTests;
+
+namespace Taito.Gioco.Tests
+{
+    /// <summary>Passo D, parte 3 (T28): saldo, movimenti, motivi delle azioni spente.</summary>
+    public sealed class CreditiChiariTests
+    {
+        private const IdFazione Tu = IdFazione.Giocatore;
+
+        [Test]
+        public void Movimenti_AzioniEScatto_TornanoConICreditiVeri()
+        {
+            var g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), null);
+            Partita p = g.P;
+            var m = new MovimentiDeiCrediti(p);
+            int denaro = p.Fazione(Tu).Denaro;
+            int controllati = 0;
+            for (int settimana = 0; settimana < 12 && p.Esito == EsitoPartita.InCorso; settimana++)
+            {
+                while (p.EventoInAttesa != null)
+                {
+                    SceltaEvento scelta = p.EventoInAttesa.Scelte[0];
+                    p.Scegli(scelta);
+                    m.Dopo(p, Frasi.Scelta(scelta));
+                }
+
+                if (p.Esegui(Azione.Reclutare(Tu)).Fatta)
+                {
+                    m.Dopo(p, Frasi.NomeBreve(TipoAzione.Reclutare));
+                    Assert.That(m.Ultimi(1)[0], Is.EqualTo(new Movimento(p.SettimanaInCorso, -p.Parametri.CostoUomo, "Reclutare")));
+                }
+
+                PrevisioneCrediti prima = m.Previsione;
+                g.Scatto();
+                m.DopoLoScatto(p);
+                Assert.That(p.Fazione(Tu).Denaro - prima.DenaroOra, Is.EqualTo(prima.Saldo));
+                if (prima.Stipendi > 0)
+                {
+                    Assert.That(m.Ultimi(1)[0], Is.EqualTo(new Movimento(p.SettimanaInCorso - 1, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati))));
+                    controllati++;
+                }
+            }
+
+            Assert.That(controllati, Is.GreaterThan(0));
+            Assert.That(denaro + m.Tutti.Sum(x => x.Quanto), Is.EqualTo(p.Fazione(Tu).Denaro), "i movimenti sommano ai crediti veri");
+        }
+
+        [Test]
+        public void Barra_ESaldoZero_AspettandoNonArrivano()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
+            int lavoro = p.Parametri.CreditiLavoro, stipendio = p.Parametri.StipendioUomo;
+            Assume.That(lavoro % stipendio, Is.EqualTo(0), "servono uomini che consumano tutto il lavoro");
+
+            // Recluta finche' gli stipendi si mangiano tutto il lavoro (come nella partita di Tommaso: 2 uomini, 10 e 10).
+            while (p.PrevisioneCrediti(Tu).Saldo > 0 && p.Esegui(Azione.Reclutare(Tu)).Fatta) { }
+            PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
+            Assume.That(prev.Saldo, Is.LessThanOrEqualTo(0));
+
+            Assert.That(Frasi.DenaroInBarra(prev), Is.EqualTo($"{Frasi.Crediti(prev.DenaroOra)} ({Frasi.Segno(prev.Saldo)} a settimana)"));
+            string mancanti = Frasi.CreditiMancanti(p, prev.DenaroOra + 20);
+            StringAssert.Contains("aspettando non arriveranno", mancanti);
+            StringAssert.Contains("stipend", mancanti);
+            StringAssert.DoesNotContain("quando ne avrai abbastanza", Frasi.InAttesa(TipoAzione.Reclutare, MotivoRifiuto.DenaroInsufficiente, p));
+            StringAssert.Contains("aspettando non arriveranno", Frasi.InAttesa(TipoAzione.Reclutare, MotivoRifiuto.DenaroInsufficiente, p));
+            StringAssert.Contains("Come guadagnare", Frasi.DettaglioCrediti(prev, Array.Empty<Movimento>(), p.Parametri));
+        }
+
+        [Test]
+        public void Crediti_ConSaldoPositivo_TraQuanteSettimane()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
+            Assume.That(prev.Saldo, Is.GreaterThan(0));
+            int costo = prev.DenaroOra + 2 * prev.Saldo + 1; // mancano 2 settimane e un po': tre
+            StringAssert.Contains("tra 3 settimane", Frasi.CreditiMancanti(p, costo));
+        }
+
+        [Test]
+        public void Reclutare_SaldoPrimaEDopo()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            PrevisioneCrediti ora = p.PrevisioneCrediti(Tu);
+            string testo = Frasi.SaldoConUominiInPiu(p, 1, p.CostoDi(TipoAzione.Reclutare).Denaro, out bool rischio);
+            int dopo = ora.Saldo - p.Parametri.StipendioUomo;
+            Assert.That(testo, Does.StartWith($"Il saldo passa da {Frasi.Segno(ora.Saldo)} a {Frasi.Segno(dopo)} a settimana."));
+            Assert.That(rischio, Is.EqualTo(dopo <= 0));
+
+            // Senza crediti per reclutare il saldo dopo non si dice: la spesa non si puo' fare.
+            Assert.That(Frasi.SaldoConUominiInPiu(p, 1, ora.DenaroOra + 1, out bool r2), Is.Empty);
+            Assert.That(r2, Is.False);
+        }
+
+        [Test]
+        public void OgniMotivo_HaUnaFraseBreve_EUnaSpiegazione()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            foreach (MotivoRifiuto motivo in Enum.GetValues(typeof(MotivoRifiuto)))
+            {
+                if (motivo == MotivoRifiuto.Nessuno) continue;
+                foreach (TipoAzione tipo in Enum.GetValues(typeof(TipoAzione)))
+                {
+                    string breve = Frasi.MotivoBreve(tipo, motivo, p);
+                    Assert.That(breve, Is.Not.Empty, $"{tipo} {motivo}");
+                    Assert.That(breve.Length, Is.LessThanOrEqualTo(22), $"sul pulsante: {breve}");
+                    Assert.That(Frasi.RifiutoAzione(tipo, motivo, p), Is.Not.Empty.And.Not.EqualTo(motivo.ToString()), $"{tipo} {motivo}");
+                }
+            }
+
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Intimidire, MotivoRifiuto.NessunUomoNellIsolato, p), Is.EqualTo("serve 1 uomo lì"));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Parlare, MotivoRifiuto.TempoInsufficiente, p), Is.EqualTo("tempo finito"));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Reclutare, MotivoRifiuto.DenaroInsufficiente, p),
+                Is.EqualTo($"servono {p.Parametri.CostoUomo} crediti"));
+        }
+
+        [Test]
+        public void Pizzo_PrimaDelClic_QuantoRenderebbe()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            foreach (Isolato i in p.Quartiere.Isolati)
+            {
+                int crediti = p.PizzoCheRenderebbe(i.Id, Tu);
+                string frase = Frasi.PizzoQui(p, i.Id);
+                if (crediti == 0) Assert.That(frase, Is.EqualTo("Qui non si piega nessuno: renderebbe 0 crediti."));
+                else StringAssert.Contains($"renderebbe {crediti} crediti a settimana", frase);
+            }
+        }
+    }
+}

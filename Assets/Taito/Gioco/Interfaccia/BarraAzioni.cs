@@ -77,7 +77,7 @@ namespace Taito.Gioco
             string testo = EffettoERischio(tipo, p);
             MotivoRifiuto motivo = _motivi.TryGetValue(tipo, out MotivoRifiuto m) ? m : MotivoRifiuto.Nessuno;
             if (_selezione.Mano.Tipo == tipo && _selezione.StatoMano == StatoMano.InAttesa)
-                return $"{Frasi.InAttesa(tipo, _selezione.MotivoAttesa)}\n{testo}";
+                return $"{Frasi.InAttesa(tipo, _selezione.MotivoAttesa, p)}\n{testo}";
             return motivo == MotivoRifiuto.Nessuno ? testo : $"{Frasi.RifiutoAzione(tipo, motivo, p)}\n{testo}";
         }
 
@@ -108,7 +108,11 @@ namespace Taito.Gioco
                 VisualElement vecchio = pulsante.Q(className: "costo-breve");
                 int indice = pulsante.IndexOf(vecchio);
                 pulsante.RemoveAt(indice);
-                VisualElement costo = CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0);
+                // T28: spento, al posto del costo il motivo in poche parole; la spiegazione e il passo al passaggio del mouse.
+                bool spento = !inMano && motivo != MotivoRifiuto.Nessuno;
+                VisualElement costo = spento
+                    ? Testo(Frasi.MotivoBreve(tipo, motivo, p), "costo-breve", "motivo-breve")
+                    : CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0);
                 pulsante.Insert(indice, costo);
 
                 // Il quadratino ha il colore scritto nel codice: sul giallo diventa scuro. L'icona si ridisegna col colore nuovo.

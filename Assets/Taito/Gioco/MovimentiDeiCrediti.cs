@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    /// <summary>Un'entrata o una spesa del giocatore: settimana, quanto (negativo se spesa) e perche'.</summary>
+    public sealed record Movimento(int Settimana, int Quanto, string Motivo);
+
+    /// <summary>
+    /// I crediti del giocatore (passo D, parte 3, T28): la previsione della prossima settimana dal nucleo
+    /// (<see cref="Partita.PrevisioneCrediti"/>) e gli ultimi movimenti, azioni ed eventi compresi. C# puro: si chiama
+    /// <see cref="Dopo"/> dopo ogni azione o scelta e <see cref="DopoLoScatto"/> dopo ogni scatto. Allo scatto le voci
+    /// (lavoro, pizzo, stipendi) vengono dalla previsione fatta subito prima, se il conto torna; altrimenti una riga sola.
+    /// </summary>
+    public sealed class MovimentiDeiCrediti
+    {
+        private const IdFazione Tu = IdFazione.Giocatore;
+        private readonly List<Movimento> _movimenti = new List<Movimento>();
+        private int _denaro;
+
+        public MovimentiDeiCrediti(Partita p) => Leggi(p);
+
+        /// <summary>La previsione della prossima settimana, rifatta dopo ogni cambiamento.</summary>
+        public PrevisioneCrediti Previsione { get; private set; }
+
+        public IReadOnlyList<Movimento> Tutti => _movimenti;
+
+        /// <summary>Gli ultimi movimenti, dal piu' recente.</summary>
+        public List<Movimento> Ultimi(int quanti)
+        {
+            var ultimi = new List<Movimento>();
+            for (int i = _movimenti.Count - 1; i >= 0 && ultimi.Count < quanti; i--) ultimi.Add(_movimenti[i]);
+            return ultimi;
+        }
+
+        /// <summary>Dopo un'azione o una scelta di un evento: se i crediti sono cambiati, una riga con il motivo.</summary>
+        public void Dopo(Partita p, string motivo)
+        {
+            int quanto = p.Fazione(Tu).Denaro - _denaro;
+            if (quanto != 0) _movimenti.Add(new Movimento(p.SettimanaInCorso, quanto, motivo));
+            Leggi(p);
+        }
+
+        public void DopoLoScatto(Partita p)
+        {
+            int settimana = p.SettimanaInCorso - 1;
+            int quanto = p.Fazione(Tu).Denaro - _denaro;
+            PrevisioneCrediti prima = Previsione;
+            if (quanto == prima.Saldo)
+            {
+                if (prima.Lavoro != 0) _movimenti.Add(new Movimento(settimana, prima.Lavoro, "lavoro"));
+                if (prima.Pizzo != 0) _movimenti.Add(new Movimento(settimana, prima.Pizzo, Frasi.PizzoDa(prima.CheSiPiegano)));
+                if (prima.Stipendi != 0) _movimenti.Add(new Movimento(settimana, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati)));
+            }
+            else if (quanto != 0)
+            {
+                _movimenti.Add(new Movimento(settimana, quanto, "fine settimana"));
+            }
+
+            Leggi(p);
+        }
+
+        private void Leggi(Partita p)
+        {
+            _denaro = p.Fazione(Tu).Denaro;
+            Previsione = p.PrevisioneCrediti(Tu);
+        }
+    }
+}

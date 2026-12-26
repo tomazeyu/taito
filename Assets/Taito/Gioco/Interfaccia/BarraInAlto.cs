@@ -19,12 +19,13 @@ namespace Taito.Gioco
         private readonly VisualElement _scatto, _sospettoPieno, _quadratini, _pallini;
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
         private readonly Interruttore _settimanale, _animazioni;
+        private readonly VisualElement _gruppoDenaro;
         private static Texture2D _righe;
 
         /// <summary>Il tempo che userebbe l'azione in mano: tanti quadratini tratteggiati, gli ultimi pieni.</summary>
         public int TempoPrevisto { get; set; }
 
-        public BarraInAlto(VisualElement barra, Avvio avvio)
+        public BarraInAlto(VisualElement barra, Avvio avvio, Suggerimento suggerimento)
         {
             _avvio = avvio;
 
@@ -57,10 +58,17 @@ namespace Taito.Gioco
             _tempo = Testo("", "barra-valore");
             mezze.Add(_tempo);
 
-            VisualElement denaro = Gruppo(barra);
-            denaro.Add(Testo("Denaro", "barra-voce"));
+            // T28: il saldo della settimana accanto ai crediti; il dettaglio al passaggio del mouse.
+            _gruppoDenaro = Gruppo(barra);
+            _gruppoDenaro.Add(Testo("Denaro", "barra-voce"));
             _denaro = Testo("", "barra-valore");
-            denaro.Add(_denaro);
+            _gruppoDenaro.Add(_denaro);
+            suggerimento.Collega(_gruppoDenaro, () =>
+            {
+                MovimentiDeiCrediti crediti = avvio.Crediti;
+                return crediti == null || avvio.Partita == null ? null
+                    : Frasi.DettaglioCrediti(crediti.Previsione, crediti.Ultimi(5), avvio.Partita.Parametri);
+            });
 
             VisualElement uomini = Gruppo(barra);
             uomini.Add(Testo("Uomini", "barra-voce"));
@@ -137,7 +145,9 @@ namespace Taito.Gioco
             }
             _tempo.text = $"{tu.Tempo}/{totale}";
 
-            _denaro.text = $"{tu.Denaro} crediti";
+            PrevisioneCrediti previsione = _avvio.Crediti?.Previsione ?? p.PrevisioneCrediti(IdFazione.Giocatore);
+            _denaro.text = Frasi.DenaroInBarra(previsione);
+            _gruppoDenaro.EnableInClassList("saldo-a-zero", previsione.Saldo <= 0 || previsione.NonPagati > 0);
             _uomini.text = $"{p.UominiTotali(IdFazione.Giocatore)} ({tu.UominiNonAssegnati} liberi)";
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
             Riempi(_sospettoPieno, tu.Sospetto / p.Parametri.SospettoArresto);

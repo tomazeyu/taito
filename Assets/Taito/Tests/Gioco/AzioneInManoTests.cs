@@ -211,7 +211,7 @@ namespace Taito.Gioco.Tests
             Assert.That(motivo, Is.EqualTo(MotivoRifiuto.TempoInsufficiente));
             Assert.That(mano.Controlla(p), Is.False, "resta in mano");
             Assert.That(mano.Tipo, Is.EqualTo(TipoAzione.Parlare));
-            Assert.That(Frasi.InAttesa(TipoAzione.Parlare, motivo), Does.Contain("Tempo finito: riprendi la prossima settimana"));
+            Assert.That(Frasi.InAttesa(TipoAzione.Parlare, motivo, p), Does.Contain("Tempo finito: riprendi la prossima settimana"));
 
             g.Scatto();
             Assert.That(p.EventoInAttesa, Is.Null, "il seme non deve aprire un evento qui");
@@ -237,7 +237,7 @@ namespace Taito.Gioco.Tests
             Assert.That(mano.Stato(p, out MotivoRifiuto motivo), Is.EqualTo(StatoMano.InAttesa));
             Assert.That(motivo, Is.EqualTo(MotivoRifiuto.UominiInsufficienti));
             Assert.That(mano.Controlla(p), Is.False);
-            Assert.That(Frasi.InAttesa(TipoAzione.Presidiare, motivo), Does.Contain("Nessun uomo libero"));
+            Assert.That(Frasi.InAttesa(TipoAzione.Presidiare, motivo, p), Does.Contain("Nessun uomo libero"));
 
             Assert.That(p.Esegui(Azione.Reclutare(Tu)).Fatta, Is.True);
             Assert.That(mano.Stato(p, out _), Is.EqualTo(StatoMano.Attiva));
@@ -361,7 +361,8 @@ namespace Taito.Gioco.Tests
             p.Esegui(Azione.Parlare(Tu, valido));
             d = DescriviBersaglio.Di(p, valido, null, null, TipoAzione.Parlare);
             Assert.That(d.Effetto, Is.Null);
-            Assert.That(d.Rifiuto, Is.EqualTo(Frasi.Rifiuto(MotivoRifiuto.GiaParlatoQuestaSettimana, p)));
+            Assert.That(d.Rifiuto, Is.EqualTo(Frasi.RifiutoAzione(TipoAzione.Parlare, MotivoRifiuto.GiaParlatoQuestaSettimana, p)));
+            StringAssert.StartsWith(Frasi.Rifiuto(MotivoRifiuto.GiaParlatoQuestaSettimana, p), d.Rifiuto);
 
             int isolato = p.Quartiere.Abitanti[valido].Isolato;
             d = DescriviBersaglio.Di(p, valido, null, null, TipoAzione.Assemblea);

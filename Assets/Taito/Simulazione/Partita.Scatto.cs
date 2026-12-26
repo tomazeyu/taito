@@ -139,14 +139,16 @@ namespace Taito.Simulazione
                         }
                     }
 
-                    foreach (Abitante abitante in isolato.Abitanti)
-                        if (PagaIlPizzo(isolato, fazione.Id, inizio[abitante.Id]))
-                            fazione.Denaro += Parametri.CreditiPizzo;
+                    fazione.Denaro += PaganoIlPizzo(isolato, fazione.Id, inizio) * Parametri.CreditiPizzo;
                 }
         }
 
         private static bool PagaIlPizzo(Isolato isolato, IdFazione fazione, Posizione posizione) =>
-            isolato.PizzoAttivo && isolato.TenutoDa == fazione && posizione.SiPiega(fazione);
+            isolato.PizzoAttivo && RendeIlPizzo(isolato, fazione, posizione);
+
+        /// <summary>B4: paga chi si piega alla fazione in un isolato suo; chi la segue no.</summary>
+        private static bool RendeIlPizzo(Isolato isolato, IdFazione fazione, Posizione posizione) =>
+            isolato.TenutoDa == fazione && posizione.SiPiega(fazione);
 
         /// <summary>V20: il rancore si sposta di una quota verso il livello di fondo.</summary>
         private void AssestaRancore(Posizione[] inizio)
@@ -247,7 +249,7 @@ namespace Taito.Simulazione
                 if (!fazione.InScena) continue;
                 fazione.Denaro += Parametri.CreditiLavoro;
                 int uomini = UominiTotali(fazione.Id);
-                int pagati = Math.Min(uomini, fazione.Denaro / Parametri.StipendioUomo);
+                int pagati = StipendiPagabili(fazione.Denaro, uomini);
                 fazione.Denaro -= pagati * Parametri.StipendioUomo;
                 nonPagati[(int)fazione.Id] = pagati < uomini;
             }

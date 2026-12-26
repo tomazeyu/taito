@@ -29,6 +29,7 @@ namespace Taito.Gioco
         private VisualElement _gioco, _destra, _evento, _fine;
         private Label _rigaMano;
         private AvvisoDelConto _conto;
+        private Label _stipendi;
         private BarraInAlto _barra;
         private BarraAzioni _azioni;
         private Suggerimento _suggerimento;
@@ -75,12 +76,15 @@ namespace Taito.Gioco
 
             _suggerimento = new Suggerimento(sopra);
             _riquadro = new RiquadroMappa(sopra);
-            _barra = new BarraInAlto(radice.Q("barra"), _avvio);
+            _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
             _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
+            _stipendi = Testo("", "avviso-stipendi");
+            radice.Q("riga-mano-contenitore").Add(_stipendi);
+            Mostra(_stipendi, false);
             _centro = radice.Q("centro");
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
@@ -223,6 +227,11 @@ namespace Taito.Gioco
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
             FineDellaPartita.Ridisegna(_fine, _avvio);
             _conto.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
+            // T28: prima dello scatto, se gli stipendi non bastano.
+            string stipendi = _avvio.Fase == FaseGioco.InPartita && _avvio.Crediti != null
+                ? Frasi.StipendiNonPagabili(_avvio.Crediti.Previsione) : null;
+            Mostra(_stipendi, stipendi != null);
+            _stipendi.text = stipendi ?? "";
         }
 
         private void Scheda(Partita p)
@@ -252,7 +261,7 @@ namespace Taito.Gioco
             Mostra(_rigaMano, tipo.HasValue);
             if (!tipo.HasValue) return;
             bool attesa = _selezione.StatoMano == StatoMano.InAttesa;
-            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa) : Frasi.ComeUsare(tipo.Value);
+            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa, _avvio.Partita) : Frasi.ComeUsare(tipo.Value);
             _rigaMano.EnableInClassList("attesa", attesa);
         }
 

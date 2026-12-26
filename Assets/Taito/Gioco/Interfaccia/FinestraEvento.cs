@@ -53,6 +53,14 @@ namespace Taito.Gioco
                 pulsante.Add(testa);
                 pulsante.Add(Testo(Frasi.EffettoScelta(scelta, p.Parametri), "azione-effetto"));
                 string rischio = Frasi.RischioScelta(scelta, p.Parametri, p.Rivale);
+                if (scelta == SceltaEvento.OffrireLavoro)
+                {
+                    // T28: il saldo di prima e di dopo, evidenziato se arriva a zero o sotto.
+                    string saldo = Frasi.SaldoConUominiInPiu(p, p.Parametri.UominiLavoro, voce.Denaro, out bool attenzione);
+                    if (saldo.Length > 0) rischio += " " + (attenzione ? "Attenzione: " + Frasi.Minuscola(saldo) : saldo);
+                    pulsante.EnableInClassList("scelta-a-rischio", attenzione);
+                }
+
                 if (rischio.Length > 0) pulsante.Add(Testo("Rischio: " + rischio, "azione-rischio"));
                 finestra.Add(pulsante);
             }

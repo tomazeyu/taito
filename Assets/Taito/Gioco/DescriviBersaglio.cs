@@ -143,7 +143,9 @@ namespace Taito.Gioco
             if (motivo != MotivoRifiuto.Nessuno) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, motivo, p) };
 
             string rischio = Frasi.Rischio(tipo, p.Parametri, p.Rivale);
-            return base_ with { Effetto = Frasi.Effetto(tipo, p.Parametri), Rischio = rischio.Length > 0 ? rischio : null };
+            string effetto = Frasi.Effetto(tipo, p.Parametri);
+            if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
+            return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null };
         }
     }
 }

@@ -12,20 +12,26 @@
 .riga-centrata { align-items: center; }
 
 /* Barra in alto */
-.barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 14px; background-color: rgb(18, 48, 46); border-bottom-width: 1px; border-bottom-color: rgb(47, 86, 82); }
-.barra-gruppo { align-items: center; margin-right: 6px; flex-shrink: 0; }
-.barra-voce { font-size: 16px; color: rgb(170, 189, 180); margin-right: 6px; }
+.barra { height: 56px; flex-shrink: 0; flex-direction: row; align-items: center; padding: 0 10px; background-color: rgb(18, 48, 46); border-bottom-width: 1px; border-bottom-color: rgb(47, 86, 82); }
+/* T28: barra ristretta per far stare il saldo accanto ai crediti, con il «?» dentro a 1600 e 1920. */
+.barra-gruppo { align-items: center; margin-right: 4px; flex-shrink: 0; }
+.barra-voce { font-size: 16px; color: rgb(170, 189, 180); margin-right: 4px; }
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
+/* T28: saldo a zero o sotto, o stipendi che non bastano. */
+.saldo-a-zero .barra-valore { color: rgb(252, 165, 165); }
+.avviso-stipendi { margin-top: 6px; font-size: 16px; -unity-font-style: bold; color: rgb(254, 226, 226); background-color: rgba(127, 29, 29, 0.94); border-width: 2px; border-color: rgb(248, 113, 113); border-radius: 8px; padding: 4px 12px; }
+.motivo-breve { max-width: 86px; font-size: 13px; color: rgb(252, 165, 165); white-space: normal; -unity-text-align: middle-center; }
+.scelta-a-rischio { border-color: rgb(248, 113, 113); }
 /* Su due righe al massimo: con «Animazioni» nella barra, «In pausa: fine settimana» su una riga spingeva fuori il «?». */
 .barra-motivo { font-size: 16px; color: rgb(250, 204, 21); margin-left: 6px; max-width: 112px; white-space: normal; }
 .quadratini { margin-right: 6px; }
-.quadratino { width: 10px; height: 18px; margin-right: 2px; border-radius: 2px; }
-.pallino { width: 14px; height: 14px; margin-right: 4px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
+.quadratino { width: 8px; height: 18px; margin-right: 2px; border-radius: 2px; }
+.pallino { width: 14px; height: 14px; margin-right: 3px; border-radius: 7px; border-width: 2px; border-color: rgb(250, 204, 21); }
 .pallino-pieno { background-color: rgb(250, 204, 21); }
 .barretta { height: 10px; border-radius: 3px; overflow: hidden; background-color: rgb(47, 86, 82); }
 .barretta-piena { height: 100%; width: 0; }
-.barretta-scatto { width: 60px; }
-.barretta-sospetto { width: 56px; }
+.barretta-scatto { width: 44px; }
+.barretta-sospetto { width: 40px; }
 .barretta-quota { width: 90px; margin-left: 8px; flex-shrink: 0; }
 
 /* Colonne */
@@ -207,7 +213,7 @@
 .non-ora { font-size: 16px; white-space: normal; color: rgb(170, 189, 180); margin-top: 2px; }
 
 /* Interruttore "Pausa ogni settimana" */
-.unity-button.interruttore { width: auto; padding: 0 8px; flex-direction: row; align-items: center; }
+.unity-button.interruttore { width: auto; padding: 0 6px; flex-direction: row; align-items: center; }
 /* T25: acceso = spunta e bordo chiaro; il giallo pieno resta alla velocita' scelta. */
 .interruttore-casella { width: 13px; height: 13px; margin-right: 5px; border-width: 1.5px; border-radius: 3px;
     border-color: rgb(140, 160, 152); }

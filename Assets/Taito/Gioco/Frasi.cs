@@ -9,7 +9,7 @@ namespace Taito.Gioco
     /// I numeri si leggono da <see cref="ParametriSimulazione"/>: se cambia un valore, la frase si aggiorna;
     /// se cambia una formula, va corretta la frase (effetto previsto, variante a: workaround fino all'anteprima esatta).
     /// </summary>
-    public static class Frasi
+    public static partial class Frasi
     {
         // --- Numeri ---
 
@@ -170,24 +170,43 @@ namespace Taito.Gioco
         }
 
         /// <summary>La riga in alto quando l'azione in mano aspetta: manca tempo, crediti o uomini liberi.</summary>
-        public static string InAttesa(TipoAzione tipo, MotivoRifiuto motivo)
+        public static string InAttesa(TipoAzione tipo, MotivoRifiuto motivo, Partita partita)
         {
             string perche;
             switch (motivo)
             {
                 case MotivoRifiuto.TempoInsufficiente: perche = "Tempo finito: riprendi la prossima settimana"; break;
-                case MotivoRifiuto.DenaroInsufficiente: perche = "Crediti finiti: riprendi quando ne avrai abbastanza"; break;
+                case MotivoRifiuto.DenaroInsufficiente: perche = CreditiInAttesa(tipo, partita); break;
                 default: perche = "Nessun uomo libero: recluta per continuare"; break;
             }
 
             return $"{NomeBreve(tipo)} in attesa · {perche}. Esc per smettere";
         }
 
-        /// <summary>Il motivo del rifiuto per un'azione: per il presidio "uomini insufficienti" vuol dire uomini liberi.</summary>
-        public static string RifiutoAzione(TipoAzione tipo, MotivoRifiuto motivo, Partita partita) =>
-            tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
-                ? "Nessun uomo libero: prima recluta."
+        /// <summary>T28: con saldo zero o negativo "riprendi quando ne avrai abbastanza" era falso.</summary>
+        private static string CreditiInAttesa(TipoAzione tipo, Partita partita)
+        {
+            PrevisioneCrediti prev = partita.PrevisioneCrediti(IdFazione.Giocatore);
+            int mancano = System.Math.Max(1, partita.CostoDi(tipo).Denaro - prev.DenaroOra);
+            if (prev.Saldo <= 0)
+                return $"Mancano {Crediti(mancano)} e il saldo è {Segno(prev.Saldo)} a settimana: aspettando non arriveranno";
+            int settimane = (mancano + prev.Saldo - 1) / prev.Saldo;
+            return $"Mancano {Crediti(mancano)}: con il saldo di adesso riprende {TraSettimane(settimane)}";
+        }
+
+        /// <summary>
+        /// Perche' un'azione e' spenta e, se c'e', il passo per sbloccarla (T28). Per il presidio "uomini insufficienti"
+        /// vuol dire uomini liberi; per i crediti quanti ne mancano e quando arriveranno.
+        /// </summary>
+        public static string RifiutoAzione(TipoAzione tipo, MotivoRifiuto motivo, Partita partita)
+        {
+            if (motivo == MotivoRifiuto.DenaroInsufficiente) return CreditiMancanti(partita, partita.CostoDi(tipo).Denaro);
+            string perche = tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
+                ? "Nessun uomo libero."
                 : Rifiuto(motivo, partita);
+            string passo = ComeSbloccare(tipo, motivo, partita);
+            return passo.Length > 0 ? $"{perche} {passo}" : perche;
+        }
 
         /// <summary>"Sostegno 50 (ti segue a 60)": la grandezza piu' vicina alla sua soglia, nel riquadro della mappa.</summary>
         public static string SostegnoAlRivale(TipoRivale rivale) =>

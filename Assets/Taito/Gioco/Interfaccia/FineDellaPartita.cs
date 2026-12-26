@@ -54,8 +54,14 @@ namespace Taito.Gioco
             finestra.Add(riga);
 
             var rese = storia.Rese();
-            if (rese.Count == 0) return;
             finestra.Add(Testo("Che cosa ha reso: sostegno guadagnato per mezza giornata", "piccolo", "titoletto-fine"));
+            if (rese.Count == 0)
+            {
+                // T31: serve soprattutto a chi perde; anche "niente" e' un fatto vero.
+                finestra.Add(Testo(Frasi.NessunaResa, "piccolo", "attenuato"));
+                return;
+            }
+
             var elenco = new List<string>();
             foreach (Resa r in rese) elenco.Add(Frasi.Resa(r));
             finestra.Add(Testo(string.Join(" · ", elenco), "piccolo"));

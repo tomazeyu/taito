@@ -6,8 +6,10 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// In alto: settimana e scatto, velocita' con "Pausa ogni settimana", tempo, denaro, uomini, sospetto, notorieta'.
-    /// Con un'azione in mano i quadratini del tempo che userebbe sono tratteggiati (T19).
+    /// In alto: settimana e scatto, velocita' con "Pausa ogni settimana", tempo, denaro, uomini (con «Congeda»), sospetto,
+    /// notorieta'. Con un'azione in mano i quadratini del tempo che userebbe sono tratteggiati (T19).
+    /// T31: ogni voce e' una colonna con il nome piccolo sopra il valore, cosi' la barra sta in 1920 unita' anche con
+    /// 4 cifre di crediti, saldo a 2 cifre, uomini a 2 cifre e "Partita finita".
     /// </summary>
     public sealed class BarraInAlto
     {
@@ -20,6 +22,7 @@ namespace Taito.Gioco
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
         private readonly Interruttore _settimanale, _animazioni;
         private readonly VisualElement _gruppoDenaro;
+        private readonly Button _congeda;
         private static Texture2D _righe;
 
         /// <summary>Il tempo che userebbe l'azione in mano: tanti quadratini tratteggiati, gli ultimi pieni.</summary>
@@ -29,7 +32,7 @@ namespace Taito.Gioco
         {
             _avvio = avvio;
 
-            VisualElement tempo = Gruppo(barra);
+            VisualElement tempo = Colonna(barra, "Settimana");
             _settimana = Testo("", "barra-valore");
             tempo.Add(_settimana);
             tempo.Add(Barretta(out _scatto, Colori.TuSeguaci, "barretta-scatto"));
@@ -51,18 +54,17 @@ namespace Taito.Gioco
             _motivo = Testo("", "barra-motivo");
             velocita.Add(_motivo);
 
-            VisualElement mezze = Gruppo(barra);
-            mezze.Add(Testo("Tempo", "barra-voce"));
+            VisualElement mezze = Colonna(barra, "Tempo");
             _quadratini = Blocco("riga", "quadratini");
             mezze.Add(_quadratini);
             _tempo = Testo("", "barra-valore");
             mezze.Add(_tempo);
 
             // T28: il saldo della settimana accanto ai crediti; il dettaglio al passaggio del mouse.
-            _gruppoDenaro = Gruppo(barra);
-            _gruppoDenaro.Add(Testo("Denaro", "barra-voce"));
+            VisualElement denaro = Colonna(barra, "Denaro");
+            _gruppoDenaro = denaro.parent;
             _denaro = Testo("", "barra-valore");
-            _gruppoDenaro.Add(_denaro);
+            denaro.Add(_denaro);
             suggerimento.Collega(_gruppoDenaro, () =>
             {
                 MovimentiDeiCrediti crediti = avvio.Crediti;
@@ -70,21 +72,38 @@ namespace Taito.Gioco
                     : Frasi.DettaglioCrediti(crediti.Previsione, crediti.Ultimi(5), avvio.Partita.Parametri);
             });
 
-            VisualElement uomini = Gruppo(barra);
-            uomini.Add(Testo("Uomini", "barra-voce"));
+            VisualElement uomini = Colonna(barra, "Uomini");
             _uomini = Testo("", "barra-valore");
             uomini.Add(_uomini);
+            // T31: congedare un uomo libero, con il saldo di prima e di dopo al passaggio del mouse.
+            _congeda = Pulsante(Frasi.NomeBreve(TipoAzione.Congedare), () =>
+            {
+                Partita p = avvio.Partita;
+                var azione = Azione.Congedare(IdFazione.Giocatore);
+                if (p != null && avvio.Fase == FaseGioco.InPartita && p.PuoFare(azione) == MotivoRifiuto.Nessuno) avvio.Esegui(azione);
+            }, "velocita", "congeda");
+            uomini.Add(_congeda);
+            suggerimento.Collega(_congeda, () => avvio.Partita == null ? null : Frasi.Congedo(avvio.Partita));
 
-            VisualElement sospetto = Gruppo(barra);
-            sospetto.Add(Testo("Sospetto", "barra-voce"));
+            VisualElement sospetto = Colonna(barra, "Sospetto");
             _sospetto = Testo("", "barra-valore");
             sospetto.Add(_sospetto);
             sospetto.Add(Barretta(out _sospettoPieno, Sospetto, "barretta-sospetto"));
 
-            VisualElement notorieta = Gruppo(barra);
-            notorieta.Add(Testo("Notorietà", "barra-voce"));
+            VisualElement notorieta = Colonna(barra, "Notorietà");
             _pallini = Blocco("riga", "pallini");
             notorieta.Add(_pallini);
+        }
+
+        /// <summary>T31: il nome piccolo sopra, la riga dei valori sotto. Restituisce la riga.</summary>
+        private static VisualElement Colonna(VisualElement barra, string nome)
+        {
+            VisualElement colonna = Blocco("barra-gruppo", "barra-colonna");
+            barra.Add(colonna);
+            colonna.Add(Testo(nome, "barra-didascalia"));
+            VisualElement riga = Blocco("riga", "barra-riga");
+            colonna.Add(riga);
+            return riga;
         }
 
         private static VisualElement Gruppo(VisualElement barra)
@@ -117,7 +136,7 @@ namespace Taito.Gioco
             if (p == null || orologio == null) return;
 
             int durata = p.Impostazioni.Durata;
-            _settimana.text = $"Settimana {Mathf.Min(p.SettimanaInCorso, durata)} / {durata}";
+            _settimana.text = $"{Mathf.Min(p.SettimanaInCorso, durata)} / {durata}";
             Riempi(_scatto, orologio.Frazione);
 
             bool fermo = orologio.InPausa;
@@ -149,6 +168,7 @@ namespace Taito.Gioco
             _denaro.text = Frasi.DenaroInBarra(previsione);
             _gruppoDenaro.EnableInClassList("saldo-a-zero", previsione.Saldo <= 0 || previsione.NonPagati > 0);
             _uomini.text = $"{p.UominiTotali(IdFazione.Giocatore)} ({tu.UominiNonAssegnati} liberi)";
+            _congeda.EnableInClassList("spento", p.PuoFare(Azione.Congedare(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
             Riempi(_sospettoPieno, tu.Sospetto / p.Parametri.SospettoArresto);
 

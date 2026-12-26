@@ -491,6 +491,38 @@ namespace Taito.Gioco.Tests
         }
 
         [Test]
+        public void Rigioco_ConLeRegoleDeiCrediti_CongedoEContributi_Uguale()
+        {
+            // T31: una partita registrata con le regole nuove si rigioca esatta, anche con congedi e contributi.
+            int congedi = 0, settimaneConContributi = 0;
+            Giocata g = GiocaSuFile(4, TipoRivale.BandaDelMercato, 26, x =>
+            {
+                Banda(x, true);
+                // Ogni 3 settimane ritira un uomo dall'isolato che ne ha di piu' e lo congeda.
+                Isolato conUomini = x.P.Quartiere.Isolati.OrderByDescending(i => i.Uomini(IdFazione.Giocatore)).First();
+                if (x.P.SettimanaInCorso % 3 == 0 && conUomini.Uomini(IdFazione.Giocatore) > 0)
+                {
+                    x.Esegui(Azione.Presidiare(IdFazione.Giocatore, conUomini.Id, Azione.NonAssegnati, 1));
+                    int prima = x.P.UominiTotali(IdFazione.Giocatore);
+                    x.Esegui(Azione.Congedare(IdFazione.Giocatore));
+                    if (x.P.UominiTotali(IdFazione.Giocatore) == prima - 1) congedi++;
+                }
+
+                Attivista(x);
+
+                if (x.P.PrevisioneCrediti(IdFazione.Giocatore).Contributi > 0) settimaneConContributi++;
+            }, Prima);
+            g.Esci();
+            TestContext.Progress.WriteLine($"congedi {congedi}, settimane con contributi {settimaneConContributi}, esito {g.P.Esito}");
+            Assert.That(congedi, Is.GreaterThan(0), "la partita deve avere almeno un congedo");
+            Assert.That(settimaneConContributi, Is.GreaterThan(0), "la partita deve avere almeno una settimana con i contributi");
+
+            RigiocaPartita rigioco = RigiocaPartita.DaFile(g.R.Percorso);
+            ComeLOriginale(rigioco, g);
+            Assert.That(rigioco.StessaSituazione, Is.True);
+        }
+
+        [Test]
         public void Rigioco_ConRegoleDiverse_SiFermaEDiceQualiParametri()
         {
             Giocata g = GiocaSuFile(4, TipoRivale.BandaDelMercato, 26, Attivista, Prima);

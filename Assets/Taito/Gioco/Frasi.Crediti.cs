@@ -16,8 +16,22 @@ namespace Taito.Gioco
 
         public static string Persone(int n) => n == 1 ? "1 persona" : $"{n} persone";
 
-        /// <summary>Nella barra in alto, dopo "Denaro": "10 crediti (+0 a settimana)".</summary>
-        public static string DenaroInBarra(PrevisioneCrediti prev) => $"{Crediti(prev.DenaroOra)} ({Segno(prev.Saldo)} a settimana)";
+        /// <summary>
+        /// Nella barra in alto, dopo "Denaro": "10 crediti (+0 a settimana)". Se gli stipendi non bastano per tutti il saldo
+        /// non deve sembrare tranquillo (T31): "10 crediti (+0, un uomo se ne va)".
+        /// </summary>
+        public static string DenaroInBarra(PrevisioneCrediti prev) =>
+            prev.NonPagati > 0
+                ? $"{Crediti(prev.DenaroOra)} ({Segno(prev.Saldo)}, un uomo se ne va)"
+                : $"{Crediti(prev.DenaroOra)} ({Segno(prev.Saldo)} a settimana)";
+
+        public static string ContributiDa(int isolati) => isolati == 1 ? "contributi da 1 isolato" : $"contributi da {isolati} isolati";
+
+        /// <summary>"hai 4 uomini e i crediti bastano per 2"; "hai 2 uomini" se bastano per tutti.</summary>
+        public static string UominiEPagati(PrevisioneCrediti prev) =>
+            prev.NonPagati <= 0 ? $"hai {Uomini(prev.Uomini)}"
+                : prev.Pagati == 0 ? $"hai {Uomini(prev.Uomini)} e i crediti non bastano per nessuno"
+                : $"hai {Uomini(prev.Uomini)} e i crediti bastano per {prev.Pagati}";
 
         public static string PizzoDa(int persone) => $"pizzo da {Persone(persone)}";
 
@@ -28,9 +42,11 @@ namespace Taito.Gioco
             prev.NonPagati <= 0 ? 0 : prev.Uomini * prev.StipendioUomo - (prev.DenaroOra + prev.Entrate);
 
         /// <summary>L'avviso prima dello scatto, se gli stipendi non bastano (V15: se ne va un uomo).</summary>
-        public static string StipendiNonPagabili(PrevisioneCrediti prev) =>
+        /// <param name="liberi">Uomini non assegnati: se ce n'e' uno, si puo' congedare prima (T31).</param>
+        public static string StipendiNonPagabili(PrevisioneCrediti prev, int liberi = 0) =>
             prev.NonPagati <= 0 ? null
-                : $"Stipendi: a fine settimana mancano {Crediti(MancanoPerGliStipendi(prev))}. Un uomo se ne andrà.";
+                : $"Stipendi: a fine settimana mancano {Crediti(MancanoPerGliStipendi(prev))}. Un uomo se ne andrà, e può passare al rivale."
+                  + (liberi > 0 ? " Puoi congedarne uno tu prima, con «Congeda»." : " Puoi ritirarne uno da un isolato e congedarlo.");
 
         /// <summary>Il dettaglio al passaggio del mouse su "Denaro".</summary>
         public static string DettaglioCrediti(PrevisioneCrediti prev, IReadOnlyList<Movimento> ultimi, ParametriSimulazione p)
@@ -41,6 +57,11 @@ namespace Taito.Gioco
                 $"Entrate: lavoro {Segno(prev.Lavoro)} · pizzo {Segno(prev.Pizzo)} "
                 + (prev.CheSiPiegano == 0 ? "(nessuno lo paga)" : $"({Persone(prev.CheSiPiegano)} che si piegano a te)"),
             };
+            if (p.CreditiContributo > 0)
+                righe.Add($"Contributi {Segno(prev.Contributi)} "
+                          + (prev.IsolatiCheContribuiscono == 0 ? "(nessun isolato tuo dove ti seguono più di quanti si piegano)"
+                              : prev.IsolatiCheContribuiscono == 1 ? "(1 isolato tuo dove ti seguono più di quanti si piegano)"
+                              : $"({prev.IsolatiCheContribuiscono} isolati tuoi dove ti seguono più di quanti si piegano)"));
             if (prev.Uomini == 0) righe.Add("Uscite: nessuna, non hai uomini.");
             else if (prev.NonPagati == 0)
                 righe.Add($"Uscite: stipendi {Segno(-prev.Stipendi)} ({Uomini(prev.Uomini)} × {prev.StipendioUomo})");
@@ -58,6 +79,10 @@ namespace Taito.Gioco
             righe.Add("Come guadagnare:");
             righe.Add($"Lavoro: {Segno(p.CreditiLavoro)} a settimana, fisso.");
             righe.Add($"Pizzo: {Segno(p.CreditiPizzo)} a settimana per ogni persona che si piega a te in un isolato tuo dove l'hai chiesto. Chi ti segue non paga.");
+            if (p.CreditiContributo > 0)
+                righe.Add($"Contributi: {Segno(p.CreditiContributo)} a settimana per ogni isolato tuo dove chi ti segue è più di chi si piega a te.");
+            if (prev.Uomini > 0 && p.CongedoPossibile)
+                righe.Add($"Spendere meno: congeda un uomo libero, {Segno(-prev.StipendioUomo)} di stipendi a settimana.");
             return string.Join("\n", righe);
         }
 
@@ -77,6 +102,50 @@ namespace Taito.Gioco
             if (dopo.NonPagati > 0) testo += " Non bastano per tutti gli stipendi: un uomo se ne andrà.";
             else if (dopo.Saldo <= 0) testo += " Così i crediti non crescono più.";
             return testo;
+        }
+
+        /// <summary>
+        /// Il pulsante «Congeda» accanto agli uomini (T31): che cosa fa e il saldo di prima e di dopo; spento, perche'
+        /// e che cosa fare.
+        /// </summary>
+        public static string Congedo(Partita partita)
+        {
+            var azione = Azione.Congedare(IdFazione.Giocatore);
+            MotivoRifiuto motivo = partita.PuoFare(azione);
+            if (motivo != MotivoRifiuto.Nessuno)
+            {
+                string passo = ComeSbloccare(TipoAzione.Congedare, motivo, partita);
+                return $"{NomeAzione(TipoAzione.Congedare)}. {Rifiuto(motivo, partita)}{(passo.Length > 0 ? " " + passo : "")}";
+            }
+
+            PrevisioneCrediti ora = partita.PrevisioneCrediti(IdFazione.Giocatore);
+            PrevisioneCrediti dopo = partita.PrevisioneCrediti(IdFazione.Giocatore, -1);
+            string saldo = $"Il saldo passa da {Segno(ora.Saldo)} a {Segno(dopo.Saldo)} a settimana.";
+            if (ora.NonPagati > 0 && dopo.NonPagati == 0) saldo += " Così gli stipendi bastano per tutti e nessuno se ne va da solo.";
+            else if (ora.NonPagati > 0) saldo += " Gli stipendi non bastano ancora per tutti.";
+            return $"{NomeAzione(TipoAzione.Congedare)}: {Effetto(TipoAzione.Congedare, partita.Parametri)} {saldo}";
+        }
+
+        /// <summary>Nella scheda dell'isolato (T31): i contributi che darebbe a chi lo tiene, o perche' no.</summary>
+        public static string ContributiQui(Partita partita, int isolato)
+        {
+            ParametriSimulazione p = partita.Parametri;
+            Isolato i = partita.Quartiere.Isolati[isolato];
+            if (i.TenutoDa == null) return $"nessuno: non lo tiene nessuno ({Segno(p.CreditiContributo)} a settimana a chi lo tiene, se chi lo segue è più di chi si piega)";
+            IdFazione chi = i.TenutoDa.Value;
+            int seguono = 0, siPiegano = 0;
+            foreach (Abitante a in i.Abitanti)
+            {
+                Posizione posizione = partita.PosizioneDi(a);
+                if (posizione.Segue(chi)) seguono++;
+                else if (posizione.SiPiega(chi)) siPiegano++;
+            }
+
+            bool tu = chi == IdFazione.Giocatore;
+            string conta = tu ? $"ti seguono {seguono}, si piegano a te {siPiegano}" : $"lo seguono {seguono}, si piegano {siPiegano}";
+            int crediti = partita.ContributoCheRenderebbe(isolato, chi);
+            if (crediti > 0) return $"{Segno(crediti)} a settimana {(tu ? "a te" : "al rivale")} ({conta})";
+            return $"nessuno ({conta}: servono più persone che {(tu ? "ti" : "lo")} seguono che persone che si piegano)";
         }
 
         /// <summary>Prima di chiedere il pizzo: quanto renderebbe adesso in questo isolato.</summary>
@@ -100,11 +169,37 @@ namespace Taito.Gioco
                 return $"Mancano {Crediti(mancano)}. Con il saldo di adesso ({Segno(prev.Saldo)} a settimana) li avrai {TraSettimane(settimane)}.";
             }
 
-            string consuma = prev.Stipendi == 0 ? "non entra niente"
-                : prev.Pagati == 1 ? $"lo stipendio di 1 uomo ({Segno(-prev.Stipendi)}) si mangia le entrate ({Segno(prev.Entrate)})"
-                : $"gli stipendi di {prev.Pagati} uomini ({Segno(-prev.Stipendi)}) si mangiano le entrate ({Segno(prev.Entrate)})";
+            string consuma = prev.Uomini == 0 ? "non entra niente oltre il lavoro"
+                : prev.NonPagati > 0 ? $"{UominiEPagati(prev)}: gli stipendi ({Segno(-prev.Stipendi)}) si mangiano tutte le entrate ({Segno(prev.Entrate)}) e un uomo se ne andrà"
+                : prev.Uomini == 1 ? $"lo stipendio del tuo uomo ({Segno(-prev.Stipendi)}) si mangia le entrate ({Segno(prev.Entrate)})"
+                : $"gli stipendi dei tuoi {prev.Uomini} uomini ({Segno(-prev.Stipendi)}) si mangiano le entrate ({Segno(prev.Entrate)})";
             return $"Mancano {Crediti(mancano)}, e aspettando non arriveranno: il saldo è {Segno(prev.Saldo)} a settimana, perché {consuma}. "
-                   + $"Per guadagnare: chiedi il pizzo dove comandi ({Segno(partita.Parametri.CreditiPizzo)} a settimana per ogni persona che si piega a te).";
+                   + StradePerICrediti(partita, prev);
+        }
+
+        /// <summary>
+        /// Quando aspettare non basta (T31): le strade vere per avere crediti, solo quelle che adesso servono.
+        /// Congedare se hai uomini; i contributi se c'e' un isolato tuo che ancora non li da'; il pizzo se qualcuno si piega a te.
+        /// </summary>
+        public static string StradePerICrediti(Partita partita, PrevisioneCrediti prev)
+        {
+            ParametriSimulazione p = partita.Parametri;
+            Fazione tu = partita.Fazione(IdFazione.Giocatore);
+            var strade = new List<string>();
+            if (prev.Uomini > 0 && p.CongedoPossibile)
+                strade.Add(tu.UominiNonAssegnati > 0
+                    ? $"congeda un uomo libero con «Congeda» ({Segno(p.StipendioUomo)} a settimana di saldo)"
+                    : $"ritira un uomo da un isolato e congedalo ({Segno(p.StipendioUomo)} a settimana di saldo)");
+            if (p.CreditiContributo > 0)
+                strade.Add(prev.IsolatiCheContribuiscono == 0
+                    ? $"tieni un isolato dove chi ti segue è più di chi si piega a te ({Segno(p.CreditiContributo)} a settimana ciascuno)"
+                    : $"tieni un altro isolato dove chi ti segue è più di chi si piega a te ({Segno(p.CreditiContributo)} a settimana)");
+            int pizzo = 0;
+            foreach (Isolato isolato in partita.Quartiere.Isolati)
+                if (!isolato.PizzoAttivo) pizzo += partita.PizzoCheRenderebbe(isolato.Id, IdFazione.Giocatore);
+            if (pizzo > 0) strade.Add($"chiedi il pizzo dove comandi (adesso renderebbe {Crediti(pizzo)} a settimana)");
+            if (strade.Count == 0) return "";
+            return "Per avere crediti: " + string.Join("; oppure ", strade) + ".";
         }
 
         /// <summary>Sul pulsante spento: il motivo in poche parole.</summary>
@@ -127,7 +222,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.TestimoneNonValido: return "nessun testimone";
                 case MotivoRifiuto.GiaDenunciatoDiRecente: return "denuncia recente";
                 case MotivoRifiuto.UominiInsufficienti:
-                    return tipo == TipoAzione.Presidiare ? "nessun uomo libero" : $"servono {Uomini(p.UominiPunizione)} lì";
+                    return tipo == TipoAzione.Presidiare || tipo == TipoAzione.Congedare ? "nessun uomo libero" : $"servono {Uomini(p.UominiPunizione)} lì";
                 case MotivoRifiuto.NessunUomoNellIsolato: return "serve 1 uomo lì";
                 case MotivoRifiuto.IsolatoDifeso: return "isolato difeso";
                 case MotivoRifiuto.IsolatoChiusoDopoRivolta: return "chiuso dalla rivolta";
@@ -157,6 +252,10 @@ namespace Taito.Gioco
                 case MotivoRifiuto.NessunoACuiParlare: return "Scegli un militante con conoscenti che non ti seguono ancora.";
                 case MotivoRifiuto.TestimoneNonValido: return "Fai sentire al sicuro chi ti segue: Difesa abbassa la paura del rivale.";
                 case MotivoRifiuto.UominiInsufficienti:
+                    if (tipo == TipoAzione.Congedare)
+                        return partita.UominiTotali(IdFazione.Giocatore) == 0
+                            ? "Non hai uomini da congedare."
+                            : "Si congeda solo un uomo libero: prima ritiralo da un isolato, nella scheda dell'isolato.";
                     return tipo == TipoAzione.Presidiare
                         ? $"Recluta ({Crediti(p.CostoUomo)}) o ritira un uomo da un isolato."
                         : $"Porta qui almeno {Uomini(p.UominiPunizione)} con Presidiare.";

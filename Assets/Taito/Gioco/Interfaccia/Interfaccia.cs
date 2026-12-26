@@ -232,7 +232,7 @@ namespace Taito.Gioco
             _conto.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
             // T28: prima dello scatto, se gli stipendi non bastano.
             string stipendi = _avvio.Fase == FaseGioco.InPartita && _avvio.Crediti != null
-                ? Frasi.StipendiNonPagabili(_avvio.Crediti.Previsione) : null;
+                ? Frasi.StipendiNonPagabili(_avvio.Crediti.Previsione, _avvio.Partita.Fazione(IdFazione.Giocatore).UominiNonAssegnati) : null;
             Mostra(_stipendi, stipendi != null);
             _stipendi.text = stipendi ?? "";
         }

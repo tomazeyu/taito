@@ -130,5 +130,88 @@ namespace Taito.Gioco.Tests
                 else StringAssert.Contains($"renderebbe {crediti} crediti a settimana", frase);
             }
         }
+
+        // ---------------------------------------------------------------- T31: congedo e contributi
+
+        /// <summary>3 uomini e crediti che finiscono: alla terza settimana gli stipendi non bastano per tutti.</summary>
+        private static Partita ConStipendiScoperti()
+        {
+            var g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), null);
+            Partita p = g.P;
+            while (p.EventoInAttesa != null) g.Scegli(Prima(p.EventoInAttesa));
+            while (p.Esegui(Azione.Reclutare(Tu)).Fatta) { }
+            for (int i = 0; i < 10 && p.PrevisioneCrediti(Tu).NonPagati == 0 && p.Esito == EsitoPartita.InCorso; i++)
+            {
+                g.Scatto();
+                while (p.EventoInAttesa != null) g.Scegli(Ultima(p.EventoInAttesa));
+            }
+
+            Assume.That(p.PrevisioneCrediti(Tu).NonPagati, Is.GreaterThan(0), "servono stipendi scoperti");
+            Assume.That(p.Fazione(Tu).UominiNonAssegnati, Is.GreaterThan(0));
+            return p;
+        }
+
+        [Test]
+        public void StipendiScoperti_SaldoNonTranquillo_UominiEPagati_Congedo()
+        {
+            Partita p = ConStipendiScoperti();
+            PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
+
+            StringAssert.Contains("un uomo se ne va", Frasi.DenaroInBarra(prev));
+            string mancanti = Frasi.CreditiMancanti(p, prev.DenaroOra + 30);
+            StringAssert.Contains($"hai {Frasi.Uomini(prev.Uomini)} e i crediti bastano per {prev.Pagati}", mancanti);
+            StringAssert.Contains("congeda un uomo libero", mancanti);
+            StringAssert.Contains("«Congeda»", Frasi.StipendiNonPagabili(prev, p.Fazione(Tu).UominiNonAssegnati));
+
+            PrevisioneCrediti dopo = p.PrevisioneCrediti(Tu, -1);
+            string congedo = Frasi.Congedo(p);
+            StringAssert.Contains($"Il saldo passa da {Frasi.Segno(prev.Saldo)} a {Frasi.Segno(dopo.Saldo)} a settimana.", congedo);
+
+            // Il congedo vero cambia il saldo come detto.
+            Assert.That(p.Esegui(Azione.Congedare(Tu)).Fatta, Is.True);
+            Assert.That(p.PrevisioneCrediti(Tu).Saldo, Is.EqualTo(dopo.Saldo));
+        }
+
+        [Test]
+        public void Congedo_SenzaUominiLiberi_DicePerche()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Congedare, MotivoRifiuto.UominiInsufficienti, p), Is.EqualTo("nessun uomo libero"));
+            StringAssert.Contains("Non hai uomini da congedare", Frasi.Congedo(p));
+            StringAssert.DoesNotContain("congeda", Frasi.StradePerICrediti(p, p.PrevisioneCrediti(Tu)));
+        }
+
+        [Test]
+        public void Contributi_NelDettaglio_NeiMovimenti_NellaScheda()
+        {
+            var g = new Giocata(new ImpostazioniPartita(2, TipoRivale.AttivistaRivale, 52), null);
+            Partita p = g.P;
+            var m = new MovimentiDeiCrediti(p);
+            bool visti = false;
+            for (int settimana = 0; settimana < 30 && p.Esito == EsitoPartita.InCorso && !visti; settimana++)
+            {
+                while (p.EventoInAttesa != null) { g.Scegli(Prima(p.EventoInAttesa)); m.Dopo(p, "evento"); }
+                Attivista(g);
+                m.Dopo(p, "azioni");
+                if (p.Esito != EsitoPartita.InCorso) break;
+                PrevisioneCrediti prima = m.Previsione;
+                if (prima.Contributi > 0)
+                {
+                    visti = true;
+                    StringAssert.Contains($"Contributi {Frasi.Segno(prima.Contributi)}", Frasi.DettaglioCrediti(prima, m.Ultimi(5), p.Parametri));
+                    Isolato suo = p.Quartiere.Isolati.First(i => p.ContributoCheRenderebbe(i.Id, Tu) > 0);
+                    StringAssert.StartsWith($"{Frasi.Segno(p.Parametri.CreditiContributo)} a settimana a te", Frasi.ContributiQui(p, suo.Id));
+                    Assert.That(prima.Contributi, Is.EqualTo(p.Quartiere.Isolati.Sum(i => p.ContributoCheRenderebbe(i.Id, Tu))));
+                }
+
+                g.Scatto();
+                m.DopoLoScatto(p);
+                if (visti)
+                    Assert.That(m.Tutti.Any(x => x.Motivo == Frasi.ContributiDa(prima.IsolatiCheContribuiscono) && x.Quanto == prima.Contributi));
+            }
+
+            Assert.That(visti, Is.True, "in 30 settimane da attivista qualche isolato deve dare i contributi");
+        }
     }
 }

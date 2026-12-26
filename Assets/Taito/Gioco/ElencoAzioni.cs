@@ -37,7 +37,8 @@ namespace Taito.Gioco
             TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.ChiedereIlPizzo
         };
 
-        public static readonly TipoAzione[] SenzaBersaglio = { TipoAzione.Reclutare, TipoAzione.ComprareIlSilenzio };
+        /// <summary>Congedare sta nella barra in alto, accanto agli uomini (T31); le altre due nella barra delle azioni.</summary>
+        public static readonly TipoAzione[] SenzaBersaglio = { TipoAzione.Reclutare, TipoAzione.ComprareIlSilenzio, TipoAzione.Congedare };
 
         /// <summary>A1-A6 sono dell'attivista, B1-B7 della banda (§3.2, §3.3).</summary>
         public static bool DellAttivista(TipoAzione tipo) => tipo <= TipoAzione.Denunciare;
@@ -81,8 +82,8 @@ namespace Taito.Gioco
             TipoAzione.PunizioneEsemplare, TipoAzione.ComprareIlSilenzio, TipoAzione.FareUnFavore
         };
 
-        /// <summary>Reclutare e Comprare il silenzio: si fanno subito, senza bersaglio.</summary>
-        public static bool SenzaBersaglioDa(TipoAzione tipo) => tipo == TipoAzione.Reclutare || tipo == TipoAzione.ComprareIlSilenzio;
+        /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
+        public static bool SenzaBersaglioDa(TipoAzione tipo) => System.Array.IndexOf(SenzaBersaglio, tipo) >= 0;
 
         /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio.</summary>
         public static bool SuIsolatoDa(TipoAzione tipo) =>

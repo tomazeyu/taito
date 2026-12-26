@@ -52,6 +52,7 @@ namespace Taito.Gioco
             Dato(dati, "Uomini", $"tuoi {isolato.Uomini(Tu)} · del rivale {isolato.Uomini(IdFazione.Rivale)}");
             if (isolato.PizzoAttivo)
                 Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
+            if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
             fissa.Add(dati);
 

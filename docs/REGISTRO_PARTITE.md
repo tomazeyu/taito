@@ -49,11 +49,13 @@ Campi comuni a ogni riga:
 ## Rigiocare
 `RigiocaPartita.DaFile(percorso)`:
 1. ricrea la partita con seme e impostazioni del file;
-2. controlla che i `parametri` e il `rivale` in campo siano gli stessi, altrimenti si ferma;
+2. controlla che i `parametri` e il `rivale` in campo siano gli stessi, altrimenti si ferma con un messaggio che dice quali parametri sono nuovi, cambiati o tolti (per esempio «Nuovi in questo codice: CongedoPossibile (True), CreditiContributo (5).»);
 3. riesegue in ordine `azione`, `scelta` e `scatto`;
 4. `StessaSituazione` confronta il risultato con l'ultima `situazione` del file.
 
 Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità di versione del codice.
+
+**Partite registrate prima delle regole dei crediti (T31).** Le partite registrate prima del congedo e dei contributi non si rigiocano più: al rigioco mancano `CongedoPossibile` e `CreditiContributo` e il rigioco si ferma con il messaggio. È previsto: con i contributi le stesse mosse darebbero un'altra partita. Le azioni `Congedare` finiscono nel registro come le altre (`tipo`: `Congedare`).
 
 Il confronto usa i totali (isolati, uomini, seguaci, piegati), non i valori di ogni persona. I test confrontano anche quelli, partita contro partita.
 

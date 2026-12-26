@@ -110,7 +110,7 @@ namespace Taito.Simulazione
         /// <summary>
         /// Regole dei crediti, 2 [inventata per il gioco]: a ogni scatto, insieme al lavoro e prima degli stipendi, crediti per
         /// ogni isolato tenuto dove chi segue la fazione e' piu' di chi si piega a lei (conta la situazione a inizio scatto,
-        /// come il pizzo). 0: regola spenta. Bozza 5, da decidere dopo le misure.
+        /// come il pizzo). 0: regola spenta. 5: un isolato che ti segue paga lo stipendio di un uomo (T31).
         /// </summary>
         public int CreditiContributo { get; init; } = 5;
         public double CaloSospetto { get; init; } = 2;

@@ -10,7 +10,7 @@ namespace Taito.Gioco
     /// </summary>
     public sealed class GraficoIsolati : VisualElement
     {
-        private const float Sinistra = 22f, Destra = 70f, Sopra = 10f, Sotto = 20f;
+        private const float Sinistra = 22f, Destra = 96f, Sopra = 10f, Sotto = 20f;
 
         private readonly List<IsolatiDellaSettimana> _settimane = new List<IsolatiDellaSettimana>();
         private int _obiettivo, _massimo;

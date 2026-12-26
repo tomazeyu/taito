@@ -82,20 +82,29 @@ namespace Taito.Simulazione
         {
             int quanti = 0;
             foreach (Isolato isolato in Quartiere.Isolati)
-            {
-                if (isolato.TenutoDa != fazione) continue;
-                int seguono = 0, siPiegano = 0;
-                foreach (Abitante abitante in isolato.Abitanti)
-                {
-                    if (posizioni[abitante.Id].Segue(fazione)) seguono++;
-                    else if (posizioni[abitante.Id].SiPiega(fazione)) siPiegano++;
-                }
-
-                if (seguono > siPiegano) quanti++;
-            }
-
+                if (Contribuisce(isolato, fazione, posizioni)) quanti++;
             return quanti;
         }
+
+        private static bool Contribuisce(Isolato isolato, IdFazione fazione, Posizione[] posizioni)
+        {
+            if (isolato.TenutoDa != fazione) return false;
+            int seguono = 0, siPiegano = 0;
+            foreach (Abitante abitante in isolato.Abitanti)
+            {
+                if (posizioni[abitante.Id].Segue(fazione)) seguono++;
+                else if (posizioni[abitante.Id].SiPiega(fazione)) siPiegano++;
+            }
+
+            return seguono > siPiegano;
+        }
+
+        /// <summary>
+        /// Quanti crediti di contributi darebbe adesso questo isolato alla fazione allo scatto (0 se non e' suo, se chi la
+        /// segue non e' piu' di chi si piega, o se la regola e' spenta). Non cambia niente.
+        /// </summary>
+        public int ContributoCheRenderebbe(int isolato, IdFazione chi) =>
+            Fazione(chi).InScena && Contribuisce(Quartiere.Isolati[isolato], chi, Posizioni()) ? Parametri.CreditiContributo : 0;
 
         /// <summary>I crediti dei contributi allo scatto; 0 se la fazione e' fuori scena o la regola e' spenta.</summary>
         private int Contributi(IdFazione fazione, Posizione[] posizioni) =>

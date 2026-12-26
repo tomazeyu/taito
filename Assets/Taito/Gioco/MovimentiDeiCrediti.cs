@@ -10,7 +10,7 @@ namespace Taito.Gioco
     /// I crediti del giocatore (passo D, parte 3, T28): la previsione della prossima settimana dal nucleo
     /// (<see cref="Partita.PrevisioneCrediti"/>) e gli ultimi movimenti, azioni ed eventi compresi. C# puro: si chiama
     /// <see cref="Dopo"/> dopo ogni azione o scelta e <see cref="DopoLoScatto"/> dopo ogni scatto. Allo scatto le voci
-    /// (lavoro, pizzo, stipendi) vengono dalla previsione fatta subito prima, se il conto torna; altrimenti una riga sola.
+    /// (lavoro, pizzo, contributi, stipendi) vengono dalla previsione fatta subito prima, se il conto torna; altrimenti una riga sola.
     /// </summary>
     public sealed class MovimentiDeiCrediti
     {
@@ -50,6 +50,8 @@ namespace Taito.Gioco
             {
                 if (prima.Lavoro != 0) _movimenti.Add(new Movimento(settimana, prima.Lavoro, "lavoro"));
                 if (prima.Pizzo != 0) _movimenti.Add(new Movimento(settimana, prima.Pizzo, Frasi.PizzoDa(prima.CheSiPiegano)));
+                if (prima.Contributi != 0)
+                    _movimenti.Add(new Movimento(settimana, prima.Contributi, Frasi.ContributiDa(prima.IsolatiCheContribuiscono)));
                 if (prima.Stipendi != 0) _movimenti.Add(new Movimento(settimana, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati)));
             }
             else if (quanto != 0)

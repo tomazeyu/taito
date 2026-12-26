@@ -19,6 +19,13 @@
 .barra-valore { -unity-font-style: bold; margin-right: 6px; }
 /* T28: saldo a zero o sotto, o stipendi che non bastano. */
 .saldo-a-zero .barra-valore { color: rgb(252, 165, 165); }
+/* T31: nome piccolo sopra il valore; la barra sta in 1920 unita' anche con i numeri lunghi e «Partita finita». */
+.barra-colonna { flex-direction: column; align-items: flex-start; justify-content: center; margin-right: 16px; }
+.barra-didascalia { font-size: 13px; color: rgb(170, 189, 180); margin: 0 0 1px 0; padding: 0; }
+.barra-riga { align-items: center; }
+.barra-colonna .barra-valore { padding: 0; }
+.unity-button.congeda { font-size: 14px; height: 24px; padding: 0 7px; margin: 0 0 0 2px; }
+.unity-button.congeda.spento { opacity: 0.45; }
 /* T29: i numeri dell'anteprima sopra le teste; chi cambia posizione con il bordo giallo. */
 .anteprima-numero { position: absolute; align-items: center; padding: 0 5px; border-radius: 4px; background-color: rgba(18, 48, 46, 0.9); border-width: 1px; border-color: rgba(243, 234, 215, 0.35); }
 .anteprima-numero.nullo { opacity: 0.55; }
@@ -185,7 +192,7 @@
 /* T27: la storia nella finestra di fine partita. */
 .finestra.fine-con-storia { width: 780px; }
 .fine-storia { flex-direction: row; margin-top: 8px; margin-bottom: 6px; }
-.grafico-isolati { width: 330px; height: 160px; flex-shrink: 0; margin-right: 14px; }
+.grafico-isolati { width: 350px; height: 160px; flex-shrink: 0; margin-right: 24px; }
 .grafico-etichetta { position: absolute; font-size: 13px; color: rgb(170, 189, 180); padding: 0; margin: 0; }
 .grafico-obiettivo { color: rgb(250, 204, 21); }
 .grafico-nome { font-size: 15px; color: rgb(226, 232, 228); -unity-font-style: bold; }
@@ -264,7 +271,7 @@
 .frase-diviso { color: rgb(222, 213, 194); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(170, 189, 180); margin-top: 4px; }
 
 /* Guida del giocatore */
-.unity-button.pulsante-guida { -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
+.unity-button.pulsante-guida { -unity-font-style: bold; margin-left: auto; flex-shrink: 0; }
 .guida-fondo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 24, 23, 0.72); }
 .guida { width: 900px; height: 78%; padding: 12px 16px; border-width: 2px; border-radius: 8px; border-color: rgb(250, 204, 21); background-color: rgb(18, 48, 46); }
 .guida-testa { margin-bottom: 8px; flex-wrap: wrap; }

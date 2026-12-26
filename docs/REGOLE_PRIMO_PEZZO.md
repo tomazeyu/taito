@@ -116,8 +116,8 @@ Se due fazioni presidiano lo stesso isolato con i loro uomini, gli abitanti hann
 | Risorsa | Inizio | Come si ricarica | Segno |
 |---|---|---|---|
 | **Tempo** | 10 mezze giornate a settimana | si azzera e si ricarica ogni settimana, non si accumula | [inventata per il gioco] (bozza: "Tempo 6/10", azioni da ½ e 1 giornata) |
-| **Denaro** (crediti) | 100 | +10 a settimana dal tuo lavoro; pizzo (§3.3) | [inventata per il gioco] |
-| **Uomini** | 0 | si reclutano (§3.3); costano 5 crediti a settimana ciascuno | [inventata per il gioco] |
+| **Denaro** (crediti) | 100 | +10 a settimana dal tuo lavoro; pizzo (§3.3); **contributi**: +5 a settimana per ogni isolato che tieni dove chi ti segue è più di chi si piega a te (V66) | [inventata per il gioco] |
+| **Uomini** | 0 | si reclutano (§3.3); costano 5 crediti a settimana ciascuno; un uomo libero si può **congedare** (B8) | [inventata per il gioco] |
 | **Sospetto** della polizia | 0 | sale con le azioni violente, cala di 2 a settimana | [ispirata a: Nagin 2013, conta più la certezza di essere presi che la severità *(Kyoudou, FONTI_MULTE)*] |
 | **Notorietà** | ●○○○ | si calcola (§3.1.1) | [inventata per il gioco] (bozza visiva) |
 
@@ -156,6 +156,7 @@ Ogni aumento di sostegno che nasce dal convincere (A1, A2, A4 e il contagio) è 
 | B5 | **Punizione esemplare** su una persona | 2 mezze giornate + 2 uomini nell'isolato | paura +40 su di lei, +15 a tutto l'isolato | rancore +20 a tutto l'isolato; sospetto +25. **Contraccolpo** se la coesione dell'isolato è ≥ 60: al posto della paura, sostegno +10 verso chi si oppone alla banda | [ispirata a: Hess e Martin 2006, la repressione che si ritorce contro chi la usa] |
 | B6 | **Comprare il silenzio** | 40 crediti | sospetto −15 | nessuno | [inventata per il gioco] |
 | B7 | **Fare un favore** a una persona | 20 crediti + 1 mezza giornata | rancore −15 su di lei, sostegno +5 | il denaro finisce; una persona alla volta | [ispirata a: Gambetta 1993, la protezione come servizio] |
+| B8 | **Congedare** un uomo (pulsante «Congeda» accanto agli uomini, in alto) | niente: 0 crediti e 0 tempo | uomini liberi −1; dallo scatto di questa settimana non si paga il suo stipendio | non rende crediti; l'uomo non passa al rivale (diversamente da quello non pagato, V16). Un uomo in un isolato va prima ritirato (B2) | [inventata per il gioco] |
 
 Il rancore dato una volta sola (B3: +10 e +3 ai conoscenti; B5: +20) si somma subito, poi scende verso il livello di fondo con lo stesso 10% a settimana (V20). [inventata per il gioco]
 
@@ -282,7 +283,7 @@ Agganci già previsti in queste regole, per non dover rifare tutto:
 
 Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicembre 2026. Nel codice stanno tutte in `ParametriSimulazione`; sono valori di partenza da provare giocando.
 
-**Ordine dello scatto** (tutti reagiscono alle posizioni di inizio settimana): passaparola → contagio e calo del sostegno → calo della paura → presidio e pizzo → rancore verso il fondo → posizioni → rivolta → conquista e perdita degli isolati → +10 crediti e stipendi → sospetto −2 e ricarica del tempo → sconfitte, vittoria, fine della durata → retata o evento a caso (V42, V43) → turno del rivale, dopo la tua scelta se c'è un evento (V48). Le azioni e le scelte degli eventi avvengono tra uno scatto e l'altro. [inventata per il gioco]
+**Ordine dello scatto** (tutti reagiscono alle posizioni di inizio settimana): passaparola → contagio e calo del sostegno → calo della paura → presidio e pizzo → rancore verso il fondo → posizioni → rivolta → conquista e perdita degli isolati → +10 crediti di lavoro e i contributi (V66) e poi gli stipendi → sospetto −2 e ricarica del tempo → sconfitte, vittoria, fine della durata → retata o evento a caso (V42, V43) → turno del rivale, dopo la tua scelta se c'è un evento (V48). Le azioni e le scelte degli eventi avvengono tra uno scatto e l'altro. [inventata per il gioco]
 
 | N. | Che cosa | Valore | Segno |
 |---|---|---|---|
@@ -351,3 +352,5 @@ Grandezze che i paragrafi sopra non fissavano, approvate da Tommaso il 21 dicemb
 | V63 | Difficoltà della banda rivale | soglia di V55: 450 crediti a difficoltà 8, 350 a 10, 250 a 12. Il tempo da solo non cambiava niente contro la banda, che non lo usa mai tutto | [inventata per il gioco] |
 | V64 | Banda, reazione ai tuoi 5 isolati (§5.1) | finché tieni almeno 5 isolati, al posto della priorità 4: annuncia con una voce il tuo isolato più debole (la quota più bassa di chi sta con te; a parità l'id più basso), che resta lo stesso finché è tuo; dalla settimana dopo ci porta tutti gli uomini liberi (uno resta in ogni isolato suo) e ci fa B3 senza il limite di V50, a chi non sta con lei, dalla prudenza più alta. Valgono le altre regole (nascosta, difesa) | [inventata per il gioco] |
 | V65 | Attivista, reazione ai tuoi 5 isolati (§5.1) | finché tieni almeno 5 isolati, ogni settimana, prima delle altre risposte della priorità 3: A2 nel tuo isolato più debole (come in V64), con l'evento di V60. Se non si può fare (per esempio c'è già stato un evento) non resta in sospeso: riprova la settimana dopo | [inventata per il gioco] |
+| V66 | Contributi di chi ti segue (§3.1) | a ogni scatto, insieme al lavoro e prima degli stipendi, +5 crediti per ogni isolato che la fazione tiene dove chi la segue è più di chi si piega a lei (a pari numero, niente). Si conta la situazione a inizio scatto, come il pizzo: un isolato perso nello stesso scatto paga ancora quella volta, uno preso paga dallo scatto dopo. Vale con le stesse regole per te e per il rivale; la banda, che tiene con la paura, di norma non ne riceve. Con 5, un isolato che ti segue paga lo stipendio di un uomo. `CreditiContributo`, 0 la spegne (T31) | [inventata per il gioco] |
+| V67 | Congedare un uomo (B8) | solo uomini liberi; 0 crediti e 0 tempo; il rivale non congeda mai. `CongedoPossibile`, falso la spegne (T31) | [inventata per il gioco] |

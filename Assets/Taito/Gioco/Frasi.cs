@@ -128,6 +128,7 @@ namespace Taito.Gioco
                 case TipoAzione.PunizioneEsemplare: return "Punizione esemplare";
                 case TipoAzione.ComprareIlSilenzio: return "Comprare il silenzio";
                 case TipoAzione.FareUnFavore: return "Fare un favore";
+                case TipoAzione.Congedare: return "Congedare un uomo";
                 default: return tipo.ToString();
             }
         }
@@ -145,6 +146,7 @@ namespace Taito.Gioco
                 case TipoAzione.PunizioneEsemplare: return "Punizione";
                 case TipoAzione.ComprareIlSilenzio: return "Silenzio";
                 case TipoAzione.FareUnFavore: return "Favore";
+                case TipoAzione.Congedare: return "Congeda";
                 default: return NomeAzione(tipo);
             }
         }
@@ -283,6 +285,8 @@ namespace Taito.Gioco
                     return $"Sospetto -{Numero(p.CaloSospettoSilenzio)}.";
                 case TipoAzione.FareUnFavore:
                     return $"Rancore -{Numero(p.CaloRancoreFavore)}; sostegno +{Numero(p.SostegnoFavore)}.";
+                case TipoAzione.Congedare:
+                    return $"Un uomo libero in meno: da fine settimana non paghi il suo stipendio ({p.StipendioUomo} crediti). Non rende crediti e non passa al rivale.";
                 default:
                     return "";
             }
@@ -442,6 +446,7 @@ namespace Taito.Gioco
                 case TipoAzione.OrganizzareLaDifesa: return $"{chi} ha organizzato la difesa{dove}.";
                 case TipoAzione.Denunciare: return $"{chi} ti ha denunciato: il tuo sospetto sale.";
                 case TipoAzione.Reclutare: return quanti == 1 ? $"{chi} ha reclutato un uomo." : $"{chi} ha reclutato {quanti} uomini.";
+                case TipoAzione.Congedare: return quanti == 1 ? $"{chi} ha congedato un uomo." : $"{chi} ha congedato {quanti} uomini.";
                 case TipoAzione.Presidiare:
                     return quanti == 1 ? $"{chi} ha spostato un uomo{dove}." : $"{chi} ha spostato {quanti} uomini{dove}.";
                 case TipoAzione.Intimidire: return $"{chi} ha intimidito {persone}{dove}.";
@@ -475,6 +480,7 @@ namespace Taito.Gioco
             $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
             $"La paura cala di {Numero(p.CaloPaura)} a settimana dove non hai uomini.",
             $"Rivolta: in un isolato tenuto più con la paura che col sostegno, quando più del {Numero(p.PercentualeRivolta)}% ha rancore sopra la propria prudenza. L'isolato si perde, gli uomini se ne vanno e per {p.DurataRivolta} settimane non lo riprendi. Se è il tuo isolato di partenza, hai perso.",
+            $"Crediti a fine settimana: lavoro +{p.CreditiLavoro}, pizzo +{p.CreditiPizzo} per ogni persona che si piega a te dove l'hai chiesto, contributi +{p.CreditiContributo} per ogni isolato tuo dove chi ti segue è più di chi si piega a te; poi gli stipendi, {p.StipendioUomo} a uomo. Se non bastano un uomo se ne va: puoi congedarne uno libero prima, con «Congeda» accanto agli uomini.",
             $"Vinci con {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila, oppure alla fine con almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.",
             $"Perdi se il sospetto arriva a {Numero(p.SospettoArresto)}, se c'è una rivolta nel tuo isolato di partenza, se nessuno sta con te per {p.SettimanePerAbbandono} settimane (dalla settimana {p.PrimaSettimanaAbbandono}) o se il rivale tiene {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane."
         };
@@ -548,6 +554,11 @@ namespace Taito.Gioco
                         $"Rancore -{Numero(p.CaloRancoreFavore)} e sostegno +{Numero(p.SostegnoFavore)}.",
                         "Su chi si piega a te con rancore alto: allontana la rivolta.",
                         "Non abbassa la paura; da solo non basta a far seguire.");
+                case TipoAzione.Congedare:
+                    return new VoceGuida(
+                        $"Un uomo libero in meno: da fine settimana non paghi il suo stipendio ({p.StipendioUomo} crediti).",
+                        "Quando gli stipendi si mangiano le entrate, o i crediti non bastano per tutti: un uomo non pagato se ne va da solo e può passare al rivale.",
+                        "Non rende crediti; un uomo in un isolato va prima ritirato.");
                 default:
                     return new VoceGuida("", "", "");
             }
@@ -788,6 +799,9 @@ namespace Taito.Gioco
 
             return $"Settimana {m.Settimana}. {frase}";
         }
+
+        /// <summary>A fine partita, se non hai fatto nessuna delle azioni che convincono.</summary>
+        public const string NessunaResa = "Nessuna azione per convincere in questa partita (Parlare, Assemblea, Aiutare, Passaparola).";
 
         /// <summary>"Parlare: +3,4 a mezza giornata (12 volte)".</summary>
         public static string Resa(Resa r)

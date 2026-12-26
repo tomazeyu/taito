@@ -123,6 +123,9 @@ namespace Taito.Gioco
 
         public Partita Partita { get; private set; }
 
+        /// <summary>T33: finestra o tutto schermo (menu, pulsante nella barra, F11, Alt+Invio).</summary>
+        public Schermo Schermo { get; } = new Schermo();
+
         /// <summary>Dopo ogni azione o scelta fatta: le risorse di prima e che cosa mostrare sulla mappa.</summary>
         public event Action<Risorse, System.Collections.Generic.List<Reazione>> DopoUnaMossa;
 
@@ -154,6 +157,7 @@ namespace Taito.Gioco
             _mappa = GetComponent<Mappa>();
             _telecamera = FindFirstObjectByType<Telecamera>();
             Seme = (int)(DateTime.Now.Ticks % 1000000);
+            Schermo.AllAvvio(Environment.GetCommandLineArgs());
         }
 
         public void Inizia()
@@ -257,6 +261,7 @@ namespace Taito.Gioco
 
         private void Update()
         {
+            Schermo.OgniFotogramma(); // anche nel menu e a partita finita
             if (Fase != FaseGioco.InPartita) return;
 
             Keyboard tastiera = Keyboard.current;

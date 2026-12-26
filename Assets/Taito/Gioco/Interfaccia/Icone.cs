@@ -178,4 +178,49 @@ namespace Taito.Gioco
             }
         }
     }
+
+    /// <summary>
+    /// T33: l'icona del pulsante tutto schermo, quattro angoli: verso fuori in finestra (allarga), verso dentro a tutto
+    /// schermo (torna in finestra). Si ridisegna quando il modo cambia, anche con F11 o Alt+Invio.
+    /// </summary>
+    public sealed class IconaSchermo : VisualElement
+    {
+        private readonly System.Func<bool> _tuttoSchermo;
+        private bool _disegnato;
+
+        public IconaSchermo(System.Func<bool> tuttoSchermo)
+        {
+            _tuttoSchermo = tuttoSchermo;
+            AddToClassList("icona-schermo");
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Disegna;
+            schedule.Execute(() => { if (_tuttoSchermo() != _disegnato) MarkDirtyRepaint(); }).Every(150);
+        }
+
+        private void Disegna(MeshGenerationContext contesto)
+        {
+            Rect r = contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            _disegnato = _tuttoSchermo();
+            float s = Mathf.Min(r.width, r.height) / 24f;
+            var o = new Vector2(r.x + (r.width - 24f * s) / 2f, r.y + (r.height - 24f * s) / 2f);
+            Painter2D p = contesto.painter2D;
+            p.strokeColor = resolvedStyle.color;
+            p.lineWidth = 2f * s;
+            p.lineJoin = LineJoin.Round;
+            p.lineCap = LineCap.Round;
+            Vector2 P(float x, float y) => o + new Vector2(x, y) * s;
+            // Angolo in (x, y) con i due bracci lunghi 6 verso (dx, dy); a tutto schermo l'angolo sta dentro.
+            foreach ((float x, float y, float dx, float dy) in new[] { (3f, 3f, 1f, 1f), (21f, 3f, -1f, 1f), (3f, 21f, 1f, -1f), (21f, 21f, -1f, -1f) })
+            {
+                float cx = _disegnato ? x + dx * 6f : x, cy = _disegnato ? y + dy * 6f : y;
+                float bx = _disegnato ? -dx : dx, by = _disegnato ? -dy : dy;
+                p.BeginPath();
+                p.MoveTo(P(cx + bx * 6f, cy));
+                p.LineTo(P(cx, cy));
+                p.LineTo(P(cx, cy + by * 6f));
+                p.Stroke();
+            }
+        }
+    }
 }

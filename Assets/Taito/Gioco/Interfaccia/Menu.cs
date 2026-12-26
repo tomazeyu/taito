@@ -19,6 +19,8 @@ namespace Taito.Gioco
         private readonly Label _errore;
         private readonly Button _inizia;
         private readonly Button _registro;
+        private readonly Button _voceSchermo;
+        private bool? _tuttoSchermo;
 
         public Menu(VisualElement schermo, Avvio avvio)
         {
@@ -75,6 +77,13 @@ namespace Taito.Gioco
             scatola.Add(_registro);
             scatola.Add(Testo(Avvio.CartellaPartite, "piccolo", "attenuato"));
 
+            // T33: tutto schermo o finestra; anche con F11 e Alt+Invio, e con il pulsante nella barra in alto.
+            scatola.Add(Testo("Schermo", "sezione"));
+            _voceSchermo = Pulsante("", () => { _avvio.Schermo.Cambia(); AggiornaSchermo(); }, "scelta-menu");
+            _voceSchermo.SetEnabled(Schermo.Attivo);
+            scatola.Add(_voceSchermo);
+            if (!Schermo.Attivo) scatola.Add(Testo("Solo nel gioco compilato: nell'Editor la finestra è quella di Unity.", "piccolo", "attenuato"));
+
             _inizia = Pulsante("Inizia", Inizia, "principale");
             scatola.Add(_inizia);
 #if !UNITY_EDITOR
@@ -91,6 +100,16 @@ namespace Taito.Gioco
         }
 
         public void Mostra(bool visibile) => Elementi.Mostra(_schermo, visibile);
+
+        /// <summary>Ogni fotogramma: F11 o Alt+Invio possono cambiare il modo anche con il menu aperto.</summary>
+        public void AggiornaSchermo()
+        {
+            bool tutto = _avvio.Schermo.TuttoSchermo;
+            if (_tuttoSchermo == tutto) return;
+            _tuttoSchermo = tutto;
+            _voceSchermo.text = Frasi.VoceSchermo(tutto);
+            _voceSchermo.EnableInClassList("scelto", tutto);
+        }
 
         private void Aggiorna()
         {

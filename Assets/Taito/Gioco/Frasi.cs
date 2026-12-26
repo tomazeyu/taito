@@ -907,7 +907,15 @@ namespace Taito.Gioco
             "L'azione resta in mano finché non premi Esc o il tasto destro.\n" +
             "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n\n" +
             "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\n" +
-            "Esc: posa l'azione, poi togli la selezione";
+            "Esc: posa l'azione, poi togli la selezione\nF11 (o Alt+Invio): tutto schermo o finestra";
+
+        /// <summary>T33: la voce del menu di partenza.</summary>
+        public static string VoceSchermo(bool tuttoSchermo) => tuttoSchermo ? "Tutto schermo: sì" : "Tutto schermo: no";
+
+        /// <summary>T33: il suggerimento del pulsante nella barra in alto.</summary>
+        public static string PulsanteSchermo(bool tuttoSchermo, bool attivo) =>
+            !attivo ? "Tutto schermo (F11): solo nel gioco compilato."
+            : tuttoSchermo ? "Torna in finestra (F11)" : "Tutto schermo (F11)";
 
         public const string ComeSiGioca = "Come si gioca";
         public const string ColoriDellePedine = "Le persone";

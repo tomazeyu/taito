@@ -60,6 +60,16 @@ namespace Taito.Gioco
             _selezione = GetComponent<Selezione>();
             _mappa = GetComponent<Mappa>();
             _documento = GetComponent<UIDocument>();
+            // T33: una copia del pannello, perche' l'adattamento cambia con la forma della finestra e l'asset non va toccato.
+            _documento.panelSettings = Instantiate(_documento.panelSettings);
+        }
+
+        /// <summary>T33: sotto il 16:9 il pannello segue la larghezza, cosi' l'interfaccia ci sta sempre tutta.</summary>
+        private void Adatta()
+        {
+            float adattamento = ModoSchermo.Adattamento(Screen.width, Screen.height);
+            PanelSettings pannello = _documento.panelSettings;
+            if (pannello != null && !Mathf.Approximately(pannello.match, adattamento)) pannello.match = adattamento;
         }
 
         private void Start()
@@ -90,6 +100,11 @@ namespace Taito.Gioco
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
             _azioni.ApriGuida = tipo => _guida.Apri(tipo);
+            // T33: tutto schermo o finestra, accanto alla guida.
+            Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo");
+            schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
+            _suggerimento.Collega(schermo, () => Frasi.PulsanteSchermo(_avvio.Schermo.TuttoSchermo, Schermo.Attivo));
+            radice.Q("barra").Add(schermo);
             Button guida = Pulsante("?", _guida.ApriOChiudi, "velocita", "pulsante-guida");
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
@@ -163,7 +178,9 @@ namespace Taito.Gioco
 
         private void Update()
         {
+            Adatta();
             if (_menu == null) return;
+            _menu.AggiornaSchermo();
 
             if (_fase != _avvio.Fase)
             {

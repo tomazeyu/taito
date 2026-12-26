@@ -272,7 +272,10 @@
 .frase-diviso { color: rgb(222, 213, 194); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(170, 189, 180); margin-top: 4px; }
 
 /* Guida del giocatore */
-.unity-button.pulsante-guida { -unity-font-style: bold; margin-left: auto; flex-shrink: 0; }
+.unity-button.pulsante-guida { -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
+/* T33: tutto schermo, prima della guida, spinto a destra. */
+.unity-button.pulsante-schermo { margin-left: auto; flex-shrink: 0; min-width: 42px; padding: 0; align-items: center; justify-content: center; }
+.icona-schermo { width: 20px; height: 20px; }
 .guida-fondo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 24, 23, 0.72); }
 .guida { width: 900px; height: 78%; padding: 12px 16px; border-width: 2px; border-radius: 8px; border-color: rgb(250, 204, 21); background-color: rgb(18, 48, 46); }
 .guida-testa { margin-bottom: 8px; flex-wrap: wrap; }

@@ -37,5 +37,21 @@ namespace Taito.Gioco
         /// </summary>
         public static bool RegistroAccesoAllInizio(bool editorOSviluppo, IReadOnlyList<string> argomenti) =>
             editorOSviluppo || CartellaPartite(argomenti) != null;
+
+        /// <summary>Gli argomenti di Unity che dicono gia' come aprire la finestra.</summary>
+        public static readonly string[] ModiDelloSchermo = { "-screen-fullscreen", "-popupwindow", "-window-mode" };
+
+        /// <summary>
+        /// T33: vero se la riga di comando dice gia' finestra o tutto schermo (lo fanno le prove e le schermate): allora
+        /// all'avvio non si applica la scelta ricordata.
+        /// </summary>
+        public static bool ModoSchermoDato(IReadOnlyList<string> argomenti)
+        {
+            if (argomenti == null) return false;
+            foreach (string argomento in argomenti)
+                foreach (string modo in ModiDelloSchermo)
+                    if (string.Equals(argomento, modo, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
     }
 }

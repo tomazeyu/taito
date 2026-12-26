@@ -118,6 +118,8 @@ namespace Taito.Simulazione.Tests
             Partita p = VuotaCon(Con(voce: true));
             ConParco(p, 4, Io, 80); // merito +10: 0,5 a persona
             I(p, 5).PassaA(Io);
+            Seguono(p, 4, Io, 6); // cosi' gli isolati restano tuoi
+            Seguono(p, 5, Io, 6);
 
             PrevisioneVoce pv = p.DoveArrivaLaVoce(4);
             Assert.AreEqual(MotivoVoce.Arriva, pv.Motivo);
@@ -143,10 +145,12 @@ namespace Taito.Simulazione.Tests
             }
 
 
+            Assert.That(p.VociDelParco.Select(v => v.Settimana), Is.All.EqualTo(1), "la settimana delle sue variazioni");
             p.AvanzaScatto();
+            Assert.That(p.VociDelParco.Count(v => v.Settimana == 2), Is.EqualTo(3), "si tengono tutte, settimana per settimana");
             I(p, 4).PassaA(null);
             p.AvanzaScatto();
-            Assert.That(p.VociDelParco, Is.Empty, "valgono per l'ultimo scatto");
+            Assert.That(p.VociDelParco.Where(v => v.Settimana == 3), Is.Empty, "isolato perso");
         }
 
         [Test]

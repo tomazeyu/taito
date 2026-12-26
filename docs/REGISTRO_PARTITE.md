@@ -35,9 +35,9 @@ Campi comuni a ogni riga:
 | `tipo` | Quando | Contenuto |
 |---|---|---|
 | `inizio` | una volta, all'inizio | `formato`, `data`, `app` (`Application.version`; nelle build fatte con lo strumento c'è anche il commit, per esempio `0.1.0+abc1234`), `seme`, `rivaleScelto` (anche `ACaso`), `rivale` (in campo), `durata`, `tempoRivale`, `parametri` (tutti i valori di `ParametriSimulazione`), `abitanti` (`id`, `nome`, `isolato`) |
-| `situazione` | all'inizio, dopo ogni scatto, dopo ogni scelta e subito prima di `fine` o `interrotta` | `momento` (`inizio`, `scatto`, `scelta`, `fine`) e `stato`: per fazione `isolati`, `uomini`, `liberi`, `denaro`, `sospetto`, `tempo`, `vantaggio` (`SettimaneInVantaggio`), `inScena`, `arresti`; per isolato `tenutoDa`, `uomini`, `seguaci`, `piegati` (coppie [giocatore, rivale]), `pizzo` |
+| `situazione` | all'inizio, dopo ogni scatto, dopo ogni scelta e subito prima di `fine` o `interrotta` | `momento` (`inizio`, `scatto`, `scelta`, `fine`) e `stato`: per fazione `isolati`, `uomini`, `liberi`, `denaro`, `sospetto`, `tempo`, `vantaggio` (`SettimaneInVantaggio`), `inScena`, `arresti`; per isolato `tenutoDa`, `uomini`, `seguaci`, `piegati` (coppie [giocatore, rivale]), `pizzo`; dal Quartiere vivo (T35) anche `ambiente`, `ricchezza`, `salute`, `qualita` (arrotondate a 3 decimali), `merito` (`null` negli isolati di nessuno) e `parco`: `null`, oppure `stato` (`cantiere` o `pronto`), `prontoDa` (la settimana da cui è pronto) e `di` (chi l'ha fatto) |
 | `azione` | ogni azione del giocatore, anche rifiutata | `azione` (`chi`, `tipo`, `bersaglio`, `da`, `quanti`), `motivo`, risorse `prima` e `dopo` (`tempo`, `denaro`, `uomini`, `liberi`, `sospetto`), `effetto` e `rischio` promessi (testi di `Frasi`), poi l'esito vero: `variazioni` (`ab`, `faz`, `gr`, `causa`, `q`, `orig`), `coinvolti`, `scontro`, `scoperta`, `difesa` (vedi sotto) |
-| `scatto` | ogni scatto dell'orologio | nessun campo in più |
+| `scatto` | ogni scatto dell'orologio | `voceDelParco` (T35): il sostegno arrivato davvero dalla voce del parco in quello scatto, sommato per isolato e fazione: lista di `isolato`, `fazione`, `parco` (da dove arriva), `sostegno` (la somma sulle persone, 3 decimali); vuota se non è arrivato niente |
 | `evento` | quando un evento si apre | `evento`, `settimanaEvento`, `abitante`, `isolati`, `scelte` possibili |
 | `scelta` | ogni scelta per un evento | `evento`, `scelta`, `motivo`, risorse `prima` e `dopo`, `effetto` e `rischio` promessi, esito vero come per `azione` |
 | `rivale` | azioni nuove del rivale (da `Partita.Azioni`), dopo ogni scatto, azione e scelta, senza doppioni | `settimanaAzione`, `azione`, `motivo`; per una Difesa fatta anche `difesa` (vedi sotto). Il resto dell'esito non è esposto dal nucleo: si ricava rigiocando |
@@ -58,6 +58,8 @@ Campi comuni a ogni riga:
 Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità di versione del codice.
 
 **Partite registrate prima delle regole dei crediti (T31).** Le partite registrate prima del congedo e dei contributi non si rigiocano più: al rigioco mancano `CongedoPossibile` e `CreditiContributo` e il rigioco si ferma con il messaggio. È previsto: con i contributi le stesse mosse darebbero un'altra partita. Le azioni `Congedare` finiscono nel registro come le altre (`tipo`: `Congedare`).
+
+**Partite registrate prima del Quartiere vivo (T34, T35).** I file vecchi si leggono ancora (i campi nuovi mancano e basta), ma non si rigiocano: al rigioco mancano `QualitaEMerito`, `PizzoImpoverisce`, `ParcoPossibile`, `ParcoDelRivale`, `VoceDelParco` e gli altri valori del Quartiere vivo, e il rigioco si ferma con il messaggio. È previsto: con le regole nuove le stesse mosse darebbero un'altra partita (un test lo controlla con un file di prima ricostruito).
 
 Il confronto usa i totali (isolati, uomini, seguaci, piegati), non i valori di ogni persona. I test confrontano anche quelli, partita contro partita.
 

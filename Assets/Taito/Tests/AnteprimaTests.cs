@@ -102,6 +102,23 @@ namespace Taito.Simulazione.Tests
         }
 
         [Test]
+        public void RegoleDelGioco_PartiteIntere_AnteprimaComeEsegui()
+        {
+            // T35: i parametri del gioco, con qualita', merito, pizzo, parchi e voce accesi, contro tutti e due i rivali.
+            var provati = new HashSet<TipoAzione>();
+            foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
+                for (int seme = 1; seme <= 2; seme++)
+                {
+                    var p = new Partita(new ImpostazioniPartita(seme, rivale, 52), new ParametriSimulazione());
+                    Gioca(p, provati, true, 60);
+                    Assert.That(p.Esito, Is.Not.EqualTo(EsitoPartita.InCorso), "partita intera");
+                    TestContext.Progress.WriteLine($"{rivale} seme {seme}: {p.Esito} alla settimana {p.SettimanaInCorso}, parchi {p.Quartiere.Isolati.Count(b => b.ParcoProntoDa != 0)}, voci {p.VociDelParco.Count}");
+                }
+
+            Assert.That(provati.Contains(TipoAzione.ParcoConIVicini) || provati.Contains(TipoAzione.ParcoAPagamento), Is.True, "anche i parchi");
+        }
+
+        [Test]
         public void OgniTipoDAzione_AnteprimaComeEsegui()
         {
             var provati = new HashSet<TipoAzione>();

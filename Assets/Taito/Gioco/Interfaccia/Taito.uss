@@ -255,6 +255,9 @@
 .targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
+.targa-qualita { margin: 0 2px 0 4px; padding: 0 5px; border-width: 1px; border-radius: 9px; border-color: rgb(183, 189, 127); }
+.targa-qualita-numero { font-size: 15px; color: rgb(232, 232, 196); }
+.segno.segno-qualita { width: 11px; height: 12px; margin: 0 0 0 3px; color: rgb(232, 232, 196); }
 .icona.targa-icona { width: 18px; height: 18px; margin: 0 4px 0 2px; }
 
 /* Obiettivo a caselle */
@@ -272,6 +275,12 @@
 .frase-diviso { color: rgb(222, 213, 194); padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(170, 189, 180); margin-top: 4px; }
 
 /* Guida del giocatore */
+/* T35: la vista Qualita' e il cantiere del parco */
+.legenda-parco { background-color: rgb(111, 174, 82); border-width: 2px; border-color: rgb(230, 221, 198); }
+.unity-button.pulsante-qualita { flex-shrink: 0; margin-left: 8px; }
+.legenda-qualita { position: absolute; left: 12px; bottom: 12px; padding: 8px 10px; border-radius: 5px; background-color: rgba(18, 48, 46, 0.92); max-width: 260px; }
+.legenda-qualita-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); margin-bottom: 4px; }
+.cartellino-cantiere { position: absolute; padding: 1px 5px; border-radius: 3px; font-size: 12px; color: rgb(250, 244, 230); background-color: rgba(43, 38, 34, 0.85); }
 .unity-button.pulsante-guida { -unity-font-style: bold; margin-left: 4px; flex-shrink: 0; }
 /* T33: tutto schermo, prima della guida, spinto a destra. */
 .unity-button.pulsante-schermo { margin-left: auto; flex-shrink: 0; min-width: 42px; padding: 0; align-items: center; justify-content: center; }

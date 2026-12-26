@@ -163,7 +163,7 @@ namespace Taito.Gioco
         public void Scatto(Partita p, double t, int vel)
         {
             if (!Attivo || Chiuso) return;
-            Scrivi(Riga("scatto", p, t, vel));
+            Scrivi(Riga("scatto", p, t, vel).Campo("voceDelParco", VoceDelloScatto(p)));
             Novita(p, t, vel);
             Situazione(p, MomentoScatto, t, vel);
             SeFinita(p, t, vel);
@@ -306,7 +306,13 @@ namespace Taito.Gioco
                     .Campo("uomini", Coppia(isolato.Uomini(IdFazione.Giocatore), isolato.Uomini(IdFazione.Rivale)))
                     .Campo("seguaci", Coppia(seguaci[0], seguaci[1]))
                     .Campo("piegati", Coppia(piegati[0], piegati[1]))
-                    .Campo("pizzo", isolato.PizzoAttivo));
+                    .Campo("pizzo", isolato.PizzoAttivo)
+                    .Campo("ambiente", Math.Round(isolato.Ambiente, 3))
+                    .Campo("ricchezza", Math.Round(isolato.Ricchezza, 3))
+                    .Campo("salute", Math.Round(isolato.Salute, 3))
+                    .Campo("qualita", Math.Round(isolato.Qualita, 3))
+                    .Grezzo("merito", isolato.Merito.HasValue ? Json.Numero(Math.Round(isolato.Merito.Value, 3)) : "null")
+                    .Campo("parco", DelParco(isolato, p.SettimanaInCorso)));
             }
 
             return new OggettoJson()
@@ -314,6 +320,34 @@ namespace Taito.Gioco
                 .Campo("esito", p.Esito.ToString())
                 .Campo("fazioni", fazioni)
                 .Campo("isolati", isolati);
+        }
+
+        /// <summary>T35: il parco dell'isolato (null se non c'e'): "cantiere" o "pronto", da quale settimana, chi l'ha fatto.</summary>
+        private static OggettoJson DelParco(Isolato isolato, int settimana)
+        {
+            StatoParco stato = isolato.Parco(settimana);
+            if (stato == StatoParco.Nessuno) return null;
+            return new OggettoJson()
+                .Campo("stato", stato == StatoParco.Pronto ? "pronto" : "cantiere")
+                .Campo("prontoDa", isolato.ParcoProntoDa)
+                .Campo("di", isolato.ParcoDi?.ToString());
+        }
+
+        /// <summary>
+        /// T35: il sostegno arrivato davvero dalla voce del parco nello scatto appena fatto, sommato per isolato e fazione
+        /// (con il parco da cui arriva). Lista vuota se non e' arrivato niente.
+        /// </summary>
+        private static ListaJson VoceDelloScatto(Partita p)
+        {
+            var lista = new ListaJson();
+            foreach (VoceArrivata v in p.VociDelParco)
+                if (v.Settimana == p.Settimana)
+                    lista.Aggiungi(new OggettoJson()
+                        .Campo("isolato", v.Isolato)
+                        .Campo("fazione", v.Chi.ToString())
+                        .Campo("parco", v.Parco)
+                        .Campo("sostegno", Math.Round(v.SostegnoArrivato, 3)));
+            return lista;
         }
 
         private static ListaJson Coppia(int giocatore, int rivale) => new ListaJson().Aggiungi(giocatore).Aggiungi(rivale);

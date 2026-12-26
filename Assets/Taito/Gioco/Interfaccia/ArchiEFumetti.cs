@@ -100,6 +100,14 @@ namespace Taito.Gioco
         private float _orologio;
         private readonly Dictionary<int, float> _ondaDellIsolato = new Dictionary<int, float>();
 
+        /// <summary>
+        /// T35: il segno della voce del parco, uno per isolato che riceve davvero, dal parco migliore. Fuori dalla coda
+        /// degli archi (non li ritarda), sottile, un po' trasparente e disegnato sotto di loro (non li copre).
+        /// </summary>
+        public const float SecondiDisegnoVoce = 0.8f, InizioRitiroVoce = 1.7f, VitaVoce = 2.5f, OpacitaVoce = 0.7f;
+
+        private readonly List<(int Parco, int Isolato, IdFazione Chi, float Eta)> _voci = new List<(int, int, IdFazione, float)>();
+
         public ArchiEFumetti(VisualElement stratoArchi, VisualElement stratoFumetti, Mappa mappa)
         {
             _mappa = mappa;
@@ -113,6 +121,13 @@ namespace Taito.Gioco
         public int ArchiVivi => _vivi.Count;
         public int ArchiInCoda => _calendario.InCoda;
         public int FumettiVivi => _fumetti.Count;
+        public int VociVive => _voci.Count;
+
+        /// <summary>T35: le voci arrivate nell'ultimo scatto; partono subito, senza aspettare gli archi.</summary>
+        public void Voci(IEnumerable<VoceArrivata> voci)
+        {
+            foreach (VoceArrivata v in voci) _voci.Add((v.Parco, v.Isolato, v.Chi, 0f));
+        }
 
         public void Aggiungi(List<Arco> archi, bool dopoLoScatto, int velocita)
         {
@@ -147,6 +162,7 @@ namespace Taito.Gioco
             foreach (ArcoVivo a in _vivi) _scortaArchi.Push(a);
             _vivi.Clear();
             _inArrivo.Clear();
+            _voci.Clear();
             foreach (Fumetto f in _fumetti.Values) Riponi(f);
             _fumetti.Clear();
             _disegno.Svuota();
@@ -191,6 +207,14 @@ namespace Taito.Gioco
             }
 
             _orologio += dt;
+            for (int i = _voci.Count - 1; i >= 0; i--)
+            {
+                (int parco, int isolato, IdFazione chi, float eta) = _voci[i];
+                eta += dt;
+                if (eta >= VitaVoce) _voci.RemoveAt(i);
+                else _voci[i] = (parco, isolato, chi, eta);
+            }
+
             for (int i = _vivi.Count - 1; i >= 0; i--)
             {
                 ArcoVivo v = _vivi[i];
@@ -471,6 +495,24 @@ namespace Taito.Gioco
         private void Disegna(bool animazioni, Partita partita, Camera camera, IPanel pannello, int? conoscentiDi)
         {
             _disegno.Inizia();
+            // Prima le voci del parco: i tratti dopo, gli archi delle azioni, ci passano sopra.
+            foreach ((int parco, int isolato, IdFazione chi, float eta) in _voci)
+            {
+                Tratto t = _disegno.NuovoTratto();
+                t.Colore = Colore(chi);
+                t.Alfa = OpacitaVoce;
+                t.Schegge = false;
+                t.Leggero = true;
+                t.A = animazioni ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(eta / SecondiDisegnoVoce)) : 1f;
+                t.Da = animazioni && eta > InizioRitiroVoce
+                    ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((eta - InizioRitiroVoce) / (VitaVoce - InizioRitiroVoce))) : 0f;
+                t.Partenza = Nastri.LargaPartenza * 0.5f;
+                t.Arrivo = Nastri.LargaArrivo * 0.5f;
+                t.ConOmbra = false;
+                Curva(t.Punti, Mappa.CentroParco(parco, 0.1f), Punto(Capo.CentroIsolato, isolato, chi), 0.3f, 0.2f, camera, pannello);
+                t.Lunghezza = Nastri.Frazioni(t.Punti, t.Frazioni);
+            }
+
             foreach (ArcoVivo v in _vivi)
             {
                 Arco a = v.Arco.Arco;
@@ -484,6 +526,8 @@ namespace Taito.Gioco
 
                 Tratto t = _disegno.NuovoTratto();
                 t.Colore = colore;
+                t.Alfa = 1f;
+                t.Leggero = false;
                 t.Schegge = a.Spaventa;
                 t.Da = inizio;
                 t.A = fine;
@@ -607,6 +651,10 @@ namespace Taito.Gioco
             public float Lunghezza, Da, A, Partenza, Arrivo;
             public Color Colore;
             public bool Schegge, ConOmbra;
+
+            /// <summary>T35: la voce del parco, piu' trasparente e senza il filo chiaro.</summary>
+            public float Alfa = 1f;
+            public bool Leggero;
         }
 
         /// <summary>Un'onda a terra (riusata).</summary>
@@ -689,9 +737,9 @@ namespace Taito.Gioco
                 {
                     Tratto t = _tratti[i];
                     if (t.Punti.Count < 2) continue;
-                    Forma(p, t, t.Punti, Nastri.BordoScuro, Nastri.Bordo);
-                    Forma(p, t, t.Punti, t.Colore, 0f);
-                    if (!t.Schegge) Nastri.Filo(p, t.Punti, t.Frazioni, t.Da, t.A, Nastri.FiloChiaro, t.Partenza < Nastri.LargaPartenza ? 0.6f : 1f);
+                    Forma(p, t, t.Punti, Trasparente(Nastri.BordoScuro, t.Alfa), Nastri.Bordo);
+                    Forma(p, t, t.Punti, Trasparente(t.Colore, t.Alfa), 0f);
+                    if (!t.Schegge && !t.Leggero) Nastri.Filo(p, t.Punti, t.Frazioni, t.Da, t.A, Nastri.FiloChiaro, t.Partenza < Nastri.LargaPartenza ? 0.6f : 1f);
                 }
 
                 for (int i = 0; i < _usate; i++)
@@ -704,6 +752,8 @@ namespace Taito.Gioco
                     Traccia(p, l, colore, l.Larghezza);
                 }
             }
+
+            private static Color Trasparente(Color c, float alfa) => new Color(c.r, c.g, c.b, c.a * alfa);
 
             private static void Forma(Painter2D p, Tratto t, List<Vector2> punti, Color colore, float allarga)
             {

@@ -149,6 +149,8 @@ namespace Taito.Gioco
                 case TipoAzione.ComprareIlSilenzio: return "Silenzio";
                 case TipoAzione.FareUnFavore: return "Favore";
                 case TipoAzione.Congedare: return "Congeda";
+                case TipoAzione.ParcoConIVicini: return "Coi vicini"; // T35: nel gruppo Parco della barra
+                case TipoAzione.ParcoAPagamento: return "A pagamento";
                 default: return NomeAzione(tipo);
             }
         }
@@ -160,6 +162,8 @@ namespace Taito.Gioco
         public static string NomeNellaGuida(TipoAzione tipo, string tasto)
         {
             string breve = NomeBreve(tipo), lungo = NomeAzione(tipo);
+            // T35: i parchi non hanno tasto.
+            if (tasto == null) return breve == lungo ? breve : $"{breve} · {lungo}";
             return breve == lungo ? $"{breve}  ({tasto})" : $"{breve}  ({tasto}) · {lungo}";
         }
 
@@ -320,7 +324,8 @@ namespace Taito.Gioco
                 case TipoAzione.Intimidire:
                     return $"Rancore +{Numero(p.RancoreIntimidazione)} (+{Numero(p.RancoreIntimidazioneConoscenti)} ai conoscenti); sospetto +{Numero(p.SospettoIntimidazione)}, di più se sei conosciuto. Se ti seguiva, perde il {Percento(p.QuotaSostegnoPersa)} del sostegno.";
                 case TipoAzione.ChiedereIlPizzo:
-                    return $"Il rancore di chi paga sale verso {Numero(p.FondoRancorePizzo)}, meno se l'isolato è ricco.";
+                    return $"Il rancore di chi paga sale verso {Numero(p.FondoRancorePizzo)}, meno se l'isolato è ricco."
+                           + (p.PizzoImpoverisce && p.QualitaEMerito ? $" Finché qualcuno paga, la ricchezza dell'isolato va verso un fondo più basso di {Numero(p.CaloRicchezzaPizzo)}: qualità e merito scendono." : "");
                 case TipoAzione.PunizioneEsemplare:
                     return $"Rancore +{Numero(p.RancorePunizione)} nell'isolato; sospetto +{Numero(p.SospettoPunizione)}. Contraccolpo se la coesione è almeno {Numero(p.SogliaContraccolpo)}: sostegno +{Numero(p.SostegnoContraccolpo)} a chi ti si oppone.";
                 default:
@@ -406,7 +411,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.ChiudeLaFabbrica: return "la fabbrica chiusa";
                 case Simulazione.Causa.Screditare: return "voci messe in giro";
                 case Simulazione.Causa.Merito: return "come va l'isolato";
-                case Simulazione.Causa.VoceDelParco: return "il parco qui vicino";
+                case Simulazione.Causa.VoceDelParco: return "la voce di un parco qui vicino";
                 default: return causa.ToString();
             }
         }
@@ -480,7 +485,14 @@ namespace Taito.Gioco
         /// <summary>Una voce della guida per azione: una riga per "Fa", "Conviene", "Non fa".</summary>
         public sealed record VoceGuida(string Fa, string Conviene, string NonFa);
 
-        public static List<string> GuidaBasi(ParametriSimulazione p) => new List<string>
+        public static List<string> GuidaBasi(ParametriSimulazione p)
+        {
+            List<string> basi = GuidaBasiDiPrima(p);
+            basi.AddRange(GuidaQualita(p));
+            return basi;
+        }
+
+        private static List<string> GuidaBasiDiPrima(ParametriSimulazione p) => new List<string>
         {
             "Ogni persona ha sostegno, paura e rancore verso di te e verso il rivale, da 0 a 100.",
             $"Ti segue con sostegno almeno {Numero(p.SogliaSegue)}. Si piega a te con paura almeno {Numero(p.SogliaSiPiega)}, se non ti segue.",
@@ -563,6 +575,9 @@ namespace Taito.Gioco
                         $"Rancore -{Numero(p.CaloRancoreFavore)} e sostegno +{Numero(p.SostegnoFavore)}.",
                         "Su chi si piega a te con rancore alto: allontana la rivolta.",
                         "Non abbassa la paura; da solo non basta a far seguire.");
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                    return GuidaParco(tipo, p);
                 case TipoAzione.Congedare:
                     return new VoceGuida(
                         $"Un uomo libero in meno: da fine settimana non paghi il suo stipendio ({p.StipendioUomo} crediti).",

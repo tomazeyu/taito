@@ -7,6 +7,8 @@ namespace Taito.Gioco
     /// Che cosa mostra la targa di un isolato (T20). Barra da sinistra chi sta con te (<see cref="ConTe"/>, pieno)
     /// e chi non sta con nessuno ma e' almeno a meta' soglia verso di te (<see cref="VersoTe"/>, chiaro); da destra
     /// lo stesso per il rivale. I divisi a parte. <see cref="Avanti"/>: chi ha piu' persone con se', null a pari.
+    /// T35: <see cref="Qualita"/> il numero intero della qualita' (null con la regola spenta); <see cref="CambioQualita"/>
+    /// +1 o -1 se quel numero e' cambiato con l'ultimo scatto, 0 se no.
     /// </summary>
     public sealed record DatiTarga(
         int Isolato,
@@ -24,12 +26,14 @@ namespace Taito.Gioco
         bool DifesaTua,
         bool DifesaRivale,
         IdFazione? TenutoDa,
-        int Differenza);
+        int Differenza,
+        int? Qualita = null,
+        int CambioQualita = 0);
 
     /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
     public static class Targhe
     {
-        public static DatiTarga Di(Partita p, int isolato, int differenza)
+        public static DatiTarga Di(Partita p, int isolato, int differenza, int cambioQualita = 0)
         {
             Isolato i = p.Quartiere.Isolati[isolato];
             int conTe = 0, versoTe = 0, colRivale = 0, versoRivale = 0, divisi = 0;
@@ -52,7 +56,9 @@ namespace Taito.Gioco
             int settimana = p.SettimanaInCorso;
             return new DatiTarga(isolato, i.Abitanti.Count, conTe, versoTe, colRivale, versoRivale, divisi, avanti,
                 p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
-                i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza);
+                i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza,
+                p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(i.Qualita) : (int?)null,
+                p.Parametri.QualitaEMerito ? cambioQualita : 0);
         }
 
         /// <summary>

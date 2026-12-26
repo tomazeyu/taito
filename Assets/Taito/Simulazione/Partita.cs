@@ -92,7 +92,9 @@ namespace Taito.Simulazione
         /// <summary>§4.1, V49: le voci sul rivale, dalla piu' vecchia.</summary>
         public IReadOnlyList<Voce> Voci => _voci;
 
-        /// <summary>La voce del parco arrivata nell'ultimo scatto: una per isolato raggiunto e fazione (T34).</summary>
+        /// <summary>
+        /// La voce del parco arrivata a ogni scatto, dalla prima settimana: una per settimana, isolato raggiunto e fazione (T34).
+        /// </summary>
         public IReadOnlyList<VoceArrivata> VociDelParco => _vociDelParco;
 
         /// <summary>Chi decide le mosse del rivale (V48); null: il rivale non agisce da solo.</summary>

@@ -9,7 +9,8 @@ namespace Taito.Gioco
     /// La targa di un isolato (T20), sulla strada davanti allo spigolo verso la telecamera: numero, barra (da sinistra
     /// chi sta con te, da destra chi sta col rivale; pieno chi sta con la parte, chiaro chi e' almeno a meta' soglia),
     /// tacca della conquista dal lato di chi e' avanti, freccia della differenza, divisi, uomini, pizzo, difesa,
-    /// tutto su una riga.
+    /// tutto su una riga. T35: la qualita' della vita in un ovale chiaro, con una freccetta aperta se il numero e'
+    /// cambiato dall'ultimo scatto (diversa dalla freccia piena delle persone).
     /// Bordo del colore di chi tiene l'isolato. Con il mouse sull'isolato o sulla targa diventa semitrasparente.
     /// </summary>
     public sealed class Targa : VisualElement
@@ -25,6 +26,9 @@ namespace Taito.Gioco
         private readonly Segno _freccia, _mezzoMezzo;
         private readonly VisualElement _simboli, _divisiBlocco, _uominiTuoiBlocco, _uominiRivaleBlocco;
         private readonly Icona _pizzo, _difesa;
+        private readonly VisualElement _qualitaBlocco;
+        private readonly Label _qualita;
+        private readonly Segno _frecciaQualita;
 
         public int Isolato { get; }
 
@@ -50,6 +54,14 @@ namespace Taito.Gioco
             riga.Add(_freccia);
             _differenza = Testo("", "targa-piccolo");
             riga.Add(_differenza);
+
+            _qualitaBlocco = Blocco("riga", "riga-centrata", "targa-qualita");
+            _qualita = Testo("", "targa-qualita-numero");
+            _qualitaBlocco.Add(_qualita);
+            _frecciaQualita = new Segno { Forma = Segno.Tipo.ApertaSu };
+            _frecciaQualita.AddToClassList("segno-qualita");
+            _qualitaBlocco.Add(_frecciaQualita);
+            riga.Add(_qualitaBlocco);
             Add(riga);
 
             // I simboli sulla stessa riga del numero: una targa bassa copre meno le persone dell'isolato dietro.
@@ -121,6 +133,15 @@ namespace Taito.Gioco
                 _differenza.text = d.Differenza > 0 ? $"+{d.Differenza}" : d.Differenza.ToString();
             }
 
+            Elementi.Mostra(_qualitaBlocco, d.Qualita.HasValue);
+            if (d.Qualita.HasValue)
+            {
+                _qualita.text = d.Qualita.Value.ToString();
+                Elementi.Mostra(_frecciaQualita, d.CambioQualita != 0);
+                _frecciaQualita.Forma = d.CambioQualita > 0 ? Segno.Tipo.ApertaSu : Segno.Tipo.ApertaGiu;
+                _frecciaQualita.MarkDirtyRepaint();
+            }
+
             Elementi.Mostra(_divisiBlocco, d.Divisi > 0);
             _divisi.text = d.Divisi.ToString();
             Elementi.Mostra(_uominiTuoiBlocco, d.UominiTuoi > 0);
@@ -159,7 +180,7 @@ namespace Taito.Gioco
     /// <summary>Piccoli segni disegnati dal codice per la targa: frecce, omino, pallino meta' e meta'.</summary>
     public sealed class Segno : VisualElement
     {
-        public enum Tipo { Su, Giu, Uomo, MezzoMezzo }
+        public enum Tipo { Su, Giu, Uomo, MezzoMezzo, ApertaSu, ApertaGiu }
 
         public Tipo Forma { get; set; }
 
@@ -189,6 +210,20 @@ namespace Taito.Gioco
                     p.LineTo(c + new Vector2(-s * 0.4f, -v * s * 0.3f));
                     p.ClosePath();
                     p.Fill();
+                    break;
+                case Tipo.ApertaSu:
+                case Tipo.ApertaGiu:
+                    // T35: la freccetta della qualita', aperta e disegnata a tratto.
+                    float w = Forma == Tipo.ApertaSu ? -1f : 1f;
+                    p.strokeColor = resolvedStyle.color;
+                    p.lineWidth = Mathf.Max(1.5f, s * 0.16f);
+                    p.lineCap = LineCap.Round;
+                    p.lineJoin = LineJoin.Round;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.38f, -w * s * 0.2f));
+                    p.LineTo(c + new Vector2(0, w * s * 0.25f));
+                    p.LineTo(c + new Vector2(s * 0.38f, -w * s * 0.2f));
+                    p.Stroke();
                     break;
                 case Tipo.Uomo:
                     p.BeginPath();

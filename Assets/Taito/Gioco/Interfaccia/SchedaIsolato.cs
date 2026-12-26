@@ -48,16 +48,33 @@ namespace Taito.Gioco
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
 
             VisualElement dati = Blocco("tabella");
-            Dato(dati, "Coesione", $"{(int)Math.Round(isolato.Coesione)} · ricchezza {(int)Math.Round(isolato.Ricchezza)}");
+            // T35: con la qualita' accesa la ricchezza sta nella sua sezione, con il perche'.
+            Dato(dati, "Coesione", par.QualitaEMerito ? $"{(int)Math.Round(isolato.Coesione)}"
+                : $"{(int)Math.Round(isolato.Coesione)} · ricchezza {(int)Math.Round(isolato.Ricchezza)}");
             Dato(dati, "Uomini", $"tuoi {isolato.Uomini(Tu)} · del rivale {isolato.Uomini(IdFazione.Rivale)}");
             if (isolato.PizzoAttivo)
                 Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
             fissa.Add(dati);
+            Qualita(fissa, p, id);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
             Presidio(fissa, p, id, fai, ridisegna, suggerimento);
+        }
+
+        /// <summary>T35: qualita', le tre voci con il perche', merito ed effetto; il parco e la sua voce.</summary>
+        private static void Qualita(VisualElement dove, Partita p, int id)
+        {
+            List<(string Voce, string Valore)> righe = Frasi.QualitaDellIsolato(p, id);
+            if (righe.Count == 0) return;
+            dove.Add(Testo(Frasi.TitoloQualita, "sezione"));
+            VisualElement tabella = Blocco("tabella");
+            foreach ((string voce, string valore) in righe) Dato(tabella, voce, valore);
+            string parco = Frasi.ParcoQui(p, id);
+            if (parco != null) Dato(tabella, "Parco", parco);
+            dove.Add(tabella);
+            foreach (string riga in Frasi.VoceDaQui(p, id).Concat(Frasi.VoceVersoQui(p, id))) dove.Add(Testo(riga, "piccolo"));
         }
 
         private static double Percento(int quanti, int su) => su == 0 ? 0 : 100.0 * quanti / su;

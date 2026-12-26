@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Taito.Simulazione;
 
@@ -13,7 +14,12 @@ namespace Taito.Gioco
         RivaleArrestato,
 
         /// <summary>T32: una tua Difesa respinta.</summary>
-        DifesaRespinta
+        DifesaRespinta,
+
+        /// <summary>T35: un parco cominciato, finito; la voce di un parco che arriva in un isolato per la prima volta.</summary>
+        ParcoCominciato,
+        ParcoFinito,
+        VoceDelParco
     }
 
     /// <summary>
@@ -43,6 +49,11 @@ namespace Taito.Gioco
         private Posizione[] _posizioni;
         private int[] _netta;
         private int[] _differenza;
+        private StatoParco[] _parchi;
+        private int[] _qualita;
+        private int[] _cambioQualita;
+        private int _vociLette;
+        private readonly HashSet<(int Parco, int Isolato, IdFazione Chi)> _vociViste = new HashSet<(int, int, IdFazione)>();
 
         /// <summary>Tutti i fatti, dal piu' vecchio al piu' recente.</summary>
         public IReadOnlyList<FattoCronaca> Fatti => _fatti;
@@ -55,6 +66,12 @@ namespace Taito.Gioco
         /// Comprende il turno del rivale che segue lo scatto. 0 prima del primo scatto.
         /// </summary>
         public int Differenza(int isolato) => _differenza == null ? 0 : _differenza[isolato];
+
+        /// <summary>
+        /// Per la targa (T35): +1 se il numero intero della qualita' e' salito con l'ultimo scatto, -1 se e' sceso, 0 se e'
+        /// uguale (o prima del primo scatto). Conta il numero scritto, non i decimali.
+        /// </summary>
+        public int CambioQualita(int isolato) => _cambioQualita == null ? 0 : _cambioQualita[isolato];
 
         /// <summary>Gli ultimi fatti, dal piu' recente.</summary>
         public List<FattoCronaca> Ultimi(int quanti)
@@ -74,8 +91,10 @@ namespace Taito.Gioco
                 for (int i = 0; i < _causeLette.Length; i++) _causeLette[i] = p.Cause.Di(i).Count;
                 _azioniLette = p.Azioni.Count;
                 _arresti = p.Fazione(Lui).Arresti;
+                _vociLette = p.VociDelParco.Count;
                 Fotografa(p);
                 _differenza = new int[isolati];
+                _cambioQualita = new int[isolati];
                 return;
             }
 
@@ -93,9 +112,13 @@ namespace Taito.Gioco
 
             if (scatto)
             {
-                int[] nettaPrima = _netta;
+                int[] nettaPrima = _netta, qualitaPrima = _qualita;
                 Fotografa(p);
-                for (int i = 0; i < isolati; i++) _differenza[i] = _netta[i] - nettaPrima[i];
+                for (int i = 0; i < isolati; i++)
+                {
+                    _differenza[i] = _netta[i] - nettaPrima[i];
+                    _cambioQualita[i] = Math.Sign(_qualita[i] - qualitaPrima[i]);
+                }
             }
             else
             {
@@ -111,7 +134,15 @@ namespace Taito.Gioco
             int isolati = p.Quartiere.Isolati.Count;
             _tenuti = new IdFazione?[isolati];
             _netta = new int[isolati];
-            for (int i = 0; i < isolati; i++) _tenuti[i] = p.Quartiere.Isolati[i].TenutoDa;
+            _parchi = new StatoParco[isolati];
+            _qualita = new int[isolati];
+            for (int i = 0; i < isolati; i++)
+            {
+                Isolato b = p.Quartiere.Isolati[i];
+                _tenuti[i] = b.TenutoDa;
+                _parchi[i] = b.Parco(p.SettimanaInCorso);
+                _qualita[i] = Frasi.QualitaIntera(b.Qualita);
+            }
             _posizioni = new Posizione[p.Quartiere.Abitanti.Count];
             foreach (Abitante a in p.Quartiere.Abitanti)
             {
@@ -182,6 +213,24 @@ namespace Taito.Gioco
                         $"{persone} {con} nell'isolato {i}."));
                 }
             }
+
+            // T35: i parchi appena finiti; la voce di un parco solo la prima volta che arriva in un isolato.
+            for (int i = 0; i < p.Quartiere.Isolati.Count; i++)
+            {
+                Isolato b = p.Quartiere.Isolati[i];
+                if (_parchi[i] == StatoParco.Cantiere && b.Parco(p.SettimanaInCorso) == StatoParco.Pronto)
+                    Aggiungi(new FattoCronaca(settimana, GenereFatto.ParcoFinito, b.ParcoDi ?? Tu, i, 1, null,
+                        Frasi.ParcoFinito(b.ParcoDi, i, p.Rivale)));
+            }
+
+            for (int i = _vociLette; i < p.VociDelParco.Count; i++)
+            {
+                VoceArrivata v = p.VociDelParco[i];
+                if (_vociViste.Add((v.Parco, v.Isolato, v.Chi)))
+                    Aggiungi(new FattoCronaca(settimana, GenereFatto.VoceDelParco, v.Chi, v.Isolato, 1, null, Frasi.VoceArriva(v, p.Rivale)));
+            }
+
+            _vociLette = p.VociDelParco.Count;
         }
 
         /// <summary>Le azioni riuscite del rivale non ancora lette, raggruppate per tipo e isolato.</summary>
@@ -189,6 +238,7 @@ namespace Taito.Gioco
         {
             var gruppi = new List<(int Settimana, TipoAzione Tipo, int? Isolato, int Quanti)>();
             var difese = new List<(int Settimana, EsitoDifesa Difesa, IdFazione Chi)>();
+            var parchi = new List<(int Settimana, IdFazione Chi, int Isolato)>();
             for (int i = _azioniLette; i < p.Azioni.Count; i++)
             {
                 AzioneFatta fatta = p.Azioni[i];
@@ -197,6 +247,12 @@ namespace Taito.Gioco
                 if (fatta.Difesa != null && (fatta.Azione.Chi == Lui || fatta.Difesa.Respinta))
                 {
                     difese.Add((fatta.Settimana, fatta.Difesa, fatta.Azione.Chi));
+                    continue;
+                }
+
+                if (fatta.Azione.Tipo == TipoAzione.ParcoConIVicini || fatta.Azione.Tipo == TipoAzione.ParcoAPagamento)
+                {
+                    parchi.Add((fatta.Settimana, fatta.Azione.Chi, fatta.Azione.Bersaglio));
                     continue;
                 }
 
@@ -219,6 +275,12 @@ namespace Taito.Gioco
                         Frasi.DifesaDelRivale(d, p.Rivale, settimana))
                     : new FattoCronaca(settimana, GenereFatto.DifesaRespinta, Tu, d.Isolato, 1, TipoAzione.OrganizzareLaDifesa,
                         Frasi.TuaDifesaRespinta(d, p.Rivale, settimana)));
+            foreach ((int settimana, IdFazione chi, int isolato) in parchi)
+            {
+                int pronto = p.Quartiere.Isolati[isolato].ParcoProntoDa;
+                Aggiungi(new FattoCronaca(settimana, GenereFatto.ParcoCominciato, chi, isolato, 1, null,
+                    Frasi.ParcoCominciato(chi, isolato, pronto - settimana, p.Rivale)));
+            }
         }
 
         /// <summary>Dove e' successa: l'isolato bersaglio, o quello della persona; per il presidio l'isolato d'arrivo.</summary>

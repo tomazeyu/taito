@@ -33,6 +33,10 @@ namespace Taito.Gioco
             string costo = Costo(a.Tempo, a.Denaro);
             var testo = new List<string>();
 
+            // T35: il parco non cambia niente subito; si dice che cosa succedera' e quando.
+            if (tipo == TipoAzione.ParcoConIVicini || tipo == TipoAzione.ParcoAPagamento)
+                return AnteprimaParco(partita, azione, a.Tempo, a.Denaro);
+
             // T32: respinta. L'avviso con i numeri va in cima al riquadro (AvvisoDifesa); qui quello che fa lo stesso.
             if (tipo == TipoAzione.OrganizzareLaDifesa && a.Difesa != null && a.Difesa.Respinta)
             {

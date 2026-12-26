@@ -133,6 +133,7 @@ namespace Taito.Gioco
             _proprieta ??= new MaterialPropertyBlock();
 
             _materialeCornici = blocco;
+            _materialeParchi = blocco;
             CostruisciFondale(blocco);
 
             foreach (Isolato isolato in partita.Quartiere.Isolati)
@@ -327,7 +328,7 @@ namespace Taito.Gioco
             if (_partita == null) return;
 
             for (int i = 0; i < _blocchi.Count; i++)
-                _blocchi[i].Verso(Colori.DellIsolato(_partita, _partita.Quartiere.Isolati[i]), AltezzaBlocco);
+                _blocchi[i].Verso(ColoreBlocco(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
             foreach (Pedina pedina in _pedine) pedina.Verso(AspettoPersona.Di(_partita, pedina.Abitante));
 
@@ -335,6 +336,7 @@ namespace Taito.Gioco
             _durata = durata;
             Disegna(durata <= 0f ? 1f : 0f);
             AggiornaSegni();
+            AggiornaParchi();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
@@ -540,6 +542,7 @@ namespace Taito.Gioco
             _abitanteScelto = null;
             _staccionate.Clear();
             _tentativi.Clear();
+            _parchi.Clear();
             _sedi[0] = _sedi[1] = null;
             _stoffe[0] = _stoffe[1] = null;
             _partita = null;

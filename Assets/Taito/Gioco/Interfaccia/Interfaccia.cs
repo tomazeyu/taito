@@ -44,6 +44,11 @@ namespace Taito.Gioco
         private Menu _menu;
         private Targa[] _targhe;
 
+        /// <summary>T35: la vista Qualita' (pulsante e legenda) e i cartellini dei cantieri.</summary>
+        private Interruttore _qualita;
+        private VisualElement _legendaQualita;
+        private Label[] _cartellini;
+
         /// <summary>Dove stanno le targhe in questo fotogramma: i fumetti cercano di non coprirle (T25).</summary>
         private readonly List<Rect> _riquadriTarghe = new List<Rect>();
         private int _versioneTarghe = -1;
@@ -100,6 +105,13 @@ namespace Taito.Gioco
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
             _azioni.ApriGuida = tipo => _guida.Apri(tipo);
+            // T35: la vista Qualita', con la sua legenda in basso a sinistra sulla mappa.
+            _qualita = new Interruttore(Frasi.PulsanteQualita, () => _mappa.MostraQualita(!_mappa.InVistaQualita));
+            _qualita.Pulsante.AddToClassList("pulsante-qualita");
+            _suggerimento.Collega(_qualita.Pulsante, () => Frasi.SpiegaVistaQualita);
+            radice.Q("barra").Add(_qualita.Pulsante);
+            _legendaQualita = LegendaQualita();
+            radice.Q("centro").Add(_legendaQualita);
             // T33: tutto schermo o finestra, accanto alla guida.
             Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo");
             schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
@@ -126,6 +138,38 @@ namespace Taito.Gioco
             }
 
             _selezione.TargaSotto = TargaSotto;
+
+            _cartellini = new Label[Rete.NumeroIsolati];
+            for (int id = 0; id < _cartellini.Length; id++)
+            {
+                _cartellini[id] = Testo("", "cartellino-cantiere");
+                _cartellini[id].pickingMode = PickingMode.Ignore;
+                Mostra(_cartellini[id], false);
+                strato.Add(_cartellini[id]);
+            }
+        }
+
+        /// <summary>T35: i 5 gradini della vista Qualita', dal piu' alto, con il prato del parco.</summary>
+        private static VisualElement LegendaQualita()
+        {
+            VisualElement legenda = Blocco("legenda-qualita");
+            legenda.pickingMode = PickingMode.Ignore;
+            legenda.Add(Testo(Frasi.TitoloLegendaQualita, "legenda-qualita-titolo"));
+            for (int g = VistaQualita.Gradini.Length - 1; g >= 0; g--)
+            {
+                VisualElement riga = Blocco("riga", "riga-legenda");
+                int c = VistaQualita.Gradini[g];
+                VisualElement quadratino = Blocco("quadratino-legenda");
+                quadratino.style.backgroundColor = new Color(((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f);
+                riga.Add(quadratino);
+                riga.Add(Testo(VistaQualita.Etichetta(g), "piccolo"));
+                legenda.Add(riga);
+            }
+
+            legenda.Add(Testo(Frasi.LegendaVistaQualita, "piccolo", "attenuato"));
+            legenda.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            Mostra(legenda, false);
+            return legenda;
         }
 
         /// <summary>Clic su una riga della cronaca, sulla voce del rivale: seleziona l'isolato.</summary>
@@ -173,8 +217,18 @@ namespace Taito.Gioco
             else _reazioni.Mostra(reazione);
         }
 
-        private void NuoviArchi(System.Collections.Generic.List<Arco> archi, bool dopoLoScatto) =>
+        private void NuoviArchi(System.Collections.Generic.List<Arco> archi, bool dopoLoScatto)
+        {
             _archi.Aggiungi(archi, dopoLoScatto, _avvio.Orologio?.Velocita ?? 1);
+            Partita p = _avvio.Partita;
+            if (!dopoLoScatto || p == null) return;
+
+            // T35: il segno della voce e, per i parchi appena finiti, due fumetti (uno dentro, uno accanto).
+            _archi.Voci(ParcoSullaMappa.VociDelloScatto(p));
+            foreach (int parco in ParcoSullaMappa.ParchiAppenaFiniti(p))
+                foreach (Reazione fumetto in ParcoSullaMappa.FumettiDelParco(p, parco))
+                    _archi.Reazione(fumetto);
+        }
 
         private void Update()
         {
@@ -189,6 +243,8 @@ namespace Taito.Gioco
                 _menu.Mostra(inMenu);
                 Mostra(_gioco, !inMenu);
                 foreach (Targa targa in _targhe) Mostra(targa, !inMenu);
+                foreach (Label cartellino in _cartellini) Mostra(cartellino, false);
+                if (inMenu) _mappa.MostraQualita(false);
                 if (inMenu)
                 {
                     _guida.Chiudi();
@@ -212,6 +268,7 @@ namespace Taito.Gioco
             RigaMano();
             Riquadro();
             MettiTarghe();
+            Qualita();
             if (_partitaArchi != _avvio.Partita)
             {
                 _partitaArchi = _avvio.Partita;
@@ -320,6 +377,39 @@ namespace Taito.Gioco
 
         private Descrizione _ultimaDescrizione;
 
+        /// <summary>
+        /// T35: il pulsante Qualita' (solo con la regola accesa), la sua legenda e il cartellino di ogni cantiere,
+        /// sopra il centro del parco, con le settimane che mancano.
+        /// </summary>
+        private void Qualita()
+        {
+            Partita p = _avvio.Partita;
+            bool regola = p.Parametri.QualitaEMerito;
+            Mostra(_qualita.Pulsante, regola);
+            if (!regola && _mappa.InVistaQualita) _mappa.MostraQualita(false);
+            _qualita.Acceso = _mappa.InVistaQualita;
+            Mostra(_legendaQualita, _mappa.InVistaQualita);
+
+            IPanel pannello = _documento.rootVisualElement.panel;
+            if (_camera == null || pannello == null) return;
+            float scala = ScalaTarga(_camera.orthographicSize);
+            for (int id = 0; id < _cartellini.Length; id++)
+            {
+                bool cantiere = p.Quartiere.Isolati[id].Parco(p.SettimanaInCorso) == StatoParco.Cantiere;
+                Mostra(_cartellini[id], cantiere);
+                if (!cantiere) continue;
+                _cartellini[id].text = ParcoSullaMappa.Cartellino(p, id);
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.PostoCartellino(id), _camera);
+                Rect misura = _cartellini[id].layout;
+                float larga = float.IsNaN(misura.width) ? 0f : misura.width, alta = float.IsNaN(misura.height) ? 0f : misura.height;
+                bool dalDavanti = _camera.transform.forward.z > 0f;
+                _cartellini[id].style.left = punto.x - larga / 2f;
+                _cartellini[id].style.top = dalDavanti ? punto.y - alta - 2f : punto.y + 2f;
+                _cartellini[id].style.transformOrigin = new TransformOrigin(Length.Percent(50), dalDavanti ? Length.Percent(100) : Length.Percent(0));
+                _cartellini[id].style.scale = new Scale(new Vector3(scala, scala, 1f));
+            }
+        }
+
         private void Fai(Azione azione) => _avvio.Esegui(azione);
 
         /// <summary>
@@ -359,7 +449,7 @@ namespace Taito.Gioco
             {
                 _versioneTarghe = _avvio.Versione;
                 for (int id = 0; id < _targhe.Length; id++)
-                    _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0));
+                    _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0, _avvio.Cronaca?.CambioQualita(id) ?? 0));
             }
 
             int? sotto = _selezione.SottoIsolato

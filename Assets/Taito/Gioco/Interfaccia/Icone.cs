@@ -84,6 +84,14 @@ namespace Taito.Gioco
                 _p.Stroke();
             }
 
+            /// <summary>T35: l'albero dei due parchi, a sinistra.</summary>
+            private void Albero()
+            {
+                Cerchio(9, 9, 5.5f);
+                Linea(9, 14.5f, 9, 21);
+                Linea(3, 21, 15, 21);
+            }
+
             public void Disegna(TipoAzione tipo)
             {
                 switch (tipo)
@@ -163,6 +171,16 @@ namespace Taito.Gioco
                         Chiusa(3, 9, 7, 9, 12, 5, 12, 19, 7, 15, 3, 15);
                         Linea(15, 9, 21, 15);
                         Linea(21, 9, 15, 15);
+                        break;
+                    case TipoAzione.ParcoConIVicini: // albero e una persona
+                        Albero();
+                        Cerchio(19, 12, 2f);
+                        ArcoAlto(19, 20, 3.5f);
+                        break;
+                    case TipoAzione.ParcoAPagamento: // albero e una moneta
+                        Albero();
+                        Cerchio(19, 16, 3.5f);
+                        Linea(19, 14, 19, 18);
                         break;
                     case TipoAzione.FareUnFavore: // pacco regalo
                         Chiusa(4, 10, 20, 10, 20, 21, 4, 21);

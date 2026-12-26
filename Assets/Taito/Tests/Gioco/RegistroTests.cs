@@ -7,6 +7,8 @@ using NUnit.Framework;
 using Taito.Gioco;
 using Taito.Simulazione;
 
+using static Taito.Gioco.Tests.Prova;
+
 namespace Taito.Gioco.Tests
 {
     /// <summary>Il registro delle partite (T18): legge soltanto, si rigioca, resiste agli errori di scrittura.</summary>
@@ -82,13 +84,18 @@ namespace Taito.Gioco.Tests
         internal static readonly DateTime Data = new DateTime(2026, 12, 25, 15, 30, 12);
 
         /// <summary>Fa quello che fa Avvio: ogni mossa passa dalla partita e poi, se c'e', dal registro.</summary>
+        /// <summary>I parametri del gioco, con le regole del Quartiere vivo accese: gli stessi che usa il rigioco.</summary>
+        internal static ParametriSimulazione DelGioco => new ParametriSimulazione();
+
         internal sealed class Giocata
         {
             private double _t;
 
-            public Giocata(ImpostazioniPartita impostazioni, RegistroPartita registro)
+            /// <param name="parametri">Se mancano: le regole di prima, per esteso (i test di prima restano uguali). I test del
+            /// registro passano i parametri del gioco, gli stessi del rigioco.</param>
+            public Giocata(ImpostazioniPartita impostazioni, RegistroPartita registro, ParametriSimulazione parametri = null)
             {
-                P = new Partita(impostazioni);
+                P = new Partita(impostazioni, parametri ?? RegoleDiPrima());
                 R = registro;
                 R?.Inizio(P, Nomi.Assegna(impostazioni.Seme, P.Quartiere.Abitanti.Count), "test", Data, 0, 1);
             }
@@ -223,7 +230,7 @@ namespace Taito.Gioco.Tests
         {
             RegistroPartita registro = RegistroPartita.Apri(_cartella, Data, seme, m => Assert.Fail(m));
             Assert.That(registro, Is.Not.Null);
-            return new Giocata(new ImpostazioniPartita(seme, rivale, durata), registro).Gioca(turno, scelta, finoAllaSettimana);
+            return new Giocata(new ImpostazioniPartita(seme, rivale, durata), registro, DelGioco).Gioca(turno, scelta, finoAllaSettimana);
         }
 
         private static List<Dictionary<string, object>> Righe(string percorso)
@@ -274,8 +281,8 @@ namespace Taito.Gioco.Tests
         {
             var impostazioni = new ImpostazioniPartita(seme, rivale, 26);
             using var scrittore = new StringWriter();
-            Giocata con = new Giocata(impostazioni, new RegistroPartita(scrittore)).Gioca(Attivista, Prima);
-            Giocata senza = new Giocata(impostazioni, null).Gioca(Attivista, Prima);
+            Giocata con = new Giocata(impostazioni, new RegistroPartita(scrittore), DelGioco).Gioca(Attivista, Prima);
+            Giocata senza = new Giocata(impostazioni, null, DelGioco).Gioca(Attivista, Prima);
 
             Assert.That(scrittore.ToString().Length, Is.GreaterThan(0));
             Assert.That(RegistroPartita.Stato(con.P).ToString(), Is.EqualTo(RegistroPartita.Stato(senza.P).ToString()));
@@ -335,6 +342,97 @@ namespace Taito.Gioco.Tests
         /// <summary>Trovati giocando (vedi i due test sopra, che controllano che la partita finisca proprio cosi').</summary>
         internal const int SemeFinePerAzione = 4, SemeFinePerScelta = 1;
 
+        // ---------------------------------------------------------------- Quartiere vivo (T35): le regole del gioco
+
+        /// <summary>Un parco con i vicini o a pagamento dove si puo', poi come <see cref="Attivista"/>.</summary>
+        internal static void AttivistaConParchi(Giocata g)
+        {
+            Partita p = g.P;
+            foreach (TipoAzione tipo in ElencoAzioni.Parchi)
+                foreach (Isolato i in p.Quartiere.Isolati)
+                {
+                    VoceAzione parco = ElencoAzioni.PerIsolato(p, i.Id).First(v => v.Azione.Tipo == tipo);
+                    if (!parco.Possibile) continue;
+                    Fai(g, parco);
+                    break;
+                }
+
+            Attivista(g);
+        }
+
+        private static IEnumerable<Dictionary<string, object>> Oggetti(object lista) => ((List<object>)lista).Cast<Dictionary<string, object>>();
+
+        [TestCase(TipoRivale.BandaDelMercato)]
+        [TestCase(TipoRivale.AttivistaRivale)]
+        public void RegoleDelGioco_PartiteIntere_ConParchi_SiScrivonoSiRileggonoESiRigiocano(TipoRivale rivale)
+        {
+            int parchi = 0, voci = 0;
+            foreach (int seme in new[] { 1, 2, 3 })
+            {
+                Giocata g = GiocaSuFile(seme, rivale, 52, AttivistaConParchi, Prima);
+                g.Esci();
+                Assert.That(g.P.Esito, Is.Not.EqualTo(EsitoPartita.InCorso), $"seme {seme}: partita intera");
+                Assert.That(g.P.Parametri.VoceDelParco && g.P.Parametri.ParcoDelRivale, Is.True, "le regole del gioco");
+
+                List<Dictionary<string, object>> righe = Righe(g.R.Percorso);
+                foreach (Dictionary<string, object> riga in righe.Where(r => Tipo(r) == "situazione"))
+                    foreach (Dictionary<string, object> isolato in Oggetti(((Dictionary<string, object>)riga["stato"])["isolati"]))
+                    {
+                        foreach (string campo in new[] { "ambiente", "ricchezza", "salute", "qualita", "merito", "parco" })
+                            Assert.That(isolato.ContainsKey(campo), Is.True, campo);
+                        if (isolato["parco"] is Dictionary<string, object> parco)
+                        {
+                            parchi++;
+                            Assert.That((string)parco["stato"], Is.EqualTo("cantiere").Or.EqualTo("pronto"));
+                            Assert.That(parco.ContainsKey("prontoDa") && parco.ContainsKey("di"), Is.True);
+                        }
+                    }
+
+                double nelFile = 0;
+                foreach (Dictionary<string, object> riga in righe.Where(r => Tipo(r) == "scatto"))
+                    foreach (Dictionary<string, object> voce in Oggetti(riga["voceDelParco"]))
+                    {
+                        voci++;
+                        nelFile += Convert.ToDouble(voce["sostegno"], CultureInfo.InvariantCulture);
+                    }
+
+                Assert.That(nelFile, Is.EqualTo(g.P.VociDelParco.Sum(v => v.SostegnoArrivato)).Within(0.01 * (g.P.VociDelParco.Count + 1)),
+                    "il sostegno arrivato davvero, sommato per isolato e fazione");
+
+                RigiocaPartita rigioco = RigiocaPartita.DaFile(g.R.Percorso);
+                ComeLOriginale(rigioco, g, $"seme {seme}");
+            }
+
+            Assert.That(parchi, Is.GreaterThan(0), "nelle partite ci sono parchi");
+            Assert.That(voci, Is.GreaterThan(0), "e la voce arriva da qualche parte");
+        }
+
+        [Test]
+        public void FileDiPrima_SiLeggeMaNonSiRigioca()
+        {
+            Giocata g = GiocaSuFile(2, TipoRivale.BandaDelMercato, 26, Attivista, Prima, 6);
+            g.Esci();
+
+            // Come un file scritto prima del Quartiere vivo: senza le regole nuove nei parametri e senza i campi nuovi.
+            string[] nuove = { "QualitaEMerito", "PizzoImpoverisce", "ParcoPossibile", "ParcoDelRivale", "VoceDelParco" };
+            var vecchie = new List<string>();
+            foreach (string riga in File.ReadAllLines(g.R.Percorso))
+            {
+                string vecchia = riga;
+                foreach (string nome in nuove) vecchia = vecchia.Replace($"\"{nome}\":\"True\",", "");
+                vecchia = System.Text.RegularExpressions.Regex.Replace(vecchia, @",""ambiente"":[^,]*,""ricchezza"":[^,]*,""salute"":[^,]*,""qualita"":[^,]*,""merito"":[^,]*,""parco"":(null|\{[^}]*\})", "");
+                vecchia = System.Text.RegularExpressions.Regex.Replace(vecchia, @",""voceDelParco"":\[[^\]]*\]", "");
+                vecchie.Add(vecchia);
+            }
+
+            Assert.That(vecchie.Any(r => r.Contains("qualita") || r.Contains("voceDelParco") || r.Contains("\"VoceDelParco\"")), Is.False, "il file di prova e' come uno di prima");
+            foreach (string riga in vecchie) Assert.DoesNotThrow(() => Json.Leggi(riga), "si legge ancora");
+
+            var errore = Assert.Throws<InvalidDataException>(() => RigiocaPartita.Da(vecchie));
+            StringAssert.Contains("regole diverse", errore.Message);
+            StringAssert.Contains("VoceDelParco", errore.Message);
+        }
+
         // ---------------------------------------------------------------- righe
 
         [Test]
@@ -347,7 +445,7 @@ namespace Taito.Gioco.Tests
                 Assert.That(12.5.ToString(), Is.EqualTo("12,5"), "la lingua del test deve usare la virgola");
 
                 using var scrittore = new StringWriter();
-                Giocata g = new Giocata(new ImpostazioniPartita(6, TipoRivale.ACaso, 26), new RegistroPartita(scrittore))
+                Giocata g = new Giocata(new ImpostazioniPartita(6, TipoRivale.ACaso, 26), new RegistroPartita(scrittore), DelGioco)
                     .Gioca(Attivista, Prima);
                 g.Esci();
 
@@ -374,7 +472,7 @@ namespace Taito.Gioco.Tests
         public void Rivale_SenzaDoppioni_AncheDopoUnaScelta_ESituazioneDopoOgniScelta()
         {
             using var scrittore = new StringWriter();
-            Giocata g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), new RegistroPartita(scrittore))
+            Giocata g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), new RegistroPartita(scrittore), DelGioco)
                 .Gioca(Attivista, Prima);
             g.Esci();
             List<Dictionary<string, object>> righe = Righe(scrittore);
@@ -444,7 +542,7 @@ namespace Taito.Gioco.Tests
             Assert.That(registro, Is.Null);
             Assert.That(avvisi, Has.Count.EqualTo(1));
 
-            Giocata g = new Giocata(new ImpostazioniPartita(1, TipoRivale.ACaso, 26), registro).Gioca(Attivista, Prima);
+            Giocata g = new Giocata(new ImpostazioniPartita(1, TipoRivale.ACaso, 26), registro, DelGioco).Gioca(Attivista, Prima);
             Assert.That(g.P.Esito, Is.Not.EqualTo(EsitoPartita.InCorso));
         }
 
@@ -454,9 +552,9 @@ namespace Taito.Gioco.Tests
             var avvisi = new List<string>();
             var registro = new RegistroPartita(new ScrittoreCheSiRompe(5), avvisi.Add);
             var impostazioni = new ImpostazioniPartita(7, TipoRivale.ACaso, 26);
-            Giocata con = new Giocata(impostazioni, registro).Gioca(Attivista, Prima);
+            Giocata con = new Giocata(impostazioni, registro, DelGioco).Gioca(Attivista, Prima);
             con.Esci();
-            Giocata senza = new Giocata(impostazioni, null).Gioca(Attivista, Prima);
+            Giocata senza = new Giocata(impostazioni, null, DelGioco).Gioca(Attivista, Prima);
 
             Assert.That(registro.Attivo, Is.False);
             Assert.That(avvisi, Has.Count.EqualTo(1));

@@ -87,6 +87,17 @@ namespace Taito.Gioco
             TipoAzione.PunizioneEsemplare, TipoAzione.ComprareIlSilenzio, TipoAzione.FareUnFavore
         };
 
+        /// <summary>I due parchi (T35): nella barra in un gruppo a parte, senza tasto.</summary>
+        public static readonly TipoAzione[] Parchi = { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento };
+
+        /// <summary>Le azioni della barra e della guida: le 13 di <see cref="Tutte"/>, poi i parchi se la regola e' accesa.</summary>
+        public static List<TipoAzione> DellaBarra(ParametriSimulazione p)
+        {
+            var tutte = new List<TipoAzione>(Tutte);
+            if (p.ParcoPossibile) tutte.AddRange(Parchi);
+            return tutte;
+        }
+
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) => System.Array.IndexOf(SenzaBersaglio, tipo) >= 0;
 

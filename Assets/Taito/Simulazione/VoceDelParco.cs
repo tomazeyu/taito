@@ -28,8 +28,9 @@ namespace Taito.Simulazione
     public sealed record PrevisioneVoce(int Parco, IdFazione? Chi, double? Merito, MotivoVoce Motivo, IReadOnlyList<VoceVerso> Vicini);
 
     /// <summary>
-    /// La voce arrivata in uno scatto: dal parco all'isolato, verso la fazione. <see cref="SostegnoPrevisto"/> a persona;
-    /// <see cref="SostegnoArrivato"/> sommato su tutti, dopo le idee in concorrenza e il limite a 100.
+    /// La voce arrivata nello scatto che chiude la settimana <see cref="Settimana"/> (la stessa delle sue variazioni): dal
+    /// parco all'isolato, verso la fazione. <see cref="SostegnoPrevisto"/> a persona; <see cref="SostegnoArrivato"/>
+    /// sommato su tutti, dopo le idee in concorrenza e il limite a 100.
     /// </summary>
-    public sealed record VoceArrivata(int Parco, int Isolato, IdFazione Chi, double SostegnoPrevisto, double SostegnoArrivato);
+    public sealed record VoceArrivata(int Settimana, int Parco, int Isolato, IdFazione Chi, double SostegnoPrevisto, double SostegnoArrivato);
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Taito.Simulazione;
 
@@ -149,7 +150,8 @@ namespace Taito.Gioco
             string rischio = Frasi.Rischio(tipo, p.Parametri, p.Rivale);
             // T29: il totale esatto; dove l'azione non tocca nessuno subito (pizzo, presidio), l'effetto a parole.
             bool tocca = anteprima.Variazioni.Count > 0 || anteprima.Coinvolti.Count > 0 || anteprima.Tiro != null
-                         || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea;
+                         || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea
+                         || ElencoAzioni.Parchi.Contains(tipo); // T35: quando, dove arrivera' la voce, il merito stimato
             string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
             // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.

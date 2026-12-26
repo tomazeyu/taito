@@ -10,6 +10,7 @@ namespace Taito.Gioco
     /// nell'angolo, l'icona, il nome breve e il costo breve. Spento se non c'e' nessun bersaglio valido (il motivo al
     /// passaggio del mouse); giallo se e' in mano, con testo, icona e quadratino scuri (T20); attenuato con bordo giallo
     /// se e' in mano ma in attesa. Clic destro senza trascinare su un pulsante: la guida su quell'azione (T20).
+    /// T35: un terzo gruppo, Parco, con i due parchi (senza tasto), solo se la regola e' accesa.
     /// </summary>
     public sealed class BarraAzioni
     {
@@ -20,6 +21,7 @@ namespace Taito.Gioco
         private int _versionePartita = -1, _versioneMano = -1;
         private StatoMano _statoDisegnato;
         private UnityEngine.Vector2? _destroPremuto;
+        private readonly VisualElement _gruppoParco;
 
         /// <summary>Scuro sul giallo del pulsante in mano.</summary>
         private static readonly UnityEngine.Color ScuroSulGiallo = new UnityEngine.Color32(28, 25, 23, 255);
@@ -34,11 +36,15 @@ namespace Taito.Gioco
 
             VisualElement attivista = Gruppo(barra, "Attivista");
             VisualElement banda = Gruppo(barra, "Banda");
-            for (int i = 0; i < ElencoAzioni.Tutte.Length; i++)
+            VisualElement parco = Gruppo(barra, "Parco");
+            _gruppoParco = parco.parent;
+            var tipi = new List<TipoAzione>(ElencoAzioni.Tutte);
+            tipi.AddRange(ElencoAzioni.Parchi);
+            for (int i = 0; i < tipi.Count; i++)
             {
-                TipoAzione tipo = ElencoAzioni.Tutte[i];
+                TipoAzione tipo = tipi[i];
                 Button pulsante = Pulsante("", () => _selezione.Usa(tipo), "azione-barra");
-                pulsante.Add(Testo(Selezione.NomiTasti[i], "tasto"));
+                if (i < Selezione.NomiTasti.Length) pulsante.Add(Testo(Selezione.NomiTasti[i], "tasto"));
                 pulsante.Add(new Icona(tipo));
                 pulsante.Add(Testo(Frasi.NomeBreve(tipo), "azione-barra-nome"));
                 pulsante.Add(Blocco("costo-breve"));
@@ -54,7 +60,7 @@ namespace Taito.Gioco
                     _destroPremuto = null;
                     if (fermo) ApriGuida?.Invoke(tipo);
                 });
-                (ElencoAzioni.DellAttivista(tipo) ? attivista : banda).Add(pulsante);
+                (i >= ElencoAzioni.Tutte.Length ? parco : ElencoAzioni.DellAttivista(tipo) ? attivista : banda).Add(pulsante);
                 _pulsanti[tipo] = pulsante;
             }
         }
@@ -90,6 +96,7 @@ namespace Taito.Gioco
             _versionePartita = _avvio.Versione;
             _versioneMano = _selezione.Mano.Versione;
             _statoDisegnato = _selezione.StatoMano;
+            Mostra(_gruppoParco, p.Parametri.ParcoPossibile);
 
             foreach (KeyValuePair<TipoAzione, Button> coppia in _pulsanti)
             {

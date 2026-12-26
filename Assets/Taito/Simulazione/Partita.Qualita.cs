@@ -44,8 +44,19 @@ namespace Taito.Simulazione
             return false;
         }
 
-        private double FondoSalute(Isolato isolato) =>
+        /// <summary>Dove va la salute: base + ambiente e ricchezza pesati.</summary>
+        public double FondoSalute(Isolato isolato) =>
             Entro100(Parametri.SaluteBase + Parametri.SalutePerAmbiente * isolato.Ambiente + Parametri.SalutePerRicchezza * isolato.Ricchezza);
+
+        /// <summary>
+        /// Se lo scatto cominciasse adesso, almeno una persona pagherebbe il pizzo a chi tiene l'isolato: allora la ricchezza
+        /// va verso il fondo meno il calo (con <see cref="ParametriSimulazione.PizzoImpoverisce"/>). Solo lettura.
+        /// </summary>
+        public bool PizzoPagatoQui(int isolato)
+        {
+            Isolato b = Quartiere.Isolati[isolato];
+            return b.TenutoDa != null && PaganoIlPizzo(b, b.TenutoDa.Value, Posizioni()) > 0;
+        }
 
         /// <summary>Il fondo della ricchezza questa settimana: senza pizzo, meno il calo se qualcuno l'ha pagato.</summary>
         public double FondoRicchezza(Isolato isolato, bool pizzoPagato) =>
@@ -105,7 +116,6 @@ namespace Taito.Simulazione
         /// </summary>
         private void VoceDelParco(IdFazione?[] tenuti, double?[] meriti)
         {
-            _vociDelParco.Clear();
             if (!VoceAccesa) return;
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Fazione fazione in _fazioni)
@@ -115,7 +125,7 @@ namespace Taito.Simulazione
                     if (sostegno <= 0) continue;
                     double arrivato = 0;
                     foreach (Abitante abitante in isolato.Abitanti) arrivato += AumentaSostegno(abitante, fazione.Id, sostegno, Causa.VoceDelParco);
-                    _vociDelParco.Add(new VoceArrivata(parco, isolato.Id, fazione.Id, sostegno, arrivato));
+                    _vociDelParco.Add(new VoceArrivata(SettimanaInCorso, parco, isolato.Id, fazione.Id, sostegno, arrivato));
                 }
         }
 

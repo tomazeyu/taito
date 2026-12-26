@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 using UnityEngine.UIElements;
 using static Taito.Gioco.Elementi;
@@ -103,7 +104,8 @@ namespace Taito.Gioco
                     foreach (string riga in Frasi.GuidaBasi(par)) _corpo.Add(Testo("· " + riga, "guida-riga"));
                     break;
                 case 1:
-                    for (int i = 0; i < ElencoAzioni.Tutte.Length; i++) Azione(p, ElencoAzioni.Tutte[i], Selezione.NomiTasti[i]);
+                    List<TipoAzione> tipi = ElencoAzioni.DellaBarra(par);
+                    for (int i = 0; i < tipi.Count; i++) Azione(p, tipi[i], i < Selezione.NomiTasti.Length ? Selezione.NomiTasti[i] : null);
                     break;
                 case 2:
                     int n = 1;
@@ -114,7 +116,7 @@ namespace Taito.Gioco
                     PannelloQuartiere.RigheLegenda(_corpo, "guida-riga");
 
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
-                    foreach (string riga in Frasi.GuidaSimboli(par)) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par))) _corpo.Add(Testo("· " + riga, "guida-riga"));
                     break;
             }
         }

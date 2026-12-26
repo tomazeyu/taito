@@ -15,7 +15,8 @@ namespace Taito.Gioco.Editor
     /// (Builds/Taito_&lt;data e ora&gt;_&lt;commit breve&gt;/Taito.exe), poi riscrive Builds/Gioca.bat, che apre l'ultima.
     /// Dal menu Taito, oppure in batch: -executeMethod Taito.Gioco.Editor.CostruisciBuild.Esegui
     /// Si costruisce solo a modifiche committate; la versione diventa 0.1.0+commit solo durante la build,
-    /// poi ProjectSettings torna com'era, anche se la build fallisce.
+    /// poi ProjectSettings torna com'era, anche se la build fallisce. Torna com'era anche Assets/Settings: durante la
+    /// build URP vi scrive i suoi dati (filtri delle varianti, profilo dei volumi) e la build dopo troverebbe modifiche.
     /// </summary>
     public static class CostruisciBuild
     {
@@ -61,8 +62,8 @@ namespace Taito.Gioco.Editor
             // Mai sopra una build esistente: potrebbe essere aperta.
             if (Directory.Exists(cartella)) return Errore($"la cartella {cartella} esiste gia'.");
 
-            string impostazioni = Path.Combine(radice, "ProjectSettings");
-            Dictionary<string, byte[]> prima = Fotografa(impostazioni);
+            string[] daRimettere = { Path.Combine(radice, "ProjectSettings"), Path.Combine(radice, "Assets", "Settings") };
+            Dictionary<string, byte[]>[] prima = daRimettere.Select(Fotografa).ToArray();
             string versione = PlayerSettings.bundleVersion;
             BuildReport rapporto;
             try
@@ -82,7 +83,8 @@ namespace Taito.Gioco.Editor
             {
                 PlayerSettings.bundleVersion = versione;
                 AssetDatabase.SaveAssets();
-                Rimetti(impostazioni, prima);
+                for (int i = 0; i < daRimettere.Length; i++) Rimetti(daRimettere[i], prima[i]);
+                AssetDatabase.Refresh();
             }
 
             if (rapporto.summary.result != BuildResult.Succeeded)

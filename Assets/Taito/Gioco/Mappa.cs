@@ -201,6 +201,13 @@ namespace Taito.Gioco
         }
 
         /// <summary>Il punto in cima alla testa di una persona, dove si mostra la sua reazione.</summary>
+        /// <summary>Il centro della testa di ogni persona, nel mondo: per i fumetti, che cercano il posto che ne copre meno.</summary>
+        public void CentriDelleTeste(List<Vector3> dove)
+        {
+            dove.Clear();
+            foreach (Pedina pedina in _pedinaDi.Values) dove.Add(transform.TransformPoint(pedina.CentroTesta));
+        }
+
         public Vector3 SopraLaPedina(int abitante)
         {
             if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;

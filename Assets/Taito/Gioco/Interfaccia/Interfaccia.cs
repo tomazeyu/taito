@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Taito.Simulazione;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -39,6 +40,9 @@ namespace Taito.Gioco
         private readonly SchedaIsolato _schedaIsolato = new SchedaIsolato();
         private Menu _menu;
         private Targa[] _targhe;
+
+        /// <summary>Dove stanno le targhe in questo fotogramma: i fumetti cercano di non coprirle (T25).</summary>
+        private readonly List<Rect> _riquadriTarghe = new List<Rect>();
         private int _versioneTarghe = -1;
 
         private int _versione = -1, _versioneSelezione = -1;
@@ -192,7 +196,8 @@ namespace Taito.Gioco
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
             if (_camera != null)
                 _archi.Aggiorna(Time.unscaledDeltaTime, _guida.Aperta, _avvio.Animazioni, _avvio.Partita, _camera,
-                    _documento.rootVisualElement.panel, _selezione.SottoAbitante ?? _selezione.Abitante, _reazioni.Riquadri);
+                    _documento.rootVisualElement.panel, _selezione.SottoAbitante ?? _selezione.Abitante, _reazioni.Riquadri,
+                    _riquadriTarghe);
 
             MotivoPausa motivo = _avvio.Orologio.Motivo;
             if (_versione == _avvio.Versione && _versioneSelezione == _selezione.Versione && _motivo == motivo) return;
@@ -333,6 +338,7 @@ namespace Taito.Gioco
 
             // Centrata sullo spigolo con la sua misura vera: lo spostamento del -50% non seguiva la targa quando
             // cresceva con i simboli, e la targa si allargava solo verso destra, sopra l'isolato accanto.
+            _riquadriTarghe.Clear();
             for (int id = 0; id < _targhe.Length; id++)
             {
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + spigolo, _camera);
@@ -341,6 +347,8 @@ namespace Taito.Gioco
                 _targhe[id].style.left = punto.x - larga / 2f;
                 _targhe[id].style.top = punto.y - alta / 2f;
                 _targhe[id].style.scale = new Scale(new Vector3(scala, scala, 1f));
+                if (larga > 0f && _targhe[id].resolvedStyle.display != DisplayStyle.None)
+                    _riquadriTarghe.Add(new Rect(punto.x - larga * scala / 2f, punto.y - alta * scala / 2f, larga * scala, alta * scala));
             }
         }
     }

@@ -48,6 +48,17 @@ namespace Taito.Gioco
 
             /// <summary>L'altro capo dell'arco: il fumetto sta dalla parte opposta, cosi' non copre l'arco ne' il punto.</summary>
             public (Capo Tipo, int Id, IdFazione Chi)? Altro;
+
+            /// <summary>Una reazione con il numero (T25): su due righe, con la precedenza sui posti.</summary>
+            public bool Precedenza;
+
+            /// <summary>Il posto scelto (indice di <see cref="PostiDeiFumetti.Posti"/>), -1 se ancora nessuno.</summary>
+            public int Posto = -1;
+
+            /// <summary>Non ha trovato posto: resta nascosto fino alla fine, invece di comparire a meta'.</summary>
+            public bool Nascosto;
+
+            public readonly FumettoDaMettere Da = new FumettoDaMettere();
         }
 
         private readonly CalendarioArchi _calendario = new CalendarioArchi();
@@ -63,7 +74,16 @@ namespace Taito.Gioco
         private readonly List<(int Persona, float Tra, ArcoInPartenza Arco)> _inArrivo = new List<(int, float, ArcoInPartenza)>();
         private readonly List<int> _daTogliere = new List<int>();
         private readonly List<Fumetto> _ordine = new List<Fumetto>();
-        private readonly List<Rect> _occupati = new List<Rect>();
+        private readonly List<FumettoDaMettere> _daMettere = new List<FumettoDaMettere>();
+        private readonly List<int> _posti = new List<int>();
+        private readonly List<Riquadro> _ostacoli = new List<Riquadro>();
+        private readonly List<Riquadro> _targhe = new List<Riquadro>();
+        private readonly List<Vector3> _testeNelMondo = new List<Vector3>();
+        private readonly List<(float X, float Y)> _teste = new List<(float, float)>();
+        private readonly Vector3[] _puntiSede = new Vector3[4];
+        private readonly System.Func<IReadOnlyList<(float X, float Y)>> _leggiTeste;
+        private Camera _camera;
+        private IPanel _pannello;
 
         public ArchiEFumetti(VisualElement stratoArchi, VisualElement stratoFumetti, Mappa mappa)
         {
@@ -71,6 +91,7 @@ namespace Taito.Gioco
             _stratoFumetti = stratoFumetti;
             _disegno = new Disegno();
             stratoArchi.Add(_disegno);
+            _leggiTeste = LeggiTeste;
         }
 
         /// <summary>Archi vivi e in coda, fumetti vivi: per i test e lo strumento delle schermate.</summary>
@@ -92,6 +113,7 @@ namespace Taito.Gioco
             f.Puntini = false;
             f.Testo.text = reazione.Frase;
             Mostra(f.Numero, reazione.Numero != null);
+            Precedenza(f, true);
             if (reazione.Numero != null)
             {
                 f.Numero.text = reazione.Numero;
@@ -119,9 +141,10 @@ namespace Taito.Gioco
         /// <param name="secondi">Tempo reale del fotogramma (anche in pausa).</param>
         /// <param name="aspetta">La guida e' aperta: niente si muove.</param>
         /// <param name="conoscentiDi">La persona selezionata o sotto il mouse, per le linee dei conoscenti.</param>
-        /// <param name="ostacoli">Riquadri delle reazioni degli isolati: i fumetti si spostano di lato.</param>
+        /// <param name="ostacoli">Riquadri delle reazioni degli isolati: i fumetti non ci vanno sopra.</param>
+        /// <param name="targhe">Riquadri delle targhe: un fumetto ci va sopra solo se non c'e' di meglio.</param>
         public void Aggiorna(float secondi, bool aspetta, bool animazioni, Partita partita, Camera camera, IPanel pannello,
-            int? conoscentiDi, IReadOnlyList<Rect> ostacoli)
+            int? conoscentiDi, IReadOnlyList<Rect> ostacoli, IReadOnlyList<Rect> targhe)
         {
             if (partita == null || camera == null || pannello == null) return;
             float dt = aspetta ? 0f : secondi;
@@ -163,7 +186,7 @@ namespace Taito.Gioco
                 _vivi.RemoveAt(i);
             }
 
-            MettiFumetti(dt, animazioni, camera, pannello, ostacoli);
+            MettiFumetti(dt, animazioni, camera, pannello, ostacoli, targhe);
             Disegna(animazioni, partita, camera, pannello, conoscentiDi);
         }
 
@@ -197,6 +220,8 @@ namespace Taito.Gioco
             f = _scortaFumetti.Count > 0 ? _scortaFumetti.Pop() : Crea();
             f.Persona = persona;
             f.Altro = null;
+            f.Posto = -1;
+            f.Nascosto = false;
             f.Elemento.style.opacity = 0f;
             _stratoFumetti.Add(f.Elemento);
             _fumetti.Add(persona, f);
@@ -223,6 +248,7 @@ namespace Taito.Gioco
             f.Puntini = tipo == TipoFumetto.Puntini;
             f.Testo.text = f.Puntini ? "• • •" : FraseNuova(spaventa, parla, f);
             Mostra(f.Numero, false);
+            Precedenza(f, false);
             Bordo(f, bordo);
             f.Eta = 0f;
             f.Durata = durata;
@@ -245,6 +271,15 @@ namespace Taito.Gioco
             return false;
         }
 
+        /// <summary>Con la reazione il fumetto va su due righe strette e cerca di nuovo il posto (cambia misura).</summary>
+        private static void Precedenza(Fumetto f, bool precedenza)
+        {
+            f.Precedenza = precedenza;
+            f.Elemento.EnableInClassList("fumetto-reazione", precedenza);
+            f.Posto = -1;
+            f.Nascosto = false;
+        }
+
         private static void Bordo(Fumetto f, Color c)
         {
             IStyle s = f.Elemento.style;
@@ -259,10 +294,12 @@ namespace Taito.Gioco
             _scortaFumetti.Push(f);
         }
 
-        /// <summary>Di quanti pixel la coda del fumetto sta dentro dal bordo, sopra la testa.</summary>
-        private const float Coda = 12f;
-
-        private void MettiFumetti(float dt, bool animazioni, Camera camera, IPanel pannello, IReadOnlyList<Rect> ostacoli)
+        /// <summary>
+        /// Ogni fotogramma: eta', trasparenza e posto di ogni fumetto. I posti li sceglie <see cref="PostiDeiFumetti"/>
+        /// (T25) tenendo conto insieme di fumetti, reazioni degli isolati e bandierine, anche mentre svaniscono.
+        /// </summary>
+        private void MettiFumetti(float dt, bool animazioni, Camera camera, IPanel pannello, IReadOnlyList<Rect> ostacoli,
+            IReadOnlyList<Rect> targhe)
         {
             _daTogliere.Clear();
             _ordine.Clear();
@@ -270,6 +307,7 @@ namespace Taito.Gioco
             {
                 f.Eta += dt;
                 if (f.Eta >= f.Durata) _daTogliere.Add(f.Persona);
+                else if (f.Nascosto) f.Elemento.style.opacity = 0f;
                 else _ordine.Add(f);
             }
 
@@ -279,71 +317,103 @@ namespace Taito.Gioco
                 _fumetti.Remove(persona);
             }
 
-            // Prima quelli con la frase, poi i puntini: chi arriva dopo cerca un posto libero.
-            _ordine.Sort((a, b) => a.Puntini != b.Puntini ? a.Puntini.CompareTo(b.Puntini) : a.Persona.CompareTo(b.Persona));
-            _occupati.Clear();
-            _occupati.AddRange(ostacoli);
+            if (_ordine.Count == 0) return;
+            _camera = camera;
+            _pannello = pannello;
+
+            _daMettere.Clear();
             foreach (Fumetto f in _ordine)
             {
-                // Compare in 0,15 s (subito se le animazioni sono spente), svanisce nell'ultimo 0,4 s.
-                float entra = animazioni ? Mathf.Clamp01(f.Eta / 0.15f) : 1f;
-                f.Elemento.style.opacity = Mathf.Min(entra, Mathf.Clamp01((f.Durata - f.Eta) / 0.4f));
                 if (f.Puntini) f.Testo.text = animazioni ? Puntini(f.Eta) : "• • •";
-
-                Vector3 testa = _mappa.SopraLaPedina(f.Persona);
-                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, testa + Vector3.up * 0.08f, camera);
-                float larga = float.IsNaN(f.Elemento.layout.width) ? 0f : f.Elemento.layout.width;
-                float alta = float.IsNaN(f.Elemento.layout.height) ? 0f : f.Elemento.layout.height;
-
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello,
+                    _mappa.SopraLaPedina(f.Persona) + Vector3.up * 0.08f, camera);
+                FumettoDaMettere d = f.Da;
+                d.Persona = f.Persona;
+                d.X = punto.x;
+                d.Y = punto.y;
+                d.Larga = float.IsNaN(f.Elemento.layout.width) ? 0f : f.Elemento.layout.width;
+                d.Alta = float.IsNaN(f.Elemento.layout.height) ? 0f : f.Elemento.layout.height;
+                d.Precedenza = f.Precedenza;
+                d.Puntini = f.Puntini;
+                d.PostoPrima = f.Posto;
                 // Dalla parte opposta all'altro capo dell'arco; senza arco, a destra.
-                float lato = 1f;
+                d.Lato = 1f;
                 if (f.Altro.HasValue)
                 {
                     (Capo tipo, int id, IdFazione chi) = f.Altro.Value;
                     Vector2 altro = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Punto(tipo, id, chi), camera);
-                    lato = altro.x > punto.x ? -1f : 1f;
+                    d.Lato = altro.x > punto.x ? -1f : 1f;
                 }
 
-                // Sei posti: dalla sua parte, dall'altra, uno e due piani piu' su; il primo libero. Senza posto, i puntini
-                // non si mostrano (una frase si', sopra gli altri).
-                Rect scelto = Posto(punto, larga, alta, lato, 0f);
-                bool trovato = false;
-                foreach ((float l, float piani) in Posti)
-                {
-                    Rect prova = Posto(punto, larga, alta, l * lato, piani * (alta + 4f));
-                    if (!Libero(prova)) continue;
-                    scelto = prova;
-                    lato *= l;
-                    trovato = true;
-                    break;
-                }
+                _daMettere.Add(d);
+            }
 
-                if (!trovato && f.Puntini && larga > 0f)
+            _ostacoli.Clear();
+            foreach (Rect o in ostacoli) _ostacoli.Add(new Riquadro(o.x, o.y, o.width, o.height));
+            foreach (IdFazione fazione in new[] { IdFazione.Giocatore, IdFazione.Rivale })
+                if (_mappa.PuntiDellaSede(fazione, _puntiSede)) _ostacoli.Add(Bandierina(pannello, camera));
+            _targhe.Clear();
+            if (targhe != null)
+                foreach (Rect o in targhe) _targhe.Add(new Riquadro(o.x, o.y, o.width, o.height));
+
+            PostiDeiFumetti.Scegli(_daMettere, _ostacoli, _targhe, _leggiTeste, _posti);
+
+            for (int i = 0; i < _ordine.Count; i++)
+            {
+                Fumetto f = _ordine[i];
+                FumettoDaMettere d = _daMettere[i];
+                int posto = _posti[i];
+                if (posto < 0)
                 {
+                    // Senza posto non si mostra; se era gia' misurato, non ricompare a meta' della sua vita.
                     f.Elemento.style.opacity = 0f;
+                    if (d.Larga > 0f && !f.Precedenza) f.Nascosto = true;
                     continue;
                 }
 
-                _occupati.Add(scelto);
-                Vector2 locale = _stratoFumetti.WorldToLocal(scelto.position);
+                f.Posto = posto;
+                // Compare in 0,15 s (subito se le animazioni sono spente), svanisce nell'ultimo 0,4 s.
+                float entra = animazioni ? Mathf.Clamp01(f.Eta / 0.15f) : 1f;
+                f.Elemento.style.opacity = Mathf.Min(entra, Mathf.Clamp01((f.Durata - f.Eta) / 0.4f));
+                Riquadro r = PostiDeiFumetti.Posto(d, posto);
+                Vector2 locale = _stratoFumetti.WorldToLocal(new Vector2(r.X, r.Y));
                 f.Elemento.style.left = locale.x;
                 f.Elemento.style.top = locale.y;
+                float lato = PostiDeiFumetti.LatoDelPosto(d, posto);
                 IStyle coda = f.Elemento[2].style;
-                coda.left = lato > 0 ? Coda - 5f : StyleKeyword.Auto;
-                coda.right = lato > 0 ? StyleKeyword.Auto : Coda - 5f;
+                coda.left = lato > 0 ? PostiDeiFumetti.Coda - 5f : StyleKeyword.Auto;
+                coda.right = lato > 0 ? StyleKeyword.Auto : PostiDeiFumetti.Coda - 5f;
             }
         }
 
-        private static readonly (float Lato, float Piani)[] Posti = { (1f, 0f), (-1f, 0f), (1f, 1f), (-1f, 1f), (1f, 2f), (-1f, 2f) };
-
-        private static Rect Posto(Vector2 punto, float larga, float alta, float lato, float su) =>
-            new Rect(lato > 0 ? punto.x - Coda : punto.x - larga + Coda, punto.y - alta - su, larga, alta);
-
-        private bool Libero(Rect r)
+        /// <summary>Il riquadro della bandierina nel pannello, con 3 pixel di margine.</summary>
+        private Riquadro Bandierina(IPanel pannello, Camera camera)
         {
-            foreach (Rect o in _occupati)
-                if (r.Overlaps(o)) return false;
-            return true;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (Vector3 p in _puntiSede)
+            {
+                Vector2 s = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, p, camera);
+                x0 = Mathf.Min(x0, s.x);
+                y0 = Mathf.Min(y0, s.y);
+                x1 = Mathf.Max(x1, s.x);
+                y1 = Mathf.Max(y1, s.y);
+            }
+
+            return new Riquadro(x0 - 3f, y0 - 3f, x1 - x0 + 6f, y1 - y0 + 6f);
+        }
+
+        /// <summary>Le teste di tutti, nel pannello: lette solo se un fumetto cerca posto, una volta per fotogramma.</summary>
+        private IReadOnlyList<(float X, float Y)> LeggiTeste()
+        {
+            _mappa.CentriDelleTeste(_testeNelMondo);
+            _teste.Clear();
+            foreach (Vector3 testa in _testeNelMondo)
+            {
+                Vector2 s = RuntimePanelUtils.CameraTransformWorldToPanel(_pannello, testa, _camera);
+                _teste.Add((s.x, s.y));
+            }
+
+            return _teste;
         }
 
         private static string Puntini(float eta)

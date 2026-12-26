@@ -64,6 +64,21 @@ namespace Taito.Gioco
             return sede != null ? sede.position + Vector3.up * (AltezzaAsta + 0.04f) : Vector3.zero;
         }
 
+        /// <summary>
+        /// I quattro punti che chiudono la bandierina (piede, cima, punta della stoffa in alto e in basso), nel mondo;
+        /// false se la sede non e' in scena. Per i fumetti, che non ci vanno sopra (T25).
+        /// </summary>
+        public bool PuntiDellaSede(IdFazione fazione, Vector3[] punti)
+        {
+            Transform sede = _sedi[(int)fazione];
+            if (sede == null || !sede.gameObject.activeInHierarchy) return false;
+            punti[0] = sede.TransformPoint(Vector3.zero);
+            punti[1] = sede.TransformPoint(new Vector3(0f, AltezzaAsta, 0f));
+            punti[2] = sede.TransformPoint(new Vector3(0f, AltezzaAsta, -LarghezzaStoffa));
+            punti[3] = sede.TransformPoint(new Vector3(0f, AltezzaAsta - AltezzaStoffa, -LarghezzaStoffa));
+            return true;
+        }
+
         private void MettiSedi()
         {
             if (_partita == null || _sedi[0] == null) return;

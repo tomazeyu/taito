@@ -18,7 +18,7 @@ namespace Taito.Gioco
         private readonly Label _settimana, _motivo, _tempo, _denaro, _uomini, _sospetto;
         private readonly VisualElement _scatto, _sospettoPieno, _quadratini, _pallini;
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
-        private readonly Button _settimanale, _animazioni;
+        private readonly Interruttore _settimanale, _animazioni;
         private static Texture2D _righe;
 
         /// <summary>Il tempo che userebbe l'azione in mano: tanti quadratini tratteggiati, gli ultimi pieni.</summary>
@@ -43,10 +43,10 @@ namespace Taito.Gioco
                 velocita.Add(_velocita[v]);
             }
 
-            _settimanale = Pulsante("", () => avvio.PausaOgniSettimana = !avvio.PausaOgniSettimana, "velocita", "interruttore");
-            velocita.Add(_settimanale);
-            _animazioni = Pulsante(Frasi.Animazioni, () => avvio.Animazioni = !avvio.Animazioni, "velocita", "interruttore");
-            velocita.Add(_animazioni);
+            _settimanale = new Interruttore(Frasi.PausaSettimanale, () => avvio.PausaOgniSettimana = !avvio.PausaOgniSettimana);
+            velocita.Add(_settimanale.Pulsante);
+            _animazioni = new Interruttore(Frasi.Animazioni, () => avvio.Animazioni = !avvio.Animazioni);
+            velocita.Add(_animazioni.Pulsante);
             _motivo = Testo("", "barra-motivo");
             velocita.Add(_motivo);
 
@@ -116,9 +116,9 @@ namespace Taito.Gioco
             for (int v = 0; v < _velocita.Length; v++)
                 _velocita[v].EnableInClassList("scelto", v == 0 ? fermo : !fermo && orologio.Velocita == v);
             _motivo.text = Frasi.MotivoPausa(orologio.Motivo);
-            _settimanale.text = Frasi.PausaSettimanale; // accesa: gialla come la velocita' scelta
-            _settimanale.EnableInClassList("scelto", orologio.PausaOgniSettimana);
-            _animazioni.EnableInClassList("scelto", _avvio.Animazioni);
+            // Interruttori (T25): spunta e bordo chiaro; il giallo pieno resta alla velocita' scelta.
+            _settimanale.Acceso = orologio.PausaOgniSettimana;
+            _animazioni.Acceso = _avvio.Animazioni;
 
             Fazione tu = p.Fazione(IdFazione.Giocatore);
             int totale = p.Parametri.TempoSettimanale;

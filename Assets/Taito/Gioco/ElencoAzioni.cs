@@ -32,10 +32,14 @@ namespace Taito.Gioco
             TipoAzione.Intimidire, TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore
         };
 
+        /// <summary>I due parchi (quartiere vivo) si propongono solo se la regola e' accesa.</summary>
         public static readonly TipoAzione[] SuIsolato =
         {
-            TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.ChiedereIlPizzo
+            TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.ChiedereIlPizzo,
+            TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento
         };
+
+        private static bool Parco(TipoAzione tipo) => tipo == TipoAzione.ParcoConIVicini || tipo == TipoAzione.ParcoAPagamento;
 
         /// <summary>Congedare sta nella barra in alto, accanto agli uomini (T31); le altre due nella barra delle azioni.</summary>
         public static readonly TipoAzione[] SenzaBersaglio = { TipoAzione.Reclutare, TipoAzione.ComprareIlSilenzio, TipoAzione.Congedare };
@@ -61,7 +65,8 @@ namespace Taito.Gioco
         {
             var voci = new List<VoceAzione>();
             foreach (TipoAzione tipo in SuIsolato)
-                voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
+                if (!Parco(tipo) || partita.Parametri.ParcoPossibile)
+                    voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
             return voci;
         }
 

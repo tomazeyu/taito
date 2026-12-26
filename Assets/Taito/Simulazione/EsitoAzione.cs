@@ -57,7 +57,13 @@ namespace Taito.Simulazione
         EventoGiaQuestaSettimana,
 
         NessunEvento,
-        SceltaNonDisponibile
+        SceltaNonDisponibile,
+
+        /// <summary>Quartiere vivo: un parco per isolato, anche se e' ancora un cantiere.</summary>
+        ParcoGiaPresente,
+
+        /// <summary>Quartiere vivo: il parco con i vicini vuole almeno 3 persone dell'isolato che ti seguono.</summary>
+        SeguaciInsufficienti
     }
 
     /// <summary>

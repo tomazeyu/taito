@@ -2,6 +2,14 @@ using System.Collections.Generic;
 
 namespace Taito.Simulazione
 {
+    /// <summary>Quartiere vivo: il parco di un isolato in una certa settimana.</summary>
+    public enum StatoParco
+    {
+        Nessuno,
+        Cantiere,
+        Pronto
+    }
+
     /// <summary>Un isolato della griglia (§1.2, §2).</summary>
     public sealed class Isolato
     {
@@ -15,7 +23,10 @@ namespace Taito.Simulazione
             Id = id;
             Coesione = coesione;
             Ricchezza = ricchezza;
+            RicchezzaSenzaPizzo = ricchezza;
             Abitanti = abitanti;
+            AmbienteIniziale = 50;
+            Ambiente = 50;
         }
 
         /// <summary>Da 0 a 8, per righe.</summary>
@@ -59,6 +70,40 @@ namespace Taito.Simulazione
         /// <summary>V46: fino a questa settimana la paura dal presidio del rivale cresce piu' in fretta.</summary>
         public int FabbricaChiusaFinoA { get; internal set; }
 
+        // --- Quartiere vivo: qualita' della vita e parco ---
+
+        /// <summary>
+        /// Il fondo a cui la ricchezza torna quando nessuno paga il pizzo: il valore iniziale (nel mercato della banda il
+        /// valore iniziale + il calo del pizzo, che li' c'e' dall'inizio). La fabbrica non lo tocca.
+        /// </summary>
+        public double RicchezzaSenzaPizzo { get; internal set; }
+
+        /// <summary>Ambiente senza parchi, da un generatore a parte.</summary>
+        public double AmbienteIniziale { get; internal set; }
+
+        /// <summary>Ambiente di adesso: l'iniziale piu' i parchi pronti, qui e negli isolati confinanti.</summary>
+        public double Ambiente { get; internal set; }
+
+        public double Salute { get; internal set; }
+
+        /// <summary>Qualita' della vita: media di ricchezza, ambiente e salute.</summary>
+        public double Qualita => (Ricchezza + Ambiente + Salute) / 3;
+
+        /// <summary>La qualita' quando chi lo tiene adesso l'ha preso.</summary>
+        public double QualitaAllaPresa { get; internal set; }
+
+        /// <summary>Qualita' di oggi meno qualita' alla presa; null se l'isolato non e' di nessuno.</summary>
+        public double? Merito => TenutoDa == null ? (double?)null : Qualita - QualitaAllaPresa;
+
+        /// <summary>La settimana da cui il parco e' pronto; 0: nessun parco ne' cantiere.</summary>
+        public int ParcoProntoDa { get; internal set; }
+
+        /// <summary>Chi ha aperto il cantiere. Il parco resta all'isolato: serve a chi lo tiene.</summary>
+        public IdFazione? ParcoDi { get; internal set; }
+
+        public StatoParco Parco(int settimana) =>
+            ParcoProntoDa == 0 ? StatoParco.Nessuno : settimana >= ParcoProntoDa ? StatoParco.Pronto : StatoParco.Cantiere;
+
         /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>
         internal Isolato Copia(Abitante[] abitanti)
         {
@@ -68,7 +113,14 @@ namespace Taito.Simulazione
                 Ricchezza = Ricchezza,
                 TenutoDa = TenutoDa,
                 PizzoAttivo = PizzoAttivo,
-                FabbricaChiusaFinoA = FabbricaChiusaFinoA
+                FabbricaChiusaFinoA = FabbricaChiusaFinoA,
+                RicchezzaSenzaPizzo = RicchezzaSenzaPizzo,
+                AmbienteIniziale = AmbienteIniziale,
+                Ambiente = Ambiente,
+                Salute = Salute,
+                QualitaAllaPresa = QualitaAllaPresa,
+                ParcoProntoDa = ParcoProntoDa,
+                ParcoDi = ParcoDi
             };
             System.Array.Copy(_uomini, copia._uomini, 2);
             System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);
@@ -82,6 +134,7 @@ namespace Taito.Simulazione
             if (TenutoDa == fazione) return;
             TenutoDa = fazione;
             PizzoAttivo = false;
+            if (fazione != null) QualitaAllaPresa = Qualita;
         }
     }
 }

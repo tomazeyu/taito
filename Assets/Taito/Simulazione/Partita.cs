@@ -37,7 +37,9 @@ namespace Taito.Simulazione
                 : TipoRivale.AttivistaRivale;
 
             Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
+            GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
+            PreparaLaQualita();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
@@ -55,6 +57,7 @@ namespace Taito.Simulazione
             _rng = new Rng(impostazioni.Seme);
             Cause = new RegistroCause(quartiere.Abitanti.Count);
             _prossimoEvento = int.MaxValue;
+            PreparaLaQualita();
         }
 
         public ImpostazioniPartita Impostazioni { get; }

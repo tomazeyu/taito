@@ -25,6 +25,8 @@ namespace Taito.Simulazione.Tests
                 case TipoAzione.Assemblea:
                 case TipoAzione.OrganizzareLaDifesa:
                 case TipoAzione.ChiedereIlPizzo:
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
                     candidati = p.Quartiere.Isolati.Select(i => new Azione(Io, tipo, i.Id)); break;
                 default:
                     candidati = p.Quartiere.Abitanti.Select(a => new Azione(Io, tipo, a.Id)); break;
@@ -106,6 +108,24 @@ namespace Taito.Simulazione.Tests
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 4; seme++)
                     Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52)), provati, true, 30);
+
+            // Quartiere vivo: le stesse partite con qualita', merito e parco accesi, per provare anche le azioni del parco.
+            // Nel secondo giro il parco con i vicini non si puo' mai fare, e quello a pagamento e' gratis: e' l'ultimo tipo
+            // della settimana e altrimenti tempo e crediti finiscono prima. Qui conta solo che l'anteprima sia come Esegui.
+            var normali = new ParametriSimulazione();
+            ParametriSimulazione Accese(int seguaci, int tempo, int costo) => new ParametriSimulazione
+            {
+                QualitaEMerito = true, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = true,
+                SeguaciParcoVicini = seguaci, TempoParcoPagato = tempo, CostoParcoPagato = costo
+            };
+            foreach (ParametriSimulazione parametri in new[]
+                     {
+                         Accese(normali.SeguaciParcoVicini, normali.TempoParcoPagato, normali.CostoParcoPagato),
+                         Accese(int.MaxValue, 0, 0)
+                     })
+                foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
+                    for (int seme = 1; seme <= 4; seme++)
+                        Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), parametri), provati, true, 30);
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -197,8 +217,10 @@ namespace Taito.Simulazione.Tests
                 "<Id>k__BackingField,<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
-                "<Abitanti>k__BackingField,<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,<Id>k__BackingField,"
-                + "<PizzoAttivo>k__BackingField,<Ricchezza>k__BackingField,<TenutoDa>k__BackingField,_difesoFinoA,_ritiratoInSettimana,"
+                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,<Coesione>k__BackingField,"
+                + "<FabbricaChiusaFinoA>k__BackingField,<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
+                + "<PizzoAttivo>k__BackingField,<QualitaAllaPresa>k__BackingField,<Ricchezza>k__BackingField,"
+                + "<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,_difesoFinoA,_ritiratoInSettimana,"
                 + "_rivoltaFinoA,_uomini"));
             Assert.That(Campi(typeof(Fazione)), Is.EqualTo(
                 "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"

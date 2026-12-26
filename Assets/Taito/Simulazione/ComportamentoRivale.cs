@@ -100,7 +100,21 @@ namespace Taito.Simulazione
                             piuVicino = abitante;
                     if (!Prova(Azione.FareUnFavore(Lui, piuVicino.Id))) break;
                 }
+
+                // Quartiere vivo: dopo i favori, il parco pagato dove sta spegnendo una rivolta, se non c'e' e se ha i crediti.
+                if (ParcoPerIlRivale && !CantiereAperto() && isolato.Parco(_settimana) == StatoParco.Nessuno)
+                    Prova(Azione.ParcoAPagamento(Lui, isolato.Id));
             }
+        }
+
+        private bool ParcoPerIlRivale => Par.ParcoPossibile && Par.ParcoDelRivale;
+
+        /// <summary>Quartiere vivo: un cantiere alla volta.</summary>
+        private bool CantiereAperto()
+        {
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (isolato.ParcoDi == Lui && isolato.Parco(_settimana) == StatoParco.Cantiere) return true;
+            return false;
         }
 
         private double Distanza(Abitante abitante) => abitante.Prudenza - abitante.Rancore(Lui);
@@ -279,6 +293,7 @@ namespace Taito.Simulazione
             if (!Arrestato) TiDenuncia();
             if (!Arrestato) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
+            if (!Arrestato) FaIlParco();
             if (!Arrestato) SiAllargaAttivista();
             Cresce();
         }
@@ -333,6 +348,21 @@ namespace Taito.Simulazione
                 if (motivo != MotivoRifiuto.EventoGiaQuestaSettimana && motivo != MotivoRifiuto.TempoInsufficiente)
                     _risposteInSospeso.Remove(id);
             }
+        }
+
+        /// <summary>
+        /// Quartiere vivo, prima di allargarsi: il parco con i vicini in un suo isolato senza parco, dalla qualita' piu' bassa
+        /// (a pari qualita' l'id piu' basso), se ha i crediti della soglia e nessun cantiere aperto.
+        /// </summary>
+        private void FaIlParco()
+        {
+            if (!ParcoPerIlRivale || CantiereAperto() || Io.Denaro < Par.CreditiParcoAttivistaRivale) return;
+            var senzaParco = new List<Isolato>();
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (isolato.TenutoDa == Lui && isolato.Parco(_settimana) == StatoParco.Nessuno) senzaParco.Add(isolato);
+            senzaParco.Sort((a, b) => a.Qualita != b.Qualita ? a.Qualita.CompareTo(b.Qualita) : a.Id.CompareTo(b.Id));
+            foreach (Isolato isolato in senzaParco)
+                if (Prova(Azione.ParcoConIVicini(Lui, isolato.Id))) return;
         }
 
         /// <summary>Priorita' 4, V58: assemblea se vengono almeno in 3 (non nei tuoi isolati), poi A1 agli indecisi piu' socievoli.</summary>

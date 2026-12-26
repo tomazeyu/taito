@@ -129,6 +129,8 @@ namespace Taito.Gioco
                 case TipoAzione.ComprareIlSilenzio: return "Comprare il silenzio";
                 case TipoAzione.FareUnFavore: return "Fare un favore";
                 case TipoAzione.Congedare: return "Congedare un uomo";
+                case TipoAzione.ParcoConIVicini: return "Parco con i vicini";
+                case TipoAzione.ParcoAPagamento: return "Parco a pagamento";
                 default: return tipo.ToString();
             }
         }
@@ -287,6 +289,9 @@ namespace Taito.Gioco
                     return $"Rancore -{Numero(p.CaloRancoreFavore)}; sostegno +{Numero(p.SostegnoFavore)}.";
                 case TipoAzione.Congedare:
                     return $"Un uomo libero in meno: da fine settimana non paghi il suo stipendio ({p.StipendioUomo} crediti). Non rende crediti e non passa al rivale.";
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                    return $"Tra {p.SettimaneParco} settimane un parco: ambiente +{Numero(p.AmbienteParco)} qui, +{Numero(p.AmbienteParcoVicino)} negli isolati confinanti.";
                 default:
                     return "";
             }
@@ -354,6 +359,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.EventoGiaQuestaSettimana: return "Questa settimana c'è già stato un evento.";
                 case MotivoRifiuto.NessunEvento: return "Non c'è nessun evento.";
                 case MotivoRifiuto.SceltaNonDisponibile: return "Questa scelta adesso non si può fare.";
+                case MotivoRifiuto.ParcoGiaPresente: return "Qui c'è già un parco, o un cantiere.";
+                case MotivoRifiuto.SeguaciInsufficienti: return $"Servono almeno {p.SeguaciParcoVicini} persone dell'isolato che ti seguono.";
                 default: return motivo.ToString();
             }
         }
@@ -398,6 +405,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.PizzoAlNegoziante: return "il pizzo al negozio";
                 case Simulazione.Causa.ChiudeLaFabbrica: return "la fabbrica chiusa";
                 case Simulazione.Causa.Screditare: return "voci messe in giro";
+                case Simulazione.Causa.Merito: return "come va l'isolato";
                 default: return causa.ToString();
             }
         }

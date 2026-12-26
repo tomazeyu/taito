@@ -64,7 +64,10 @@ namespace Taito.Simulazione
         ChiudeLaFabbrica,
 
         /// <summary>V60: hai screditato l'attivista rivale (o sei stato scoperto a farlo).</summary>
-        Screditare
+        Screditare,
+
+        /// <summary>Quartiere vivo: il giudizio della gente su chi tiene l'isolato (merito), su sostegno e fondo del rancore.</summary>
+        Merito
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -16,13 +16,20 @@ namespace Taito.Simulazione
             // Durante lo scatto Settimana vale ancora quella di prima: si chiude la SettimanaInCorso.
             Posizione[] inizio = Posizioni();
 
+            // Quartiere vivo: il giudizio guarda chi tiene l'isolato e la qualita' di inizio scatto.
+            var tenuti = new IdFazione?[Quartiere.Isolati.Count];
+            foreach (Isolato isolato in Quartiere.Isolati) tenuti[isolato.Id] = isolato.TenutoDa;
+            double?[] meriti = MeritiAllInizio();
+            bool[] pizzoPagato = PizzoPagatoAllInizio(inizio);
+
             Passaparola(inizio);
             DiffondiSostegno(inizio);
             CalaPaura();
             PresidioEPizzo(inizio);
+            Giudizio(tenuti, meriti);
             int[] contributi = { Contributi(IdFazione.Giocatore, inizio), Contributi(IdFazione.Rivale, inizio) };
             ControllaArrestoDelRivale();
-            AssestaRancore(inizio);
+            AssestaRancore(inizio, tenuti, meriti);
 
             // Prima del calo settimanale: chi tocca 100 e' preso.
             bool arrestato = Fazione(IdFazione.Giocatore).Sospetto >= Parametri.SospettoArresto;
@@ -31,7 +38,9 @@ namespace Taito.Simulazione
             AggiornaIsolati(Posizioni());
             Stipendi(contributi);
             Ricarica();
+            AssestaLaQualita(pizzoPagato);
             Settimana++;
+            AggiornaAmbienti();
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
             if (Esito != EsitoPartita.InCorso) return;
 
@@ -152,7 +161,7 @@ namespace Taito.Simulazione
             isolato.TenutoDa == fazione && posizione.SiPiega(fazione);
 
         /// <summary>V20: il rancore si sposta di una quota verso il livello di fondo.</summary>
-        private void AssestaRancore(Posizione[] inizio)
+        private void AssestaRancore(Posizione[] inizio, IdFazione?[] tenuti, double?[] meriti)
         {
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Fazione fazione in _fazioni)
@@ -179,6 +188,12 @@ namespace Taito.Simulazione
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / fondo, Causa.Presidio);
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / fondo, Causa.Pizzo);
                         }
+
+                        // Quartiere vivo: il merito sposta il fondo verso chi tiene l'isolato (mai sotto 0), con la sua causa.
+                        if (tenuti[isolato.Id] != fazione.Id || meriti[isolato.Id] == null) continue;
+                        double fondoConMerito = Math.Max(0, fondo + FondoRancoreDalMerito(meriti[isolato.Id].Value));
+                        double daMerito = (fondoConMerito - fondo) * Parametri.QuotaRancoreASettimana;
+                        if (daMerito != 0) Varia(abitante, fazione.Id, Grandezza.Rancore, daMerito, Causa.Merito);
                     }
                 }
         }

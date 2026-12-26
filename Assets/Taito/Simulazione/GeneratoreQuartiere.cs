@@ -39,6 +39,23 @@ namespace Taito.Simulazione
             return new Quartiere(isolati, abitanti.ToArray(), rete);
         }
 
+        /// <summary>Quartiere vivo: le due serie di numeri a caso non si toccano.</summary>
+        private const int SemeDellAmbiente = 0x5A1D7E3B;
+
+        /// <summary>
+        /// Quartiere vivo: l'ambiente iniziale di ogni isolato, in ordine di id, con un generatore a parte ricavato dal seme.
+        /// Il generatore della partita non si muove: mappa, abitanti e tiri restano quelli di prima.
+        /// </summary>
+        internal static void Ambienti(Quartiere quartiere, ParametriSimulazione p, int seme)
+        {
+            var rng = new Rng(seme ^ SemeDellAmbiente);
+            foreach (Isolato isolato in quartiere.Isolati)
+            {
+                isolato.AmbienteIniziale = TraEstremi(p.AmbienteMinimo, p.AmbienteMassimo, rng);
+                isolato.Ambiente = isolato.AmbienteIniziale;
+            }
+        }
+
         /// <summary>Mette in campo le due fazioni (§4.2, §4.3).</summary>
         internal static Fazione[] Schiera(Quartiere quartiere, TipoRivale rivale, ParametriSimulazione p, IRng rng)
         {
@@ -94,6 +111,9 @@ namespace Taito.Simulazione
             isolato.ImpostaUomini(fazione, p.UominiInizialiBanda);
             isolato.PassaA(fazione);
             isolato.PizzoAttivo = true;
+
+            // Quartiere vivo: nel mercato il pizzo c'e' dall'inizio, quindi la ricchezza iniziale e' gia' quella con il pizzo.
+            if (p.PizzoImpoverisce) isolato.RicchezzaSenzaPizzo = Math.Min(100, isolato.Ricchezza + p.CaloRicchezzaPizzo);
         }
 
         /// <summary>V1: media di due numeri a caso, senza logaritmi ne' coseni che cambiano da una macchina all'altra.</summary>

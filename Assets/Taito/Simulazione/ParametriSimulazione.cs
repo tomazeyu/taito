@@ -266,5 +266,71 @@ namespace Taito.Simulazione
         public int IsolatiMinimiAllaFine { get; init; } = 3;
         public int PrimaSettimanaAbbandono { get; init; } = 8;
         public int SettimanePerAbbandono { get; init; } = 4;
+
+        // --- Quartiere vivo, primo pezzo: qualita' della vita, giudizio della gente, parco ---
+        // Numeri di prova: si decidono dopo le misure. Con i quattro interruttori spenti la partita e' quella di prima.
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco]: ricchezza che torna al suo fondo, salute, qualita' della vita (media di
+        /// ricchezza, ambiente e salute) e merito di chi tiene l'isolato, che muove sostegno e fondo del rancore.
+        /// Con questo la fabbrica (V46) toglie ricchezza ma non il fondo: la ricchezza risale da sola.
+        /// </summary>
+        public bool QualitaEMerito { get; init; }
+
+        /// <summary>
+        /// Interruttore [ispirata a: Pinotti 2015]: il fondo della ricchezza scende di <see cref="CaloRicchezzaPizzo"/> nelle
+        /// settimane in cui almeno una persona dell'isolato paga il pizzo. Conta solo con <see cref="QualitaEMerito"/>.
+        /// </summary>
+        public bool PizzoImpoverisce { get; init; }
+
+        /// <summary>Interruttore [inventata per il gioco]: le due azioni del parco.</summary>
+        public bool ParcoPossibile { get; init; }
+
+        /// <summary>Interruttore [inventata per il gioco]: anche il rivale fa parchi (con <see cref="ParcoPossibile"/>).</summary>
+        public bool ParcoDelRivale { get; init; }
+
+        /// <summary>Ogni settimana la ricchezza si sposta di questa quota verso il suo fondo, come il rancore (V20).</summary>
+        public double QuotaRicchezzaASettimana { get; init; } = 0.1;
+        public double CaloRicchezzaPizzo { get; init; } = 10;
+
+        /// <summary>Ambiente iniziale a caso tra questi due, con un generatore a parte ricavato dal seme.</summary>
+        public int AmbienteMinimo { get; init; } = 30;
+        public int AmbienteMassimo { get; init; } = 70;
+
+        /// <summary>Ambiente in piu' con un parco pronto nell'isolato; con almeno un parco pronto in un isolato confinante.</summary>
+        public double AmbienteParco { get; init; } = 25;
+        public double AmbienteParcoVicino { get; init; } = 10;
+
+        /// <summary>La salute va di questa quota a settimana verso SaluteBase + SalutePerAmbiente x ambiente + SalutePerRicchezza x ricchezza.</summary>
+        public double SaluteBase { get; init; } = 15;
+        public double SalutePerAmbiente { get; init; } = 0.4;
+        public double SalutePerRicchezza { get; init; } = 0.3;
+        public double QuotaSaluteASettimana { get; init; } = 0.1;
+
+        /// <summary>
+        /// [ispirata a: Fiorina 1981, si giudica chi governa dai risultati]. Merito = qualita' di oggi - qualita' alla presa.
+        /// Ogni settimana, a tutti gli abitanti, sostegno verso chi tiene l'isolato + merito x questo, entro +-SostegnoMeritoMassimo.
+        /// </summary>
+        public double MeritoPerSostegno { get; init; } = 0.1;
+        public double SostegnoMeritoMassimo { get; init; } = 2;
+
+        /// <summary>Fondo del rancore verso chi tiene l'isolato: - merito x questo, entro +-RancoreMeritoMassimo, mai sotto 0.</summary>
+        public double MeritoPerRancore { get; init; } = 0.5;
+        public double RancoreMeritoMassimo { get; init; } = 10;
+
+        /// <summary>Parco con i vicini: crediti, mezze giornate e persone dell'isolato che ti seguono.</summary>
+        public int CostoParcoVicini { get; init; } = 20;
+        public int TempoParcoVicini { get; init; } = 4;
+        public int SeguaciParcoVicini { get; init; } = 3;
+
+        /// <summary>Parco a pagamento: crediti e mezze giornate.</summary>
+        public int CostoParcoPagato { get; init; } = 80;
+        public int TempoParcoPagato { get; init; } = 1;
+
+        /// <summary>Settimane dal cantiere al parco pronto.</summary>
+        public int SettimaneParco { get; init; } = 3;
+
+        /// <summary>L'attivista rivale fa il parco con i vicini solo con almeno questi crediti.</summary>
+        public int CreditiParcoAttivistaRivale { get; init; } = 60;
     }
 }

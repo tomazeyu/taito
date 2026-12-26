@@ -26,7 +26,19 @@ namespace Taito.Simulazione.Tests
         /// T21: AttivistaFurbo che fa la Difesa anche dove nessuno lo segue ancora ma ci sono divisi con sostegno
         /// verso di lui almeno <see cref="ParametriSimulazione.SogliaSegue"/>.
         /// </summary>
-        AttivistaFurboDivisi
+        AttivistaFurboDivisi,
+
+        /// <summary>
+        /// Quartiere vivo: AttivistaFurbo con i parchi. Dopo denuncia e difesa, un parco con i vicini alla volta, nel suo
+        /// isolato senza parco dalla qualita' piu' bassa (dove ci sono i 3 seguaci); poi il resto.
+        /// </summary>
+        AttivistaFurboConParchi,
+
+        /// <summary>
+        /// Quartiere vivo: BandaFurba con i parchi. Dopo aver spento le rivolte e prima di reclutare, un parco a pagamento
+        /// alla volta, solo con i crediti oltre la riserva che tiene gia' (una B6 e una settimana di stipendi).
+        /// </summary>
+        BandaFurbaConParchi
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -184,6 +196,15 @@ namespace Taito.Simulazione.Tests
                 case Copione.BandaFurba:
                     BandaPrudente(p, PerCoesione(bersagli, false), furba: true);
                     break;
+                case Copione.AttivistaFurboConParchi:
+                    Denuncia(p);
+                    Difesa(p, bersagli);
+                    ParcoConIVicini(p);
+                    Attivista(p, PerCoesione(bersagli, true), true);
+                    break;
+                case Copione.BandaFurbaConParchi:
+                    BandaPrudente(p, PerCoesione(bersagli, false), furba: true, conParchi: true);
+                    break;
                 case Copione.Misto:
                     // Banda dove la coesione e' bassa, attivista dove e' alta.
                     List<Isolato> ordine = PerCoesione(bersagli, !bersagli.Any(b => b.Id != 0 && b.Coesione < 50));
@@ -277,7 +298,7 @@ namespace Taito.Simulazione.Tests
         /// B6 a sospetto 50; pizzo e un uomo dove tiene; favori dove il rancore si avvicina alla soglia (§4.2, priorita' 2);
         /// recluta tenendo da parte B6 e due settimane di stipendi; gli altri uomini sul bersaglio; B3 solo con sospetto sotto 40.
         /// </summary>
-        private static void BandaPrudente(Partita p, List<Isolato> bersagli, bool furba = false)
+        private static void BandaPrudente(Partita p, List<Isolato> bersagli, bool furba = false, bool conParchi = false)
         {
             Fazione io = p.Fazione(Io);
             ParametriSimulazione par = p.Parametri;
@@ -295,6 +316,9 @@ namespace Taito.Simulazione.Tests
             else Mantieni(p, soloDovePiegati: false);
             foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io))
                 SpegneLaRivolta(p, b);
+
+            if (conParchi && io.Denaro >= par.CostoParcoPagato + par.CostoSilenzio + par.StipendioUomo * p.UominiTotali(Io))
+                UnParco(p, TipoAzione.ParcoAPagamento);
 
             // La prudente tiene da parte una B6 e due settimane di stipendi, la furba una settimana sola.
             int settimaneStipendi = furba ? 1 : 2;
@@ -337,6 +361,20 @@ namespace Taito.Simulazione.Tests
 
                 if (!b.PizzoAttivo) p.Esegui(Azione.ChiedereIlPizzo(Io, b.Id));
             }
+        }
+
+        private static void ParcoConIVicini(Partita p) => UnParco(p, TipoAzione.ParcoConIVicini);
+
+        /// <summary>Un cantiere alla volta: il primo isolato tuo senza parco, dalla qualita' piu' bassa, dove si puo' fare.</summary>
+        private static void UnParco(Partita p, TipoAzione tipo)
+        {
+            int settimana = p.SettimanaInCorso;
+            if (p.Quartiere.Isolati.Any(b => b.ParcoDi == Io && b.Parco(settimana) == StatoParco.Cantiere)) return;
+            Isolato dove = p.Quartiere.Isolati
+                .Where(b => b.TenutoDa == Io && b.Parco(settimana) == StatoParco.Nessuno)
+                .OrderBy(b => b.Qualita).ThenBy(b => b.Id)
+                .FirstOrDefault(b => p.PuoFare(new Azione(Io, tipo, b.Id)) == MotivoRifiuto.Nessuno);
+            if (dove != null) p.Esegui(new Azione(Io, tipo, dove.Id));
         }
 
         /// <summary>A6 quando c'e' un testimone: il seguace nell'isolato piu' coeso (li' la B5 fa contraccolpo).</summary>

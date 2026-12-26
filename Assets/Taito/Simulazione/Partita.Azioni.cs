@@ -56,6 +56,8 @@ namespace Taito.Simulazione
                 case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
                 case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
+                case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
+                case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
                 default: return (p.TempoAzione, 0);
             }
         }
@@ -134,6 +136,10 @@ namespace Taito.Simulazione
                 case TipoAzione.Presidiare:
                     return RequisitiPresidio(azione);
 
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                    return RequisitiParco(azione, isolato);
+
                 case TipoAzione.Intimidire:
                 case TipoAzione.PunizioneEsemplare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
@@ -196,6 +202,8 @@ namespace Taito.Simulazione
                 case TipoAzione.PunizioneEsemplare: Punisce(abitante, chi, esito); break;
                 case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi); break;
             }
         }
 

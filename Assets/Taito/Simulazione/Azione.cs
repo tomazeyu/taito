@@ -18,7 +18,13 @@ namespace Taito.Simulazione
         FareUnFavore,
 
         /// <summary>Regole dei crediti, 1: manda via un uomo non assegnato (gratis, non passa al rivale).</summary>
-        Congedare
+        Congedare,
+
+        /// <summary>Quartiere vivo: parco in un isolato tuo, con almeno 3 persone che ti seguono; poco denaro, molto tempo.</summary>
+        ParcoConIVicini,
+
+        /// <summary>Quartiere vivo: parco in un isolato tuo, pagato; molto denaro, poco tempo.</summary>
+        ParcoAPagamento
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
@@ -72,5 +78,9 @@ namespace Taito.Simulazione
         public static Azione ComprareIlSilenzio(IdFazione chi) => new Azione(chi, TipoAzione.ComprareIlSilenzio);
 
         public static Azione FareUnFavore(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.FareUnFavore, abitante);
+
+        public static Azione ParcoConIVicini(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoConIVicini, isolato);
+
+        public static Azione ParcoAPagamento(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoAPagamento, isolato);
     }
 }

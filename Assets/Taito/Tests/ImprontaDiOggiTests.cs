@@ -56,8 +56,8 @@ namespace Taito.Simulazione.Tests
             Assert.That(diverse, Is.Empty);
         }
 
-        /// <summary>I parametri di oggi con le novita' spente (sono gia' spente per difetto: qui lo si dice per esteso).</summary>
-        internal static ParametriSimulazione ParametriSpenti() => new ParametriSimulazione();
+        /// <summary>I parametri di oggi con le novita' del Quartiere vivo spente, per esteso.</summary>
+        internal static ParametriSimulazione ParametriSpenti() => Prova.RegoleDiPrima();
 
         internal static string Impronta(Copione copione, TipoRivale rivale, ParametriSimulazione parametri)
         {

@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
 using static Taito.Gioco.Tests.RegistroTests;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -12,7 +13,7 @@ namespace Taito.Gioco.Tests
 
         private static Partita Avviata(int seme, TipoRivale rivale)
         {
-            var p = new Partita(new ImpostazioniPartita(seme, rivale, 52));
+            var p = new Partita(new ImpostazioniPartita(seme, rivale, 52), RegoleDiPrima());
             while (p.EventoInAttesa != null) p.Scegli(Prima(p.EventoInAttesa));
             return p;
         }

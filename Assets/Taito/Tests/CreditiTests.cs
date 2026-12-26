@@ -35,7 +35,7 @@ namespace Taito.Simulazione.Tests
             int conPizzo = 0, conStipendi = 0;
             foreach (int seme in new[] { 1, 2, 3, 4, 5 })
             {
-                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.AttivistaRivale, 52));
+                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.AttivistaRivale, 52), RegoleDiPrima());
                 while (p.Esito == EsitoPartita.InCorso)
                 {
                     Scelte(p);
@@ -58,7 +58,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Previsione_StipendiCheNonBastano_UnUomoSeNeVa()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             Scelte(p);
             Fazione io = p.Fazione(Io);
             io.Denaro = 3;
@@ -77,7 +77,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Previsione_ConUominiInPiu_ComeDopoAverReclutato()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             Scelte(p);
             PrevisioneCrediti seRecluto = p.PrevisioneCrediti(Io, 1, -p.CostoDi(TipoAzione.Reclutare).Denaro);
             Assert.That(p.Esegui(Azione.Reclutare(Io)).Fatta, Is.True);
@@ -89,7 +89,7 @@ namespace Taito.Simulazione.Tests
         {
             string Gioca(bool guarda)
             {
-                var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52));
+                var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
                 while (p.Esito == EsitoPartita.InCorso)
                 {
                     Scelte(p);
@@ -117,7 +117,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void PizzoCheRenderebbe_ChiSiPiegaInUnIsolatoTuo()
         {
-            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52));
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52), RegoleDiPrima());
             int controllati = 0;
             for (int settimana = 0; settimana < 20 && p.Esito == EsitoPartita.InCorso; settimana++)
             {

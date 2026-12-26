@@ -5,16 +5,16 @@ using static Taito.Simulazione.Tests.Prova;
 
 namespace Taito.Simulazione.Tests
 {
-    /// <summary>Quartiere vivo, le due varianti del parco: A (la voce gira) e B (l'assemblea al parco).</summary>
+    /// <summary>Quartiere vivo, la voce del parco gira (variante A, scelta per il gioco).</summary>
     public class ParcoVariantiTests
     {
         private const double Tolleranza = 1e-9;
 
-        private static ParametriSimulazione Con(bool voce = false, bool assemblea = false, bool parcoDelRivale = true, bool qualita = true) =>
+        private static ParametriSimulazione Con(bool voce = false, bool parcoDelRivale = true, bool qualita = true) =>
             new ParametriSimulazione
             {
                 QualitaEMerito = qualita, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = parcoDelRivale,
-                VoceDelParco = voce, AssembleaAlParco = assemblea
+                VoceDelParco = voce
             };
 
         private static Isolato I(Partita p, int id) => p.Quartiere.Isolati[id];
@@ -32,8 +32,6 @@ namespace Taito.Simulazione.Tests
 
         private static List<Variazione> DallaVoce(Partita p, int abitante, IdFazione fazione) =>
             p.Cause.Di(abitante).Where(v => v.Causa == Causa.VoceDelParco && v.Fazione == fazione).ToList();
-
-        // --- Variante A ---
 
         [Test]
         public void Voce_NeiConfinantiCheNonTieni_MeritoDiviso20()
@@ -110,129 +108,111 @@ namespace Taito.Simulazione.Tests
             cantiere.AvanzaScatto();
             Assert.That(DallaVoce(cantiere, 10, Io), Is.Empty);
         }
+        // --- Previsione della voce, voci arrivate, merito stimato (T34) ---
 
-        // --- Variante B ---
+        private static VoceVerso Verso(PrevisioneVoce pv, int isolato) => pv.Vicini.Single(v => v.Isolato == isolato);
 
-        private static readonly Dictionary<int, int> Socievoli = new Dictionary<int, int>
+        [Test]
+        public void Previsione_UgualeAllaVoceArrivata_ConIlSostegnoArrivatoDavvero()
         {
-            { 10, 60 }, { 11, 55 }, { 12, 50 }, { 30, 60 }, { 31, 40 }, { 32, 50 }
-        };
-
-        /// <summary>Tieni l'isolato 4 con il parco pronto e 5 partecipanti; 6 da fuori verrebbero (isolati 1 e 3), piu' uno dal 5 tuo e uno in diagonale.</summary>
-        private static Partita AlParco(ParametriSimulazione parametri, TipoRivale rivale = TipoRivale.BandaDelMercato)
-        {
-            Partita p = VuotaCon(parametri, rivale, tratti: id => (Socievoli.TryGetValue(id, out int s) ? s : 30, 50, 50));
-            ConParco(p, 4, Io, 50);
+            Partita p = VuotaCon(Con(voce: true));
+            ConParco(p, 4, Io, 80); // merito +10: 0,5 a persona
             I(p, 5).PassaA(Io);
-            foreach (int id in new[] { 40, 41, 42, 43, 44, 10, 11, 12, 30, 31, 32, 50, 0 })
+
+            PrevisioneVoce pv = p.DoveArrivaLaVoce(4);
+            Assert.AreEqual(MotivoVoce.Arriva, pv.Motivo);
+            Assert.AreEqual(Io, pv.Chi);
+            Assert.That(pv.Vicini.Select(v => v.Isolato), Is.EqualTo(new[] { 1, 3, 5, 7 }));
+            Assert.AreEqual(MotivoVoce.VicinoGiaSuo, Verso(pv, 5).Motivo);
+            foreach (int b in new[] { 1, 3, 7 })
             {
-                A(p, id).Incontra(Io);
-                A(p, id).Imposta(Grandezza.Sostegno, Io, 40);
+                Assert.AreEqual(MotivoVoce.Arriva, Verso(pv, b).Motivo);
+                Assert.AreEqual(0.5, Verso(pv, b).SostegnoPrevisto, Tolleranza);
+                Assert.AreEqual(4, Verso(pv, b).Parco);
             }
 
-            return p;
-        }
-
-        [Test]
-        public void AssembleaAlParco_FinoA4DaFuori_DaiPiuSocievoli_StessoSostegno()
-        {
-            Partita p = AlParco(Con(assemblea: true));
-            Assert.That(p.PartecipantiDaFuori(I(p, 4), Io).Select(a => a.Id), Is.EqualTo(new[] { 10, 30, 11, 12 }));
-
-            EsitoAzione esito = p.Esegui(Azione.Assemblea(Io, 4));
-            Assert.That(esito.Coinvolti, Is.EqualTo(new[] { 40, 41, 42, 43, 44, 10, 30, 11, 12 }));
-            double atteso = (4 + 9 / 3) * 0.8; // 9 partecipanti; testardaggine 50
-            foreach (int id in esito.Coinvolti)
-                Assert.AreEqual(atteso, esito.Variazioni.Single(v => v.IdAbitante == id && v.Causa == Causa.Assemblea).Quantita, Tolleranza);
-            Assert.AreEqual(53, I(p, 4).Coesione, Tolleranza);
-            Assert.AreEqual(50, I(p, 1).Coesione, Tolleranza, "la coesione sale solo nell'isolato del parco");
-            Assert.AreEqual(8, p.Fazione(Io).Tempo, "il costo non cambia");
-        }
-
-        [Test]
-        public void AssembleaAlParco_DaFuoriUnaVoltaASettimana()
-        {
-            Partita p = AlParco(Con(assemblea: true));
-            p.Esegui(Azione.Assemblea(Io, 4));
-            Assert.That(p.PartecipantiDaFuori(I(p, 4), Io), Is.Empty);
-            EsitoAzione seconda = p.Esegui(Azione.Assemblea(Io, 4));
-            Assert.That(seconda.Coinvolti, Is.EqualTo(new[] { 40, 41, 42, 43, 44 }), "come oggi");
-
-            Seguono(p, 4, Io, 6); // cosi' l'isolato resta tuo
             p.AvanzaScatto();
-            Assert.That(p.PartecipantiDaFuori(I(p, 4), Io), Is.Not.Empty, "la settimana dopo tornano");
-        }
-
-        [Test]
-        public void AssembleaAlParco_SoloNelTuoIsolatoConIlParcoPronto()
-        {
-            Partita spenta = AlParco(Con());
-            Assert.That(spenta.PartecipantiDaFuori(I(spenta, 4), Io), Is.Empty);
-
-            Partita cantiere = AlParco(Con(assemblea: true));
-            I(cantiere, 4).ParcoProntoDa = 5;
-            Assert.That(cantiere.PartecipantiDaFuori(I(cantiere, 4), Io), Is.Empty);
-
-            Partita persa = AlParco(Con(assemblea: true));
-            I(persa, 4).PassaA(Lui);
-            Assert.That(persa.PartecipantiDaFuori(I(persa, 4), Io), Is.Empty);
-            Assert.That(persa.Esegui(Azione.Assemblea(Io, 4)).Coinvolti, Is.EqualTo(new[] { 40, 41, 42, 43, 44 }));
-        }
-
-        [Test]
-        public void AssembleaAlParco_BastaChiVieneDaFuori()
-        {
-            Partita p = AlParco(Con(assemblea: true));
-            foreach (int id in new[] { 40, 41, 42, 43, 44 }) A(p, id).Imposta(Grandezza.Sostegno, Io, 0);
-            Assert.AreEqual(MotivoRifiuto.Nessuno, p.PuoFare(Azione.Assemblea(Io, 4)));
-            Assert.That(p.Esegui(Azione.Assemblea(Io, 4)).Coinvolti, Is.EqualTo(new[] { 10, 30, 11, 12 }));
-        }
-
-        [Test]
-        public void AssembleaAlParco_AnteprimaUgualeAllEsito_ENonConsumaLaSettimana()
-        {
-            Partita p = AlParco(Con(assemblea: true));
-            Anteprima anteprima = p.Anteprima(Azione.Assemblea(Io, 4));
-            Assert.That(p.PartecipantiDaFuori(I(p, 4), Io), Has.Count.EqualTo(4));
-            EsitoAzione esito = p.Esegui(Azione.Assemblea(Io, 4));
-            Assert.That(anteprima.Variazioni, Is.EqualTo(esito.Variazioni));
-            Assert.That(anteprima.Coinvolti, Is.EqualTo(esito.Coinvolti));
-            Assert.That(p.Anteprima(Azione.Assemblea(Io, 4)).Coinvolti, Is.EqualTo(new[] { 40, 41, 42, 43, 44 }), "la copia sa che sono gia' venuti");
-        }
-
-        [Test]
-        public void AssembleaAlParco_IlRivaleAttivistaLaFa_SeVengonoAlmeno3()
-        {
-            Partita p = VuotaCon(Con(assemblea: true), TipoRivale.AttivistaRivale);
-            ConParco(p, 8, Lui, 50);
-            Seguono(p, 8, Lui, 7);
-            p.Fazione(Lui).Denaro = 0; // niente altro parco
-            foreach (int id in new[] { 50, 51, 70 })
+            Assert.That(p.VociDelParco.Select(v => v.Isolato), Is.EqualTo(new[] { 1, 3, 7 }));
+            foreach (VoceArrivata v in p.VociDelParco)
             {
-                A(p, id).Incontra(Lui);
-                A(p, id).Imposta(Grandezza.Sostegno, Lui, 30);
+                Assert.AreEqual(4, v.Parco);
+                Assert.AreEqual(Io, v.Chi);
+                Assert.AreEqual(Verso(pv, v.Isolato).SostegnoPrevisto, v.SostegnoPrevisto, Tolleranza);
+                double vere = Enumerable.Range(10 * v.Isolato, 10).Sum(a => DallaVoce(p, a, Io).Sum(x => x.Quantita));
+                Assert.AreEqual(vere, v.SostegnoArrivato, Tolleranza);
             }
 
-            new ComportamentoRivale().Agisci(p);
-            Assemblea fatta = p.Assemblee.Single(a => a.Fazione == Lui && a.Isolato == 8);
-            Assert.That(fatta.Partecipanti, Is.SupersetOf(new[] { 50, 51, 70 }));
 
-            Partita due = VuotaCon(Con(assemblea: true), TipoRivale.AttivistaRivale);
-            ConParco(due, 8, Lui, 50);
-            Seguono(due, 8, Lui, 7);
-            due.Fazione(Lui).Denaro = 0;
-            foreach (int id in new[] { 50, 51 })
+            p.AvanzaScatto();
+            I(p, 4).PassaA(null);
+            p.AvanzaScatto();
+            Assert.That(p.VociDelParco, Is.Empty, "valgono per l'ultimo scatto");
+        }
+
+        [Test]
+        public void Previsione_ConPiuParchiContaIlMigliore_APariMeritoLIdPiuBasso()
+        {
+            Partita pari = VuotaCon(Con(voce: true));
+            ConParco(pari, 1, Io, 80);
+            ConParco(pari, 3, Io, 80);
+            Assert.AreEqual(MotivoVoce.Arriva, Verso(pari.DoveArrivaLaVoce(1), 0).Motivo);
+            VoceVerso daTre = Verso(pari.DoveArrivaLaVoce(3), 0);
+            Assert.AreEqual(MotivoVoce.ArrivaDaUnAltroParco, daTre.Motivo);
+            Assert.AreEqual(1, daTre.Parco);
+            Assert.AreEqual(0, daTre.SostegnoPrevisto);
+            pari.AvanzaScatto();
+            Assert.AreEqual(1, pari.VociDelParco.Single(v => v.Isolato == 0).Parco);
+            Assert.AreEqual(1, pari.VociDelParco.Single(v => v.Isolato == 4).Parco);
+
+            Partita meglio = VuotaCon(Con(voce: true));
+            ConParco(meglio, 1, Io, 80);
+            ConParco(meglio, 3, Io, 100);
+            Assert.AreEqual(3, Verso(meglio.DoveArrivaLaVoce(1), 0).Parco);
+            Assert.AreEqual(MotivoVoce.Arriva, Verso(meglio.DoveArrivaLaVoce(1), 2).Motivo, "nel 2 arriva solo l'1");
+            meglio.AvanzaScatto();
+            Assert.AreEqual(3, meglio.VociDelParco.Single(v => v.Isolato == 0).Parco);
+        }
+
+        [Test]
+        public void Previsione_IMotivi()
+        {
+            MotivoVoce Motivo(ParametriSimulazione par, System.Action<Partita> prepara)
             {
-                A(due, id).Incontra(Lui);
-                A(due, id).Imposta(Grandezza.Sostegno, Lui, 30);
+                Partita p = VuotaCon(par);
+                prepara(p);
+                PrevisioneVoce pv = p.DoveArrivaLaVoce(4);
+                Assert.That(pv.Vicini.Select(v => v.Motivo), Is.All.EqualTo(pv.Motivo));
+                return pv.Motivo;
             }
 
-            new ComportamentoRivale().Agisci(due);
-            Assert.That(due.Assemblee.Where(a => a.Isolato == 8), Is.Empty, "ne verrebbero solo 2");
+            Assert.AreEqual(MotivoVoce.RegolaSpenta, Motivo(Con(), p => ConParco(p, 4, Io, 80)));
+            Assert.AreEqual(MotivoVoce.MeritoNonPositivo, Motivo(Con(voce: true), p => ConParco(p, 4, Io, 50)));
+            Assert.AreEqual(MotivoVoce.ParcoNonPronto, Motivo(Con(voce: true), p =>
+            {
+                ConParco(p, 4, Io, 80);
+                I(p, 4).ParcoProntoDa = 3;
+            }));
+            Assert.AreEqual(MotivoVoce.IsolatoDiNessuno, Motivo(Con(voce: true), p => I(p, 4).ParcoProntoDa = 1));
+            Assert.That(VuotaCon(Con(voce: true)).DoveArrivaLaVoce(4).Merito, Is.Null, "di nessuno: niente merito");
+        }
 
-            Partita senza = VuotaCon(Con(assemblea: true, parcoDelRivale: false), TipoRivale.AttivistaRivale);
-            ConParco(senza, 8, Lui, 50);
-            Assert.That(senza.PartecipantiDaFuori(I(senza, 8), Lui), Is.Empty, "il parco del rivale e' spento");
+        [Test]
+        public void MeritoStimatoConIlParco_APariDelResto()
+        {
+            Partita p = VuotaCon(Con(voce: true));
+            Assert.That(p.MeritoStimatoConIlParco(4), Is.Null, "di nessuno");
+            I(p, 4).PassaA(Io); // qualita' alla presa 50
+            I(p, 4).Ricchezza = 80;
+            Assert.AreEqual(10, I(p, 4).Merito.Value, Tolleranza);
+            Assert.AreEqual((80 + 75 + 50) / 3.0 - 50, p.MeritoStimatoConIlParco(4).Value, Tolleranza);
+
+            ConParco(p, 1, Lui, 50); // un parco pronto accanto: anche +10
+            Seguono(p, 4, Io, 6);   // cosi' l'isolato resta tuo
+            p.AvanzaScatto();
+            double atteso = (I(p, 4).Ricchezza + 50 + 25 + 10 + I(p, 4).Salute) / 3.0 - 50;
+            Assert.AreEqual(atteso, p.MeritoStimatoConIlParco(4).Value, Tolleranza);
+
+            Assert.That(VuotaCon(Con(voce: true, qualita: false)).MeritoStimatoConIlParco(4), Is.Null, "regola spenta");
         }
     }
 }

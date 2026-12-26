@@ -17,6 +17,7 @@ namespace Taito.Simulazione
         private readonly List<Assemblea> _assemblee = new List<Assemblea>();
         private readonly List<AzioneFatta> _azioni = new List<AzioneFatta>();
         private readonly List<Voce> _voci = new List<Voce>();
+        private readonly List<VoceArrivata> _vociDelParco = new List<VoceArrivata>();
 
         /// <summary>V48: il rivale deve ancora fare il suo turno di questa settimana.</summary>
         private bool _turnoDelRivale;
@@ -90,6 +91,9 @@ namespace Taito.Simulazione
 
         /// <summary>§4.1, V49: le voci sul rivale, dalla piu' vecchia.</summary>
         public IReadOnlyList<Voce> Voci => _voci;
+
+        /// <summary>La voce del parco arrivata nell'ultimo scatto: una per isolato raggiunto e fazione (T34).</summary>
+        public IReadOnlyList<VoceArrivata> VociDelParco => _vociDelParco;
 
         /// <summary>Chi decide le mosse del rivale (V48); null: il rivale non agisce da solo.</summary>
         internal IComportamentoRivale Comportamento { get; set; }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -12,7 +13,7 @@ namespace Taito.Gioco.Tests
         private const IdFazione Lui = IdFazione.Rivale;
 
         private static Partita Nuova(int seme = 3, TipoRivale rivale = TipoRivale.BandaDelMercato) =>
-            new Partita(new ImpostazioniPartita(seme, rivale, 52));
+            new Partita(new ImpostazioniPartita(seme, rivale, 52), RegoleDiPrima());
 
         private static Variazione V(int a, IdFazione f, Grandezza g, Causa c, double q, int? origine = null) =>
             new Variazione(1, a, f, g, c, q, origine);

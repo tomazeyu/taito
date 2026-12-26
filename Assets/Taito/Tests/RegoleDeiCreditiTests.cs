@@ -8,7 +8,7 @@ namespace Taito.Simulazione.Tests
     {
         private static Partita Pronta(ParametriSimulazione parametri = null)
         {
-            Partita p = VuotaCon(parametri ?? new ParametriSimulazione(), TipoRivale.AttivistaRivale);
+            Partita p = VuotaCon(RegoleDiPrima(parametri), TipoRivale.AttivistaRivale);
             p.Comportamento = null; // il rivale resta fermo: i suoi crediti cambiano solo con lo scatto
             return p;
         }

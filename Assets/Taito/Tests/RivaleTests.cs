@@ -400,7 +400,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void TempoDelRivale_ImpostazioneDellaPartita()
         {
-            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, tempoRivale: 12));
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, tempoRivale: 12), RegoleDiPrima());
             Assert.AreEqual(12, p.Fazione(Lui).Tempo);
             Assert.AreEqual(10, new ImpostazioniPartita(3, TipoRivale.BandaDelMercato).TempoRivale);
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, tempoRivale: 9));
@@ -515,8 +515,8 @@ namespace Taito.Simulazione.Tests
         {
             for (int seme = 0; seme < 3; seme++)
             {
-                var originale = new Partita(new ImpostazioniPartita(seme, tipo));
-                var copia = new Partita(new ImpostazioniPartita(seme, tipo)) { Comportamento = null };
+                var originale = new Partita(new ImpostazioniPartita(seme, tipo), RegoleDiPrima());
+                var copia = new Partita(new ImpostazioniPartita(seme, tipo), RegoleDiPrima()) { Comportamento = null };
                 copia.Comportamento = new Ripete(originale); // solo Esegui, nessuna decisione
 
                 while (originale.Esito == EsitoPartita.InCorso)

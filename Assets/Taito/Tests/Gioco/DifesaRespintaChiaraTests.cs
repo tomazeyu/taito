@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
 using static Taito.Gioco.Tests.RegistroTests;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -61,7 +62,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Riuscita_NessunAvviso_TuttoComePrima()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
             int casa = p.Quartiere.Isolati.First(i => p.Anteprima(Azione.OrganizzareLaDifesa(Tu, i.Id)).Possibile).Id;
             Descrizione d = DescriviBersaglio.Di(p, null, casa, null, TipoAzione.OrganizzareLaDifesa);
@@ -109,7 +110,7 @@ namespace Taito.Gioco.Tests
         public void SuUnIsolatoGiaDifeso_LaScrittaDiceFinoAQuando()
         {
             // Riuscita prima (nessun uomo della banda), poi la banda arriva: la seconda e' respinta, la prima resta.
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
             Isolato casa = p.Quartiere.Isolati.First(i => p.Anteprima(Azione.OrganizzareLaDifesa(Tu, i.Id)).Possibile
                                                           && !p.Anteprima(Azione.OrganizzareLaDifesa(Tu, i.Id)).Difesa.Respinta);

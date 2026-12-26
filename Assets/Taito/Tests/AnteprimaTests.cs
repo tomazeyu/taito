@@ -107,16 +107,16 @@ namespace Taito.Simulazione.Tests
             var provati = new HashSet<TipoAzione>();
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 4; seme++)
-                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52)), provati, true, 30);
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), RegoleDiPrima()), provati, true, 30);
 
             // Quartiere vivo: le stesse partite con qualita', merito e parco accesi, per provare anche le azioni del parco.
             // Nel secondo giro il parco con i vicini non si puo' mai fare, e quello a pagamento e' gratis: e' l'ultimo tipo
             // della settimana e altrimenti tempo e crediti finiscono prima. Qui conta solo che l'anteprima sia come Esegui.
-            var normali = new ParametriSimulazione();
+            var normali = RegoleDiPrima();
             ParametriSimulazione Accese(int seguaci, int tempo, int costo) => new ParametriSimulazione
             {
-                QualitaEMerito = true, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = true,
-                SeguaciParcoVicini = seguaci, TempoParcoPagato = tempo, CostoParcoPagato = costo
+                QualitaEMerito = true, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = true, VoceDelParco = false,
+                TempoParcoVicini = 4, SeguaciParcoVicini = seguaci, TempoParcoPagato = tempo, CostoParcoPagato = costo
             };
             foreach (ParametriSimulazione parametri in new[]
                      {
@@ -135,8 +135,8 @@ namespace Taito.Simulazione.Tests
         {
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
             {
-                var guardata = new Partita(new ImpostazioniPartita(7, rivale, 52));
-                var sola = new Partita(new ImpostazioniPartita(7, rivale, 52));
+                var guardata = new Partita(new ImpostazioniPartita(7, rivale, 52), RegoleDiPrima());
+                var sola = new Partita(new ImpostazioniPartita(7, rivale, 52), RegoleDiPrima());
                 int anteprime = 0;
                 for (int s = 0; s < 20 && guardata.Esito == EsitoPartita.InCorso; s++)
                 {
@@ -174,7 +174,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Rifiutata_StessoMotivoDiPuoFare_ENienteDentro()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             var azione = Azione.Intimidire(Io, 0); // senza uomini nell'isolato
             Anteprima a = p.Anteprima(azione);
             Assert.That(a.Motivo, Is.EqualTo(p.PuoFare(azione)).And.Not.EqualTo(MotivoRifiuto.Nessuno));
@@ -186,7 +186,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void ProbabilitaDelloScontro_ComeLaSogliaDelTiro()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             const int passi = 100000;
             for (int a = 1; a <= 5; a++)
                 for (int d = 1; d <= 5; d++)
@@ -212,13 +212,13 @@ namespace Taito.Simulazione.Tests
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,_assembleaDelRivale,_assemblee,_azioni,_fabbriche,_fazioni,_prossimoEvento,_raccolta,"
-                + "_retataPronta,_rng,_settimanaUltimoEvento,_turnoDelRivale,_ultimoEvento,_voci"));
+                + "_retataPronta,_rng,_settimanaUltimoEvento,_turnoDelRivale,_ultimoEvento,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Id>k__BackingField,<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
                 "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
-                + "<AssembleaAlParcoInSettimana>k__BackingField,<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
+                + "<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
                 + "<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
                 + "<PizzoAttivo>k__BackingField,<QualitaAllaPresa>k__BackingField,<Ricchezza>k__BackingField,"
                 + "<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,_difesoFinoA,_ritiratoInSettimana,"

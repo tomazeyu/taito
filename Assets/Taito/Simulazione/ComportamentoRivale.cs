@@ -294,7 +294,6 @@ namespace Taito.Simulazione
             if (!Arrestato) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
             if (!Arrestato) FaIlParco();
-            if (!Arrestato) AssembleaAlParco();
             if (!Arrestato) SiAllargaAttivista();
             Cresce();
         }
@@ -364,21 +363,6 @@ namespace Taito.Simulazione
             senzaParco.Sort((a, b) => a.Qualita != b.Qualita ? a.Qualita.CompareTo(b.Qualita) : a.Id.CompareTo(b.Id));
             foreach (Isolato isolato in senzaParco)
                 if (Prova(Azione.ParcoConIVicini(Lui, isolato.Id))) return;
-        }
-
-        /// <summary>
-        /// Variante B, priorita' 4 dopo il parco: l'assemblea in un suo isolato con il parco pronto, se da fuori verrebbero
-        /// almeno PartecipantiMinimiRivale persone che non lo seguono.
-        /// </summary>
-        private void AssembleaAlParco()
-        {
-            foreach (Isolato isolato in _p.Quartiere.Isolati)
-            {
-                int nuovi = 0;
-                foreach (Abitante abitante in _p.PartecipantiDaFuori(isolato, Lui))
-                    if (!_p.PosizioneDi(abitante).Segue(Lui)) nuovi++;
-                if (nuovi >= Par.PartecipantiMinimiRivale) Prova(Azione.Assemblea(Lui, isolato.Id));
-            }
         }
 
         /// <summary>Priorita' 4, V58: assemblea se vengono almeno in 3 (non nei tuoi isolati), poi A1 agli indecisi piu' socievoli.</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -10,7 +11,7 @@ namespace Taito.Gioco.Tests
     {
         private const IdFazione Tu = IdFazione.Giocatore;
 
-        private static Partita Nuova(int seme, TipoRivale rivale) => new Partita(new ImpostazioniPartita(seme, rivale));
+        private static Partita Nuova(int seme, TipoRivale rivale) => new Partita(new ImpostazioniPartita(seme, rivale), RegoleDiPrima());
 
         [Test]
         public void OgniAzione_HaUnPostoNellInterfaccia()

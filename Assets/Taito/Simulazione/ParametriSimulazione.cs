@@ -275,19 +275,19 @@ namespace Taito.Simulazione
         /// ricchezza, ambiente e salute) e merito di chi tiene l'isolato, che muove sostegno e fondo del rancore.
         /// Con questo la fabbrica (V46) toglie ricchezza ma non il fondo: la ricchezza risale da sola.
         /// </summary>
-        public bool QualitaEMerito { get; init; }
+        public bool QualitaEMerito { get; init; } = true;
 
         /// <summary>
         /// Interruttore [ispirata a: Pinotti 2015]: il fondo della ricchezza scende di <see cref="CaloRicchezzaPizzo"/> nelle
         /// settimane in cui almeno una persona dell'isolato paga il pizzo. Conta solo con <see cref="QualitaEMerito"/>.
         /// </summary>
-        public bool PizzoImpoverisce { get; init; }
+        public bool PizzoImpoverisce { get; init; } = true;
 
         /// <summary>Interruttore [inventata per il gioco]: le due azioni del parco.</summary>
-        public bool ParcoPossibile { get; init; }
+        public bool ParcoPossibile { get; init; } = true;
 
         /// <summary>Interruttore [inventata per il gioco]: anche il rivale fa parchi (con <see cref="ParcoPossibile"/>).</summary>
-        public bool ParcoDelRivale { get; init; }
+        public bool ParcoDelRivale { get; init; } = true;
 
         /// <summary>Ogni settimana la ricchezza si sposta di questa quota verso il suo fondo, come il rancore (V20).</summary>
         public double QuotaRicchezzaASettimana { get; init; } = 0.1;
@@ -320,7 +320,7 @@ namespace Taito.Simulazione
 
         /// <summary>Parco con i vicini: crediti, mezze giornate e persone dell'isolato che ti seguono.</summary>
         public int CostoParcoVicini { get; init; } = 20;
-        public int TempoParcoVicini { get; init; } = 4;
+        public int TempoParcoVicini { get; init; } = 2;
         public int SeguaciParcoVicini { get; init; } = 3;
 
         /// <summary>Parco a pagamento: crediti e mezze giornate.</summary>
@@ -334,20 +334,12 @@ namespace Taito.Simulazione
         public int CreditiParcoAttivistaRivale { get; init; } = 60;
 
         /// <summary>
-        /// Variante A, la voce gira [inventata per il gioco]: a ogni scatto, negli isolati che la fazione non tiene e che
+        /// La voce gira (variante A, scelta dopo le misure) [inventata per il gioco]: a ogni scatto, negli isolati che la fazione non tiene e che
         /// confinano con un suo isolato con il parco pronto, sostegno a tutti + merito di quell'isolato x MeritoPerVoceDelParco,
         /// al massimo SostegnoVoceDelParcoMassimo; conta il parco vicino migliore, un merito negativo non conta.
         /// </summary>
-        public bool VoceDelParco { get; init; }
+        public bool VoceDelParco { get; init; } = true;
         public double MeritoPerVoceDelParco { get; init; } = 0.05;
         public double SostegnoVoceDelParcoMassimo { get; init; } = 1;
-
-        /// <summary>
-        /// Variante B, l'assemblea al parco [ispirata a: Branas e altri 2018, dove il verde e' curato la gente usa di piu' gli
-        /// spazi comuni]: un'assemblea in un isolato tuo con il parco pronto richiama anche chi verrebbe dagli isolati
-        /// confinanti che non tieni, al massimo PartecipantiDaFuoriMassimi, una volta a settimana per parco.
-        /// </summary>
-        public bool AssembleaAlParco { get; init; }
-        public int PartecipantiDaFuoriMassimi { get; init; } = 4;
     }
 }

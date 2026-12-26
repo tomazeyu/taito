@@ -41,8 +41,8 @@ namespace Taito.Simulazione.Tests
         BandaFurbaConParchi,
 
         /// <summary>
-        /// Quartiere vivo, varianti A e B: AttivistaFurboConParchi che costruisce solo nei suoi isolati che confinano con
-        /// almeno uno non suo; con l'assemblea al parco la fa quando da fuori verrebbero almeno 3 persone che non lo seguono.
+        /// Quartiere vivo, variante A: AttivistaFurboConParchi che costruisce solo nei suoi isolati che confinano con
+        /// almeno uno non suo.
         /// </summary>
         AttivistaParchiAlConfine
     }
@@ -67,7 +67,8 @@ namespace Taito.Simulazione.Tests
                                       ParametriSimulazione parametri = null, Action<Partita> osserva = null,
                                       int tempoRivale = 10, bool rivaleFermo = false)
         {
-            var p = new Partita(new ImpostazioniPartita(seme, rivale, tempoRivale: tempoRivale), parametri);
+            // Senza parametri: le regole di prima, per esteso (i test dei copioni restano quelli di prima).
+            var p = new Partita(new ImpostazioniPartita(seme, rivale, tempoRivale: tempoRivale), parametri ?? Prova.RegoleDiPrima());
             if (rivaleFermo) p.Comportamento = null;
             int? primo = null, quinto = null;
             while (p.Esito == EsitoPartita.InCorso)
@@ -212,7 +213,6 @@ namespace Taito.Simulazione.Tests
                     Denuncia(p);
                     Difesa(p, bersagli);
                     UnParco(p, TipoAzione.ParcoConIVicini, soloAlConfine: true);
-                    AssembleeAlParco(p);
                     Attivista(p, PerCoesione(bersagli, true), true);
                     break;
                 case Copione.BandaFurbaConParchi:
@@ -389,14 +389,6 @@ namespace Taito.Simulazione.Tests
                 .OrderBy(b => b.Qualita).ThenBy(b => b.Id)
                 .FirstOrDefault(b => p.PuoFare(new Azione(Io, tipo, b.Id)) == MotivoRifiuto.Nessuno);
             if (dove != null) p.Esegui(new Azione(Io, tipo, dove.Id));
-        }
-
-        /// <summary>Variante B: l'assemblea nei tuoi isolati con il parco pronto, se da fuori verrebbero almeno 3 che non ti seguono.</summary>
-        private static void AssembleeAlParco(Partita p)
-        {
-            foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).ToList())
-                if (p.PartecipantiDaFuori(b, Io).Count(a => !p.PosizioneDi(a).Segue(Io)) >= 3)
-                    p.Esegui(Azione.Assemblea(Io, b.Id));
         }
 
         /// <summary>A6 quando c'e' un testimone: il seguace nell'isolato piu' coeso (li' la B5 fa contraccolpo).</summary>

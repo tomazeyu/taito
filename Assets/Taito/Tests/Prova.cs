@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -18,7 +19,27 @@ namespace Taito.Simulazione.Tests
         /// <param name="tratti">Socievolezza, testardaggine e prudenza per id; se manca, tutti a 50.</param>
         internal static Partita Vuota(TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52, int seme = 1,
             Func<int, (int, int, int)> tratti = null, int tempoRivale = 10, params (int, int)[] legami) =>
-            VuotaCon(new ParametriSimulazione(), rivale, durata, seme, tratti, tempoRivale, legami);
+            VuotaCon(RegoleDiPrima(), rivale, durata, seme, tratti, tempoRivale, legami);
+
+        /// <summary>
+        /// Le regole di prima del Quartiere vivo: i parametri dati (o quelli di difetto) con le cinque regole nuove spente
+        /// (qualita' e merito, pizzo che impoverisce, parco, parco del rivale, voce del parco). I test delle regole di prima
+        /// le spengono cosi', per esteso, e restano uguali anche ora che nel gioco sono accese.
+        /// </summary>
+        internal static ParametriSimulazione RegoleDiPrima(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in Spente)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
+
+        internal static readonly string[] Spente =
+        {
+            nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
+            nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
+            nameof(ParametriSimulazione.VoceDelParco)
+        };
 
         /// <summary>Come <see cref="Vuota"/>, con altri Parametri.</summary>
         internal static Partita VuotaCon(ParametriSimulazione parametri, TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52,

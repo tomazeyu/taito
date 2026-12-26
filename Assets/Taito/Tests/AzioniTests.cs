@@ -163,7 +163,7 @@ namespace Taito.Simulazione.Tests
             p.Esegui(Azione.Assemblea(Io, 4));
             Assert.AreEqual(7, A(p, 40).Sostegno(Io), Tolleranza); // 4 + 10/3
 
-            var molti = new Partita(p.Impostazioni, new ParametriSimulazione { PartecipantiPerPunto = 1 },
+            var molti = new Partita(p.Impostazioni, RegoleDiPrima(new ParametriSimulazione { PartecipantiPerPunto = 1 }),
                 p.Quartiere, p.Fazioni.ToArray());
             molti.Fazione(Io).Tempo = 10;
             molti.Esegui(Azione.Assemblea(Io, 4));

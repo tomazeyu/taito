@@ -7,7 +7,7 @@ namespace Taito.Simulazione.Tests
     public class GenerazioneTests
     {
         private static Partita Nuova(int seme, TipoRivale rivale = TipoRivale.BandaDelMercato) =>
-            new Partita(new ImpostazioniPartita(seme, rivale));
+            new Partita(new ImpostazioniPartita(seme, rivale), RegoleDiPrima());
 
         [Test]
         public void StessoSeme_StessaPartita([Values] TipoRivale rivale)

@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
 using static Taito.Gioco.Tests.RegistroTests;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -137,7 +138,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Resa_DalleVariazioniVere_SoloAzioniFatte()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             var s = new StoriaDellaPartita();
             s.Osserva(p);
             var sostegno = new Dictionary<TipoAzione, double>();

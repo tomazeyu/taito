@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using Taito.Simulazione;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -274,7 +275,7 @@ namespace Taito.Gioco.Tests
         [TestCase(3, TipoRivale.ACaso)]
         public void PartitaVera_ArrivaAllaFine(int seme, TipoRivale rivale)
         {
-            var partita = new Partita(new ImpostazioniPartita(seme, rivale, durata: 26));
+            var partita = new Partita(new ImpostazioniPartita(seme, rivale, durata: 26), RegoleDiPrima());
             var orologio = new Orologio(new PartitaInCorso(partita), 3, inPausa: false);
             int eventi = 0;
 

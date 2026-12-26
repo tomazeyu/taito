@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
 using static Taito.Gioco.Tests.RegistroTests;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -52,7 +53,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Barra_ESaldoZero_AspettandoNonArrivano()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
             int lavoro = p.Parametri.CreditiLavoro, stipendio = p.Parametri.StipendioUomo;
             Assume.That(lavoro % stipendio, Is.EqualTo(0), "servono uomini che consumano tutto il lavoro");
@@ -74,7 +75,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Crediti_ConSaldoPositivo_TraQuanteSettimane()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
             Assume.That(prev.Saldo, Is.GreaterThan(0));
             int costo = prev.DenaroOra + 2 * prev.Saldo + 1; // mancano 2 settimane e un po': tre
@@ -84,7 +85,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Reclutare_SaldoPrimaEDopo()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             PrevisioneCrediti ora = p.PrevisioneCrediti(Tu);
             string testo = Frasi.SaldoConUominiInPiu(p, 1, p.CostoDi(TipoAzione.Reclutare).Denaro, out bool rischio);
             int dopo = ora.Saldo - p.Parametri.StipendioUomo;
@@ -99,7 +100,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void OgniMotivo_HaUnaFraseBreve_EUnaSpiegazione()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             foreach (MotivoRifiuto motivo in Enum.GetValues(typeof(MotivoRifiuto)))
             {
                 if (motivo == MotivoRifiuto.Nessuno) continue;
@@ -121,7 +122,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Pizzo_PrimaDelClic_QuantoRenderebbe()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             foreach (Isolato i in p.Quartiere.Isolati)
             {
                 int crediti = p.PizzoCheRenderebbe(i.Id, Tu);
@@ -175,7 +176,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Congedo_SenzaUominiLiberi_DicePerche()
         {
-            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52));
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), RegoleDiPrima());
             while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
             Assert.That(Frasi.MotivoBreve(TipoAzione.Congedare, MotivoRifiuto.UominiInsufficienti, p), Is.EqualTo("nessun uomo libero"));
             StringAssert.Contains("Non hai uomini da congedare", Frasi.Congedo(p));

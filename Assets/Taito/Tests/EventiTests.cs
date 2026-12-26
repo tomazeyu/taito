@@ -250,7 +250,7 @@ namespace Taito.Simulazione.Tests
             if (rivale == TipoRivale.ACaso) return;
             for (int seme = 0; seme < 20; seme++)
             {
-                var p = new Partita(new ImpostazioniPartita(seme, rivale));
+                var p = new Partita(new ImpostazioniPartita(seme, rivale), RegoleDiPrima());
                 var eventi = new List<(int settimana, TipoEvento tipo)>();
                 while (p.Esito == EsitoPartita.InCorso)
                 {

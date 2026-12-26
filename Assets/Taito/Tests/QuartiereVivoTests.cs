@@ -16,8 +16,25 @@ namespace Taito.Simulazione.Tests
         internal static ParametriSimulazione Accese(bool pizzo = true, bool parco = true, bool parcoDelRivale = true) =>
             new ParametriSimulazione
             {
-                QualitaEMerito = true, PizzoImpoverisce = pizzo, ParcoPossibile = parco, ParcoDelRivale = parcoDelRivale
+                QualitaEMerito = true, PizzoImpoverisce = pizzo, ParcoPossibile = parco, ParcoDelRivale = parcoDelRivale,
+                VoceDelParco = false, TempoParcoVicini = 4
             };
+
+        [Test]
+        public void PerDifetto_LeRegoleDelQuartiereVivoSonoAccese_RegoleDiPrimaLeSpegne()
+        {
+            var gioco = new ParametriSimulazione();
+            Assert.That(gioco.QualitaEMerito && gioco.PizzoImpoverisce && gioco.ParcoPossibile && gioco.ParcoDelRivale && gioco.VoceDelParco);
+            Assert.AreEqual(2, gioco.TempoParcoVicini);
+            Assert.AreEqual(3, gioco.SettimaneParco);
+
+            ParametriSimulazione prima = RegoleDiPrima(new ParametriSimulazione { SostegnoParlare = 13 });
+            Assert.That(prima.QualitaEMerito || prima.PizzoImpoverisce || prima.ParcoPossibile || prima.ParcoDelRivale || prima.VoceDelParco, Is.False);
+            Assert.AreEqual(13, prima.SostegnoParlare, "il resto resta com'e'");
+            Assert.That(typeof(ParametriSimulazione).GetProperties().Where(x => x.PropertyType == typeof(bool)).Select(x => x.Name)
+                .Where(n => (bool)typeof(ParametriSimulazione).GetProperty(n).GetValue(gioco) != (bool)typeof(ParametriSimulazione).GetProperty(n).GetValue(prima)),
+                Is.EquivalentTo(Spente), "RegoleDiPrima spegne proprio le cinque regole nuove");
+        }
 
         private static Abitante A(Partita p, int id) => p.Quartiere.Abitanti[id];
 
@@ -44,7 +61,7 @@ namespace Taito.Simulazione.Tests
             var visti = new HashSet<double>();
             for (int seme = 0; seme < 50; seme++)
             {
-                var banda = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato));
+                var banda = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato), RegoleDiPrima());
                 var attivista = new Partita(new ImpostazioniPartita(seme, TipoRivale.AttivistaRivale), Accese());
                 foreach (Isolato b in banda.Quartiere.Isolati)
                 {
@@ -94,7 +111,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void QualitaSpenta_LaRicchezzaNonTornaEIlMeritoNonCe()
         {
-            Partita p = VuotaCon(new ParametriSimulazione { PizzoImpoverisce = true, ParcoPossibile = true });
+            Partita p = VuotaCon(new ParametriSimulazione { QualitaEMerito = false, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = false, VoceDelParco = false });
             TienilConRicchezza(p, 0, Io, 80);
             Seguono(p, 0, Io, 6, 80);
             I(p, 1).Ricchezza = 30;

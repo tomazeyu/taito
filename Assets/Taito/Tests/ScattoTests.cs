@@ -339,7 +339,7 @@ namespace Taito.Simulazione.Tests
             Assert.AreEqual(Lui, meta.Quartiere.Isolati[4].TenutoDa);
 
             Partita esatta = Rancorosa(4, Lui, 10, 50); // pari alla prudenza, e il rancore non si muove
-            esatta = new Partita(esatta.Impostazioni, new ParametriSimulazione { QuotaRancoreASettimana = 0 },
+            esatta = new Partita(esatta.Impostazioni, RegoleDiPrima(new ParametriSimulazione { QuotaRancoreASettimana = 0 }),
                 esatta.Quartiere, esatta.Fazioni.ToArray());
             esatta.AvanzaScatto();
             Assert.AreEqual(Lui, esatta.Quartiere.Isolati[4].TenutoDa);
@@ -455,7 +455,7 @@ namespace Taito.Simulazione.Tests
             {
                 for (int seme = 0; seme < 10; seme++)
                 {
-                    var p = new Partita(new ImpostazioniPartita(seme, rivale));
+                    var p = new Partita(new ImpostazioniPartita(seme, rivale), RegoleDiPrima());
                     p.Quartiere.Isolati[7].ImpostaUomini(Io, 2); // anche un presidio del giocatore
                     double[][] iniziali = p.Quartiere.Abitanti.Select(Stato).ToArray();
                     Avanza(p, 52);

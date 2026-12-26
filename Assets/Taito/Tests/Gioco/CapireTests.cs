@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -38,7 +39,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Cause_InUnaPartitaVera_AlMassimo8Righe_SenzaZeri()
         {
-            Partita p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));
+            Partita p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), RegoleDiPrima());
             for (int i = 0; i < 12 && p.Esito == EsitoPartita.InCorso; i++)
             {
                 if (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
@@ -100,7 +101,7 @@ namespace Taito.Gioco.Tests
         [TestCase(4, TipoRivale.AttivistaRivale)]
         public void Scelte_CostoComeQuelloCheScegliScala(int seme, TipoRivale rivale)
         {
-            var p = new Partita(new ImpostazioniPartita(seme, rivale, 26));
+            var p = new Partita(new ImpostazioniPartita(seme, rivale, 26), RegoleDiPrima());
             var provate = new HashSet<SceltaEvento>();
             int turno = 0;
             while (p.Esito == EsitoPartita.InCorso)
@@ -131,7 +132,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Reazioni_Parlare_SopraLaPersona_ConIlSostegno()
         {
-            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), RegoleDiPrima());
             VoceAzione voce = p.Quartiere.Abitanti
                 .Select(a => ElencoAzioni.PerAbitante(p, a.Id).First(v => v.Tipo == TipoAzione.Parlare))
                 .First(v => v.Possibile);
@@ -149,7 +150,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Reazioni_Assemblea_SopraIlBlocco_ConIPartecipanti()
         {
-            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), RegoleDiPrima());
             VoceAzione voce = p.Quartiere.Isolati
                 .Select(i => ElencoAzioni.PerIsolato(p, i.Id).First(v => v.Tipo == TipoAzione.Assemblea))
                 .First(v => v.Possibile);
@@ -165,7 +166,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Reazioni_AzioneRifiutata_Niente()
         {
-            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), RegoleDiPrima());
             Azione intimidire = Azione.Intimidire(Tu, 0); // senza uomini non si puo'
             EsitoAzione esito = p.Esegui(intimidire);
 

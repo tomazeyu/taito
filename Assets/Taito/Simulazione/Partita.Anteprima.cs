@@ -200,6 +200,7 @@ namespace Taito.Simulazione
             _assemblee.AddRange(o._assemblee);
             _azioni.AddRange(o._azioni);
             _voci.AddRange(o._voci);
+            _vociDelParco.AddRange(o._vociDelParco);
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

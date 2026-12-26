@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
+using static Taito.Gioco.Tests.Prova;
 
 namespace Taito.Gioco.Tests
 {
@@ -39,9 +40,9 @@ namespace Taito.Gioco.Tests
         public void Nomi_NonToccanoLaSimulazione()
         {
             // La partita con lo stesso seme e' la stessa, che i nomi si chiedano o no.
-            var a = new Partita(new ImpostazioniPartita(7, TipoRivale.ACaso));
+            var a = new Partita(new ImpostazioniPartita(7, TipoRivale.ACaso), RegoleDiPrima());
             Nomi.Assegna(7, a.Quartiere.Abitanti.Count);
-            var b = new Partita(new ImpostazioniPartita(7, TipoRivale.ACaso));
+            var b = new Partita(new ImpostazioniPartita(7, TipoRivale.ACaso), RegoleDiPrima());
             for (int i = 0; i < 10; i++)
             {
                 if (a.EventoInAttesa != null) { a.Scegli(a.EventoInAttesa.Scelte[0]); b.Scegli(b.EventoInAttesa.Scelte[0]); }
@@ -57,7 +58,7 @@ namespace Taito.Gioco.Tests
         public void Frasi_UnaPerOgniCaso()
         {
             var p = new ParametriSimulazione();
-            var partita = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato));
+            var partita = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato), RegoleDiPrima());
 
             foreach (TipoAzione t in Enum.GetValues(typeof(TipoAzione)))
             {

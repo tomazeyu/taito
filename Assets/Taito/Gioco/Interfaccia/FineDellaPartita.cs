@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Taito.Simulazione;
 using UnityEngine.UIElements;
 using static Taito.Gioco.Elementi;
@@ -17,13 +18,47 @@ namespace Taito.Gioco
 
             bool vinta = Frasi.Vinta(p.Esito);
             finestra.EnableInClassList("fine-vinta", vinta);
+            finestra.EnableInClassList("fine-con-storia", avvio.Storia != null);
             finestra.Add(Testo(vinta ? "Hai vinto" : "Hai perso", "titolo-grande"));
             finestra.Add(Testo(Frasi.Esito(p), "testo-evento"));
             finestra.Add(Testo(Frasi.ComeEFinita(p), "piccolo"));
             finestra.Add(Testo(Frasi.Bilancio(p), "piccolo"));
+            Storia(finestra, p, avvio.Storia);
             finestra.Add(Testo($"Settimana {System.Math.Min(p.SettimanaInCorso, p.Impostazioni.Durata)} di {p.Impostazioni.Durata} · "
                                + $"{Frasi.NomeRivale(p.Rivale)} · seme {p.Impostazioni.Seme}", "piccolo", "attenuato"));
             finestra.Add(Pulsante("Nuova partita", avvio.NuovaPartita, "principale"));
+        }
+
+        /// <summary>
+        /// T27: il grafico degli isolati, al massimo 3 momenti decisivi e che cosa ha reso ogni azione che convince.
+        /// Solo fatti della partita, dalla <see cref="StoriaDellaPartita"/>.
+        /// </summary>
+        private static void Storia(VisualElement finestra, Partita p, StoriaDellaPartita storia)
+        {
+            if (storia == null || storia.Settimane.Count == 0) return;
+            var riga = new VisualElement();
+            riga.AddToClassList("fine-storia");
+            var grafico = new GraficoIsolati();
+            grafico.Mostra(storia.Settimane, p.Parametri.IsolatiPerVittoria, "tu", Frasi.NomeBreveRivale(p.Rivale),
+                Colori.Sostegno, Colori.RivaleSeguaci);
+            riga.Add(grafico);
+
+            var colonna = new VisualElement();
+            colonna.AddToClassList("fine-momenti");
+            colonna.Add(Testo("Momenti decisivi", "piccolo", "titoletto-fine"));
+            var momenti = storia.MomentiDecisivi(p);
+            if (momenti.Count == 0) colonna.Add(Testo("Nessun isolato e' passato di mano.", "piccolo", "attenuato"));
+            foreach (PassaggioDiMano m in momenti)
+                colonna.Add(Testo(Frasi.Momento(m, p.Rivale, p.Parametri.SettimanePerVittoria), "piccolo", "momento"));
+            riga.Add(colonna);
+            finestra.Add(riga);
+
+            var rese = storia.Rese();
+            if (rese.Count == 0) return;
+            finestra.Add(Testo("Che cosa ha reso: sostegno guadagnato per mezza giornata", "piccolo", "titoletto-fine"));
+            var elenco = new List<string>();
+            foreach (Resa r in rese) elenco.Add(Frasi.Resa(r));
+            finestra.Add(Testo(string.Join(" · ", elenco), "piccolo"));
         }
     }
 }

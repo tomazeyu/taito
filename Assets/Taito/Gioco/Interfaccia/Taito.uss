@@ -157,6 +157,29 @@
 
 /* Riga in alto sulla mappa con l'azione in mano */
 .riga-mano-contenitore { position: absolute; left: 0; right: 0; top: 12px; align-items: center; }
+/* T27: l'avviso del conto, sotto la riga dell'azione in mano. */
+.avviso-conto { margin-top: 6px; padding: 6px 14px 7px 14px; border-radius: 8px; border-width: 2px; border-color: rgb(249, 115, 22); background-color: rgba(18, 48, 46, 0.94); align-items: center; }
+.avviso-conto.tuo { border-color: rgb(96, 165, 250); }
+.avviso-conto-sopra { flex-direction: row; align-items: center; }
+.avviso-conto-titolo { font-size: 18px; -unity-font-style: bold; color: rgb(253, 186, 116); margin-right: 10px; }
+.avviso-conto.tuo .avviso-conto-titolo { color: rgb(147, 197, 253); }
+.avviso-conto-caselle { flex-direction: row; }
+.avviso-conto-casella { width: 14px; height: 14px; margin-left: 4px; border-radius: 3px; border-width: 2px; border-color: rgb(249, 115, 22); }
+.avviso-conto-casella.piena { background-color: rgb(249, 115, 22); }
+.avviso-conto.tuo .avviso-conto-casella { border-color: rgb(96, 165, 250); }
+.avviso-conto.tuo .avviso-conto-casella.piena { background-color: rgb(96, 165, 250); }
+.avviso-conto-riga { font-size: 16px; color: rgb(226, 232, 228); }
+/* T27: la storia nella finestra di fine partita. */
+.finestra.fine-con-storia { width: 780px; }
+.fine-storia { flex-direction: row; margin-top: 8px; margin-bottom: 6px; }
+.grafico-isolati { width: 330px; height: 160px; flex-shrink: 0; margin-right: 14px; }
+.grafico-etichetta { position: absolute; font-size: 13px; color: rgb(170, 189, 180); padding: 0; margin: 0; }
+.grafico-obiettivo { color: rgb(250, 204, 21); }
+.grafico-nome { font-size: 15px; color: rgb(226, 232, 228); -unity-font-style: bold; }
+.grafico-trattino { position: absolute; width: 10px; height: 3px; border-radius: 1px; }
+.fine-momenti { flex-grow: 1; flex-shrink: 1; }
+.titoletto-fine { -unity-font-style: bold; margin-top: 4px; }
+.momento { margin-bottom: 4px; }
 .riga-mano { font-size: 18px; -unity-font-style: bold; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); padding: 6px 16px; border-radius: 18px; }
 .riga-mano.attesa { color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.92); border-width: 2px; border-color: rgb(250, 204, 21); }
 

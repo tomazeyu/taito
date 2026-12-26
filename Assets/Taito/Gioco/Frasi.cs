@@ -34,6 +34,10 @@ namespace Taito.Gioco
         public static string NomeRivale(TipoRivale rivale) =>
             rivale == TipoRivale.BandaDelMercato ? "Banda del mercato" : "Attivista rivale";
 
+        /// <summary>Nel grafico di fine partita: "banda", "rivale".</summary>
+        public static string NomeBreveRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "banda" : "rivale";
+
         /// <summary>Con l'articolo, dentro una frase: "la banda", "l'attivista rivale".</summary>
         public static string IlRivale(TipoRivale rivale) =>
             rivale == TipoRivale.BandaDelMercato ? "la banda" : "l'attivista rivale";
@@ -730,6 +734,49 @@ namespace Taito.Gioco
         }
 
         // --- Fine partita (§5.1) ---
+
+        public static string Isolati(int quanti) => quanti == 1 ? "1 isolato" : $"{quanti} isolati";
+
+        public static string TraSettimane(int quanti) => quanti == 1 ? "tra 1 settimana" : $"tra {quanti} settimane";
+
+        private static readonly string[] Ordinali =
+            { "primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono", "decimo" };
+
+        /// <summary>"il quinto"; oltre il decimo "l'11o".</summary>
+        public static string IlNumero(int n) => n >= 1 && n <= Ordinali.Length ? "il " + Ordinali[n - 1] : $"l'{n}\u00ba";
+
+        /// <summary>
+        /// Una frase della fine partita su un isolato preso o perso (T27): solo fatti della storia.
+        /// "Settimana 41. La banda prende l'isolato 1, il quinto. Ne girava voce dalla settimana 34."
+        /// </summary>
+        public static string Momento(PassaggioDiMano m, TipoRivale rivale, int settimanePerVittoria)
+        {
+            bool tu = m.Chi == IdFazione.Giocatore;
+            string chi = Maiuscola(IlRivale(rivale));
+            string frase;
+            if (m.Preso)
+            {
+                frase = tu ? $"Prendi l'isolato {m.Isolato}, {IlNumero(m.Dopo)}." : $"{chi} prende l'isolato {m.Isolato}, {IlNumero(m.Dopo)}.";
+                if (m.ParteIlConto) frase += $" Parte il conto delle {settimanePerVittoria} settimane.";
+                if (m.VoceDalla.HasValue) frase += $" Ne girava voce dalla settimana {m.VoceDalla.Value}.";
+            }
+            else
+            {
+                string restano = m.Dopo == 0 ? "non ne resta nessuno" : (m.Dopo == 1 ? "ne resta 1" : $"ne restano {m.Dopo}");
+                frase = tu ? $"Perdi l'isolato {m.Isolato}: {restano}." : $"{chi} perde l'isolato {m.Isolato}: {restano}.";
+                if (m.FermaIlConto) frase += " Il conto si ferma.";
+            }
+
+            return $"Settimana {m.Settimana}. {frase}";
+        }
+
+        /// <summary>"Parlare: +3,4 a mezza giornata (12 volte)".</summary>
+        public static string Resa(Resa r)
+        {
+            string volte = r.Volte == 1 ? "1 volta" : $"{r.Volte} volte";
+            string segno = r.PerMezzaGiornata >= 0 ? "+" : "\u2212";
+            return $"{NomeBreve(r.Tipo)}: {segno}{Numero(System.Math.Abs(r.PerMezzaGiornata))} a mezza giornata ({volte})";
+        }
 
         public static bool Vinta(EsitoPartita esito) =>
             esito == EsitoPartita.VittoriaPerControllo || esito == EsitoPartita.VittoriaAllaFine;

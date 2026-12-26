@@ -28,6 +28,7 @@ namespace Taito.Gioco
 
         private VisualElement _gioco, _destra, _evento, _fine;
         private Label _rigaMano;
+        private AvvisoDelConto _conto;
         private BarraInAlto _barra;
         private BarraAzioni _azioni;
         private Suggerimento _suggerimento;
@@ -79,6 +80,7 @@ namespace Taito.Gioco
             _quartiere = new PannelloQuartiere(sinistra);
             _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
+            _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _centro = radice.Q("centro");
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
@@ -220,6 +222,7 @@ namespace Taito.Gioco
             _cronaca.Ridisegna(_avvio.Cronaca, _evento.style.display.value == DisplayStyle.None ? null : _evento);
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
             FineDellaPartita.Ridisegna(_fine, _avvio);
+            _conto.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
         }
 
         private void Scheda(Partita p)

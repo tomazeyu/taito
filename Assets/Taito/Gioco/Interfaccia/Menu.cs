@@ -77,6 +77,10 @@ namespace Taito.Gioco
 
             _inizia = Pulsante("Inizia", Inizia, "principale");
             scatola.Add(_inizia);
+#if !UNITY_EDITOR
+            // Solo nel gioco compilato (T24): nell'Editor si esce da Play.
+            scatola.Add(Pulsante("Esci", UnityEngine.Application.Quit, "scelta-menu", "esci"));
+#endif
         }
 
         /// <summary>Si apre con le scelte dell'ultima partita: lo stesso seme si rigioca subito.</summary>

@@ -6,6 +6,8 @@ Il codice sta in `Assets/Taito/Gioco/Registro/`; il nucleo non scrive file e non
 ## Dove
 - **Editor:** `Partite/` nella radice del progetto (fuori da `Assets`, esclusa da git).
 - **Gioco compilato:** `Partite/` dentro `Application.persistentDataPath`.
+- **Argomento di avvio `-partite <cartella>`** (facoltativo, T24): il registro scrive lì, nell'Editor e nel gioco compilato. `Builds/Gioca.bat` apre l'ultima build con `-partite` e la cartella `Partite/` del progetto, quindi le partite di prova finiscono accanto a quelle dell'Editor. Senza l'argomento vale il percorso di sopra.
+- Il menu di partenza mostra la cartella in uso.
 - **Nome:** `AAAA-MM-GG_hh-mm-ss_semeN.jsonl`. Se il nome c'è già, si aggiunge `_2`, `_3`, …: non si sovrascrive mai.
 
 ## Interruttore
@@ -31,7 +33,7 @@ Campi comuni a ogni riga:
 
 | `tipo` | Quando | Contenuto |
 |---|---|---|
-| `inizio` | una volta, all'inizio | `formato`, `data`, `app` (`Application.version`), `seme`, `rivaleScelto` (anche `ACaso`), `rivale` (in campo), `durata`, `tempoRivale`, `parametri` (tutti i valori di `ParametriSimulazione`), `abitanti` (`id`, `nome`, `isolato`) |
+| `inizio` | una volta, all'inizio | `formato`, `data`, `app` (`Application.version`; nelle build fatte con lo strumento c'è anche il commit, per esempio `0.1.0+abc1234`), `seme`, `rivaleScelto` (anche `ACaso`), `rivale` (in campo), `durata`, `tempoRivale`, `parametri` (tutti i valori di `ParametriSimulazione`), `abitanti` (`id`, `nome`, `isolato`) |
 | `situazione` | all'inizio, dopo ogni scatto, dopo ogni scelta e subito prima di `fine` o `interrotta` | `momento` (`inizio`, `scatto`, `scelta`, `fine`) e `stato`: per fazione `isolati`, `uomini`, `liberi`, `denaro`, `sospetto`, `tempo`, `vantaggio` (`SettimaneInVantaggio`), `inScena`, `arresti`; per isolato `tenutoDa`, `uomini`, `seguaci`, `piegati` (coppie [giocatore, rivale]), `pizzo` |
 | `azione` | ogni azione del giocatore, anche rifiutata | `azione` (`chi`, `tipo`, `bersaglio`, `da`, `quanti`), `motivo`, risorse `prima` e `dopo` (`tempo`, `denaro`, `uomini`, `liberi`, `sospetto`), `effetto` e `rischio` promessi (testi di `Frasi`), poi l'esito vero: `variazioni` (`ab`, `faz`, `gr`, `causa`, `q`, `orig`), `coinvolti`, `scontro`, `scoperta` |
 | `scatto` | ogni scatto dell'orologio | nessun campo in più |

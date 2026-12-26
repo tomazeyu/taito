@@ -1,0 +1,34 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// Gli argomenti di avvio del gioco compilato (T24). Per ora uno solo, facoltativo:
+    /// <c>-partite &lt;cartella&gt;</c>, la cartella dove il registro scrive le partite (Gioca.bat passa Partite/ del progetto).
+    /// </summary>
+    public static class ArgomentiDiAvvio
+    {
+        public const string Partite = "-partite";
+
+        /// <summary>
+        /// La cartella data con <c>-partite</c>, come percorso completo; null se l'argomento manca o non ha valore
+        /// (allora vale il percorso di sempre). Il percorso puo' avere spazi: arriva gia' intero dalla riga di comando.
+        /// </summary>
+        public static string CartellaPartite(IReadOnlyList<string> argomenti)
+        {
+            if (argomenti == null) return null;
+            for (int i = 0; i < argomenti.Count; i++)
+            {
+                if (!string.Equals(argomenti[i], Partite, StringComparison.OrdinalIgnoreCase)) continue;
+                if (i + 1 >= argomenti.Count) return null;
+                string cartella = argomenti[i + 1]?.Trim().Trim('"');
+                if (string.IsNullOrEmpty(cartella) || cartella.StartsWith("-", StringComparison.Ordinal)) return null;
+                return Path.GetFullPath(cartella);
+            }
+
+            return null;
+        }
+    }
+}

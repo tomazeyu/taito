@@ -27,6 +27,43 @@ namespace Taito.Gioco.Tests
             if (Directory.Exists(_cartella)) Directory.Delete(_cartella, true);
         }
 
+        // ---------------------------------------------------------------- argomento -partite (T24)
+
+        [Test]
+        public void ArgomentoPartite_Presente_DaLaCartella()
+        {
+            string cartella = Path.Combine(Path.GetTempPath(), "TaitoPartite");
+            Assert.AreEqual(Path.GetFullPath(cartella),
+                ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite", cartella }));
+            Assert.AreEqual(Path.GetFullPath(cartella),
+                ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-PARTITE", cartella, "-altro" }), "maiuscole");
+        }
+
+        [Test]
+        public void ArgomentoPartite_Assente_PercorsoDiSempre()
+        {
+            Assert.IsNull(ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe" }));
+            Assert.IsNull(ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite" }), "senza valore");
+            Assert.IsNull(ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite", "-screen-width" }), "seguito da un altro argomento");
+            Assert.IsNull(ArgomentiDiAvvio.CartellaPartite(null));
+        }
+
+        [Test]
+        public void ArgomentoPartite_PercorsoConSpazi_ERelativo()
+        {
+            string conSpazi = Path.Combine(Path.GetTempPath(), "Cartella con spazi", "Le mie partite");
+            Assert.AreEqual(Path.GetFullPath(conSpazi),
+                ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite", conSpazi }));
+            Assert.AreEqual(Path.GetFullPath(conSpazi),
+                ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite", "\"" + conSpazi + "\"" }), "virgolette rimaste");
+
+            // Come la passa Gioca.bat: dalla cartella della build, su di uno.
+            string base_ = Path.Combine(Path.GetTempPath(), "Progetto con spazi", "Builds");
+            string attesa = Path.Combine(Path.GetTempPath(), "Progetto con spazi", "Partite");
+            Assert.AreEqual(Path.GetFullPath(attesa),
+                ArgomentiDiAvvio.CartellaPartite(new[] { "Taito.exe", "-partite", base_ + Path.DirectorySeparatorChar + ".." + Path.DirectorySeparatorChar + "Partite" }));
+        }
+
         // ---------------------------------------------------------------- partite di prova
 
         /// <summary>Come finisce una partita: che cosa l'ha chiusa.</summary>

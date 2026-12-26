@@ -96,8 +96,16 @@ namespace Taito.Gioco
             NuoviArchi?.Invoke(archi, dopoLoScatto);
         }
 
-        /// <summary>Nell'Editor Partite/ nella radice del progetto (fuori da Assets); nel gioco compilato nei dati dell'utente.</summary>
+        private static string _cartellaPartite;
+
+        /// <summary>
+        /// Dove il registro scrive: la cartella data con l'argomento di avvio <c>-partite</c> (T24), se c'e';
+        /// altrimenti nell'Editor Partite/ nella radice del progetto (fuori da Assets), nel gioco compilato nei dati dell'utente.
+        /// </summary>
         public static string CartellaPartite =>
+            _cartellaPartite ??= ArgomentiDiAvvio.CartellaPartite(Environment.GetCommandLineArgs()) ?? CartellaPredefinita;
+
+        private static string CartellaPredefinita =>
 #if UNITY_EDITOR
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "Partite");
 #else

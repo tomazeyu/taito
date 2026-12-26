@@ -54,5 +54,15 @@ namespace Taito.Simulazione
         /// </summary>
         internal void Imposta(Grandezza grandezza, IdFazione fazione, double valore) =>
             _stato[(int)grandezza, (int)fazione] = Math.Max(0, Math.Min(100, valore));
+
+        /// <summary>Una copia indipendente, per l'anteprima delle azioni (T29).</summary>
+        internal Abitante Copia()
+        {
+            var copia = new Abitante(Id, Isolato, Socievolezza, Testardaggine, Prudenza);
+            Array.Copy(_stato, copia._stato, _stato.Length);
+            Array.Copy(_conosce, copia._conosce, _conosce.Length);
+            Array.Copy(_parlatoInSettimana, copia._parlatoInSettimana, _parlatoInSettimana.Length);
+            return copia;
+        }
     }
 }

@@ -363,9 +363,7 @@ namespace Taito.Simulazione
             int uominiDifensore = isolato.Uomini(difensore);
 
             double tiro = _rng.ProssimoDouble();
-            bool vinceAttaccante = uominiAttaccante == uominiDifensore ? tiro < Parametri.ProbabilitaParita
-                : uominiAttaccante > uominiDifensore ? tiro >= Parametri.ProbabilitaSfavorito
-                : tiro < Parametri.ProbabilitaSfavorito;
+            bool vinceAttaccante = VinceChiAttacca(tiro, uominiAttaccante, uominiDifensore);
 
             IdFazione vincitore = vinceAttaccante ? attaccante : difensore;
             IdFazione perdente = Altra(vincitore);
@@ -383,6 +381,12 @@ namespace Taito.Simulazione
 
             return esito;
         }
+
+        /// <summary>La soglia del tiro di uno scontro (§3.4, V37); la sua probabilita' e' <see cref="ProbabilitaDiVincereLoScontro"/>.</summary>
+        internal bool VinceChiAttacca(double tiro, int uominiAttaccante, int uominiDifensore) =>
+            uominiAttaccante == uominiDifensore ? tiro < Parametri.ProbabilitaParita
+            : uominiAttaccante > uominiDifensore ? tiro >= Parametri.ProbabilitaSfavorito
+            : tiro < Parametri.ProbabilitaSfavorito;
 
         /// <summary>V38: nell'isolato col pizzo dell'altra fazione, se lei ha uomini li', prima si combatte.</summary>
         private bool PassaIlPizzo(Isolato isolato, IdFazione chi, EsitoAzione esito)

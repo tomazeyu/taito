@@ -48,6 +48,9 @@ namespace Taito.Simulazione
 
         internal void Difendi(IdFazione fazione, int finoASettimana) => _difesoFinoA[(int)fazione] = finoASettimana;
 
+        /// <summary>L'ultima settimana difesa dalla fazione (0: mai).</summary>
+        public int DifesoFinoA(IdFazione fazione) => _difesoFinoA[(int)fazione];
+
         /// <summary>Vero se la fazione ha perso uno scontro qui in quella settimana (V36).</summary>
         public bool RitiratoDa(IdFazione fazione, int settimana) => _ritiratoInSettimana[(int)fazione] == settimana;
 
@@ -55,6 +58,24 @@ namespace Taito.Simulazione
 
         /// <summary>V46: fino a questa settimana la paura dal presidio del rivale cresce piu' in fretta.</summary>
         public int FabbricaChiusaFinoA { get; internal set; }
+
+        /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>
+        internal Isolato Copia(Abitante[] abitanti)
+        {
+            var copia = new Isolato(Id, 0, 0, abitanti)
+            {
+                Coesione = Coesione,
+                Ricchezza = Ricchezza,
+                TenutoDa = TenutoDa,
+                PizzoAttivo = PizzoAttivo,
+                FabbricaChiusaFinoA = FabbricaChiusaFinoA
+            };
+            System.Array.Copy(_uomini, copia._uomini, 2);
+            System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);
+            System.Array.Copy(_difesoFinoA, copia._difesoFinoA, 2);
+            System.Array.Copy(_ritiratoInSettimana, copia._ritiratoInSettimana, 2);
+            return copia;
+        }
 
         internal void PassaA(IdFazione? fazione)
         {

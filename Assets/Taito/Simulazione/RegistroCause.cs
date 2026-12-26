@@ -94,5 +94,13 @@ namespace Taito.Simulazione
         public IReadOnlyList<Variazione> Di(int idAbitante) => _perAbitante[idAbitante];
 
         internal void Aggiungi(Variazione variazione) => _perAbitante[variazione.IdAbitante].Add(variazione);
+
+        /// <summary>Una copia indipendente, per l'anteprima delle azioni (T29): le righe sono immutabili.</summary>
+        internal RegistroCause Copia()
+        {
+            var copia = new RegistroCause(_perAbitante.Length);
+            for (int i = 0; i < _perAbitante.Length; i++) copia._perAbitante[i].AddRange(_perAbitante[i]);
+            return copia;
+        }
     }
 }

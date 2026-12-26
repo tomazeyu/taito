@@ -29,6 +29,7 @@ namespace Taito.Gioco
         private VisualElement _gioco, _destra, _evento, _fine;
         private Label _rigaMano;
         private AvvisoDelConto _conto;
+        private AnteprimaSullaMappa _anteprima;
         private Label _stipendi;
         private BarraInAlto _barra;
         private BarraAzioni _azioni;
@@ -95,6 +96,7 @@ namespace Taito.Gioco
             _selezione.Rifiutato += Rifiuto;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
+            _anteprima = new AnteprimaSullaMappa(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
             _archi = new ArchiEFumetti(radice.Q("archi"), radice.Q("fumetti"), _mappa);
             _avvio.NuoviArchi += NuoviArchi;
@@ -177,6 +179,7 @@ namespace Taito.Gioco
                     _reazioni.Svuota();
                     _archi.Svuota();
                     _riquadro.Nascondi();
+                    _anteprima.Mostra(null, null);
                     _suggerimento.Chiudi();
                 }
 
@@ -273,6 +276,7 @@ namespace Taito.Gioco
             if (pannello == null || (!abitante.HasValue && !isolato.HasValue))
             {
                 _riquadro.Nascondi();
+                _anteprima.Mostra(null, null);
                 _sottoAbitante = _sottoIsolato = null;
                 return;
             }
@@ -287,8 +291,12 @@ namespace Taito.Gioco
                 _sottoIsolato = isolato;
                 _versioneRiquadro = _avvio.Versione;
                 _versioneManoRiquadro = _selezione.Mano.Versione;
+                // T29: l'anteprima si calcola qui, solo quando cambiano bersaglio, mano o partita.
                 _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
+                _anteprima.Mostra(_ultimaDescrizione?.Anteprima, _avvio.Partita);
             }
+
+            if (_camera != null) _anteprima.Aggiorna(_camera, pannello);
 
             _riquadro.Mostra(_ultimaDescrizione, punto, _centro.worldBound);
         }

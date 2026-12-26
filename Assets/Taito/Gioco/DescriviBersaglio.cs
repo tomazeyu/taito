@@ -5,10 +5,12 @@ using Taito.Simulazione;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// Il riquadro al passaggio del mouse. <see cref="Effetto"/> e <see cref="Rischio"/> sono a parole
-    /// (workaround, T19): quando il nucleo dara' l'anteprima esatta, cambia solo questo testo.
+    /// Il riquadro al passaggio del mouse. Con un'azione in mano su un bersaglio valido, <see cref="Effetto"/> e' il
+    /// totale dell'anteprima esatta del nucleo (T29, soluzione definitiva di T19) e <see cref="Anteprima"/> la porta
+    /// alla mappa per i numeri sopra le teste; <see cref="Rischio"/> resta a parole.
     /// </summary>
-    public sealed record Descrizione(string Titolo, IReadOnlyList<string> Righe, string Effetto, string Rischio, string Rifiuto);
+    public sealed record Descrizione(string Titolo, IReadOnlyList<string> Righe, string Effetto, string Rischio, string Rifiuto,
+        Anteprima Anteprima = null);
 
     /// <summary>La grandezza di una persona piu' vicina alla sua soglia di posizione.</summary>
     public readonly struct SogliaVicina
@@ -139,13 +141,17 @@ namespace Taito.Gioco
                 return base_;
 
             TipoAzione tipo = inMano.Value;
-            MotivoRifiuto motivo = p.PuoFare(ElencoAzioni.AzioneSu(tipo, id));
-            if (motivo != MotivoRifiuto.Nessuno) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, motivo, p) };
+            Azione azione = ElencoAzioni.AzioneSu(tipo, id);
+            Anteprima anteprima = p.Anteprima(azione);
+            if (!anteprima.Possibile) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, anteprima.Motivo, p) };
 
             string rischio = Frasi.Rischio(tipo, p.Parametri, p.Rivale);
-            string effetto = Frasi.Effetto(tipo, p.Parametri);
+            // T29: il totale esatto; dove l'azione non tocca nessuno subito (pizzo, presidio), l'effetto a parole.
+            bool tocca = anteprima.Variazioni.Count > 0 || anteprima.Coinvolti.Count > 0 || anteprima.Tiro != null
+                         || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea;
+            string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
-            return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null };
+            return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null, Anteprima = anteprima };
         }
     }
 }

@@ -62,5 +62,26 @@ namespace Taito.Simulazione
 
         /// <summary>Settimane di fila senza nessuno dalla sua parte, contate dalla settimana 8 (§5.2, V17).</summary>
         public int SettimaneSenzaNessuno { get; internal set; }
+
+        /// <summary>Una copia indipendente, per l'anteprima delle azioni (T29).</summary>
+        internal Fazione Copia()
+        {
+            var copia = new Fazione(Id, IsolatoDiPartenza)
+            {
+                Tempo = Tempo,
+                Denaro = Denaro,
+                UominiNonAssegnati = UominiNonAssegnati,
+                Sospetto = Sospetto,
+                InScena = InScena,
+                SettimaneInVantaggio = SettimaneInVantaggio,
+                UltimaDenuncia = UltimaDenuncia,
+                ArrestatoFinoA = ArrestatoFinoA,
+                Arresti = Arresti,
+                PresidiSospesiFinoA = PresidiSospesiFinoA,
+                SettimaneSenzaNessuno = SettimaneSenzaNessuno
+            };
+            copia._testimoniScoperti.AddRange(_testimoniScoperti);
+            return copia;
+        }
     }
 }

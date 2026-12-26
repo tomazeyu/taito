@@ -30,6 +30,7 @@ namespace Taito.Gioco.Editor
             if (!AssetDatabase.IsValidFolder(CartellaMateriali)) AssetDatabase.CreateFolder(Cartella, "Materiali");
             Material blocco = Materiale("Blocco", 0.2f);
             Material pedina = Materiale("Pedina", 0.4f);
+            Material piatto = Materiale("Piatto", 0f, "Universal Render Pipeline/Unlit");
             PanelSettings pannello = Pannello();
             var schermo = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(CartellaInterfaccia + "/Schermo.uxml");
 
@@ -65,6 +66,7 @@ namespace Taito.Gioco.Editor
             var avvio = new SerializedObject(gioco.GetComponent<Avvio>());
             avvio.FindProperty("_bloccoMateriale").objectReferenceValue = blocco;
             avvio.FindProperty("_pedinaMateriale").objectReferenceValue = pedina;
+            avvio.FindProperty("_piattoMateriale").objectReferenceValue = piatto;
             avvio.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scena, PercorsoScena);
@@ -103,20 +105,23 @@ namespace Taito.Gioco.Editor
             return pannello;
         }
 
-        /// <summary>URP Lit bianco: il colore lo da' la mappa a ogni oggetto.</summary>
-        private static Material Materiale(string nome, float levigatezza)
+        /// <summary>
+        /// URP Lit bianco: il colore lo da' la mappa a ogni oggetto. "Piatto" e' URP Unlit (T22): colore pieno senza
+        /// luce ne' ombre, per il contorno dei divisi.
+        /// </summary>
+        private static Material Materiale(string nome, float levigatezza, string nomeShader = "Universal Render Pipeline/Lit")
         {
             string percorso = $"{CartellaMateriali}/{nome}.mat";
             var materiale = AssetDatabase.LoadAssetAtPath<Material>(percorso);
             if (materiale == null)
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                Shader shader = Shader.Find(nomeShader);
                 materiale = new Material(shader) { name = nome };
                 AssetDatabase.CreateAsset(materiale, percorso);
             }
 
             materiale.SetColor("_BaseColor", Color.white);
-            materiale.SetFloat("_Smoothness", levigatezza);
+            if (materiale.HasProperty("_Smoothness")) materiale.SetFloat("_Smoothness", levigatezza);
             EditorUtility.SetDirty(materiale);
             return materiale;
         }

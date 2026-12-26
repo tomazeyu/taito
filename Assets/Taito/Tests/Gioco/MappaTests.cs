@@ -43,5 +43,40 @@ namespace Taito.Gioco.Tests
             Assert.That(tratteggioDentro, Is.GreaterThanOrEqualTo(maxX - 1e-4f));
             Assert.That(-tratteggioDentro, Is.LessThanOrEqualTo(minX + 1e-4f));
         }
+
+        /// <summary>Il contorno dei divisi ha lo stesso spessore tutto intorno: fianchi, spalle e cima (T22).</summary>
+        [Test]
+        public void Contorno_SpessoreUgualeTuttoIntorno()
+        {
+            var profilo = new System.Collections.Generic.List<Vector2>();
+            foreach (var (raggio, altezza) in Omino.Profilo) profilo.Add(new Vector2(raggio, altezza));
+            var fuori = FormeMappa.Allargato(profilo, Omino.SpessoreContorno);
+
+            // Dalla seconda all'ultima: la base scende sotto il lotto, quindi non si conta.
+            for (int i = 1; i < fuori.Count; i++)
+            {
+                float vicino = float.MaxValue;
+                for (int k = 0; k < profilo.Count - 1; k++)
+                    vicino = Mathf.Min(vicino, DistanzaDalTratto(fuori[i], profilo[k], profilo[k + 1]));
+                Assert.That(vicino, Is.EqualTo(Omino.SpessoreContorno).Within(0.15f * Omino.SpessoreContorno), $"punto {i}");
+            }
+        }
+
+        /// <summary>Oltre lo zoom delle misure la targa si rimpicciolisce con la mappa, ma non sotto il minimo (T22).</summary>
+        [Test]
+        public void Targhe_ScalanoConLoZoom()
+        {
+            Assert.That(Interfaccia.ScalaTarga(Telecamera.ZoomMinimo), Is.EqualTo(1f));
+            Assert.That(Interfaccia.ScalaTarga(Telecamera.ZoomIniziale) * Telecamera.ZoomIniziale,
+                Is.EqualTo(Interfaccia.ZoomDelleTarghe).Within(1e-4f), "nella vista iniziale copre lo stesso pezzo di mappa");
+            Assert.That(Interfaccia.ScalaTarga(Telecamera.ZoomMassimo), Is.GreaterThanOrEqualTo(Interfaccia.ScalaMinimaTarga));
+        }
+
+        private static float DistanzaDalTratto(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
     }
 }

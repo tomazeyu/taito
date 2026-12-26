@@ -27,6 +27,7 @@ namespace Taito.Gioco
 
         [SerializeField] private Material _bloccoMateriale;
         [SerializeField] private Material _pedinaMateriale;
+        [SerializeField] private Material _piattoMateriale;
 
         private Mappa _mappa;
         private Telecamera _telecamera;
@@ -121,7 +122,7 @@ namespace Taito.Gioco
                 _registro?.Inizio(Partita, NomiAbitanti, Application.version, adesso, 0, Orologio.Velocita);
             }
 
-            _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale);
+            _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale, _piattoMateriale);
             if (_telecamera != null)
             {
                 _telecamera.MezzaMappa = Mappa.MezzaMappa;

@@ -17,8 +17,11 @@ namespace Taito.Gioco
         public const float RotazioneIniziale = 45f;
         public const float DurataRotazione = 0.35f;
 
-        /// <summary>Dimensione ortografica: meta' dell'altezza inquadrata, in unita' di mondo.</summary>
-        public const float ZoomIniziale = 10f;
+        /// <summary>
+        /// Dimensione ortografica: meta' dell'altezza inquadrata, in unita' di mondo. 11,5 (T22): a 16:9 tutti gli
+        /// isolati e la strada intorno stanno tra i due pannelli (la diagonale della mappa e' 24,75).
+        /// </summary>
+        public const float ZoomIniziale = 11.5f;
 
         public const float ZoomMinimo = 4f;
         public const float ZoomMassimo = 14f;

@@ -35,13 +35,29 @@ namespace Taito.Gioco
 
             var cima = Omino.Profilo[Omino.Profilo.Length - 1];
             profilo.Add(new Vector2(cima.Raggio, cima.Altezza));
+            if (gonfia > 0f) profilo = Allargato(profilo, gonfia);
+            return Tornio(profilo, da, a, rovescia, "Corpo");
+        }
+
+        /// <summary>
+        /// Il profilo spostato di <paramref name="gonfia"/> lungo la sua normale verso fuori: il guscio ha lo stesso
+        /// spessore sui fianchi, sulle spalle e in cima. La base scende appena sotto il lotto, la cima resta sull'asse.
+        /// </summary>
+        public static List<Vector2> Allargato(List<Vector2> profilo, float gonfia)
+        {
+            var fuori = new List<Vector2>(profilo.Count);
             for (int i = 0; i < profilo.Count; i++)
             {
-                Vector2 p = profilo[i];
-                profilo[i] = new Vector2(p.x > 0f ? p.x + gonfia : 0f, p.y * (1f + gonfia / Omino.AltezzaCorpo) - (i == 0 ? gonfia * 0.2f : 0f));
+                Vector2 prima = profilo[Mathf.Max(0, i - 1)], dopo = profilo[Mathf.Min(profilo.Count - 1, i + 1)];
+                Vector2 verso = (dopo - prima).normalized;
+                var normale = new Vector2(verso.y, -verso.x);
+                Vector2 q = profilo[i] + normale * gonfia;
+                if (i == 0) q.y = -gonfia;
+                if (i == profilo.Count - 1) q = new Vector2(0f, profilo[i].y + gonfia);
+                fuori.Add(new Vector2(Mathf.Max(0f, q.x), q.y));
             }
 
-            return Tornio(profilo, da, a, rovescia, "Corpo");
+            return fuori;
         }
 
         /// <summary>La testa: una sfera (o una sua fetta) centrata nell'origine.</summary>

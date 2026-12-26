@@ -261,6 +261,16 @@ namespace Taito.Gioco
         /// </summary>
         public const float ScartoTarga = 0.5f;
 
+        /// <summary>
+        /// Lo zoom con cui e' stato misurato il posto delle targhe (T22): allontanandosi oltre, la targa si rimpicciolisce
+        /// con la mappa e ne copre lo stesso pezzo, cosi' resta tra le persone (vista iniziale 11,5: targa all'87%).
+        /// Non scende sotto <see cref="ScalaMinimaTarga"/>, perche' il testo resti leggibile.
+        /// </summary>
+        public const float ZoomDelleTarghe = 10f;
+        public const float ScalaMinimaTarga = 0.8f;
+
+        public static float ScalaTarga(float zoom) => Mathf.Clamp(ZoomDelleTarghe / zoom, ScalaMinimaTarga, 1f);
+
         /// <summary>Dove sta la targa rispetto al centro del suo isolato: allo spigolo verso chi guarda, poi verso il davanti.</summary>
         public static Vector3 SpigoloTarga(Vector3 versoLaTelecamera)
         {
@@ -293,6 +303,7 @@ namespace Taito.Gioco
             if (_camera == null || pannello == null) return;
 
             var spigolo = SpigoloTarga(-_camera.transform.forward);
+            float scala = ScalaTarga(_camera.orthographicSize);
 
             // Centrata sullo spigolo con la sua misura vera: lo spostamento del -50% non seguiva la targa quando
             // cresceva con i simboli, e la targa si allargava solo verso destra, sopra l'isolato accanto.
@@ -303,6 +314,7 @@ namespace Taito.Gioco
                 float larga = float.IsNaN(misura.width) ? 0f : misura.width, alta = float.IsNaN(misura.height) ? 0f : misura.height;
                 _targhe[id].style.left = punto.x - larga / 2f;
                 _targhe[id].style.top = punto.y - alta / 2f;
+                _targhe[id].style.scale = new Scale(new Vector3(scala, scala, 1f));
             }
         }
     }

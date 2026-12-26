@@ -46,6 +46,20 @@ namespace Taito.Gioco
             Color a = Colori.DellaTinta(_aspetto.Meta), b = Colori.DellaTinta(_aspetto.AltraMeta);
             Painter2D p = contesto.painter2D;
 
+            // Le persone scure (chi si piega) si perdono sul verde dei pannelli: un filo chiaro intorno a tutto l'omino.
+            if (_aspetto.Contorno == null && (Scura(a) || Scura(b)))
+            {
+                p.strokeColor = FiloChiaro;
+                p.lineWidth = 1.5f;
+                p.lineJoin = LineJoin.Round;
+                Corpo(p, Punto, -1f, 1f, false);
+                p.Stroke();
+                p.BeginPath();
+                p.Arc(testa, raggio, Angle.Degrees(0), Angle.Degrees(360));
+                p.ClosePath();
+                p.Stroke();
+            }
+
             if (_aspetto.Contorno.HasValue)
             {
                 Color c = Colori.DellaTinta(_aspetto.Contorno.Value);
@@ -77,6 +91,12 @@ namespace Taito.Gioco
             p.ClosePath();
             p.Fill();
         }
+
+        /// <summary>Filo intorno alle icone scure: il crema dei testi, appena trasparente.</summary>
+        private static readonly Color FiloChiaro = new Color(0.95f, 0.92f, 0.84f, 0.9f);
+
+        /// <summary>Scura sul pannello: luminanza sotto 0,12 (blu e rosso di chi si piega; l'azzurro e' 0,22).</summary>
+        private static bool Scura(Color c) => 0.2126f * c.linear.r + 0.7152f * c.linear.g + 0.0722f * c.linear.b < 0.12f;
 
         /// <summary>Il profilo del corpo da un lato all'altro (-1 sinistra, 1 destra), chiuso alla base.</summary>
         private static void Corpo(Painter2D p, System.Func<float, float, Vector2> punto, float da, float a, bool chiuso)

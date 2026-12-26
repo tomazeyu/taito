@@ -107,7 +107,7 @@ namespace Taito.Gioco
         private int? _puntato;
         private static readonly Color ScuroStella = new Color(0.11f, 0.1f, 0.09f);
         private static readonly Color Militante = new Color(0.58f, 0.77f, 0.99f);
-        private Material _materialeCornici;
+        private Material _materialeCornici, _materialePiatto;
         private int? _abitanteScelto;
         private MaterialPropertyBlock _proprieta;
         private Partita _partita;
@@ -124,8 +124,10 @@ namespace Taito.Gioco
             return new Vector3((colonna - mezzo) * Passo, 0f, (mezzo - riga) * Passo);
         }
 
-        public void Costruisci(Partita partita, Material blocco, Material pedina)
+        /// <param name="piatto">Senza luce (T22): contorno dei divisi in colore pieno. Se manca, quello delle pedine.</param>
+        public void Costruisci(Partita partita, Material blocco, Material pedina, Material piatto = null)
         {
+            _materialePiatto = piatto != null ? piatto : pedina;
             Svuota();
             _partita = partita;
             _proprieta ??= new MaterialPropertyBlock();
@@ -771,8 +773,14 @@ namespace Taito.Gioco
                 nuova.Testa[m] = Forma($"Testa {m}", _formeTesta[m], materiale, testa.transform);
             }
 
-            nuova.ContornoCorpo = Forma("Contorno", _formaContornoCorpo, materiale, corpo.transform);
-            nuova.ContornoTesta = Forma("Contorno", _formaContornoTesta, materiale, testa.transform);
+            // Il contorno e' piatto (nessuna luce, nessuna ombra): lo stesso colore pieno da ogni lato.
+            nuova.ContornoCorpo = Forma("Contorno", _formaContornoCorpo, _materialePiatto, corpo.transform);
+            nuova.ContornoTesta = Forma("Contorno", _formaContornoTesta, _materialePiatto, testa.transform);
+            foreach (Renderer r in new[] { nuova.ContornoCorpo, nuova.ContornoTesta })
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
             return nuova;
         }
 

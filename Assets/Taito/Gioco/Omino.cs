@@ -32,8 +32,12 @@ namespace Taito.Gioco
         public const float AvantiTestaPiegato = 0.31f * Scala;
         public const float AltezzaTestaPiegato = 0.60f * Scala;
 
-        /// <summary>Spessore del contorno dei divisi che seguono una parte e temono l'altra.</summary>
-        public const float SpessoreContorno = 0.04f;
+        /// <summary>
+        /// Spessore del contorno dei divisi che seguono una parte e temono l'altra: uguale tutto intorno (si allarga
+        /// lungo la normale del profilo). 0,06 resta sotto lo spazio minimo tra due vicini (0,067, con la passeggiata)
+        /// e alla distanza iniziale fa circa 2-3 pixel.
+        /// </summary>
+        public const float SpessoreContorno = 0.06f;
 
         /// <summary>Centro della testa, rispetto ai piedi: y in alto, z in avanti (verso -z del mondo e' negativo).</summary>
         public static (float Y, float Z) Testa(float piega) =>

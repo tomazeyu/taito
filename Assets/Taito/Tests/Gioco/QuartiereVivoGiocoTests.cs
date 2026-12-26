@@ -38,6 +38,117 @@ namespace Taito.Gioco.Tests
                     yield return (seme, rivale);
         }
 
+        // ---------------------------------------------------------------- frasi delle azioni sugli isolati
+
+        /// <summary>Il primo isolato dove l'azione si puo' fare; giocando la partita finche' c'e' (al massimo 30 settimane).</summary>
+        private static (Partita P, Azione Azione) PrimaPossibile(TipoAzione tipo, ParametriSimulazione parametri = null)
+        {
+            var g = new Giocata(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato, 52), null, parametri ?? DelGioco);
+            Azione trovata = null;
+            g.DopoOgniPasso = x =>
+            {
+                if (trovata != null || x.Settimana < 1) return;
+                trovata = x.Quartiere.Isolati.Select(i => ElencoAzioni.AzioneSu(tipo, i.Id)).FirstOrDefault(a => x.PuoFare(a) == MotivoRifiuto.Nessuno);
+                if (trovata != null) throw new Trovata();
+            };
+            try { g.Gioca(AttivistaConParchi, Prima, 30); }
+            catch (Trovata) { }
+            Assert.That(trovata, Is.Not.Null, $"{tipo}: nessun isolato possibile in 30 settimane");
+            return (g.P, trovata);
+        }
+
+        private sealed class Trovata : Exception { }
+
+        [Test]
+        public void Reazioni_OgniAzioneSugliIsolati_LaSuaFrase()
+        {
+            var frasi = new Dictionary<TipoAzione, string>();
+            foreach (TipoAzione tipo in ElencoAzioni.SuIsolato)
+            {
+                (Partita p, Azione azione) = PrimaPossibile(tipo);
+                EsitoAzione esito = p.Esegui(azione);
+                Assert.That(esito.Fatta, Is.True, tipo.ToString());
+                List<Reazione> reazioni = ElencoReazioni.DopoLAzione(p, azione, esito);
+                Reazione sopra = reazioni.First(r => !r.SuAbitante && r.Id == azione.Bersaglio);
+                Assert.That(sopra.Frase, Is.EqualTo(ElencoReazioni.FraseSuIsolato(p, azione, esito)), tipo.ToString());
+                frasi[tipo] = sopra.Frase;
+            }
+
+            Assert.That(frasi[TipoAzione.Assemblea], Does.EndWith("all'assemblea"));
+            Assert.That(frasi[TipoAzione.ChiedereIlPizzo], Is.EqualTo("Da ora qui si paga il pizzo"));
+            Assert.That(frasi[TipoAzione.ParcoConIVicini], Is.EqualTo("Qui nasce un parco: pronto tra 3 settimane"));
+            Assert.That(frasi[TipoAzione.ParcoAPagamento], Is.EqualTo("Qui nasce un parco: pronto tra 3 settimane"));
+            foreach (KeyValuePair<TipoAzione, string> kv in frasi)
+                if (kv.Key != TipoAzione.ChiedereIlPizzo) Assert.That(kv.Value, Does.Not.Contain("pizzo"), kv.Key.ToString());
+
+            // Il numero viene da SettimaneParco; un'azione senza frase propria dice solo il suo nome, mai quella del pizzo.
+            Assert.That(Frasi.ReazioneParco(new ParametriSimulazione { SettimaneParco = 1 }), Is.EqualTo("Qui nasce un parco: pronto tra 1 settimana"));
+            var nuova = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), DelGioco);
+            EsitoAzione qualunque = nuova.Esegui(ElencoAzioni.PerAbitante(nuova, 0).First(v => v.Possibile).Azione);
+            Assert.That(ElencoReazioni.FraseSuIsolato(nuova, new Azione(Tu, TipoAzione.Intimidire, 0), qualunque),
+                Is.EqualTo(Frasi.NomeAzione(TipoAzione.Intimidire)));
+        }
+
+        [Test]
+        public void Rifiuto_IsolatoNonTuo_DipendeDallAzione()
+        {
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), DelGioco);
+            foreach (TipoAzione tipo in ElencoAzioni.SuIsolato)
+            {
+                string testo = Frasi.RifiutoAzione(tipo, MotivoRifiuto.IsolatoNonTuo, p);
+                if (tipo == TipoAzione.ChiedereIlPizzo) StringAssert.StartsWith("Il pizzo si chiede solo dove comandi tu.", testo);
+                else if (ElencoAzioni.Parchi.Contains(tipo)) StringAssert.StartsWith("Il parco si fa solo in un isolato tuo.", testo);
+                else Assert.That(testo, Does.Not.Contain("pizzo").And.Not.Contain("parco"), tipo.ToString());
+            }
+
+            // Nel riquadro sulla mappa: il parco su un isolato non tuo.
+            Isolato altrui = p.Quartiere.Isolati.First(i => i.TenutoDa != Tu);
+            Assert.That(p.PuoFare(new Azione(Tu, TipoAzione.ParcoAPagamento, altrui.Id)), Is.EqualTo(MotivoRifiuto.IsolatoNonTuo));
+        }
+
+        /// <summary>Le azioni il cui pulsante puo' dire "isolato non tuo" o "c'e' gia'".</summary>
+        private static readonly TipoAzione[] SuUnIsolatoTuo = { TipoAzione.ChiedereIlPizzo, TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento };
+
+        [Test]
+        public void PulsanteSpento_IlMotivoVieneDaiTuoiIsolati()
+        {
+            var visti = new HashSet<(TipoAzione, MotivoRifiuto)>();
+            foreach ((int seme, TipoRivale rivale) in Partite())
+                ConCronaca(seme, rivale, dopo: (p, _) => ControllaIPulsanti(p, visti));
+            // Partita in cui il parco con i vicini non si puo' mai fare per i seguaci: il motivo e' quello.
+            ConCronaca(1, TipoRivale.BandaDelMercato, new ParametriSimulazione { SeguaciParcoVicini = 1000 },
+                (p, _) => ControllaIPulsanti(p, visti), 20);
+
+            Assert.That(visti, Does.Contain((TipoAzione.ParcoConIVicini, MotivoRifiuto.IsolatoNonTuo)));
+            Assert.That(visti, Does.Contain((TipoAzione.ParcoConIVicini, MotivoRifiuto.SeguaciInsufficienti)));
+            Assert.That(visti, Does.Contain((TipoAzione.ParcoAPagamento, MotivoRifiuto.ParcoGiaPresente)));
+            Assert.That(visti, Does.Contain((TipoAzione.ChiedereIlPizzo, MotivoRifiuto.IsolatoNonTuo)));
+
+            var nuova = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato), DelGioco);
+            Assert.That(Frasi.MotivoBreve(TipoAzione.ParcoAPagamento, MotivoRifiuto.ParcoGiaPresente, nuova), Is.EqualTo("parco già fatto"));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.ParcoConIVicini, MotivoRifiuto.SeguaciInsufficienti, nuova), Is.EqualTo("servono 3 seguaci"));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.ParcoConIVicini, MotivoRifiuto.IsolatoNonTuo, nuova), Is.EqualTo("serve un isolato tuo"));
+        }
+
+        private static void ControllaIPulsanti(Partita p, HashSet<(TipoAzione, MotivoRifiuto)> visti)
+        {
+            if (p.Esito != EsitoPartita.InCorso || p.EventoInAttesa != null) return;
+            List<Isolato> tuoi = p.Quartiere.Isolati.Where(i => i.TenutoDa == Tu).ToList();
+            foreach (TipoAzione tipo in SuUnIsolatoTuo)
+            {
+                MotivoRifiuto motivo = ElencoAzioni.MotivoDelPulsante(p, tipo);
+                visti.Add((tipo, motivo));
+                string dove = $"settimana {p.Settimana}, {tipo}, tuoi {tuoi.Count}: {motivo}";
+                if (motivo == MotivoRifiuto.IsolatoNonTuo) Assert.That(tuoi, Is.Empty, dove);
+                if (tuoi.Count == 0) Assert.That(motivo, Is.EqualTo(MotivoRifiuto.IsolatoNonTuo), dove);
+                if (motivo == MotivoRifiuto.ParcoGiaPresente)
+                    Assert.That(tuoi.All(i => i.Parco(p.SettimanaInCorso) != StatoParco.Nessuno), dove);
+                if (motivo == MotivoRifiuto.PizzoGiaAttivo) Assert.That(tuoi.All(i => i.PizzoAttivo), dove);
+                if (tipo == TipoAzione.ParcoConIVicini && motivo == MotivoRifiuto.SeguaciInsufficienti)
+                    Assert.That(tuoi.Any(i => i.Parco(p.SettimanaInCorso) == StatoParco.Nessuno), dove);
+            }
+        }
+
         // ---------------------------------------------------------------- cronaca
 
         [Test]

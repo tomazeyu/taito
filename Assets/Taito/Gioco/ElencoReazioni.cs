@@ -42,20 +42,7 @@ namespace Taito.Gioco
             }
             else if (ElencoAzioni.SuIsolato.Contains(azione.Tipo))
             {
-                string frase;
-                switch (azione.Tipo)
-                {
-                    case TipoAzione.Assemblea:
-                        frase = esito.Coinvolti.Count == 1 ? "1 persona all'assemblea" : $"{esito.Coinvolti.Count} persone all'assemblea";
-                        break;
-                    case TipoAzione.OrganizzareLaDifesa:
-                        frase = esito.Difesa != null ? Frasi.ReazioneDifesa(esito.Difesa, p.SettimanaInCorso) : "Il palazzo si organizza";
-                        break;
-                    default:
-                        frase = "Da ora qui si paga il pizzo";
-                        break;
-                }
-
+                string frase = FraseSuIsolato(p, azione, esito);
                 reazioni.Add(Con(new Reazione(false, azione.Bersaglio, frase), PiuGrande(esito.Variazioni), p.Rivale));
             }
             else if (azione.Tipo == TipoAzione.Presidiare)
@@ -68,6 +55,28 @@ namespace Taito.Gioco
             if (esito.Scontro != null)
                 reazioni.Add(new Reazione(false, esito.Scontro.Isolato, esito.Scontro.Vincitore == Tu ? "Scontro vinto" : "Scontro perso"));
             return reazioni;
+        }
+
+        /// <summary>
+        /// La frase sopra l'isolato dopo un'azione riuscita: ogni azione sugli isolati ha la sua. Un'azione senza frase
+        /// propria mostra solo il suo nome, senza prendere quella di un'altra.
+        /// </summary>
+        public static string FraseSuIsolato(Partita p, Azione azione, EsitoAzione esito)
+        {
+            switch (azione.Tipo)
+            {
+                case TipoAzione.Assemblea:
+                    return esito.Coinvolti.Count == 1 ? "1 persona all'assemblea" : $"{esito.Coinvolti.Count} persone all'assemblea";
+                case TipoAzione.OrganizzareLaDifesa:
+                    return esito.Difesa != null ? Frasi.ReazioneDifesa(esito.Difesa, p.SettimanaInCorso) : "Il palazzo si organizza";
+                case TipoAzione.ChiedereIlPizzo:
+                    return "Da ora qui si paga il pizzo";
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                    return Frasi.ReazioneParco(p.Parametri);
+                default:
+                    return Frasi.NomeAzione(azione.Tipo);
+            }
         }
 
         /// <summary>Dopo una scelta: sulla persona dell'evento, se c'e', e su ogni isolato coinvolto.</summary>

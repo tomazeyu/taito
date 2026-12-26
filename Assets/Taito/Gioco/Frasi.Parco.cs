@@ -15,6 +15,9 @@ namespace Taito.Gioco
             "Colora gli isolati per qualità della vita invece che per chi li tiene; le persone restano dei loro colori. Un altro clic torna alla vista normale.";
         public const string LegendaVistaQualita = "Più scuro: qualità più alta. Il prato con il bordo chiaro è un parco.";
 
+        /// <summary>Sopra l'isolato, subito dopo aver cominciato un parco: "Qui nasce un parco: pronto tra 3 settimane".</summary>
+        public static string ReazioneParco(ParametriSimulazione p) => $"Qui nasce un parco: pronto {TraSettimane(p.SettimaneParco)}";
+
         /// <summary>Il numero intero della qualita' scritto sulla targa e nella vista Qualita'.</summary>
         public static int QualitaIntera(double qualita) => (int)Math.Round(qualita);
 

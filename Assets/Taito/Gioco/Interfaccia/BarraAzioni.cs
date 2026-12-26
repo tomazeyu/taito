@@ -60,6 +60,8 @@ namespace Taito.Gioco
                     _destroPremuto = null;
                     if (fermo) ApriGuida?.Invoke(tipo);
                 });
+                // I nomi dei parchi sono i piu' lunghi ("A pagamento"): pulsanti un po' piu' larghi, con margine ai lati.
+                if (i >= ElencoAzioni.Tutte.Length) pulsante.AddToClassList("azione-barra-larga");
                 (i >= ElencoAzioni.Tutte.Length ? parco : ElencoAzioni.DellAttivista(tipo) ? attivista : banda).Add(pulsante);
                 _pulsanti[tipo] = pulsante;
             }

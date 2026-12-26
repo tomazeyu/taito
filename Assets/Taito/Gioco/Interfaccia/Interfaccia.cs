@@ -224,7 +224,7 @@ namespace Taito.Gioco
             if (!dopoLoScatto || p == null) return;
 
             // T35: il segno della voce e, per i parchi appena finiti, due fumetti (uno dentro, uno accanto).
-            _archi.Voci(ParcoSullaMappa.VociDelloScatto(p));
+            _archi.Voci(ParcoSullaMappa.VociDelloScatto(p), p.Settimana);
             foreach (int parco in ParcoSullaMappa.ParchiAppenaFiniti(p))
                 foreach (Reazione fumetto in ParcoSullaMappa.FumettiDelParco(p, parco))
                     _archi.Reazione(fumetto);

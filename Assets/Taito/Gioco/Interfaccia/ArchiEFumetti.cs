@@ -102,11 +102,14 @@ namespace Taito.Gioco
 
         /// <summary>
         /// T35: il segno della voce del parco, uno per isolato che riceve davvero, dal parco migliore. Fuori dalla coda
-        /// degli archi (non li ritarda), sottile, un po' trasparente e disegnato sotto di loro (non li copre).
+        /// degli archi (non li ritarda), sottile, un po' trasparente e disegnato sotto di loro. Parte quando archi e
+        /// fumetti di quella settimana sono finiti, anche in pausa; se intanto arriva lo scatto dopo, si salta.
         /// </summary>
         public const float SecondiDisegnoVoce = 0.8f, InizioRitiroVoce = 1.7f, VitaVoce = 2.5f, OpacitaVoce = 0.7f;
 
         private readonly List<(int Parco, int Isolato, IdFazione Chi, float Eta)> _voci = new List<(int, int, IdFazione, float)>();
+        private readonly List<VoceArrivata> _vociInAttesa = new List<VoceArrivata>();
+        private int _settimanaDelleVoci;
 
         public ArchiEFumetti(VisualElement stratoArchi, VisualElement stratoFumetti, Mappa mappa)
         {
@@ -122,11 +125,34 @@ namespace Taito.Gioco
         public int ArchiInCoda => _calendario.InCoda;
         public int FumettiVivi => _fumetti.Count;
         public int VociVive => _voci.Count;
+        public int VociInAttesa => _vociInAttesa.Count;
 
-        /// <summary>T35: le voci arrivate nell'ultimo scatto; partono subito, senza aspettare gli archi.</summary>
-        public void Voci(IEnumerable<VoceArrivata> voci)
+        /// <summary>
+        /// T35: le voci arrivate nello scatto che ha chiuso questa settimana. Aspettano che archi e fumetti siano finiti;
+        /// quelle ancora in attesa di uno scatto prima si saltano.
+        /// </summary>
+        public void Voci(IEnumerable<VoceArrivata> voci, int settimana)
         {
-            foreach (VoceArrivata v in voci) _voci.Add((v.Parco, v.Isolato, v.Chi, 0f));
+            _vociInAttesa.Clear();
+            _vociInAttesa.AddRange(voci);
+            _settimanaDelleVoci = settimana;
+        }
+
+        /// <summary>Niente archi (vivi, in coda o in arrivo) e niente fumetti: la mappa e' libera per il segno della voce.</summary>
+        private bool MappaLibera => _vivi.Count == 0 && _calendario.InCoda == 0 && _inArrivo.Count == 0 && _fumetti.Count == 0;
+
+        private void FaiPartireLeVoci(Partita partita)
+        {
+            if (_vociInAttesa.Count == 0) return;
+            if (partita.Settimana != _settimanaDelleVoci)
+            {
+                _vociInAttesa.Clear(); // e' cominciata la settimana dopo: questa voce non si mostra piu'
+                return;
+            }
+
+            if (!MappaLibera) return;
+            foreach (VoceArrivata v in _vociInAttesa) _voci.Add((v.Parco, v.Isolato, v.Chi, 0f));
+            _vociInAttesa.Clear();
         }
 
         public void Aggiungi(List<Arco> archi, bool dopoLoScatto, int velocita)
@@ -163,6 +189,7 @@ namespace Taito.Gioco
             _vivi.Clear();
             _inArrivo.Clear();
             _voci.Clear();
+            _vociInAttesa.Clear();
             foreach (Fumetto f in _fumetti.Values) Riponi(f);
             _fumetti.Clear();
             _disegno.Svuota();
@@ -226,6 +253,7 @@ namespace Taito.Gioco
             }
 
             MettiFumetti(dt, animazioni, camera, pannello, ostacoli, targhe);
+            FaiPartireLeVoci(partita);
             Disegna(animazioni, partita, camera, pannello, conoscentiDi);
         }
 

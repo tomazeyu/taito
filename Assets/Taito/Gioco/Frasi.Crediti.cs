@@ -231,7 +231,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.IsolatoNonTuo: return "serve un isolato tuo";
                 case MotivoRifiuto.PizzoGiaAttivo: return "già lo pagano";
                 case MotivoRifiuto.EventoGiaQuestaSettimana: return "già un evento";
-                case MotivoRifiuto.ParcoGiaPresente: return "c'è già un parco";
+                case MotivoRifiuto.ParcoGiaPresente: return "parco già fatto";
                 case MotivoRifiuto.SeguaciInsufficienti: return $"servono {p.SeguaciParcoVicini} seguaci";
                 default: return "non ora";
             }

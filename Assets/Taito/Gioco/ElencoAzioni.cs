@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -141,7 +142,9 @@ namespace Taito.Gioco
 
         /// <summary>
         /// Il pulsante della barra: acceso se c'e' almeno un bersaglio valido (o, senza bersaglio, se PuoFare dice si').
-        /// Spento: il motivo piu' frequente tra i bersagli; a parita', il primo nell'ordine dei motivi.
+        /// Spento: il motivo piu' frequente tra i bersagli; a parita', il primo nell'ordine dei motivi. Prima pero' i
+        /// motivi che parlano di un bersaglio che potrebbe andare: "isolato non tuo" conta solo se non ne tieni nessuno,
+        /// "c'e' gia'" (parco, pizzo) solo se ce l'hanno tutti i tuoi.
         /// </summary>
         public static MotivoRifiuto MotivoDelPulsante(Partita partita, TipoAzione tipo)
         {
@@ -154,16 +157,29 @@ namespace Taito.Gioco
                 conti[motivo] = conti.TryGetValue(motivo, out int n) ? n + 1 : 1;
             }
 
+            int livello = conti.Keys.Min(Livello);
             MotivoRifiuto scelto = MotivoRifiuto.BersaglioNonValido;
             int massimo = 0;
             foreach (var kv in conti)
-                if (kv.Value > massimo || (kv.Value == massimo && kv.Key < scelto))
+                if (Livello(kv.Key) == livello && (kv.Value > massimo || (kv.Value == massimo && kv.Key < scelto)))
                 {
                     scelto = kv.Key;
                     massimo = kv.Value;
                 }
 
             return scelto;
+        }
+
+        /// <summary>0: motivi che valgono per i tuoi isolati; 1: "c'e' gia'"; 2: "non e' tuo".</summary>
+        private static int Livello(MotivoRifiuto motivo)
+        {
+            switch (motivo)
+            {
+                case MotivoRifiuto.IsolatoNonTuo: return 2;
+                case MotivoRifiuto.ParcoGiaPresente:
+                case MotivoRifiuto.PizzoGiaAttivo: return 1;
+                default: return 0;
+            }
         }
 
         /// <summary>Da dove si possono portare uomini nell'isolato: prima i liberi, poi gli isolati con uomini tuoi.</summary>

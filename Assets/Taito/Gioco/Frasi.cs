@@ -211,7 +211,7 @@ namespace Taito.Gioco
             if (motivo == MotivoRifiuto.DenaroInsufficiente) return CreditiMancanti(partita, partita.CostoDi(tipo).Denaro);
             string perche = tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
                 ? "Nessun uomo libero."
-                : Rifiuto(motivo, partita);
+                : Rifiuto(motivo, partita, tipo);
             string passo = ComeSbloccare(tipo, motivo, partita);
             return passo.Length > 0 ? $"{perche} {passo}" : perche;
         }
@@ -333,7 +333,8 @@ namespace Taito.Gioco
             }
         }
 
-        public static string Rifiuto(MotivoRifiuto motivo, Partita partita)
+        /// <summary>Perche' no, in una frase. Con l'azione (se c'e') il testo che dipende da lei: per esempio "isolato non tuo".</summary>
+        public static string Rifiuto(MotivoRifiuto motivo, Partita partita, TipoAzione? tipo = null)
         {
             ParametriSimulazione p = partita.Parametri;
             switch (motivo)
@@ -359,7 +360,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.IsolatoChiusoDopoRivolta: return "Dopo la rivolta l'isolato è chiuso ai tuoi uomini.";
                 case MotivoRifiuto.RitiratoDopoUnoScontro: return "Dopo lo scontro i tuoi uomini non tornano qui questa settimana.";
                 case MotivoRifiuto.PresidiSospesi: return "I tuoi uomini devono restare nascosti, per ora.";
-                case MotivoRifiuto.IsolatoNonTuo: return "Il pizzo si chiede solo dove comandi tu.";
+                case MotivoRifiuto.IsolatoNonTuo: return IsolatoNonTuo(tipo);
                 case MotivoRifiuto.PizzoGiaAttivo: return "Qui il pizzo lo pagano già.";
                 case MotivoRifiuto.EventoGiaQuestaSettimana: return "Questa settimana c'è già stato un evento.";
                 case MotivoRifiuto.NessunEvento: return "Non c'è nessun evento.";
@@ -790,6 +791,17 @@ namespace Taito.Gioco
         // --- Fine partita (§5.1) ---
 
         public static string Isolati(int quanti) => quanti == 1 ? "1 isolato" : $"{quanti} isolati";
+
+        private static string IsolatoNonTuo(TipoAzione? tipo)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.ChiedereIlPizzo: return "Il pizzo si chiede solo dove comandi tu.";
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento: return "Il parco si fa solo in un isolato tuo.";
+                default: return "Si può fare solo in un isolato tuo.";
+            }
+        }
 
         public static string TraSettimane(int quanti) => quanti == 1 ? "tra 1 settimana" : $"tra {quanti} settimane";
 

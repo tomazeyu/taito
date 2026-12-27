@@ -145,7 +145,9 @@ namespace Taito.Gioco
         /// se il mouse ci cade dentro, l'angolo in basso a destra. Cosi' non insegue il mouse e non copre il bersaglio.
         /// </summary>
         /// <param name="zona">La zona della mappa tra le colonne e sopra la barra delle azioni, in coordinate del pannello.</param>
-        public void Mostra(Descrizione descrizione, Vector2 puntoPannello, Rect zona)
+        /// <param name="pilaSinistra">Rivale vivo, parte 0: quanto e' gia' occupato in fondo all'angolo sinistro (0: libero).</param>
+        /// <param name="pilaDestra">Lo stesso per l'angolo destro.</param>
+        public void Mostra(Descrizione descrizione, Vector2 puntoPannello, Rect zona, float pilaSinistra = 0f, float pilaDestra = 0f)
         {
             if (descrizione == null)
             {
@@ -169,11 +171,10 @@ namespace Taito.Gioco
             float larghezza = _scatola.resolvedStyle.width, altezza = _scatola.resolvedStyle.height;
             if (float.IsNaN(larghezza)) larghezza = 300f;
             if (float.IsNaN(altezza)) altezza = 80f;
-            float x = zona.xMin + Margine, y = zona.yMax - Margine - altezza;
-            var aSinistra = new Rect(x - Scarto, y - Scarto, larghezza + 2f * Scarto, altezza + 2f * Scarto);
-            if (aSinistra.Contains(puntoPannello)) x = zona.xMax - Margine - larghezza;
-            _scatola.style.left = x;
-            _scatola.style.top = y;
+            AngoliInBasso.Posto posto = AngoliInBasso.Riquadro(larghezza, altezza, zona.width, zona.height,
+                puntoPannello.x - zona.xMin, zona.yMax - puntoPannello.y, pilaSinistra, pilaDestra, Scarto);
+            _scatola.style.left = posto.ADestra ? zona.xMax - Margine - larghezza : zona.xMin + Margine;
+            _scatola.style.top = zona.yMax - posto.Basso - altezza;
         }
 
         public void Nascondi()

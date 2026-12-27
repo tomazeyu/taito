@@ -90,6 +90,9 @@ namespace Taito.Gioco
             return null;
         }
 
+        /// <summary>Rivale vivo, parte 0: la legenda della vista, che l'interfaccia mette nell'angolo libero.</summary>
+        public VisualElement ElementoLegenda => _legenda;
+
         private void Legenda(Vista vista, TipoRivale rivale, bool polizia, bool corrotta)
         {
             _legenda.Clear();

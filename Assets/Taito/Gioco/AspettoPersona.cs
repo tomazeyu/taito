@@ -57,7 +57,7 @@ namespace Taito.Gioco
 
         public static Aspetto Di(Partita partita, Abitante abitante)
         {
-            Posizione posizione = partita.PosizioneDi(abitante);
+            Posizione posizione = partita.PosizioneVista(abitante);
             switch (posizione.Tipo)
             {
                 case TipoPosizione.Segue: return Uno(DellaFazione(posizione.Fazione.Value, false), false);

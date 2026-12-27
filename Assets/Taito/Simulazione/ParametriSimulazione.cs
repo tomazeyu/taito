@@ -766,6 +766,47 @@ namespace Taito.Simulazione
         public double ProbabilitaPortareVia { get; init; } = 0.6;
         public double PauraImboscata { get; init; } = 15;
 
+        // ------------------------------------------------------------------ fermento parte 3: le persone
+
+        /// <summary>3a: ogni persona ha al massimo un carattere; il 28% nessuno, gli altri sei al 12% ciascuno.</summary>
+        public bool CaratteriPossibili { get; init; } = true;
+        public int PercentualeSenzaCarattere { get; init; } = 28;
+
+        /// <summary>3a: quanto vale Parlare secondo il carattere.</summary>
+        public double ParlareAmbizioso { get; init; } = 0.75;
+        public double ParlareBrontolone { get; init; } = 0.5;
+        public double ParlareOrgoglioso { get; init; } = 1.25;
+        public double ParlareFestaiolo { get; init; } = 0.75;
+        public double ParlareRiservato { get; init; } = 1.5;
+
+        /// <summary>3a: assemblee, feste e volantini per il festaiolo e il riservato.</summary>
+        public double RiunioniFestaiolo { get; init; } = 1.5;
+        public double RiunioniRiservato { get; init; } = 0.5;
+
+        /// <summary>3a: aiutare e favori all'orgoglioso; l'intimidazione all'orgoglioso (paura e rancore).</summary>
+        public double AiutoOrgoglioso { get; init; } = 0.5;
+        public double PauraIntimidazioneOrgoglioso { get; init; } = 0.5;
+        public double RancoreIntimidazioneOrgoglioso { get; init; } = 2;
+
+        /// <summary>3a: l'altruista sente doppio l'aiuto, il favore e l'intimidazione a un suo conoscente.</summary>
+        public double AltruistaConoscenti { get; init; } = 2;
+
+        /// <summary>3a: l'ambizioso assunto (sostegno verso chi lo assume) e da collaboratore (quanto rende).</summary>
+        public double SostegnoAssuntoAmbizioso { get; init; } = 10;
+        public double CollaboratoreAmbizioso { get; init; } = 1.5;
+
+        /// <summary>3a: il brontolone sente doppio il merito e le richieste, nel bene e nel male.</summary>
+        public double Brontolone { get; init; } = 2;
+
+        /// <summary>
+        /// 3c: chi teme il rivale almeno 50 non dice che cosa pensa. Solo quello che vede il giocatore: le regole usano il
+        /// valore vero. Intervallo largo 30; il numero esatto per 4 settimane dopo una conversazione o un aiuto.
+        /// </summary>
+        public bool IncertiPossibili { get; init; } = true;
+        public double SogliaPauraIncerto { get; init; } = 50;
+        public int LarghezzaIncerto { get; init; } = 30;
+        public int SettimaneVistoDaVicino { get; init; } = 4;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

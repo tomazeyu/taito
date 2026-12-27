@@ -174,7 +174,7 @@ namespace Taito.Gioco
             _posizioni = new Posizione[p.Quartiere.Abitanti.Count];
             foreach (Abitante a in p.Quartiere.Abitanti)
             {
-                Posizione pos = p.PosizioneDi(a);
+                Posizione pos = p.Incerto(a) ? default : p.PosizioneDi(a); // 3c: un incerto non sta con nessuno di sicuro
                 _posizioni[a.Id] = pos;
                 if (pos.StaCon(Tu)) _netta[a.Isolato]++;
                 else if (pos.StaCon(Lui)) _netta[a.Isolato]--;
@@ -237,7 +237,7 @@ namespace Taito.Gioco
             {
                 var nuovi = new int[p.Quartiere.Isolati.Count];
                 foreach (Abitante a in p.Quartiere.Abitanti)
-                    if (p.PosizioneDi(a).StaCon(f) && !_posizioni[a.Id].StaCon(f)) nuovi[a.Isolato]++;
+                    if (Visti.StaCon(p, a, f) && !_posizioni[a.Id].StaCon(f)) nuovi[a.Isolato]++;
                 for (int i = 0; i < nuovi.Length; i++)
                 {
                     if (nuovi[i] == 0) continue;

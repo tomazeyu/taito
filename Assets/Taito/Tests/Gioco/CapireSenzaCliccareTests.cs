@@ -169,9 +169,10 @@ namespace Taito.Gioco.Tests
         private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, bool banda, int settimane) =>
             ConCronaca(seme, rivale, banda ? x => Banda(x, true) : Attivista, settimane);
 
-        private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, Action<Giocata> turno, int settimane)
+        private static (Giocata G, Cronaca C) ConCronaca(int seme, TipoRivale rivale, Action<Giocata> turno, int settimane,
+            ParametriSimulazione parametri = null)
         {
-            var g = new Giocata(new ImpostazioniPartita(seme, rivale, 52), null);
+            var g = new Giocata(new ImpostazioniPartita(seme, rivale, 52), null, parametri == null ? null : Prova.RegoleDiPrima(parametri));
             var c = new Cronaca();
             c.Osserva(g.P);
             g.DopoOgniPasso = x =>
@@ -315,16 +316,21 @@ namespace Taito.Gioco.Tests
 
         private static int _settimana;
 
+        /// <summary>La soglia di arresto del test degli arresti (la vera e' 100).</summary>
+        private const double SogliaDiProva = 60;
+
         [Test]
         public void Cronaca_RivolteEArresti_RiconosciutiUnaVolta()
         {
-            // Il seme 5 contro la banda arriva a un arresto della banda. Rivolte: nei semi provati non ce ne sono
-            // (servono rancore sopra la prudenza in piu' di meta' dell'isolato); si controlla che non ne compaiano di false.
+            // Con i caratteri (fermento 3a) le partite cambiano e nei semi fino al 6 la banda non arriva piu' all'arresto
+            // con la soglia vera: qui la soglia e' piu' bassa, perche' serve un arresto da riconoscere. Rivolte: nei semi
+            // provati non ce ne sono (servono rancore sopra la prudenza in piu' di meta' dell'isolato); si controlla che
+            // non ne compaiano di false.
             int arresti = 0;
             for (int seme = 1; seme <= 6; seme++)
                 foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 {
-                    (Giocata g, Cronaca c) = ConCronaca(seme, rivale, false, 52);
+                    (Giocata g, Cronaca c) = ConCronaca(seme, rivale, Attivista, 52, new ParametriSimulazione { SospettoArresto = SogliaDiProva });
                     Partita p = g.P;
                     var conRivolta = new HashSet<(int Settimana, int Isolato)>();
                     foreach (Abitante a in p.Quartiere.Abitanti)

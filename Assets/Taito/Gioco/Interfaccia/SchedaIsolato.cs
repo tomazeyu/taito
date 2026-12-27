@@ -51,10 +51,12 @@ namespace Taito.Gioco
             fissa.Add(Testo(chi, "piccolo"));
 
             int abitanti = isolato.Abitanti.Count;
-            int conTe = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Tu));
-            int colRivale = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(IdFazione.Rivale));
+            int conTe = isolato.Abitanti.Count(a => Visti.StaCon(p, a, Tu));
+            int colRivale = isolato.Abitanti.Count(a => Visti.StaCon(p, a, IdFazione.Rivale));
+            int incerti = Visti.Incerti(p, id); // fermento 3c: il conto sicuro, gli incerti a parte
             fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci, unita: "%"));
             fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci, unita: "%"));
+            if (incerti > 0) fissa.Add(Testo(Frasi.IncertiNellIsolato(incerti), "piccolo", "frase-diviso"));
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
             SchedaVista.Isolato(fissa, p, id, Vista, Nomi);
 

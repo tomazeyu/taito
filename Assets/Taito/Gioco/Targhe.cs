@@ -8,7 +8,8 @@ namespace Taito.Gioco
     /// e chi non sta con nessuno ma e' almeno a meta' soglia verso di te (<see cref="VersoTe"/>, chiaro); da destra
     /// lo stesso per il rivale. I divisi a parte. <see cref="Avanti"/>: chi ha piu' persone con se', null a pari.
     /// T35: <see cref="Qualita"/> il numero intero della qualita' (null con la regola spenta); <see cref="CambioQualita"/>
-    /// +1 o -1 se quel numero e' cambiato con l'ultimo scatto, 0 se no.
+    /// +1 o -1 se quel numero e' cambiato con l'ultimo scatto, 0 se no. Fermento 3c: <see cref="Incerti"/> chi teme il
+    /// rivale e non si sa da che parte sta: fuori dai conti di tutti e due.
     /// </summary>
     public sealed record DatiTarga(
         int Isolato,
@@ -28,7 +29,8 @@ namespace Taito.Gioco
         IdFazione? TenutoDa,
         int Differenza,
         int? Qualita = null,
-        int CambioQualita = 0);
+        int CambioQualita = 0,
+        int Incerti = 0);
 
     /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
     public static class Targhe
@@ -36,11 +38,12 @@ namespace Taito.Gioco
         public static DatiTarga Di(Partita p, int isolato, int differenza, int cambioQualita = 0)
         {
             Isolato i = p.Quartiere.Isolati[isolato];
-            int conTe = 0, versoTe = 0, colRivale = 0, versoRivale = 0, divisi = 0;
+            int conTe = 0, versoTe = 0, colRivale = 0, versoRivale = 0, divisi = 0, incerti = 0;
             foreach (Abitante a in i.Abitanti)
             {
-                Posizione pos = p.PosizioneDi(a);
-                if (pos.StaCon(IdFazione.Giocatore)) conTe++;
+                Posizione pos = p.PosizioneVista(a);
+                if (p.Incerto(a)) incerti++;
+                else if (pos.StaCon(IdFazione.Giocatore)) conTe++;
                 else if (pos.StaCon(IdFazione.Rivale)) colRivale++;
                 else if (pos.Tipo == TipoPosizione.Diviso) divisi++;
                 else
@@ -58,7 +61,7 @@ namespace Taito.Gioco
                 p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
                 i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza,
                 p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(i.Qualita) : (int?)null,
-                p.Parametri.QualitaEMerito ? cambioQualita : 0);
+                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti);
         }
 
         /// <summary>
@@ -90,7 +93,7 @@ namespace Taito.Gioco
         /// <returns>Null se la persona sta con qualcuno, e' divisa o la quota e' sotto <see cref="Minima"/>.</returns>
         public static (IdFazione Verso, double Quota)? Di(Partita p, Abitante a)
         {
-            if (p.PosizioneDi(a).Tipo != TipoPosizione.Nessuno) return null;
+            if (p.PosizioneVista(a).Tipo != TipoPosizione.Nessuno) return null;
             double tu = Targhe.AMetaSoglia(a, IdFazione.Giocatore, p.Parametri);
             double lui = p.Fazione(IdFazione.Rivale).InScena ? Targhe.AMetaSoglia(a, IdFazione.Rivale, p.Parametri) : 0;
             IdFazione verso = tu >= lui ? IdFazione.Giocatore : IdFazione.Rivale;

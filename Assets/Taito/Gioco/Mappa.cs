@@ -392,6 +392,7 @@ namespace Taito.Gioco
                 }
             }
 
+            AggiornaIncerti(); // fermento 3c
             _puntato = Targhe.IsolatoPuntato(_partita);
             if (_tratteggio == null)
             {
@@ -455,6 +456,8 @@ namespace Taito.Gioco
                 stella.Value.Bordo.transform.localPosition = sopra + dietro;
                 stella.Value.Bordo.transform.localRotation = verso;
             }
+
+            MettiIncerti(camera); // fermento 3c
         }
 
         /// <summary>In quanti passi si divide il giro dell'arco: la quota si arrotonda a 1/20.</summary>

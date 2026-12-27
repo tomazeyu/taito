@@ -295,7 +295,7 @@ namespace Taito.Gioco
         /// <summary>Nell'anteprima di Far incontrare: il passaparola arriva a qualcuno?</summary>
         public static string PassaparolaDopoLIncontro(Partita p, Abitante a, Abitante b)
         {
-            bool segueA = p.PosizioneDi(a).Segue(IdFazione.Giocatore), segueB = p.PosizioneDi(b).Segue(IdFazione.Giocatore);
+            bool segueA = p.PosizioneVista(a).Segue(IdFazione.Giocatore), segueB = p.PosizioneVista(b).Segue(IdFazione.Giocatore);
             if (segueA == segueB) return segueA ? "Ti seguono già tutte e due: il passaparola non porta nessuno di nuovo." : "Nessuna delle due ti segue: per ora il passaparola non passa.";
             return "Una ti segue e l'altra no: da ora il passaparola arriva anche all'altra.";
         }

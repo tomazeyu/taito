@@ -62,7 +62,7 @@ namespace Taito.Gioco
         /// </summary>
         public static string PercheDiviso(Abitante a, Partita p)
         {
-            if (p.PosizioneDi(a).Tipo != TipoPosizione.Diviso) return null;
+            if (p.PosizioneVista(a).Tipo != TipoPosizione.Diviso) return null;
             string distanza = ChiConvinceDiPiu(a, p);
             if (distanza != null) return distanza;
             ParametriSimulazione par = p.Parametri;
@@ -136,9 +136,11 @@ namespace Taito.Gioco
                 id = abitante.Value;
                 suIsolato = false;
                 Abitante a = p.Quartiere.Abitanti[id];
-                string titolo = $"{Frasi.Nome(nomi, id)} {Frasi.Minuscola(Frasi.Posizione(p.PosizioneDi(a), p.Rivale))}";
-                var righe = new List<string> { Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) };
-                string diviso = PercheDiviso(a, p) ?? ChiConvinceDiPiu(a, p);
+                bool incerto = p.Incerto(a); // fermento 3c: niente valori veri verso di te
+                string titolo = incerto ? $"{Frasi.Nome(nomi, id)}: {Frasi.Minuscola(Frasi.IncertoTitolo)} (?)"
+                    : $"{Frasi.Nome(nomi, id)} {Frasi.Minuscola(Frasi.Posizione(p.PosizioneVista(a), p.Rivale))}";
+                var righe = new List<string> { incerto ? Frasi.SostegnoDellIncerto(p, a) : Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) };
+                string diviso = incerto ? null : PercheDiviso(a, p) ?? ChiConvinceDiPiu(a, p);
                 if (diviso != null) righe.Add(diviso);
                 base_ = new Descrizione(titolo, righe, null, null, null);
             }

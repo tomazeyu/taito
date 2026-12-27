@@ -49,7 +49,7 @@ namespace Taito.Gioco
                 if (isolato.TenutoDa != chi || isolato.Abitanti.Count == 0) continue;
                 int con = 0;
                 foreach (Abitante a in isolato.Abitanti)
-                    if (p.PosizioneDi(a).StaCon(chi)) con++;
+                    if (Visti.StaCon(p, a, chi)) con++;
                 double quota = (double)con / isolato.Abitanti.Count;
                 if (quota < quotaScelta)
                 {

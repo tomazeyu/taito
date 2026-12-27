@@ -46,7 +46,7 @@ namespace Taito.Gioco
                 numero.AddToClassList("anteprima-valore");
                 numero.style.color = Colori.DellaGrandezza(grandezza);
                 elemento.Add(numero);
-                if (cambi.TryGetValue(id, out CambioDiPosizione cambio))
+                if (cambi.TryGetValue(id, out CambioDiPosizione cambio) && !partita.Incerto(partita.Quartiere.Abitanti[id])) // 3c
                 {
                     elemento.AddToClassList("cambia");
                     var dopo = new Label(Frasi.PosizioneBreve(cambio.Dopo, partita.Rivale)) { pickingMode = PickingMode.Ignore };

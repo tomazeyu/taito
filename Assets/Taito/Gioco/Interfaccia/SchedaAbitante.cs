@@ -17,7 +17,7 @@ namespace Taito.Gioco
         {
             scheda.Clear();
             Abitante a = p.Quartiere.Abitanti[id];
-            Posizione posizione = p.PosizioneDi(a);
+            Posizione posizione = p.PosizioneVista(a);
             ParametriSimulazione par = p.Parametri;
 
             VisualElement fissa = Blocco("scheda-fissa");
@@ -26,10 +26,12 @@ namespace Taito.Gioco
 
             VisualElement dove = Blocco("riga", "riga-centrata");
             dove.Add(new IconaPersona(AspettoPersona.Di(p, a)));
-            dove.Add(Testo($"Isolato {a.Isolato} · {Frasi.Posizione(posizione, p.Rivale)}", "piccolo"));
+            bool incerto = p.Incerto(a); // fermento 3c
+            dove.Add(Testo(incerto ? $"Isolato {a.Isolato} · {Frasi.IncertoTitolo} (?)" : $"Isolato {a.Isolato} · {Frasi.Posizione(posizione, p.Rivale)}", "piccolo"));
             fissa.Add(dove);
-            string diviso = DescriviBersaglio.PercheDiviso(a, p);
-            if (diviso != null) fissa.Add(Testo(diviso, "piccolo", "frase-diviso"));
+            string diviso = incerto ? null : DescriviBersaglio.PercheDiviso(a, p);
+            if (incerto) fissa.Add(Testo(Frasi.IncertoSpiegazione(par), "piccolo", "frase-diviso"));
+            else if (diviso != null) fissa.Add(Testo(diviso, "piccolo", "frase-diviso"));
             else if (DescriviBersaglio.ChiConvinceDiPiu(a, p) is string distanza) fissa.Add(Testo(distanza, "piccolo", "frase-diviso"));
             // T32: come cala la sua paura del rivale, se e' quella che lo tiene diviso.
             if (diviso != null && a.Paura(IdFazione.Rivale) >= p.Parametri.SogliaSiPiega)
@@ -47,7 +49,34 @@ namespace Taito.Gioco
                 fissa.Add(etichette);
             }
 
-            Verso(fissa, "VERSO DI TE", a, IdFazione.Giocatore, par, Colori.TuSeguaci);
+            // Fermento 3a: il carattere, con la sua icona e una frase.
+            if (Frasi.FraseCarattere(a.Carattere, par) is string carattere)
+            {
+                VisualElement riga = Blocco("riga", "riga-centrata");
+                var icona = new Icona(a.Carattere);
+                icona.AddToClassList("icona-carattere");
+                riga.Add(icona);
+                riga.Add(Testo(carattere, "piccolo", "frase-carattere"));
+                fissa.Add(riga);
+            }
+
+            // Fermento 3b: perche' non ti segue (o perche' ti segue).
+            if (p.Fazione(IdFazione.Rivale).InScena || posizione.Tipo != TipoPosizione.Segue)
+            {
+                VisualElement tabella = Blocco("tabella", "perche-non-segue");
+                foreach ((string voce, string testo) in Frasi.PercheNonTiSegue(p, a)) Dato(tabella, voce, testo);
+                fissa.Add(tabella);
+            }
+
+            if (incerto)
+            {
+                (int da, int fino) = p.IntervalloIncerto(a);
+                fissa.Add(Testo("VERSO DI TE", "sezione"));
+                fissa.Add(Testo($"Sostegno {Frasi.SostegnoIncerto(da, fino)} (?)", "piccolo"));
+                fissa.Add(BarraSoglia("Paura", a.Paura(IdFazione.Giocatore), par.SogliaSiPiega, Colori.TuSeguaci));
+                fissa.Add(BarraSoglia("Rancore", a.Rancore(IdFazione.Giocatore), null, Colori.TuSeguaci));
+            }
+            else Verso(fissa, "VERSO DI TE", a, IdFazione.Giocatore, par, Colori.TuSeguaci);
             Verso(fissa, p.Rivale == TipoRivale.BandaDelMercato ? "VERSO LA BANDA" : "VERSO L'ATTIVISTA RIVALE", a, IdFazione.Rivale, par, Colori.RivaleSeguaci);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerAbitante(p, id), p, fai, suggerimento);
@@ -68,6 +97,14 @@ namespace Taito.Gioco
             foreach (string riga in PercheECambiata.Testi(p, id)) cause.Add(Testo(riga, "piccolo", "riga-causa"));
             if (cause.childCount == 0) cause.Add(Testo(Frasi.NienteDiNuovo, "piccolo", "attenuato"));
             scheda.Add(cause);
+        }
+
+        private static void Dato(VisualElement tabella, string nome, string valore)
+        {
+            VisualElement riga = Blocco("riga", "tabella-riga");
+            riga.Add(Testo(nome, "tabella-voce"));
+            riga.Add(Testo(valore, "tabella-valore-largo"));
+            tabella.Add(riga);
         }
 
         /// <summary>Sostegno e paura con la tacca della soglia di posizione; il rancore non ne ha una.</summary>

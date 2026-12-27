@@ -754,11 +754,11 @@ namespace Taito.Simulazione
             double qui = piccolo ? Parametri.SostegnoRichiestaPiccolo : Parametri.SostegnoRichiestaEsaudita;
             double accanto = piccolo ? Parametri.SostegnoRichiestaPiccoloVicini : Parametri.SostegnoRichiestaEsauditaVicini;
             foreach (Abitante abitante in isolato.Abitanti)
-                AumentaSostegno(abitante, chi, qui, Causa.Richiesta);
+                AumentaSostegno(abitante, chi, qui * FattoreBrontolone(abitante), Causa.Richiesta); // fermento 3a
             foreach (Isolato vicino in Quartiere.Isolati)
                 if (Rete.Confinanti(isolato.Id, vicino.Id) && vicino.TenutoDa != chi)
                     foreach (Abitante abitante in vicino.Abitanti)
-                        AumentaSostegno(abitante, chi, accanto, Causa.Richiesta);
+                        AumentaSostegno(abitante, chi, accanto * FattoreBrontolone(abitante), Causa.Richiesta);
         }
 
         /// <summary>Ignorata (o promessa mancata): sostegno e coesione in meno, e per un po' il limite del sostegno.</summary>
@@ -769,7 +769,7 @@ namespace Taito.Simulazione
             Isolato isolato = Quartiere.Isolati[r.Isolato];
             double calo = promessa ? Parametri.CaloPromessaMancata : Parametri.CaloRichiestaIgnorata;
             foreach (Abitante abitante in isolato.Abitanti)
-                Varia(abitante, r.Fazione, Grandezza.Sostegno, -calo, Causa.Richiesta);
+                Varia(abitante, r.Fazione, Grandezza.Sostegno, -calo * FattoreBrontolone(abitante), Causa.Richiesta); // fermento 3a
             isolato.Coesione = Math.Max(0, isolato.Coesione - (promessa ? Parametri.CoesionePromessaMancata : Parametri.CoesioneRichiestaIgnorata));
             isolato.Limita(r.Fazione, SettimanaInCorso + (promessa ? Parametri.SettimaneLimitePromessaMancata : Parametri.SettimaneLimiteIgnorata));
         }

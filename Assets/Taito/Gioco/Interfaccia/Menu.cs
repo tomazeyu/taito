@@ -18,7 +18,7 @@ namespace Taito.Gioco
         private readonly TextField _seme;
         private readonly Label _errore;
         private readonly Button _inizia;
-        private readonly Button _registro;
+        private readonly Button _registro, _incerti;
         private readonly Button _voceSchermo;
         private bool? _tuttoSchermo;
 
@@ -73,6 +73,11 @@ namespace Taito.Gioco
             _errore = Testo("Il seme deve essere un numero intero.", "piccolo", "errore");
             scatola.Add(_errore);
 
+            // Fermento 3c: si puo' giocare vedendo tutto.
+            scatola.Add(Testo("Incerti", "sezione"));
+            _incerti = Pulsante("", () => { Avvio.IncertiNascosti = !Avvio.IncertiNascosti; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_incerti);
+
             scatola.Add(Testo("Registro", "sezione"));
             _registro = Pulsante("", () => { Avvio.RegistroAcceso = !Avvio.RegistroAcceso; Aggiorna(); }, "scelta-menu");
             scatola.Add(_registro);
@@ -117,6 +122,9 @@ namespace Taito.Gioco
             for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", (int)_avvio.Rivale == i);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
+            bool incerti = Avvio.IncertiNascosti;
+            _incerti.text = Frasi.VoceIncerti(incerti);
+            _incerti.EnableInClassList("scelto", incerti);
             bool registro = Avvio.RegistroAcceso;
             _registro.text = registro ? "Registra la partita: sì" : "Registra la partita: no";
             _registro.EnableInClassList("scelto", registro);

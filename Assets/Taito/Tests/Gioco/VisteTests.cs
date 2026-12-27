@@ -27,6 +27,7 @@ namespace Taito.Gioco.Tests
             Action<Giocata> turno = null)
         {
             var g = new Giocata(new ImpostazioniPartita(seme, rivale, 52), null, DelGioco);
+            g.P.IncertiNascosti = false; // fermento 3c: qui si guardano i valori veri
             int ultima = g.P.Settimana;
             g.DopoOgniPasso = p =>
             {
@@ -129,6 +130,7 @@ namespace Taito.Gioco.Tests
             foreach ((int seme, TipoRivale rivale) in Partite())
             {
                 var g = new Giocata(new ImpostazioniPartita(seme, rivale, 52), null, DelGioco);
+                g.P.IncertiNascosti = false; // fermento 3c: la media vera
                 int isolati = g.P.Quartiere.Isolati.Count;
                 double[] inizio = Enumerable.Range(0, isolati).Select(i => DatiViste.Media(g.P, i, Tu, Grandezza.Sostegno)).ToArray();
                 g.Gioca(AttivistaConParchi, Prima, 30);

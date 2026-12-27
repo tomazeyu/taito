@@ -425,7 +425,7 @@ namespace Taito.Gioco
 
         /// <summary>"Assumere Marta (ti segue)".</summary>
         public static string AssumereQualcuno(Partita p, Abitante chi, IReadOnlyList<string> nomi = null) =>
-            $"Assumere {Nome(nomi, chi.Id)} ({Minuscola(Posizione(p.PosizioneDi(chi), p.Rivale))})";
+            $"Assumere {Nome(nomi, chi.Id)} ({Minuscola(Posizione(p.PosizioneVista(chi), p.Rivale))})";
 
         public const string TogliCopertura = "Togliere la copertura";
 

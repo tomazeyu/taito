@@ -132,6 +132,25 @@ namespace Taito.Gioco
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
                     foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par)).Concat(Frasi.GuidaSimboliCostruire(par)))
                         _corpo.Add(Testo("· " + riga, "guida-riga"));
+
+                    // Fermento 3: caratteri, la scheda di chi non ti segue, gli incerti.
+                    if (par.CaratteriPossibili || par.IncertiPossibili) _corpo.Add(Testo("LE PERSONE", "sezione"));
+                    if (par.CaratteriPossibili)
+                    {
+                        _corpo.Add(Testo("· " + Frasi.GuidaCaratteri(par), "guida-riga"));
+                        foreach (Carattere c in Frasi.Caratteri)
+                        {
+                            VisualElement riga = Blocco("riga", "riga-centrata");
+                            var icona = new Icona(c);
+                            icona.AddToClassList("icona-carattere");
+                            riga.Add(icona);
+                            riga.Add(Testo(Frasi.FraseCarattere(c, par), "guida-riga", "frase-carattere"));
+                            _corpo.Add(riga);
+                        }
+                    }
+
+                    _corpo.Add(Testo("· " + Frasi.GuidaPercheNonTiSegue, "guida-riga"));
+                    if (par.IncertiPossibili && p.IncertiNascosti) _corpo.Add(Testo("· " + Frasi.GuidaIncerti, "guida-riga"));
                     break;
             }
         }

@@ -21,7 +21,7 @@ namespace Taito.Gioco
         private static readonly Color Chiaro = new Color(1f, 1f, 1f, 0.42f);
         private static readonly Color SenzaPadrone = new Color(0.33f, 0.45f, 0.43f);
 
-        private readonly Label _numero, _differenza, _divisi, _uominiTuoi, _uominiRivale;
+        private readonly Label _numero, _differenza, _divisi, _uominiTuoi, _uominiRivale, _incerti;
         private readonly VisualElement _tePieno, _teChiaro, _luiPieno, _luiChiaro, _tacca;
         private readonly Segno _freccia, _mezzoMezzo;
         private readonly VisualElement _simboli, _divisiBlocco, _uominiTuoiBlocco, _uominiRivaleBlocco;
@@ -106,6 +106,8 @@ namespace Taito.Gioco
             _divisi = Testo("", "targa-piccolo");
             _divisiBlocco.Add(_divisi);
             _simboli.Add(_divisiBlocco);
+            _incerti = Testo("", "targa-piccolo", "targa-incerti"); // fermento 3c: "2?" quanti non si sa da che parte stanno
+            _simboli.Add(_incerti);
             _uominiTuoiBlocco = Uomini(Colori.TuSeguaci, out _uominiTuoi);
             _uominiRivaleBlocco = Uomini(Colori.RivaleSeguaci, out _uominiRivale);
             _simboli.Add(_uominiTuoiBlocco);
@@ -189,6 +191,8 @@ namespace Taito.Gioco
 
             Elementi.Mostra(_divisiBlocco, d.Divisi > 0);
             _divisi.text = d.Divisi.ToString();
+            Elementi.Mostra(_incerti, d.Incerti > 0);
+            _incerti.text = $"{d.Incerti}?";
             Elementi.Mostra(_uominiTuoiBlocco, d.UominiTuoi > 0);
             _uominiTuoi.text = d.UominiTuoi.ToString();
             Elementi.Mostra(_uominiRivaleBlocco, d.UominiRivale > 0);
@@ -199,7 +203,7 @@ namespace Taito.Gioco
             Elementi.Mostra(_difesa, d.DifesaTua || d.DifesaRivale);
             _difesa.style.color = d.DifesaTua ? Colori.TuSeguaci : Colori.RivaleSeguaci;
             _difesa.MarkDirtyRepaint();
-            Elementi.Mostra(_simboli, d.Divisi > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale);
+            Elementi.Mostra(_simboli, d.Divisi > 0 || d.Incerti > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale);
         }
 
         /// <summary>

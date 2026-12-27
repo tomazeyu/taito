@@ -17,7 +17,8 @@ namespace Taito.Gioco.Tests
                      {
                          nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
                          nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
-                         nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu)
+                         nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu),
+                         nameof(ParametriSimulazione.IncertiPossibili) // fermento 3c: i test di prima guardano i valori veri
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;
@@ -42,7 +43,8 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.MensaPossibile), nameof(ParametriSimulazione.CovoPossibile),
                          nameof(ParametriSimulazione.IlluminarePossibile), nameof(ParametriSimulazione.FestaPossibile),
                          nameof(ParametriSimulazione.VolantiniPossibili), nameof(ParametriSimulazione.CollaboratoriPossibili),
-                         nameof(ParametriSimulazione.FarIncontrarePossibile), nameof(ParametriSimulazione.PortareViaUnUomoPossibile)
+                         nameof(ParametriSimulazione.FarIncontrarePossibile), nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
+                         nameof(ParametriSimulazione.CaratteriPossibili), nameof(ParametriSimulazione.IncertiPossibili)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

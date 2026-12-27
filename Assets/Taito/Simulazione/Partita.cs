@@ -40,6 +40,7 @@ namespace Taito.Simulazione
             Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
+            PreparaICaratteri(); // fermento 3a, con un generatore suo
             PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
             PreparaINegozi();

@@ -94,7 +94,7 @@ namespace Taito.Gioco
             int seguaci = 0, piegati = 0;
             foreach (Abitante abitante in isolato.Abitanti)
             {
-                Posizione posizione = partita.PosizioneDi(abitante);
+                Posizione posizione = partita.PosizioneVista(abitante);
                 if (posizione.Segue(fazione)) seguaci++;
                 else if (posizione.SiPiega(fazione)) piegati++;
             }

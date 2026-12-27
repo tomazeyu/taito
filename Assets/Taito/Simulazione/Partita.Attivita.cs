@@ -555,7 +555,11 @@ namespace Taito.Simulazione
                     Chiude(a, macerie: true);
                     break;
 
-                case TipoAzione.Assumere: Impiega(abitante, a, Impiego.Dipendente); break;
+                case TipoAzione.Assumere:
+                    Impiega(abitante, a, Impiego.Dipendente);
+                    if (abitante.Carattere == Carattere.Ambizioso) // fermento 3a
+                        AumentaSostegno(abitante, azione.Chi, Parametri.SostegnoAssuntoAmbizioso, Causa.Lavoro);
+                    break;
                 case TipoAzione.PrendereCliente: Impiega(abitante, a, Impiego.Cliente); break;
                 case TipoAzione.Licenziare: PerdeIlPosto(abitante, rancore: abitante.Impiego == Impiego.Dipendente); break;
 

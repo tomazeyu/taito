@@ -419,14 +419,14 @@ namespace Taito.Simulazione.Tests
 
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
-                + "<Impostazioni>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
+                + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_fabbriche,_fattiLavori,_fazioni,"
                 + "_illuminatoFinoA,_negoziChiusi,_negoziNati,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
                 + "_richieste,_rng,_rngFeste,_rngLegami,_rngNegozi,_rngUomini,_settimanaUltimoEvento,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
-                "<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
+                "<Carattere>k__BackingField,<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
                 + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(

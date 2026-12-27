@@ -219,6 +219,7 @@ namespace Taito.Simulazione
             CopiaLaParte3(o);
             CopiaIlFermento(o, dado);
             CopiaLaParte2(o, dado);
+            IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

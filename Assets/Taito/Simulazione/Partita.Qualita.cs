@@ -108,8 +108,9 @@ namespace Taito.Simulazione
                 if (sostegno == 0) continue;
                 foreach (Abitante abitante in isolato.Abitanti)
                 {
-                    if (sostegno > 0) AumentaSostegno(abitante, chi, sostegno, Causa.Merito);
-                    else Varia(abitante, chi, Grandezza.Sostegno, sostegno, Causa.Merito);
+                    double s = sostegno * FattoreBrontolone(abitante); // fermento 3a
+                    if (s > 0) AumentaSostegno(abitante, chi, s, Causa.Merito);
+                    else Varia(abitante, chi, Grandezza.Sostegno, s, Causa.Merito);
                 }
             }
         }

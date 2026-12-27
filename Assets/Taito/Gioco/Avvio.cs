@@ -69,6 +69,22 @@ namespace Taito.Gioco
             }
         }
 
+        public const string ChiaveIncerti = "Taito.IncertiNascosti";
+
+        /// <summary>
+        /// Fermento 3c: "Chi ha paura non dice che cosa pensa", acceso all'inizio e ricordato tra le sessioni. Vale dalla
+        /// partita che comincia; cambia solo quello che vedi, non le regole.
+        /// </summary>
+        public static bool IncertiNascosti
+        {
+            get => PlayerPrefs.GetInt(ChiaveIncerti, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ChiaveIncerti, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
         public const string ChiaveAnimazioni = "Taito.Animazioni";
         private bool? _animazioni;
 
@@ -164,7 +180,7 @@ namespace Taito.Gioco
         public void Inizia()
         {
             // "A caso" lo risolve il nucleo con il seme: lo stesso seme da' sempre lo stesso rivale.
-            Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
+            Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale)) { IncertiNascosti = IncertiNascosti };
             Orologio = new Orologio(new PartitaInCorso(Partita)) { PausaOgniSettimana = PausaOgniSettimana };
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
             Cronaca = new Cronaca { Nomi = NomiAbitanti };

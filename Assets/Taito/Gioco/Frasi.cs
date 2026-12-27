@@ -242,9 +242,10 @@ namespace Taito.Gioco
 
         public static string ChiStaConChi(DatiTarga d)
         {
-            int nessuno = d.Abitanti - d.ConTe - d.ColRivale - d.Divisi;
+            int nessuno = d.Abitanti - d.ConTe - d.ColRivale - d.Divisi - d.Incerti;
             string divisi = d.Divisi > 0 ? $" · divisi {d.Divisi}" : "";
-            return $"Con te {d.ConTe} · col rivale {d.ColRivale}{divisi} · con nessuno {nessuno}";
+            string incerti = d.Incerti > 0 ? $" · {IncertiQui(d.Incerti)}" : ""; // fermento 3c
+            return $"Con te {d.ConTe} · col rivale {d.ColRivale}{divisi}{incerti} · con nessuno {nessuno}";
         }
 
         public static string Soglia(SogliaVicina s, TipoRivale rivale)

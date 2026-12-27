@@ -48,6 +48,9 @@ namespace Taito.Simulazione
 
         internal void Parla(IdFazione fazione, int settimana) => _parlatoInSettimana[(int)fazione] = settimana;
 
+        /// <summary>Fermento 3a: il carattere, al massimo uno (Nessuno per il 28%).</summary>
+        public Carattere Carattere { get; internal set; }
+
         // --- Fermento 1c: lavora per una fazione ---
 
         /// <summary>Dipendente o cliente di un'attivita' (Nessuno: niente).</summary>
@@ -90,6 +93,7 @@ namespace Taito.Simulazione
             copia.ImpiegoDi = ImpiegoDi;
             copia.ImpiegoIn = ImpiegoIn;
             copia.InSciopero = InSciopero;
+            copia.Carattere = Carattere;
             return copia;
         }
     }

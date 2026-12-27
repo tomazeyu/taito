@@ -24,6 +24,9 @@ namespace Taito.Simulazione
 
         public TipoPosizione Tipo { get; }
 
+        /// <summary>Fermento 3c: come appare un incerto, piegato al rivale (solo per quello che vede il giocatore).</summary>
+        internal static Posizione Piegata(IdFazione fazione) => new Posizione(TipoPosizione.SiPiega, fazione);
+
         /// <summary>Fazione con cui sta; null se e' diviso o con nessuno.</summary>
         public IdFazione? Fazione =>
             Tipo == TipoPosizione.Segue || Tipo == TipoPosizione.SiPiega || Tipo == TipoPosizione.LavoraPer ? _fazione : (IdFazione?)null;

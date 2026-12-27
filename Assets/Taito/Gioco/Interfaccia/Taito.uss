@@ -265,6 +265,7 @@
 .targa-parte { position: absolute; top: 0; bottom: 0; }
 .targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(250, 244, 230); }
 .targa-piccolo { font-size: 16px; color: rgb(243, 234, 215); margin-right: 4px; }
+.targa-incerti { -unity-font-style: bold; color: rgb(214, 205, 186); }
 .targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
@@ -396,3 +397,8 @@
 .unity-button.pulsante-quota.spento, .unity-button.pulsante-richiesta.spento { opacity: 0.45; }
 .unity-button.riga-lotto { height: 30px; }
 .targa-richiesta { font-size: 14px; -unity-font-style: bold; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-radius: 9px; padding: 0 6px; margin-left: 4px; }
+
+/* Fermento 3a: il carattere nella scheda della persona */
+.icona-carattere { width: 22px; height: 22px; min-width: 22px; margin-right: 6px; color: rgb(242, 194, 48); }
+.frase-carattere { flex-shrink: 1; white-space: normal; }
+.perche-non-segue .tabella-voce { width: 130px; }

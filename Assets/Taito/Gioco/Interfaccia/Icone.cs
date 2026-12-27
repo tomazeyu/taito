@@ -11,6 +11,13 @@ namespace Taito.Gioco
     public sealed class Icona : VisualElement
     {
         private readonly TipoAzione _tipo;
+        private readonly Carattere? _carattere;
+
+        /// <summary>Fermento 3a: l'icona piccola del carattere di una persona.</summary>
+        public Icona(Carattere carattere) : this(TipoAzione.Parlare)
+        {
+            _carattere = carattere;
+        }
 
         public Icona(TipoAzione tipo)
         {
@@ -32,7 +39,8 @@ namespace Taito.Gioco
             p.lineWidth = 2f * s;
             p.lineJoin = LineJoin.Round;
             p.lineCap = LineCap.Round;
-            new Pennello(p, o, s).Disegna(_tipo);
+            if (_carattere.HasValue) new Pennello(p, o, s).Disegna(_carattere.Value);
+            else new Pennello(p, o, s).Disegna(_tipo);
         }
 
         /// <summary>Coordinate nel quadrato 24x24.</summary>
@@ -90,6 +98,43 @@ namespace Taito.Gioco
                 Cerchio(9, 9, 5.5f);
                 Linea(9, 14.5f, 9, 21);
                 Linea(3, 21, 15, 21);
+            }
+
+            /// <summary>Fermento 3a: cuore con la mano (altruista), scala (ambizioso), nuvola (brontolone), corona (orgoglioso),
+            /// nota musicale (festaiolo), porta chiusa (riservato).</summary>
+            public void Disegna(Carattere carattere)
+            {
+                switch (carattere)
+                {
+                    case Carattere.Altruista: // due mani aperte sotto un cuore
+                        Linea(12, 12, 7, 7, 8, 4, 12, 6, 16, 4, 17, 7, 12, 12);
+                        Linea(3, 16, 8, 20, 16, 20, 21, 16);
+                        break;
+                    case Carattere.Ambizioso: // scala che sale con la freccia
+                        Linea(3, 21, 9, 21, 9, 15, 15, 15, 15, 9, 21, 9);
+                        Linea(17, 3, 21, 3, 21, 7);
+                        Linea(13, 11, 21, 3);
+                        break;
+                    case Carattere.Brontolone: // nuvola con la pioggia
+                        Linea(6, 14, 4, 11, 6, 8, 10, 8, 12, 5, 16, 6, 18, 9, 20, 11, 18, 14, 6, 14);
+                        Linea(8, 17, 7, 20);
+                        Linea(12, 17, 11, 20);
+                        Linea(16, 17, 15, 20);
+                        break;
+                    case Carattere.Orgoglioso: // corona
+                        Chiusa(4, 18, 4, 8, 9, 13, 12, 6, 15, 13, 20, 8, 20, 18);
+                        Linea(4, 21, 20, 21);
+                        break;
+                    case Carattere.Festaiolo: // nota musicale
+                        Cerchio(8, 18, 3, true);
+                        Linea(11, 18, 11, 4, 19, 6, 19, 10, 11, 8);
+                        break;
+                    case Carattere.Riservato: // porta chiusa
+                        Chiusa(6, 3, 18, 3, 18, 21, 6, 21);
+                        Cerchio(15, 12, 1, true);
+                        Linea(3, 21, 21, 21);
+                        break;
+                }
             }
 
             public void Disegna(TipoAzione tipo)

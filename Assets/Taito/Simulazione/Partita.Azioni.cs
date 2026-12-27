@@ -325,7 +325,7 @@ namespace Taito.Simulazione
 
             bool schierato = Fazione(altra).InScena
                 && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
-            double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1);
+            double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1) * FattoreParlare(abitante); // 3a
             Convince(abitante, chi, sostegno, Causa.Parlare);
         }
 
@@ -357,7 +357,7 @@ namespace Taito.Simulazione
             foreach (Abitante abitante in partecipanti)
             {
                 ids.Add(abitante.Id);
-                Convince(abitante, chi, sostegno + BonusAssembleaCentro(isolato), Causa.Assemblea); // fermento 2a
+                Convince(abitante, chi, (sostegno + BonusAssembleaCentro(isolato)) * FattoreRiunioni(abitante), Causa.Assemblea); // fermento 2a, 3a
             }
 
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
@@ -365,13 +365,16 @@ namespace Taito.Simulazione
             _assemblee.Add(new Assemblea(chi, isolato.Id, SettimanaInCorso, ids));
         }
 
-        /// <summary>A3.</summary>
-        private void Aiuta(Abitante abitante, IdFazione chi)
+        /// <summary>A3. Fermento 3a: a meta' all'orgoglioso, doppio all'altruista che lo conosce; <paramref name="quota"/> per il collaboratore.</summary>
+        private void Aiuta(Abitante abitante, IdFazione chi, double quota = 1)
         {
             abitante.Incontra(chi);
-            Spinge(abitante, chi, Parametri.SostegnoAiuto, Causa.Aiutare);
+            Spinge(abitante, chi, Parametri.SostegnoAiuto * quota * FattoreAiuto(abitante), Causa.Aiutare);
             foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
-                Spinge(Quartiere.Abitanti[id], chi, Parametri.SostegnoAiutoConoscenti, Causa.Aiutare, abitante.Id);
+            {
+                Abitante conoscente = Quartiere.Abitanti[id];
+                Spinge(conoscente, chi, Parametri.SostegnoAiutoConoscenti * quota * FattoreConoscente(conoscente), Causa.Aiutare, abitante.Id);
+            }
         }
 
         /// <summary>V29: i conoscenti che non seguono, dal sostegno piu' alto.</summary>
@@ -536,13 +539,14 @@ namespace Taito.Simulazione
             bool seguiva = PosizioneDi(bersaglio).Segue(chi);
             double q = QuotaIntimidazione(bersaglio.Isolato, chi); // fermento 2e: un collaboratore che difende, meta'
             bersaglio.Incontra(chi);
-            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione * q, Causa.Intimidire);
-            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione * q, Causa.Intimidire);
+            bool orgoglioso = bersaglio.Carattere == Carattere.Orgoglioso; // fermento 3a
+            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione * q * (orgoglioso ? Parametri.PauraIntimidazioneOrgoglioso : 1), Causa.Intimidire);
+            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione * q * (orgoglioso ? Parametri.RancoreIntimidazioneOrgoglioso : 1), Causa.Intimidire);
             foreach (int id in Quartiere.Rete.Conoscenti(bersaglio.Id))
             {
                 Abitante conoscente = Quartiere.Abitanti[id];
                 Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti * q, Causa.Intimidire, bersaglio.Id);
-                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti * q, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti * q * FattoreConoscente(conoscente), Causa.Intimidire, bersaglio.Id);
             }
 
             if (seguiva)
@@ -580,7 +584,14 @@ namespace Taito.Simulazione
         {
             abitante.Incontra(chi);
             Varia(abitante, chi, Grandezza.Rancore, -Parametri.CaloRancoreFavore, Causa.FareUnFavore);
-            Spinge(abitante, chi, Parametri.SostegnoFavore, Causa.FareUnFavore);
+            Spinge(abitante, chi, Parametri.SostegnoFavore * FattoreAiuto(abitante), Causa.FareUnFavore);
+            // Fermento 3a: l'altruista che lo conosce lo sente come un aiuto a un conoscente, doppio.
+            foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
+            {
+                Abitante conoscente = Quartiere.Abitanti[id];
+                if (conoscente.Carattere == Carattere.Altruista)
+                    Spinge(conoscente, chi, Parametri.SostegnoAiutoConoscenti * Parametri.AltruistaConoscenti, Causa.FareUnFavore, abitante.Id);
+            }
         }
 
         private Abitante AbitanteValido(int id) =>

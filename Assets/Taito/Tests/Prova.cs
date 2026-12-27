@@ -69,7 +69,9 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.VolantiniPossibili),
             nameof(ParametriSimulazione.CollaboratoriPossibili),
             nameof(ParametriSimulazione.FarIncontrarePossibile),
-            nameof(ParametriSimulazione.PortareViaUnUomoPossibile)
+            nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
+            nameof(ParametriSimulazione.CaratteriPossibili),
+            nameof(ParametriSimulazione.IncertiPossibili)
         };
 
         internal static readonly string[] Spente = new[]

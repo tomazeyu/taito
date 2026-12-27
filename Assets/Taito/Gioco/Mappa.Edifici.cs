@@ -176,6 +176,9 @@ namespace Taito.Gioco
             _lottoDi.Clear();
             SvuotaAttivita();
             _segniLavoro.Clear();
+            _lampioni.Clear();
+            _bandierine.Clear();
+            _incerti.Clear();
         }
     }
 }

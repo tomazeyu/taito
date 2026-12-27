@@ -347,7 +347,7 @@ namespace Taito.Simulazione
             bool attivistaRivale = Rivale == TipoRivale.AttivistaRivale && Fazione(altra).InScena;
             foreach (Abitante a in invitati)
             {
-                Convince(a, chi, p.SostegnoFesta * quota, Causa.Festa);
+                Convince(a, chi, p.SostegnoFesta * quota * FattoreRiunioni(a), Causa.Festa); // 3a
                 if (attivistaRivale) Varia(a, altra, Grandezza.Sostegno, p.SostegnoFestaAttivistaRivale, Causa.Festa);
                 if (rovinata) Varia(a, altra, Grandezza.Paura, p.PauraFestaRovinata, Causa.Festa);
                 esito.ListaCoinvolti.Add(a.Id);
@@ -375,7 +375,7 @@ namespace Taito.Simulazione
             foreach (Abitante a in isolato.Abitanti)
             {
                 if (Fazione(altra).InScena && PosizioneDi(a).StaCon(altra)) continue;
-                double quanto = Math.Min(p.SostegnoVolantini * FattoreTestardaggine(a), p.LimiteVolantini - a.Sostegno(chi));
+                double quanto = Math.Min(p.SostegnoVolantini * FattoreTestardaggine(a) * FattoreRiunioni(a), p.LimiteVolantini - a.Sostegno(chi)); // 3a
                 if (quanto > 0)
                 {
                     Spinge(a, chi, quanto, Causa.Volantini);
@@ -549,13 +549,14 @@ namespace Taito.Simulazione
                     continue;
                 }
 
+                double resa = FattoreCollaboratore(Quartiere.Abitanti[c.Abitante]); // 3a: l'ambizioso rende la meta' in piu'
                 switch (c.Ordine)
                 {
                     case OrdineCollaboratore.Convincere:
                         foreach (Abitante a in PiuViciniASeguire(isolato, c, p.PersoneConvinceCollaboratore))
                         {
                             a.Incontra(c.Di);
-                            Convince(a, c.Di, p.SostegnoParlare * p.QuotaConvinceCollaboratore, Causa.Collaboratore, c.Abitante);
+                            Convince(a, c.Di, p.SostegnoParlare * p.QuotaConvinceCollaboratore * FattoreParlare(a) * resa, Causa.Collaboratore, c.Abitante);
                             _fattiLavori.Add(new FattoLavori(settimana, TipoFattoLavori.CollaboratoreHaParlato, c.Di, c.Isolato, c.Abitante, a.Id));
                         }
 
@@ -564,7 +565,7 @@ namespace Taito.Simulazione
                     {
                         int quanti = 0;
                         foreach (Abitante a in isolato.Abitanti)
-                            if (Varia(a, altra, Grandezza.Paura, -p.PauraDifendereCollaboratore, Causa.Collaboratore, c.Abitante) < 0) quanti++;
+                            if (Varia(a, altra, Grandezza.Paura, -p.PauraDifendereCollaboratore * resa, Causa.Collaboratore, c.Abitante) < 0) quanti++;
                         if (quanti > 0)
                             _fattiLavori.Add(new FattoLavori(settimana, TipoFattoLavori.CollaboratoreHaDifeso, c.Di, c.Isolato, c.Abitante, Quanti: quanti));
                         break;
@@ -578,7 +579,7 @@ namespace Taito.Simulazione
                         List<Abitante> chi = PiuViciniASeguire(isolato, c, 1);
                         if (chi.Count == 0) break;
                         fazione.Denaro -= p.CostoAiuto;
-                        Aiuta(chi[0], c.Di);
+                        Aiuta(chi[0], c.Di, resa);
                         c.UltimoAiuto = settimana;
                         _fattiLavori.Add(new FattoLavori(settimana, TipoFattoLavori.CollaboratoreHaAiutato, c.Di, c.Isolato, c.Abitante, chi[0].Id));
                         break;

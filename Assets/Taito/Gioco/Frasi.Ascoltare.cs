@@ -28,7 +28,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.LontanoDalRivale: return "Abita lontano dal rivale: deve stare in un suo isolato, accanto a uno, o dove lui ha uomini.";
                 case MotivoRifiuto.TroppiInformatori:
                     return $"Hai già tutti gli informatori che puoi avere: uno, due se tieni almeno {p.IsolatiPerDueInformatori} isolati.";
-                default: return null;
+                default: return RifiutoTregua(motivo, p); // parte 4
             }
         }
 

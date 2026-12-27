@@ -44,6 +44,7 @@ namespace Taito.Simulazione
             AggiornaIsolati(Posizioni());
             RinforziCheSeNeVanno(); // rivale vivo 2.2: prima degli stipendi, non pagano la settimana dopo
             GliInformatori(); // rivale vivo 3: il tiro della settimana, con un generatore suo
+            LaTregua(); // rivale vivo 4: finisce alla sua ultima settimana o a 5 isolati
             bool[] nonPagati = Stipendi(contributi, conti);
             UominiOltreIlLimite(); // fermento 5a
             Ricarica();
@@ -272,6 +273,12 @@ namespace Taito.Simulazione
             {
                 int abitanti = isolato.Abitanti.Count;
                 IdFazione? nuovo = null;
+                if (ProtettoPer(isolato, out IdFazione protetto)) // rivale vivo 4: lo scambio protegge per 6 settimane
+                {
+                    isolato.PassaA(protetto, SettimanaInCorso);
+                    continue;
+                }
+
                 foreach (Fazione fazione in _fazioni)
                 {
                     if (isolato.ChiusoA(fazione.Id, SettimanaInCorso)) continue; // V14

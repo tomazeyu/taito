@@ -124,7 +124,13 @@ namespace Taito.Simulazione
         Sabotaggio,
 
         /// <summary>Rivale vivo 3: il tuo informatore e' stato scoperto.</summary>
-        Informatore
+        Informatore,
+
+        /// <summary>Rivale vivo 4c: una tregua rotta.</summary>
+        Tradimento,
+
+        /// <summary>Rivale vivo 4a.2: l'isolato e' stato ceduto in uno scambio.</summary>
+        Scambio
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

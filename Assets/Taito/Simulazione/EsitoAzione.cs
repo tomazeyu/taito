@@ -207,7 +207,43 @@ namespace Taito.Simulazione
         LontanoDalRivale,
 
         /// <summary>Rivale vivo 3: hai gia' tutti gli informatori che puoi avere.</summary>
-        TroppiInformatori
+        TroppiInformatori,
+
+        /// <summary>Rivale vivo 4: siete in tregua, e l'azione tocca un isolato tenuto dall'altro.</summary>
+        InTregua,
+
+        /// <summary>Rivale vivo 4: il rivale ha promesso di non tornare in questo isolato.</summary>
+        PromessoDiNonTornare,
+
+        /// <summary>Rivale vivo 4: non c'e' nessuna tregua da rompere.</summary>
+        NonInTregua,
+
+        /// <summary>Rivale vivo 4: siete gia' in tregua.</summary>
+        GiaInTregua,
+
+        /// <summary>Rivale vivo 4d: uno dei due tiene almeno 4 isolati.</summary>
+        TroppiIsolatiPerTrattare,
+
+        /// <summary>Rivale vivo 4d: le ultime 8 settimane.</summary>
+        FinePartitaVicina,
+
+        /// <summary>Rivale vivo 4c: hai rotto una tregua da poco: per 12 settimane non ne accetta.</summary>
+        NonSiFida,
+
+        /// <summary>Rivale vivo 4a.2: serve un tuo isolato e uno suo.</summary>
+        ScambioNonValido,
+
+        /// <summary>Rivale vivo 4a.2: l'isolato di casa non si scambia.</summary>
+        IsolatoDiCasa,
+
+        /// <summary>Rivale vivo 4a.2: ognuno dei due deve confinare con un isolato di chi lo riceve.</summary>
+        ScambioLontano,
+
+        /// <summary>Rivale vivo 4a.3: ha gia' promesso di non tornarci.</summary>
+        GiaLasciato,
+
+        /// <summary>Rivale vivo 4a.3: li' non ha uomini e la sua voce non lo nomina.</summary>
+        NienteDaLasciare
     }
 
     /// <summary>

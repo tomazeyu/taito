@@ -23,7 +23,14 @@ namespace Taito.Simulazione
         // Fermento 4: i momenti delle storie (Evento.Momento da 1 a 3).
         StoriaNegoziante,
         StoriaFamiglie,
-        StoriaLavoro
+        StoriaLavoro,
+
+        // Rivale vivo 4
+        /// <summary>4b: il rivale propone una tregua.</summary>
+        TreguaDalRivale,
+
+        /// <summary>4c: il rivale rompe la tregua.</summary>
+        TreguaRotta
     }
 
     /// <summary>Le tre scelte di ogni evento.</summary>
@@ -117,7 +124,13 @@ namespace Taito.Simulazione
         PrenderlaComeUomo,
         Assumerla,
         FarneUnaMilitante,
-        LasciarlaAndare
+        LasciarlaAndare,
+
+        // Rivale vivo 4: la tregua proposta dal rivale, la tregua rotta
+        AccettareLaTregua,
+        ChiedereCinquanta,
+        RifiutareLaTregua,
+        PrenderneAtto
     }
 
     /// <summary>

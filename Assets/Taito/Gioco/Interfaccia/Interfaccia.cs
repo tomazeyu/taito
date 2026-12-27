@@ -116,7 +116,7 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai); // rivale vivo 4: Tratta e Rompi la tregua
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));

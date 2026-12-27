@@ -125,7 +125,7 @@ namespace Taito.Gioco
                 case TipoEvento.StoriaNegoziante: return "Il negoziante minacciato";
                 case TipoEvento.StoriaFamiglie: return "Due famiglie in lite";
                 case TipoEvento.StoriaLavoro: return "Chi cerca lavoro";
-                default: return null;
+                default: return TitoloTratta(tipo); // rivale vivo 4
             }
         }
 
@@ -196,7 +196,7 @@ namespace Taito.Gioco
                         default: return $"{chi} deve decidere che cosa fare. Che cosa le proponi?";
                     }
 
-                default: return null;
+                default: return DescrizioneTratta(e, partita); // rivale vivo 4
             }
         }
 
@@ -256,7 +256,7 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return "Assumerla";
                 case SceltaEvento.FarneUnaMilitante: return "Farne una militante";
                 case SceltaEvento.LasciarlaAndare: return "Lasciarla andare per la sua strada";
-                default: return null;
+                default: return NomeSceltaTratta(s); // rivale vivo 4
             }
         }
 
@@ -346,7 +346,7 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return $"{chi} lavora per te.";
                 case SceltaEvento.FarneUnaMilitante: return $"{chi}: sostegno +{Numero(p.SostegnoStoriaGrande)}.";
                 case SceltaEvento.LasciarlaAndare: return $"{chi}: sostegno -{Numero(p.CaloStoria)}.";
-                default: return "";
+                default: return EffettoSceltaTratta(s, partita) ?? ""; // rivale vivo 4
             }
         }
 
@@ -435,6 +435,7 @@ namespace Taito.Gioco
             if (FattoRivali(f, p) is string rivali) return rivali; // fermento 5
             if (FattoMosseNuove(f, p) is string mosse) return mosse; // rivale vivo 2
             if (FattoAscoltare(f, p, nomi) is string ascolto) return ascolto; // rivale vivo 3
+            if (FattoTratta(f, p) is string tratta) return tratta; // rivale vivo 4
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

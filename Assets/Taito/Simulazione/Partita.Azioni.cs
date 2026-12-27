@@ -101,6 +101,7 @@ namespace Taito.Simulazione
                     return AzioneDeiLavori(tipo) ? CostoLavori(azione)
                         : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
                         : AzioneDelleMosseNuove(tipo) ? CostoMosseNuove(azione)
+                        : AzioneDellaTrattativa(tipo) ? CostoTrattativa(azione) // rivale vivo 4
                         : (p.TempoAzione, 0);
             }
         }
@@ -114,6 +115,8 @@ namespace Taito.Simulazione
             Fazione fazione = Fazione(azione.Chi);
             if (!fazione.InScena) return MotivoRifiuto.FuoriScena;
 
+            MotivoRifiuto tregua = VietatoDallaTrattativa(azione); // rivale vivo 4: tregua e promesse
+            if (tregua != MotivoRifiuto.Nessuno) return tregua;
             MotivoRifiuto requisito = Requisiti(azione);
             if (requisito != MotivoRifiuto.Nessuno) return requisito;
 
@@ -243,6 +246,7 @@ namespace Taito.Simulazione
                     return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione)
                         : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
                         : AzioneDelleMosseNuove(azione.Tipo) ? RequisitiMosseNuove(azione)
+                        : AzioneDellaTrattativa(azione.Tipo) ? RequisitiTrattativa(azione) // rivale vivo 4
                         : MotivoRifiuto.BersaglioNonValido;
             }
         }
@@ -318,7 +322,8 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere: Promette(chi); break;
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
                 default:
-                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione) && !ApplicaMosseNuove(azione)) ApplicaAttivita(azione, esito);
+                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione) && !ApplicaMosseNuove(azione)
+                        && !ApplicaTrattativa(azione, esito)) ApplicaAttivita(azione, esito);
                     break;
             }
         }

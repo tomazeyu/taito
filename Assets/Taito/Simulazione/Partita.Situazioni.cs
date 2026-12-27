@@ -27,7 +27,19 @@ namespace Taito.Simulazione
         /// <summary>Rivale vivo 3: il tuo informatore (Abitante, nell'Isolato) e' stato scoperto.</summary>
         InformatoreScoperto,
         /// <summary>Rivale vivo 3: il tuo informatore (Abitante) smette, finite le sue settimane.</summary>
-        InformatoreFinito
+        InformatoreFinito,
+        /// <summary>Rivale vivo 4: tregua firmata (Fazione: chi l'ha proposta; Quanti: l'ultima settimana).</summary>
+        TreguaFirmata,
+        /// <summary>Rivale vivo 4: la tregua finisce (Quanti 1: perche' uno e' arrivato a 5 isolati).</summary>
+        TreguaFinita,
+        /// <summary>Rivale vivo 4c: la tregua e' rotta (Fazione: chi l'ha rotta).</summary>
+        TreguaRotta,
+        /// <summary>Rivale vivo 4a.2: scambio fatto (Isolato: il tuo di prima; Quanti: il suo di prima).</summary>
+        ScambioFatto,
+        /// <summary>Rivale vivo 4a.3: il rivale lascia l'Isolato (Quanti: i crediti pagati).</summary>
+        IsolatoLasciato,
+        /// <summary>Rivale vivo 4: proposta rifiutata (Fazione: chi l'ha fatta; Quanti: il TipoProposta).</summary>
+        PropostaRifiutata
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
@@ -527,7 +539,7 @@ namespace Taito.Simulazione
                     return new[] { SceltaEvento.SquadraPrivata, SceltaEvento.OrganizzareIViciniAlBuio, SceltaEvento.AspettareLaLuce };
                 case TipoEvento.PoliziottoChiudeUnOcchio:
                     return new[] { SceltaEvento.DenunciareIlPoliziotto, SceltaEvento.PagareDiPiu, SceltaEvento.LasciarCorrereIlPoliziotto };
-                default: return ScelteDelMomento(e);
+                default: return ScelteDellaTrattativa(e) ?? ScelteDelMomento(e); // rivale vivo 4
             }
         }
 
@@ -604,6 +616,7 @@ namespace Taito.Simulazione
             giocatore.Denaro -= denaro;
             Isolato isolato = Quartiere.Isolati[evento.Isolati[0]];
             int settimana = SettimanaInCorso;
+            if (ApplicaSceltaDellaTrattativa(scelta)) return true; // rivale vivo 4
 
             switch (scelta)
             {

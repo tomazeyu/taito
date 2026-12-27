@@ -102,6 +102,8 @@ namespace Taito.Gioco
                 case TipoAzione.Sabotare: return p.Sabotare;
                 case TipoAzione.Rinforzi: return p.Rinforzi;
                 case TipoAzione.Ascoltare: return p.Ascoltare; // rivale vivo 3
+                case TipoAzione.Trattare:
+                case TipoAzione.RompereLaTregua: return p.Trattare; // rivale vivo 4: nel pannello del rivale
                 default: return true;
             }
         }

@@ -303,6 +303,8 @@ namespace Taito.Simulazione.Tests
             Attivita bancarella = p.Quartiere.Isolati[1].Attivita.First(a => a.Di == lui);
             Fai(Azione.SabotaAttivita(Io, 1, bancarella.Id));
             Fai(Azione.Rinforzi(Io));
+            Fai(Azione.Tratta(Io, TipoProposta.Tregua, 200)); // rivale vivo 4: accetta di sicuro
+            Fai(Azione.RompiLaTregua(Io));
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
@@ -484,10 +486,10 @@ namespace Taito.Simulazione.Tests
                 + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_raccolta,_retataPronta,"
-                + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
-                + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
-                + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
+                + "_illuminatoFinoA,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
+                + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngTratta,_rngUomini,_settimanaUltimoEvento,"
+                + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_tradimentoIn,_trattative,_treguaDa,_treguaDi,_treguaFinoA,_tregueRotteDaTe,_turnoDelRivale,"
+                + "_ultimaFesta,_ultimaPropostaRivale,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco,_volteLasciare"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Carattere>k__BackingField,<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
                 + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"

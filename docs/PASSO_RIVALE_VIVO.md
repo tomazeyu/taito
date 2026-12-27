@@ -135,7 +135,7 @@ Nell'ultima partita ne ho lasciati 603, in quella di ieri sera 415. Rinforzi, tr
 | 1. Il rivale sceglie dove andare | fatta (V153–V158, T51); da tarare nella parte 7: attivista rivale +22 punti col solo piano | vedi git |
 | 2. Mosse nuove | fatta (V159–V163, T52): sabotare, rinforzi, strappare, sindacato per tutti, riparare ovunque | vedi git |
 | 3. Scoprire i piani | fatta (V164–V167, T53): Ascoltare, informatore, «?» sulle targhe, freccia sull'isolato vero | vedi git |
-| 4. Trattare (build 1) | da fare | – |
+| 4. Trattare (build 1) | fatta (V168–V175, T54): Tratta nel pannello del rivale, tregua, scambio, lasciare, previsione, tregua del rivale, tradimenti | vedi git |
 | 5. Il rivale imprenditore | da fare | – |
 | 6. I crediti nella seconda metà | da fare | – |
 | 7. Capire, provare, misurare (build finale) | da fare | – |

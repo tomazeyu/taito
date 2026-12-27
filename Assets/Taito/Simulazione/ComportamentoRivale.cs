@@ -599,7 +599,7 @@ namespace Taito.Simulazione
                 _forte = PiuDebole(_forte ?? _annuncioForte);
                 _annuncioForte = null;
             }
-            else if (tuoi >= Par.IsolatiPerAnnuncio)
+            else if (tuoi >= Par.IsolatiPerAnnuncio && !_p.InTregua) // rivale vivo 4d: in tregua V139 non parte prima di 5
             {
                 _annuncioForte = PiuDebole(_annuncioForte ?? _forte);
                 _forte = null;

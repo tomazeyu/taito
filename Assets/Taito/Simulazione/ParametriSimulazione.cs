@@ -964,6 +964,39 @@ namespace Taito.Simulazione
         public double PauraInformatoreScoperto { get; init; } = 15;
         public int SettimaneInformatoreBruciato { get; init; } = 8;
 
+        // --- Un rivale vivo, parte 4: trattare. Tutto [inventata per il gioco].
+
+        /// <summary>4: tregua, scambio di isolati, pagare perche' il rivale lasci un isolato; anche lui propone e tradisce.</summary>
+        public bool Trattare { get; init; } = true;
+        public int TempoProposta { get; init; } = 1;
+        public int SettimaneTraProposte { get; init; } = 4;
+        public int SettimaneTregua { get; init; } = 6;
+        public int SettimaneScambioProtetto { get; init; } = 6;
+        /// <summary>4a.2: chi cede un isolato perde tanto di sostegno e di paura tra chi ci abita.</summary>
+        public double CaloScambio { get; init; } = 10;
+        public int CostoLasciare { get; init; } = 80;
+        public int AumentoLasciare { get; init; } = 40;
+        public int SettimaneLasciato { get; init; } = 8;
+        public int SettimaneTraProposteRivale { get; init; } = 8;
+        /// <summary>4b: quanto chiedi in piu' quando la tregua la propone lui.</summary>
+        public int CreditiInPiuChiesti { get; init; } = 50;
+        /// <summary>4c: chi rompe la tregua perde tanto di sostegno da chi lo segue.</summary>
+        public double CaloSostegnoTradimento { get; init; } = 5;
+        public int SettimaneSenzaTregue { get; init; } = 12;
+        /// <summary>4c: se la rompe il rivale, sostegno per te negli isolati accanto ai suoi.</summary>
+        public double SostegnoTradimentoRivale { get; init; } = 5;
+        /// <summary>4d: niente tregue ne' scambi se uno dei due tiene almeno tanti isolati.</summary>
+        public int IsolatiMassimiTrattare { get; init; } = 4;
+        /// <summary>4d: la tregua finisce se uno arriva a tanti isolati.</summary>
+        public int IsolatiFineTregua { get; init; } = 5;
+        public int SettimaneFinaliSenzaTrattative { get; init; } = 8;
+        /// <summary>4c: la probabilita' a settimana che il rivale decida di rompere la tregua, per temperamento.</summary>
+        public double TradimentoPrudente { get; init; } = 0.03;
+        public double TradimentoImpulsivo { get; init; } = 0.2;
+        /// <summary>4c: il calcolatore solo se ci guadagna un isolato.</summary>
+        public double TradimentoCalcolatore { get; init; } = 0.6;
+        public double TradimentoSenzaTemperamento { get; init; } = 0.08;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

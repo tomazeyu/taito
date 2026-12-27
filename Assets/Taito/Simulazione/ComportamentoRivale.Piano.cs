@@ -238,7 +238,7 @@ namespace Taito.Simulazione
             bool nessunoMio = _p.IsolatiTenuti(Lui) == 0;
             foreach (Isolato isolato in _p.Quartiere.Isolati)
             {
-                if (Lasciato(isolato.Id) || isolato.ChiusoA(Lui, _settimana)) continue;
+                if (Lasciato(isolato.Id) || isolato.ChiusoA(Lui, _settimana) || _p.VietatoAlRivale(isolato.Id)) continue; // 4: tregua, promessa
                 if (isolato.TenutoDa == Lui)
                 {
                     int margine = Margine(isolato);

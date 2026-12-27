@@ -71,6 +71,8 @@ namespace Taito.Simulazione
                 return;
             }
 
+            if (EventiDellaTrattativa()) return; // rivale vivo 4: la tregua rotta o la sua proposta
+
             // Fermento 4: nessun evento nelle ultime 3 settimane.
             if (Parametri.EventiPiuFitti && SettimanaInCorso > Impostazioni.Durata - Parametri.SettimaneFinaliSenzaEventi) return;
 

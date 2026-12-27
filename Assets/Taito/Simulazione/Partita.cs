@@ -50,6 +50,7 @@ namespace Taito.Simulazione
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
             ScegliIlTemperamento(); // rivale vivo 1b, con un generatore suo
             PreparaLAscolto(); // rivale vivo 3, con un generatore suo
+            PreparaLaTrattativa(); // rivale vivo 4, con un generatore suo
             Comportamento = new ComportamentoRivale();
         }
 
@@ -69,6 +70,7 @@ namespace Taito.Simulazione
             _rngNegozi = new Rng(impostazioni.Seme ^ SemeDeiNegozi);
             PreparaLaParte4();
             PreparaLAscolto();
+            PreparaLaTrattativa();
         }
 
         public ImpostazioniPartita Impostazioni { get; }

@@ -15,7 +15,10 @@ namespace Taito.Simulazione
         FestaRovinata,
 
         /// <summary>Fermento 2g: l'uomo lascia la banda. La probabilita' e' quella che riesca.</summary>
-        PortareViaUnUomo
+        PortareViaUnUomo,
+
+        /// <summary>Rivale vivo 4b: il rivale accetta la proposta. La probabilita' e' quella che accetti.</summary>
+        Trattativa
     }
 
     /// <summary>Una parte dell'azione che dipende da un tiro: che cosa e con che probabilita', mai come andra'.</summary>
@@ -226,6 +229,7 @@ namespace Taito.Simulazione
             CopiaLaParte5(o);
             CopiaLeMosseNuove(o); // rivale vivo 2
             CopiaLAscolto(o, dado); // rivale vivo 3
+            CopiaLaTrattativa(o, dado); // rivale vivo 4
             IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;

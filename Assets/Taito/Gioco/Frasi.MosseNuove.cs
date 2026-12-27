@@ -13,7 +13,7 @@ namespace Taito.Gioco
                 case TipoAzione.Sabotare: return "Sabotare";
                 case TipoAzione.Rinforzi: return "Chiamare rinforzi";
                 case TipoAzione.Ascoltare: return "Ascoltare";
-                default: return null;
+                default: return NomeTratta(tipo); // parte 4
             }
         }
 
@@ -24,7 +24,7 @@ namespace Taito.Gioco
                 case TipoAzione.Sabotare: return "Sabota";
                 case TipoAzione.Rinforzi: return "Rinforzi";
                 case TipoAzione.Ascoltare: return "Ascolta";
-                default: return null;
+                default: return NomeBreveTratta(tipo); // parte 4
             }
         }
 
@@ -37,7 +37,7 @@ namespace Taito.Gioco
                 case TipoAzione.Rinforzi:
                     return $"{Maiuscola(Uomini(p.UominiRinforzi))} in più per {Settimane(p.SettimaneRinforzi)}, anche oltre quelli che i tuoi isolati reggono, con lo stipendio di {Crediti(p.StipendioUomo)} a settimana. Poi se ne vanno. Solo se hai già avuto uomini.";
                 case TipoAzione.Ascoltare: return EffettoAscoltare(p); // parte 3
-                default: return null;
+                default: return EffettoTratta(tipo, p); // parte 4
             }
         }
 
@@ -51,7 +51,7 @@ namespace Taito.Gioco
                 case TipoAzione.Rinforzi:
                     return $"Sospetto +{Numero(p.SospettoRinforzi)}. Una volta ogni {Settimane(p.SettimaneTraRinforzi)}.";
                 case TipoAzione.Ascoltare: return RischioAscoltare(p); // parte 3
-                default: return null;
+                default: return RischioTratta(tipo, p); // parte 4
             }
         }
 
@@ -71,7 +71,7 @@ namespace Taito.Gioco
                     return $"I rinforzi una volta ogni {Settimane(p.SettimaneTraRinforzi)}: i prossimi dalla settimana {partita.ProssimiRinforzi(IdFazione.Giocatore)}.";
                 case TipoAzione.Rinforzi when motivo == MotivoRifiuto.MaiAvutoUomini:
                     return "Non hai mai avuto uomini: nessuno sa chi mandarti.";
-                default: return null;
+                default: return RifiutoTratta(tipo, motivo, partita); // parte 4
             }
         }
 
@@ -91,17 +91,21 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NienteDaSabotare: return "niente da sabotare";
                 case MotivoRifiuto.FedeleAlPadrone: return "fedele al padrone";
-                default: return MotivoBreveAscoltare(motivo); // parte 3
+                default: return MotivoBreveAscoltare(motivo) ?? MotivoBreveTratta(motivo); // parte 3 e 4
             }
         }
 
         private static string CausaMosseNuove(Causa causa) =>
-            causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : causa == Simulazione.Causa.Informatore ? "un informatore scoperto" : null;
+            causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : causa == Simulazione.Causa.Informatore ? "un informatore scoperto" : CausaTratta(causa);
 
         private static VoceGuida GuidaMosseNuove(TipoAzione tipo, ParametriSimulazione p)
         {
             string effetto = EffettoMosseNuove(tipo, p);
             string rischio = RischioMosseNuove(tipo, p) ?? "";
+            if (tipo == TipoAzione.Trattare) // parte 4
+                return new VoceGuida(effetto, "Quando sei avanti e vuoi tenere quello che hai, o quando un isolato ti costa troppo difenderlo.", rischio);
+            if (tipo == TipoAzione.RompereLaTregua)
+                return new VoceGuida(effetto, "Quando un isolato del rivale è lì da prendere e la tregua ti lega le mani.", rischio);
             if (tipo == TipoAzione.Ascoltare) // parte 3
                 return new VoceGuida(effetto, "Quando la voce nomina due isolati e non sai quale difendere, o vuoi sapere quanti crediti ha il rivale.", rischio);
             return tipo == TipoAzione.Sabotare

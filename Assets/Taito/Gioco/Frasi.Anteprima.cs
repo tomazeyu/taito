@@ -109,6 +109,8 @@ namespace Taito.Gioco
                 testo.Add($"{Percento(a.Tiro.Probabilita)} che la banda la rovini: allora metà effetto e paura della banda +{Numero(partita.Parametri.PauraFestaRovinata)}; il conto sopra è quello sicuro.");
             if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
                 testo.Add(EsitiPortareVia(a.Tiro.Probabilita, azione.Bersaglio, partita));
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.Trattativa) // rivale vivo 4b
+                testo.Add($"Accetta con probabilità {Percento(a.Tiro.Probabilita)}: se accetta, {Minuscola(NomeProposta(azione.Proposta))} come sopra; se rifiuta, spendi solo la mezza giornata.");
             return string.Join(" ", testo);
         }
 

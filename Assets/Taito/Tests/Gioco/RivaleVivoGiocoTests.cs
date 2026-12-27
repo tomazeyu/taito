@@ -350,5 +350,89 @@ namespace Taito.Gioco.Tests
             Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaAscoltare(p.Parametri)));
             Assert.That(Frasi.GuidaAscoltare(new ParametriSimulazione { Ascoltare = false }), Is.Empty);
         }
+
+        // ------------------------------------------------------------------ parte 4: Tratta
+
+        /// <summary>
+        /// In partite vere: la previsione si legge (accettera' / incerto con la percentuale / rifiutera'), al massimo due
+        /// ragioni, il temperamento nominato solo se lo conosci; mai il numero dell'isolato del piano quando la voce ne
+        /// nomina due (correzione 1). La tregua proposta dal rivale si accetta, e il pannello la dice con le settimane.
+        /// </summary>
+        [Test]
+        public void Tratta_PrevisioneLeggibile_TreguaDelRivale_NelPannello()
+        {
+            string[] temperamenti = { "prudente", "impulsivo", "calcolatore" };
+            bool proposta = false, prevista = false;
+            for (int k = 0; k < 40 && !proposta; k++)
+            {
+                // Il copione del costruttore va avanti di isolati: e' allora che il rivale propone la tregua.
+                int seme = 1 + k / 2;
+                TipoRivale rivale = k % 2 == 0 ? TipoRivale.BandaDelMercato : TipoRivale.AttivistaRivale;
+                var g = new RegistroTests.Giocata(new ImpostazioniPartita(seme, rivale, 52), null, new ParametriSimulazione());
+                Partita p = g.P;
+                string[] nomi = Nomi.Assegna(seme, p.Quartiere.Abitanti.Count);
+                int ultima = -1;
+                while (p.Esito == EsitoPartita.InCorso && !proposta)
+                {
+                    if (p.EventoInAttesa is Evento e)
+                    {
+                        if (e.Tipo == TipoEvento.TreguaDalRivale)
+                        {
+                            proposta = true;
+                            Assert.That(Frasi.TitoloEvento(e.Tipo), Is.EqualTo("Il rivale propone una tregua"));
+                            StringAssert.Contains("da solo", Frasi.DescrizioneEvento(e, p, nomi)); // correzione 4: che cosa continua, o che non continua niente
+                            Assert.That(p.Scegli(SceltaEvento.AccettareLaTregua).Fatta, Is.True);
+                            StringAssert.StartsWith("Tregua fino alla settimana", Frasi.TreguaInCorso(p));
+                        }
+                        else g.Scegli(e.Scelte[e.Scelte.Count - 1]);
+                        continue;
+                    }
+
+                    if (p.SettimanaInCorso == ultima)
+                    {
+                        g.Scatto();
+                        continue;
+                    }
+
+                    ultima = p.SettimanaInCorso;
+                    foreach (TipoProposta t in new[] { TipoProposta.Tregua, TipoProposta.Scambio, TipoProposta.Lasciare })
+                        for (int i = 0; i < p.Quartiere.Isolati.Count; i++)
+                        {
+                            Azione a = Azione.Tratta(IdFazione.Giocatore, t, 0, i, i);
+                            MotivoRifiuto m = p.PuoFare(a);
+                            if (m != MotivoRifiuto.Nessuno && m != MotivoRifiuto.TempoInsufficiente) continue;
+                            prevista = true;
+                            string testo = Frasi.Previsione(p.Prevedi(a), p, t);
+                            Assert.That(testo, Does.StartWith("Accetterà").Or.StartWith("Incerto: accetta con probabilità").Or.StartWith("Rifiuterà"));
+                            Assert.That(testo.Split(';').Length, Is.LessThanOrEqualTo(2), "due ragioni al massimo");
+                            if (!p.TemperamentoNoto && !p.HaUnInformatore)
+                                foreach (string nome in temperamenti) Assert.That(testo, Does.Not.Contain("è " + nome));
+                            Assert.That(testo, Does.Not.Match("isolato [0-9]"), "la previsione non dice quale isolato vuole");
+                        }
+
+                    RegistroTests.AttivistaCostruttore(g);
+                }
+            }
+
+            Assert.That(proposta, Is.True, "il rivale propone una tregua a chi va avanti");
+            
+            Assert.That(prevista, Is.True);
+        }
+
+        [Test]
+        public void Tratta_Frasi_ConINumeriDeiParametri_EIRifiuti()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione());
+            Assert.That(Frasi.NomeAzione(TipoAzione.Trattare), Is.EqualTo("Trattare"));
+            StringAssert.Contains("6 settimane", Frasi.EffettoProposta(TipoProposta.Tregua, p));
+            StringAssert.Contains("80 crediti", Frasi.EffettoProposta(TipoProposta.Lasciare, p));
+            StringAssert.Contains("12 settimane", Frasi.Rischio(TipoAzione.RompereLaTregua, p.Parametri, p.Rivale));
+            StringAssert.StartsWith("Siete in tregua", Frasi.RifiutoAzione(TipoAzione.Intimidire, MotivoRifiuto.InTregua, p));
+            StringAssert.StartsWith("Siete in tregua", Frasi.Rifiuto(MotivoRifiuto.InTregua, p));
+            Assert.That(Frasi.TreguaInCorso(p), Is.Null);
+            Assert.That(Frasi.EffettiCheContinuano(p), Is.Empty, "a inizio partita niente covi ne' attivita' tra isolati diversi");
+            Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaTratta(p.Parametri)));
+            Assert.That(Frasi.GuidaTratta(new ParametriSimulazione { Trattare = false }), Is.Empty);
+        }
     }
 }

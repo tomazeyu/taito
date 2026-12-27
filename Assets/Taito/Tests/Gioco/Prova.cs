@@ -66,7 +66,9 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
                          nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti),
                          // Parte 3: Ascoltare aggiunge un pulsante alla barra.
-                         nameof(ParametriSimulazione.Ascoltare)
+                         nameof(ParametriSimulazione.Ascoltare),
+                         // Parte 4: trattare (il rivale propone tregue con un evento).
+                         nameof(ParametriSimulazione.Trattare)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

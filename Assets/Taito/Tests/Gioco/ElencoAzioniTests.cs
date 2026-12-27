@@ -24,6 +24,9 @@ namespace Taito.Gioco.Tests
                 .Append(TipoAzione.Sabotare).Append(TipoAzione.Rinforzi).ToList(); // rivale vivo 2: barra; rinforzi accanto a «Congeda»
             // Rivale vivo 3: Ascoltare, nella barra (Persone) e nel menu della persona.
             tutte.Add(TipoAzione.Ascoltare);
+            // Rivale vivo 4: Tratta e Rompi la tregua, nel pannello del rivale.
+            tutte.Add(TipoAzione.Trattare);
+            tutte.Add(TipoAzione.RompereLaTregua);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

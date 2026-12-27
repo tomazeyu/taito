@@ -4,16 +4,22 @@ using static Taito.Gioco.Elementi;
 
 namespace Taito.Gioco
 {
-    /// <summary>"Il rivale": chi e', quanto e' forte e l'ultima voce (§4.1, V49).</summary>
-    public sealed class PannelloRivale
+    /// <summary>
+    /// "Il rivale": chi e', quanto e' forte e l'ultima voce (§4.1, V49). Rivale vivo 4: la tregua in corso, «Rompi la
+    /// tregua» con la conferma, e il pulsante «Tratta» che apre qui sotto la finestra della proposta.
+    /// </summary>
+    public sealed partial class PannelloRivale
     {
         private readonly VisualElement _contenuto;
         private readonly System.Action<int> _seleziona;
+        private readonly System.Action<Azione> _fai;
 
         /// <param name="seleziona">Clic sulla voce: seleziona l'isolato di cui parla (T20).</param>
-        public PannelloRivale(VisualElement colonna, System.Action<int> seleziona)
+        /// <param name="fai">Rivale vivo 4: esegue la proposta o la rottura della tregua.</param>
+        public PannelloRivale(VisualElement colonna, System.Action<int> seleziona, System.Action<Azione> fai = null)
         {
             _seleziona = seleziona;
+            _fai = fai;
             colonna.Add(Testo("IL RIVALE", "sezione"));
             _contenuto = Blocco();
             colonna.Add(_contenuto);
@@ -21,6 +27,7 @@ namespace Taito.Gioco
 
         public void Ridisegna(Partita p)
         {
+            _p = p;
             _contenuto.Clear();
             Fazione rivale = p.Fazione(IdFazione.Rivale);
             int uomini = p.UominiTotali(IdFazione.Rivale);
@@ -55,6 +62,7 @@ namespace Taito.Gioco
             if (ultima == null)
             {
                 _contenuto.Add(Testo(Frasi.NessunaVoce, "piccolo", "attenuato"));
+                Trattativa(p); // rivale vivo 4
                 return;
             }
 
@@ -67,6 +75,7 @@ namespace Taito.Gioco
             int isolato = ultima.Possibili[0]; // rivale vivo 1d: il primo per id, mai quello vero
             voce.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(isolato));
             _contenuto.Add(voce);
+            Trattativa(p); // rivale vivo 4
         }
     }
 }

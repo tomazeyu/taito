@@ -49,7 +49,17 @@ namespace Taito.Simulazione.Tests
         /// </summary>
         internal static readonly string[] NovitaDelFermento =
         {
-            nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio)
+            nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio),
+            nameof(ParametriSimulazione.CaselleEPiccoli),
+            nameof(ParametriSimulazione.DemolireConMacerie),
+            nameof(ParametriSimulazione.NegoziIndipendenti),
+            nameof(ParametriSimulazione.AttivitaPossibili),
+            nameof(ParametriSimulazione.LavoraPerTe),
+            nameof(ParametriSimulazione.SupermercatoSoffoca),
+            nameof(ParametriSimulazione.Scioperi),
+            nameof(ParametriSimulazione.Bancarotta),
+            nameof(ParametriSimulazione.CoperturaPossibile),
+            nameof(ParametriSimulazione.PrestitiPossibili)
         };
 
         internal static readonly string[] Spente = new[]
@@ -68,10 +78,10 @@ namespace Taito.Simulazione.Tests
             return parametri;
         }
 
-        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente.</summary>
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente, e quelle venute dopo.</summary>
         internal static ParametriSimulazione SenzaParte3(ParametriSimulazione parametri = null)
         {
-            parametri ??= new ParametriSimulazione();
+            parametri = SenzaFermento(parametri);
             foreach (string nome in NovitaDellaParte3)
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

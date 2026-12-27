@@ -114,6 +114,13 @@ namespace Taito.Simulazione
                     if (!PosizioneDi(abitante).SiPiega(banda.Id)) candidati.Add(abitante);
             }
 
+            // Fermento 1a: se tra loro c'e' chi gestisce un negozio indipendente, la banda va da lui.
+            if (Parametri.NegoziIndipendenti)
+            {
+                List<Abitante> gestori = candidati.FindAll(EGestore);
+                if (gestori.Count > 0) return gestori;
+            }
+
             return candidati;
         }
 
@@ -183,6 +190,7 @@ namespace Taito.Simulazione
             const IdFazione io = IdFazione.Giocatore;
             Fazione giocatore = Fazione(io);
             int settimana = SettimanaInCorso;
+            if (evento.Tipo == TipoEvento.Retata) ChiudiLaCopertura(io); // fermento 1f
 
             switch (scelta)
             {

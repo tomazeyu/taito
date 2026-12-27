@@ -33,6 +33,13 @@ namespace Taito.Gioco
             TipoAzione.Intimidire, TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore
         };
 
+        /// <summary>Fermento 1c: le azioni del lavoro su una persona, solo con la regola accesa.</summary>
+        public static readonly TipoAzione[] Lavoro = { TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare };
+
+        /// <summary>Fermento 1b, 1f: le azioni degli affari su un isolato, solo con la regola accesa.</summary>
+        public static readonly TipoAzione[] AffariSuIsolato =
+            { TipoAzione.ApriBancarella, TipoAzione.ApriBottega, TipoAzione.ComprareNegozio, TipoAzione.Copertura };
+
         /// <summary>I due parchi (quartiere vivo) si propongono solo se la regola e' accesa.</summary>
         public static readonly TipoAzione[] SuIsolato =
         {
@@ -50,8 +57,32 @@ namespace Taito.Gioco
 
         public static VoceAzione Voce(Partita partita, Azione azione)
         {
-            (int tempo, int denaro) = partita.CostoDi(azione.Tipo);
+            (int tempo, int denaro) = partita.CostoDi(azione);
             return new VoceAzione(azione, partita.PuoFare(azione), tempo, denaro);
+        }
+
+        /// <summary>La regola dell'azione e' accesa (le azioni di prima lo sono sempre; i parchi con la loro regola).</summary>
+        public static bool Accesa(ParametriSimulazione p, TipoAzione tipo)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento: return p.ParcoPossibile;
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita: return p.AttivitaPossibili;
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                case TipoAzione.Licenziare: return p.AttivitaPossibili && p.LavoraPerTe;
+                case TipoAzione.RisolvereSciopero: return p.AttivitaPossibili && p.Scioperi;
+                case TipoAzione.Copertura: return p.AttivitaPossibili && p.CoperturaPossibile;
+                case TipoAzione.ChiedereUnPrestito: return p.PrestitiPossibili;
+                case TipoAzione.Ampliare: return p.CaselleEPiccoli;
+                default: return true;
+            }
         }
 
         public static List<VoceAzione> PerAbitante(Partita partita, int abitante)
@@ -59,6 +90,9 @@ namespace Taito.Gioco
             var voci = new List<VoceAzione>();
             foreach (TipoAzione tipo in SuPersona)
                 voci.Add(Voce(partita, new Azione(Tu, tipo, abitante)));
+            foreach (TipoAzione tipo in Lavoro)
+                if (Accesa(partita.Parametri, tipo))
+                    voci.Add(Voce(partita, AzioneSu(partita, tipo, abitante)));
             return voci;
         }
 
@@ -68,6 +102,9 @@ namespace Taito.Gioco
             foreach (TipoAzione tipo in SuIsolato)
                 if (!Parco(tipo) || partita.Parametri.ParcoPossibile)
                     voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
+            foreach (TipoAzione tipo in AffariSuIsolato)
+                if (Accesa(partita.Parametri, tipo))
+                    voci.Add(Voce(partita, AzioneSu(partita, tipo, isolato)));
             return voci;
         }
 
@@ -99,15 +136,92 @@ namespace Taito.Gioco
             TipoAzione.ChiudereEdificio, TipoAzione.RiaprireEdificio, TipoAzione.Demolire, TipoAzione.CambiareQuota, TipoAzione.Promettere
         };
 
+        /// <summary>Fermento 1: nel menu delle caselle e nella scheda dell'attivita'.</summary>
+        public static readonly TipoAzione[] NelMenuDelleCaselle =
+        {
+            TipoAzione.Ampliare, TipoAzione.IngrandireAttivita, TipoAzione.VendereAttivita, TipoAzione.DemolireAttivita,
+            TipoAzione.RisolvereSciopero
+        };
+
+        /// <summary>Fermento 1g: il prestito, nel gruppo Affari ("altro").</summary>
+        public static readonly TipoAzione[] Prestiti = { TipoAzione.ChiedereUnPrestito };
+
         /// <summary>I due parchi (T35): nella barra in un gruppo a parte, senza tasto.</summary>
         public static readonly TipoAzione[] Parchi = { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento };
 
-        /// <summary>Le azioni della barra e della guida: le 13 di <see cref="Tutte"/>, poi i parchi se la regola e' accesa.</summary>
+        /// <summary>
+        /// Le azioni della barra e della guida: le 13 di <see cref="Tutte"/>, poi i parchi se la regola e' accesa, poi
+        /// (fermento 1) lavoro, affari e prestito con la loro regola.
+        /// </summary>
         public static List<TipoAzione> DellaBarra(ParametriSimulazione p)
         {
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
+            foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito))
+                if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
+        }
+
+        // ------------------------------------------------------------------ la barra a gruppi (fermento 1)
+
+        /// <summary>Al massimo tante azioni a vista per gruppo: a 1600x900 la barra sta su una fila.</summary>
+        public const int VisibiliPerGruppo = 5;
+
+        public enum GruppoBarra { Persone, Isolato, Affari, Uomini }
+
+        public static readonly GruppoBarra[] Gruppi = { GruppoBarra.Persone, GruppoBarra.Isolato, GruppoBarra.Affari, GruppoBarra.Uomini };
+
+        private static readonly TipoAzione[] DegliUomini =
+        {
+            TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo, TipoAzione.ComprareIlSilenzio,
+            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore
+        };
+
+        /// <summary>Hai uomini, o ne hai avuti: allora le azioni della banda stanno a vista.</summary>
+        public static bool HaUomini(Partita p)
+        {
+            if (p.Fazione(Tu).UominiNonAssegnati > 0) return true;
+            foreach (Isolato i in p.Quartiere.Isolati)
+                if (i.Uomini(Tu) > 0) return true;
+            foreach (AzioneFatta fatta in p.Azioni)
+                if (fatta.Fatta && fatta.Azione.Chi == Tu && fatta.Azione.Tipo == TipoAzione.Reclutare) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Le azioni di un gruppo, in ordine: le prime <see cref="VisibiliPerGruppo"/> a vista, il resto in "altro".
+        /// Persone: parlare, aiutare, militante; altro: denunciare e il lavoro. Isolato: assemblea, difesa (i parchi in
+        /// altro solo senza il menu delle caselle). Affari: bancarella, bottega, comprare; altro: prestito, copertura.
+        /// Uomini: reclutare; chi ha uomini vede anche presidiare, intimidire, pizzo e silenzio.
+        /// </summary>
+        public static (List<TipoAzione> AVista, List<TipoAzione> Altro) DelGruppo(Partita p, GruppoBarra gruppo)
+        {
+            ParametriSimulazione par = p.Parametri;
+            var vista = new List<TipoAzione>();
+            var altro = new List<TipoAzione>();
+            switch (gruppo)
+            {
+                case GruppoBarra.Persone:
+                    vista.AddRange(new[] { TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante });
+                    altro.Add(TipoAzione.Denunciare);
+                    altro.AddRange(Lavoro.Where(t => Accesa(par, t)));
+                    break;
+                case GruppoBarra.Isolato:
+                    vista.AddRange(new[] { TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa });
+                    if (!MenuDelLotto.ConLotti(par)) altro.AddRange(Parchi.Where(t => Accesa(par, t)));
+                    break;
+                case GruppoBarra.Affari:
+                    vista.AddRange(new[] { TipoAzione.ApriBancarella, TipoAzione.ApriBottega, TipoAzione.ComprareNegozio }.Where(t => Accesa(par, t)));
+                    altro.AddRange(new[] { TipoAzione.ChiedereUnPrestito, TipoAzione.Copertura }.Where(t => Accesa(par, t)));
+                    break;
+                default:
+                    int aVista = HaUomini(p) ? VisibiliPerGruppo : 1;
+                    vista.AddRange(DegliUomini.Take(aVista));
+                    altro.AddRange(DegliUomini.Skip(aVista));
+                    break;
+            }
+
+            return (vista, altro);
         }
 
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
@@ -115,7 +229,12 @@ namespace Taito.Gioco
 
         /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio; parte 3: costruire, quota, promessa.</summary>
         public static bool SuIsolatoDa(TipoAzione tipo) =>
-            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0 || System.Array.IndexOf(Costruire, tipo) >= 0;
+            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0 || System.Array.IndexOf(Costruire, tipo) >= 0
+            || System.Array.IndexOf(AffariSuIsolato, tipo) >= 0 || tipo == TipoAzione.Ampliare || tipo == TipoAzione.IngrandireAttivita
+            || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero;
+
+        /// <summary>Fermento 1g: il prestito si chiede senza bersaglio (banca o strozzino).</summary>
+        public static bool PrestitoDa(TipoAzione tipo) => tipo == TipoAzione.ChiedereUnPrestito;
 
         /// <summary>
         /// L'azione su un bersaglio. Presidiare dall'azione in mano manda 1 uomo libero
@@ -124,13 +243,53 @@ namespace Taito.Gioco
         public static Azione AzioneSu(TipoAzione tipo, int bersaglio) =>
             tipo == TipoAzione.Presidiare ? Azione.Presidiare(Tu, Azione.NonAssegnati, bersaglio, 1) : new Azione(Tu, tipo, bersaglio);
 
+        /// <summary>
+        /// Fermento 1: l'azione su un bersaglio, scegliendo l'attivita' quando serve. Assumere e il cliente vanno nella
+        /// prima tua attivita' dove si puo' (altrimenti la prima tua, per il motivo); comprare prende il primo negozio
+        /// indipendente dell'isolato; la copertura la prima tua attivita' dell'isolato dove si puo'.
+        /// </summary>
+        public static Azione AzioneSu(Partita partita, TipoAzione tipo, int bersaglio)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.Assumere:
+                    return Azione.Assumi(Tu, bersaglio, Scegli(partita, a => a.Di == Tu, id => Azione.Assumi(Tu, bersaglio, id)));
+                case TipoAzione.PrendereCliente:
+                    return Azione.Cliente(Tu, bersaglio, Scegli(partita, a => a.Di == Tu, id => Azione.Cliente(Tu, bersaglio, id)));
+                case TipoAzione.Licenziare: return Azione.Licenzia(Tu, bersaglio);
+                case TipoAzione.ApriBancarella: return Azione.ApriBancarella(Tu, bersaglio);
+                case TipoAzione.ApriBottega: return Azione.ApriBottega(Tu, bersaglio);
+                case TipoAzione.ComprareNegozio:
+                    return Azione.ComprareNegozio(Tu, bersaglio,
+                        Scegli(partita, a => a.Indipendente && a.Isolato == bersaglio, id => Azione.ComprareNegozio(Tu, bersaglio, id)));
+                case TipoAzione.Copertura:
+                    return Azione.Copertura(Tu, bersaglio,
+                        Scegli(partita, a => a.Di == Tu && a.Isolato == bersaglio, id => Azione.Copertura(Tu, bersaglio, id)));
+                default: return AzioneSu(tipo, bersaglio);
+            }
+        }
+
+        /// <summary>La prima attivita' adatta dove l'azione si puo' fare; se nessuna, la prima adatta; se nessuna, -1.</summary>
+        private static int Scegli(Partita partita, System.Func<Attivita, bool> adatta, System.Func<int, Azione> azione)
+        {
+            int prima = -1;
+            foreach (Attivita a in partita.TutteLeAttivita())
+            {
+                if (!adatta(a)) continue;
+                if (prima < 0) prima = a.Id;
+                if (partita.PuoFare(azione(a.Id)) == MotivoRifiuto.Nessuno) return a.Id;
+            }
+
+            return prima;
+        }
+
         /// <summary>Ogni bersaglio possibile (tutti gli abitanti o tutti gli isolati) con il motivo di PuoFare.</summary>
         public static List<(int Id, MotivoRifiuto Motivo)> Candidati(Partita partita, TipoAzione tipo)
         {
             var candidati = new List<(int, MotivoRifiuto)>();
             if (SenzaBersaglioDa(tipo)) return candidati;
             int quanti = SuIsolatoDa(tipo) ? partita.Quartiere.Isolati.Count : partita.Quartiere.Abitanti.Count;
-            for (int id = 0; id < quanti; id++) candidati.Add((id, partita.PuoFare(AzioneSu(tipo, id))));
+            for (int id = 0; id < quanti; id++) candidati.Add((id, partita.PuoFare(AzioneSu(partita, tipo, id))));
             return candidati;
         }
 
@@ -160,6 +319,11 @@ namespace Taito.Gioco
         public static MotivoRifiuto MotivoDelPulsante(Partita partita, TipoAzione tipo)
         {
             if (SenzaBersaglioDa(tipo)) return partita.PuoFare(new Azione(Tu, tipo));
+            if (PrestitoDa(tipo))
+            {
+                MotivoRifiuto banca = partita.PuoFare(Azione.Prestito(Tu, TipoPrestito.Banca));
+                return banca == MotivoRifiuto.Nessuno ? banca : partita.PuoFare(Azione.Prestito(Tu, TipoPrestito.Strozzino));
+            }
 
             var conti = new Dictionary<MotivoRifiuto, int>();
             foreach ((int _, MotivoRifiuto motivo) in Candidati(partita, tipo))
@@ -186,7 +350,10 @@ namespace Taito.Gioco
         {
             switch (motivo)
             {
-                case MotivoRifiuto.IsolatoNonTuo: return 2;
+                case MotivoRifiuto.IsolatoNonTuo:
+                case MotivoRifiuto.IsolatoDelRivale: return 2;
+                case MotivoRifiuto.AttivitaGiaPresente:
+                case MotivoRifiuto.TroppeAttivita:
                 case MotivoRifiuto.ParcoGiaPresente:
                 case MotivoRifiuto.PizzoGiaAttivo: return 1;
                 default: return 0;

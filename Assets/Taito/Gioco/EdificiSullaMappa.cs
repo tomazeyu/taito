@@ -15,7 +15,7 @@ namespace Taito.Gioco
     /// assi sulla porta). Mai azzurro ne' arancio: sono i colori delle fazioni.
     /// [inventata per il gioco]
     /// </summary>
-    public static class EdificiSullaMappa
+    public static partial class EdificiSullaMappa
     {
         public enum Stato { Cantiere, Aperto, Chiuso }
 

@@ -167,7 +167,7 @@ namespace Taito.Gioco
                 return base_;
 
             TipoAzione tipo = inMano.Value;
-            Azione azione = ElencoAzioni.AzioneSu(tipo, id);
+            Azione azione = ElencoAzioni.AzioneSu(p, tipo, id);
             Anteprima anteprima = p.Anteprima(azione);
             if (!anteprima.Possibile) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, anteprima.Motivo, p) };
 

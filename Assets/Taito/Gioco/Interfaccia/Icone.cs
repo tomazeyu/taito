@@ -192,6 +192,53 @@ namespace Taito.Gioco
                         _p.BezierCurveTo(P(19, 6), P(16, 2), P(12, 7));
                         _p.Stroke();
                         break;
+                    // Fermento 1: le azioni degli affari e del lavoro.
+                    case TipoAzione.ApriBancarella: // tenda e banco
+                        Linea(3, 9, 21, 9, 19, 5, 5, 5, 3, 9);
+                        Linea(9, 5, 8, 9);
+                        Linea(15, 5, 16, 9);
+                        Linea(5, 9, 5, 20);
+                        Linea(19, 9, 19, 20);
+                        Linea(4, 14, 20, 14);
+                        break;
+                    case TipoAzione.ApriBottega: // martello
+                        Chiusa(5, 4, 15, 4, 15, 9, 5, 9);
+                        Linea(10, 9, 10, 21);
+                        break;
+                    case TipoAzione.ComprareNegozio: // cartellino del prezzo
+                        Chiusa(4, 12, 12, 4, 20, 4, 20, 12, 12, 20);
+                        Cerchio(16, 8, 1.5f, true);
+                        break;
+                    case TipoAzione.Assumere: // valigetta
+                        Chiusa(3, 8, 21, 8, 21, 20, 3, 20);
+                        Linea(9, 8, 9, 5, 15, 5, 15, 8);
+                        Linea(3, 13, 21, 13);
+                        break;
+                    case TipoAzione.PrendereCliente: // borsa della spesa
+                        Chiusa(5, 9, 19, 9, 18, 21, 6, 21);
+                        ArcoAlto(12, 9, 4f);
+                        break;
+                    case TipoAzione.Licenziare: // valigetta e freccia in fuori
+                        Chiusa(3, 9, 15, 9, 15, 20, 3, 20);
+                        Linea(7, 9, 7, 6, 11, 6, 11, 9);
+                        Linea(15, 14, 22, 14);
+                        Linea(19, 11, 22, 14, 19, 17);
+                        break;
+                    case TipoAzione.Copertura: // maschera
+                        Chiusa(3, 8, 21, 8, 20, 14, 14, 15, 12, 12, 10, 15, 4, 14);
+                        Cerchio(8, 11, 1.2f, true);
+                        Cerchio(16, 11, 1.2f, true);
+                        break;
+                    case TipoAzione.ChiedereUnPrestito: // moneta e freccia verso di te
+                        Cerchio(9, 12, 6f);
+                        Linea(9, 9, 9, 15);
+                        Linea(16, 12, 22, 12);
+                        Linea(19, 9, 16, 12, 19, 15);
+                        break;
+                    case TipoAzione.RisolvereSciopero: // pugno chiuso stilizzato: cartello
+                        Chiusa(5, 4, 19, 4, 19, 12, 5, 12);
+                        Linea(12, 12, 12, 21);
+                        break;
                 }
             }
         }

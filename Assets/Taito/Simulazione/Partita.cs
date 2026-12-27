@@ -41,6 +41,7 @@ namespace Taito.Simulazione
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
             PreparaLaQualita();
+            PreparaINegozi();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
@@ -59,6 +60,7 @@ namespace Taito.Simulazione
             Cause = new RegistroCause(quartiere.Abitanti.Count);
             _prossimoEvento = int.MaxValue;
             PreparaLaQualita();
+            _rngNegozi = new Rng(impostazioni.Seme ^ SemeDeiNegozi);
         }
 
         public ImpostazioniPartita Impostazioni { get; }

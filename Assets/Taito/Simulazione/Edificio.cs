@@ -67,6 +67,18 @@ namespace Taito.Simulazione
         /// <summary>Vero dopo la prima settimana aperta (l'ambulatorio fa conoscere chi lo tiene una volta sola).</summary>
         public bool HaAperto { get; internal set; }
 
+        /// <summary>Fermento 1.0: nato piccolo (una casella, meta' prezzo e meta' effetto).</summary>
+        public bool NatoPiccolo { get; internal set; }
+
+        /// <summary>Fermento 1.0: ampliato in intero, pronto da questa settimana (0: mai ampliato). Intanto il piccolo funziona.</summary>
+        public int AmpliatoDa { get; internal set; }
+
+        /// <summary>E' piccolo in quella settimana (nato piccolo e non ancora ampliato).</summary>
+        public bool Piccolo(int settimana) => NatoPiccolo && (AmpliatoDa == 0 || settimana < AmpliatoDa);
+
+        /// <summary>L'ampliamento e' in cantiere.</summary>
+        public bool AmpliamentoInCantiere(int settimana) => AmpliatoDa > 0 && settimana < AmpliatoDa;
+
         public bool Pronto(int settimana) => settimana >= ProntoDa;
 
         /// <summary>Che cosa e' in quella settimana: la clinica da quando e' pronta.</summary>
@@ -89,7 +101,9 @@ namespace Taito.Simulazione
             ChiusoDaChiTiene = ChiusoDaChiTiene,
             PagatoPer = PagatoPer,
             SettimaneAperto = SettimaneAperto,
-            HaAperto = HaAperto
+            HaAperto = HaAperto,
+            NatoPiccolo = NatoPiccolo,
+            AmpliatoDa = AmpliatoDa
         };
     }
 

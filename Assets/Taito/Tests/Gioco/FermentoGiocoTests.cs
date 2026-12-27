@@ -55,8 +55,11 @@ namespace Taito.Gioco.Tests
                 Assert.AreEqual(g.Versioni.Any(v => v.Voce.Possibile), g.Motivo == null, g.Nome);
             }
 
-            Assert.AreEqual(2, menu.Gruppi[1].Versioni.Count, "ambulatorio con i vicini e a pagamento");
+            // Fermento 1.0: intero e piccolo, uno accanto all'altro, con i vicini e a pagamento.
+            Assert.AreEqual(4, menu.Gruppi[1].Versioni.Count, "ambulatorio intero e piccolo, con i vicini e a pagamento");
+            CollectionAssert.AreEqual(new[] { false, true, false, true }, menu.Gruppi[1].Versioni.Select(v => v.Piccolo).ToArray());
             Assert.AreEqual(1, menu.Gruppi[3].Versioni.Count, "la polizia ha una versione sola");
+            Assert.That(Prova.SenzaFermento(new ParametriSimulazione()).CaselleEPiccoli, Is.False);
         }
 
         [Test]
@@ -74,11 +77,31 @@ namespace Taito.Gioco.Tests
         {
             Partita p = Nuova(new ParametriSimulazione { CostoAmbulatorioPagato = 0, SettimaneAmbulatorio = 1 });
             int mio = p.Fazione(Tu).IsolatoDiPartenza;
-            Assert.That(p.Esegui(Azione.Costruisci(Tu, TipoAzione.AmbulatorioAPagamento, mio, 0)).Fatta, Is.True);
+            int meta = p.MetaLibera(p.Quartiere.Isolati[mio]);
+            Assume.That(meta, Is.GreaterThanOrEqualTo(0));
+            Assert.That(p.Esegui(Azione.Costruisci(Tu, TipoAzione.AmbulatorioAPagamento, mio, meta)).Fatta, Is.True);
             Avanza(p, 2);
-            ContenutoLotto menu = MenuDelLotto.Di(p, mio, 0);
+            ContenutoLotto menu = MenuDelLotto.Di(p, mio, meta + 1); // anche dalla seconda casella dell'intero
             Assert.AreEqual(TipoEdificio.Clinica, menu.Gruppi.Single().Edificio);
             CollectionAssert.AreEqual(new[] { TipoAzione.ChiudereEdificio, TipoAzione.Demolire }, menu.Voci.Select(v => v.Voce.Tipo).ToArray());
+        }
+
+        [Test]
+        public void Bilancio_ConLeCaselle_AvvisaQualeEdificioChiude()
+        {
+            Partita p = Nuova(new ParametriSimulazione
+            {
+                CostoAmbulatorioPagato = 0, CostoScuolaPagata = 0, SettimaneAmbulatorio = 1, SettimaneScuola = 1,
+                MantenimentoAmbulatorio = 500, MantenimentoScuola = 1
+            });
+            int mio = p.Fazione(Tu).IsolatoDiPartenza;
+            EsitoAzione scuola = p.Esegui(Azione.Costruisci(Tu, TipoAzione.ScuolaAPagamento, mio, piccolo: true));
+            EsitoAzione ambulatorio = p.Esegui(Azione.Costruisci(Tu, TipoAzione.AmbulatorioAPagamento, mio, piccolo: true));
+            Assert.That(scuola.Fatta && ambulatorio.Fatta, Is.True, $"{scuola.Motivo} {ambulatorio.Motivo}");
+            Avanza(p);
+            Assume.That(p.Quartiere.Isolati[mio].TenutoDa, Is.EqualTo(Tu));
+            ContenutoBilancio b = Bilancio.Di(p.PrevisioneCrediti(Tu), new List<Movimento>(), p);
+            Assert.That(b.Avvisi.Any(a => a.Contains("ambulatorio") && a.Contains("chiude")), Is.True, string.Join(" | ", b.Avvisi));
         }
 
         [TestCase(1)]

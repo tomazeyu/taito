@@ -17,12 +17,15 @@ namespace Taito.Gioco
         private readonly Action<Azione> _fai;
         private readonly Action _ridisegna;
         private readonly Suggerimento _suggerimento;
+        private readonly Func<System.Collections.Generic.IReadOnlyList<string>> _nomi;
         private int _isolato = -1, _lotto = -1;
         private TipoEdificio? _aperto;
         private Azione _daConfermare;
 
-        public SchedaLotto(Action<Azione> fai, Action ridisegna, Suggerimento suggerimento)
+        public SchedaLotto(Action<Azione> fai, Action ridisegna, Suggerimento suggerimento,
+            Func<System.Collections.Generic.IReadOnlyList<string>> nomi = null)
         {
+            _nomi = nomi;
             _fai = fai;
             _ridisegna = ridisegna;
             _suggerimento = suggerimento;
@@ -65,7 +68,7 @@ namespace Taito.Gioco
             VisualElement dentro = Blocco("scheda-fissa");
             scorre.Add(dentro);
 
-            ContenutoLotto menu = MenuDelLotto.Di(p, _isolato, _lotto);
+            ContenutoLotto menu = MenuDelLotto.Di(p, _isolato, _lotto, _nomi?.Invoke());
             dentro.Add(Pulsante(Frasi.TornaAllaScheda(_isolato), () =>
             {
                 Chiudi();
@@ -78,12 +81,31 @@ namespace Taito.Gioco
             foreach (GruppoLotto gruppo in menu.Gruppi)
             {
                 dentro.Add(RigaGruppo(gruppo));
-                if (_aperto == gruppo.Edificio)
-                        foreach (VoceLotto versione in gruppo.Versioni)
+                if (_aperto != gruppo.Edificio) continue;
+                // Fermento 1.0: intero e piccolo della stessa versione uno accanto all'altro.
+                for (int i = 0; i < gruppo.Versioni.Count; i++)
+                {
+                    VoceLotto versione = gruppo.Versioni[i];
+                    VoceLotto piccolo = i + 1 < gruppo.Versioni.Count && gruppo.Versioni[i + 1].Piccolo
+                                        && gruppo.Versioni[i + 1].Voce.Tipo == versione.Voce.Tipo
+                        ? gruppo.Versioni[++i]
+                        : null;
+                    foreach (VoceLotto v in new[] { versione, piccolo })
+                        if (v != null && puntata != null && v.Voce.Azione == puntata) Puntata = v;
+                    if (piccolo == null)
                     {
-                        if (puntata != null && versione.Voce.Azione == puntata) Puntata = versione;
                         dentro.Add(Voce(versione, p, true));
+                        continue;
                     }
+
+                    // Il nome della versione sopra la coppia; nei due pulsanti solo "Intero" e "Piccolo" (se no non ci sta).
+                    string titolo = Frasi.TitoloCoppia(versione.Voce.Tipo);
+                    if (titolo != null) dentro.Add(Testo(titolo, "titolo-coppia"));
+                    VisualElement coppia = Blocco("riga", "coppia-versioni");
+                    coppia.Add(Voce(versione, p, true, Frasi.VersioneIntera));
+                    coppia.Add(Voce(piccolo, p, true, Frasi.VersionePiccola));
+                    dentro.Add(coppia);
+                }
             }
 
             if (menu.Voci.Count > 0) dentro.Add(Testo(Frasi.CheCosaFare, "sezione"));
@@ -117,7 +139,7 @@ namespace Taito.Gioco
             return new UnityEngine.Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
         }
 
-        private VisualElement Voce(VoceLotto voce, Partita p, bool versione)
+        private VisualElement Voce(VoceLotto voce, Partita p, bool versione, string nomeCorto = null)
         {
             bool conferma = voce.Conferma && _daConfermare == voce.Voce.Azione;
             Button pulsante = Pulsante("", () => Clic(voce), "azione", "voce-lotto");
@@ -125,7 +147,7 @@ namespace Taito.Gioco
             pulsante.EnableInClassList("spento", !voce.Voce.Possibile);
             pulsante.EnableInClassList("conferma", conferma);
             VisualElement testa = Blocco("riga", "azione-testa");
-            testa.Add(Testo(conferma ? $"Conferma: {Frasi.Minuscola(voce.Nome)}" : voce.Nome, "azione-nome"));
+            testa.Add(Testo(conferma ? $"Conferma: {Frasi.Minuscola(voce.Nome)}" : nomeCorto ?? voce.Nome, "azione-nome"));
             testa.Add(CostoBreve(voce.Voce.Tempo, voce.Voce.Denaro));
             pulsante.Add(testa);
             if (voce.Settimane > 0) pulsante.Add(Testo($"{Frasi.TempiLotto(voce)} · {voce.Effetto}", "azione-effetto"));

@@ -63,6 +63,15 @@ namespace Taito.Simulazione
         /// <summary>Settimane di fila senza nessuno dalla sua parte, contate dalla settimana 8 (§5.2, V17).</summary>
         public int SettimaneSenzaNessuno { get; internal set; }
 
+        /// <summary>Fermento 1g: il prestito in corso; null nessuno.</summary>
+        public Prestito Prestito { get; internal set; }
+
+        /// <summary>Fermento 1g: la banca non presta piu' (rate saltate senza attivita' da prendere).</summary>
+        public bool BancaChiusa { get; internal set; }
+
+        /// <summary>Fermento 1e: settimane di fila senza riuscire a pagare le uscite fisse.</summary>
+        public int SettimaneSenzaPagare { get; internal set; }
+
         /// <summary>Una copia indipendente, per l'anteprima delle azioni (T29).</summary>
         internal Fazione Copia()
         {
@@ -78,7 +87,10 @@ namespace Taito.Simulazione
                 ArrestatoFinoA = ArrestatoFinoA,
                 Arresti = Arresti,
                 PresidiSospesiFinoA = PresidiSospesiFinoA,
-                SettimaneSenzaNessuno = SettimaneSenzaNessuno
+                SettimaneSenzaNessuno = SettimaneSenzaNessuno,
+                Prestito = Prestito?.Copia(),
+                BancaChiusa = BancaChiusa,
+                SettimaneSenzaPagare = SettimaneSenzaPagare
             };
             copia._testimoniScoperti.AddRange(_testimoniScoperti);
             return copia;

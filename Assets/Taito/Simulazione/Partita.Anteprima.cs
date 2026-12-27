@@ -79,7 +79,7 @@ namespace Taito.Simulazione
         public Anteprima Anteprima(Azione azione)
         {
             MotivoRifiuto motivo = PuoFare(azione ?? throw new ArgumentNullException(nameof(azione)));
-            (int tempo, int denaro) = Costo(azione.Tipo);
+            (int tempo, int denaro) = Costo(azione);
             if (motivo != MotivoRifiuto.Nessuno)
                 return new Anteprima(motivo, tempo, denaro, new List<Variazione>(), new List<int>(), new List<CambioDiPosizione>(),
                     new List<DifesaNuova>(), null);
@@ -202,6 +202,7 @@ namespace Taito.Simulazione
             _voci.AddRange(o._voci);
             _vociDelParco.AddRange(o._vociDelParco);
             CopiaLaParte3(o);
+            CopiaIlFermento(o, dado);
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

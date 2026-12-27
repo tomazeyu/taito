@@ -23,7 +23,7 @@ namespace Taito.Simulazione
             try
             {
                 Fazione fazione = Fazione(azione.Chi);
-                (int tempo, int denaro) = Costo(azione.Tipo);
+                (int tempo, int denaro) = Costo(azione);
                 fazione.Tempo -= tempo;
                 fazione.Denaro -= denaro;
                 Applica(azione, esito);
@@ -40,11 +40,16 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Tempo (mezze giornate) e denaro di un'azione: lo stesso costo che <see cref="Esegui"/> scala.</summary>
-        public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(tipo);
+        /// <remarks>Il costo della versione intera, senza bersaglio: per i pulsanti e i suggerimenti.</remarks>
+        public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(new Azione(IdFazione.Giocatore, tipo));
 
-        private (int tempo, int denaro) Costo(TipoAzione tipo)
+        /// <summary>Fermento 1.0: il costo dipende dall'azione (il piccolo costa la meta', demolire un'attivita' dal suo livello).</summary>
+        public (int Tempo, int Denaro) CostoDi(Azione azione) => Costo(azione);
+
+        private (int tempo, int denaro) Costo(Azione azione)
         {
             ParametriSimulazione p = Parametri;
+            TipoAzione tipo = azione.Tipo;
             switch (tipo)
             {
                 case TipoAzione.Assemblea: return (p.TempoAssemblea, 0);
@@ -56,8 +61,9 @@ namespace Taito.Simulazione
                 case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
                 case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
-                case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
-                case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                case TipoAzione.Ampliare:
                 case TipoAzione.AmbulatorioConIVicini:
                 case TipoAzione.AmbulatorioAPagamento:
                 case TipoAzione.ClinicaConIVicini:
@@ -70,7 +76,20 @@ namespace Taito.Simulazione
                 case TipoAzione.Demolire:
                 case TipoAzione.CambiareQuota:
                 case TipoAzione.Promettere:
-                    return CostoEdificio(tipo);
+                    return CostoEdificio(azione);
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita:
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                case TipoAzione.Licenziare:
+                case TipoAzione.RisolvereSciopero:
+                case TipoAzione.Copertura:
+                case TipoAzione.ChiedereUnPrestito:
+                    return CostoAttivita(azione);
                 default: return (p.TempoAzione, 0);
             }
         }
@@ -87,7 +106,7 @@ namespace Taito.Simulazione
             MotivoRifiuto requisito = Requisiti(azione);
             if (requisito != MotivoRifiuto.Nessuno) return requisito;
 
-            (int tempo, int denaro) = Costo(azione.Tipo);
+            (int tempo, int denaro) = Costo(azione);
             if (fazione.Tempo < tempo) return MotivoRifiuto.TempoInsufficiente;
             if (fazione.Denaro < denaro) return MotivoRifiuto.DenaroInsufficiente;
             return MotivoRifiuto.Nessuno;
@@ -173,6 +192,23 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere:
                     return RequisitiPromessa(azione);
 
+                case TipoAzione.Ampliare:
+                    return RequisitiAmpliare(azione, isolato);
+
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita:
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                case TipoAzione.Licenziare:
+                case TipoAzione.RisolvereSciopero:
+                case TipoAzione.Copertura:
+                case TipoAzione.ChiedereUnPrestito:
+                    return RequisitiAttivita(azione);
+
                 case TipoAzione.Intimidire:
                 case TipoAzione.PunizioneEsemplare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
@@ -236,7 +272,7 @@ namespace Taito.Simulazione
                 case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
                 case TipoAzione.ParcoConIVicini:
-                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi, LottoDi(azione, isolato)); break;
+                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi, LottoDi(azione, isolato), azione.EPiccolo && Parametri.CaselleEPiccoli); break;
                 case TipoAzione.AmbulatorioConIVicini:
                 case TipoAzione.AmbulatorioAPagamento:
                 case TipoAzione.ClinicaConIVicini:
@@ -249,6 +285,8 @@ namespace Taito.Simulazione
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;
                 case TipoAzione.CambiareQuota: CambiaQuota(isolato, (Quota)azione.Quanti, chi); break;
                 case TipoAzione.Promettere: Promette(chi); break;
+                case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
+                default: ApplicaAttivita(azione, esito); break;
             }
         }
 
@@ -386,6 +424,7 @@ namespace Taito.Simulazione
         {
             Fazione denunciata = Fazione(Altra(chi));
             Fazione(chi).UltimaDenuncia = SettimanaInCorso;
+            ChiudiLaCopertura(denunciata.Id); // fermento 1f
             AggiungiSospetto(denunciata, Parametri.SospettoDenuncia);
 
             if (_rng.ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;

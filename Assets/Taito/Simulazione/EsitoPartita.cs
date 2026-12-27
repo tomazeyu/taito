@@ -17,6 +17,9 @@ namespace Taito.Simulazione
         Abbandonato,
 
         /// <summary>Durata finita senza essere in testa.</summary>
-        SconfittaAllaFine
+        SconfittaAllaFine,
+
+        /// <summary>Fermento 1e: 4 settimane di fila senza pagare le uscite fisse, con attivita' o un prestito.</summary>
+        Bancarotta
     }
 }

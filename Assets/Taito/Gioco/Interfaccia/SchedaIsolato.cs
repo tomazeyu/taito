@@ -145,11 +145,20 @@ namespace Taito.Gioco
         {
             if (!MenuDelLotto.ConLotti(p.Parametri) || ApriLotto == null) return;
             Isolato qui = p.Quartiere.Isolati[id];
-            dove.Add(Testo("LOTTI", "sezione"));
-            for (int lotto = 0; lotto < Math.Min(2, p.Parametri.LottiPerIsolato); lotto++)
+            dove.Add(Testo(p.Parametri.CaselleEPiccoli ? "CASELLE" : "LOTTI", "sezione"));
+            int caselle = p.Parametri.CaselleEPiccoli ? p.NumeroCaselle : Math.Min(2, p.Parametri.LottiPerIsolato);
+            for (int lotto = 0; lotto < caselle; lotto++)
             {
                 int l = lotto;
                 dove.Add(Pulsante(Frasi.LottoInBreve(p, qui, l), () => ApriLotto(id, l), "azione-riga", "riga-lotto"));
+            }
+
+            // Fermento 1b: bancarelle e botteghe sul marciapiede.
+            foreach (Attivita a in qui.Attivita)
+            {
+                if (a.Casella >= 0) continue;
+                int lotto = MenuDelLotto.LottoDellAttivita(a.Id);
+                dove.Add(Pulsante(Frasi.AttivitaInBreve(p, a), () => ApriLotto(id, lotto), "azione-riga", "riga-lotto"));
             }
         }
 

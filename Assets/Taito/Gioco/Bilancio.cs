@@ -84,6 +84,28 @@ namespace Taito.Gioco
                         e.Pagato ? -e.Costo : 0, e.Isolato,
                         e.Pagato ? "mantenimento" : $"chiuso: {Frasi.MotivoChiusoBreve(e.Motivo)} ({e.Costo} cr)", Spenta: !e.Pagato));
 
+            // Fermento 1: attivita', negozi, clienti, perdite e rata.
+            if (prev.Affari != null)
+            {
+                int u = 0;
+                foreach (VoceAffari v in prev.Affari)
+                {
+                    int? isolato = v.Isolato >= 0 ? v.Isolato : (int?)null;
+                    string voce = Frasi.VoceAffari(p, v);
+                    if (!v.Uscita)
+                    {
+                        (v.Crediti >= 0 ? entrate : uscite).Add(new RigaBilancio(voce, v.Crediti, isolato, Frasi.NotaAffari(p, v)));
+                        continue;
+                    }
+
+                    int pagato = prev.PagatiAffari != null && u < prev.PagatiAffari.Count ? prev.PagatiAffari[u] : -v.Crediti;
+                    u++;
+                    bool tutto = pagato == -v.Crediti;
+                    uscite.Add(new RigaBilancio(voce, -pagato, isolato,
+                        tutto ? Frasi.NotaAffari(p, v) : $"non pagato tutto: dovuti {-v.Crediti} cr", Spenta: !tutto));
+                }
+            }
+
             var spese = new List<RigaBilancio>();
             foreach (Movimento m in unaTantum)
                 spese.Add(new RigaBilancio($"Settimana {m.Settimana} · {m.Motivo}", m.Quanto));
@@ -92,6 +114,7 @@ namespace Taito.Gioco
             int traQuattro = Math.Max(0, prev.DenaroOra + SettimaneDelMese * saldo);
 
             if (prev.NonPagati > 0) avvisi.Add(Frasi.StipendiNonPagabili(prev));
+            if (Frasi.AvvisoBancarottaPrevista(p, prev) is string bancarotta) avvisi.Add(bancarotta);
             List<string> chePerdi = new List<string>();
             if (prev.Edifici != null)
                 foreach (PagamentoEdificio e in prev.Edifici)

@@ -438,12 +438,28 @@ namespace Taito.Gioco
             if (prev.Edifici != null)
                 foreach (PagamentoEdificio e in prev.Edifici)
                     if (e.Isolato == isolato && e.Pagato) uscite += e.Costo;
+            // Fermento 1: attivita', negozi, pizzo alla banda, perdite e clienti dell'isolato (la rata non e' di un isolato).
+            if (prev.Affari != null)
+            {
+                int u = 0;
+                foreach (VoceAffari v in prev.Affari)
+                {
+                    int pagato = 0;
+                    if (v.Uscita) pagato = prev.PagatiAffari != null && u < prev.PagatiAffari.Count ? prev.PagatiAffari[u++] : -v.Crediti;
+                    if (v.Isolato != isolato) continue;
+                    if (v.Uscita) uscite += pagato;
+                    else if (v.Crediti >= 0) entrate += v.Crediti;
+                    else uscite -= v.Crediti;
+                }
+            }
+
             return (entrate, uscite);
         }
 
         public static StatoSoldi Soldi(Partita p, PrevisioneCrediti prev, int isolato)
         {
-            if (p.Quartiere.Isolati[isolato].TenutoDa != IdFazione.Giocatore) return StatoSoldi.NonMio;
+            Isolato qui = p.Quartiere.Isolati[isolato];
+            if (qui.TenutoDa != IdFazione.Giocatore && p.AttivitaDi(qui, IdFazione.Giocatore) == 0) return StatoSoldi.NonMio;
             (int entrate, int uscite) = SoldiDi(prev, isolato);
             return entrate > uscite ? StatoSoldi.Rende : entrate == uscite ? StatoSoldi.InPari : StatoSoldi.Costa;
         }

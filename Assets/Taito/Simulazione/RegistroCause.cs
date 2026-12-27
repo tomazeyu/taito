@@ -82,7 +82,16 @@ namespace Taito.Simulazione
         Demolire,
 
         /// <summary>Parte 3: il posto di polizia aperto.</summary>
-        Polizia
+        Polizia,
+
+        /// <summary>Fermento 1c-1e: il lavoro (posto perso, fondo del rancore in officina e supermercato, crisi, sciopero).</summary>
+        Lavoro,
+
+        /// <summary>Fermento 1d: un negozio chiuso dal supermercato.</summary>
+        Supermercato,
+
+        /// <summary>Fermento 1g: rate del prestito saltate.</summary>
+        Prestito
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

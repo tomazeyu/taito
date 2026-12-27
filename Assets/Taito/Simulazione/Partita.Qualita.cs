@@ -29,8 +29,12 @@ namespace Taito.Simulazione
         /// <summary>L'ambiente dell'isolato con o senza il suo parco pronto (e con il parco pronto di un confinante, se c'e').</summary>
         private double AmbienteCon(Isolato isolato, bool parcoPronto)
         {
-            double ambiente = isolato.AmbienteIniziale + (parcoPronto ? Parametri.AmbienteParco : 0);
+            double parco = !parcoPronto ? 0
+                : isolato.ParcoPiccolo(SettimanaInCorso) ? EffettoPiccolo(Parametri.AmbienteParco) // fermento 1.0
+                : Parametri.AmbienteParco;
+            double ambiente = isolato.AmbienteIniziale + parco;
             if (ParcoProntoAccanto(isolato.Id)) ambiente += Parametri.AmbienteParcoVicino;
+            ambiente -= AmbienteDalleMacerie(isolato) + AmbienteDalleOfficine(isolato); // fermento 1.0b, 1b
             return Entro100(ambiente);
         }
 
@@ -242,7 +246,8 @@ namespace Taito.Simulazione
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             if (isolato.ParcoProntoDa != 0) return MotivoRifiuto.ParcoGiaPresente;
-            if (Parametri.Costruire && LottiLiberi(isolato) <= 0) return MotivoRifiuto.LottiPieni;
+            if (azione.EPiccolo && !Parametri.CaselleEPiccoli) return MotivoRifiuto.SenzaVersionePiccola;
+            if (Parametri.Costruire && !CePosto(isolato, LarghezzaAzione(azione))) return MotivoRifiuto.LottiPieni;
             if (Parametri.Costruire && LottoChiesto(azione, isolato) is MotivoRifiuto lotto && lotto != MotivoRifiuto.Nessuno) return lotto;
             if (azione.Tipo == TipoAzione.ParcoConIVicini && SeguaciNellIsolato(isolato, azione.Chi) < Parametri.SeguaciParcoVicini)
                 return MotivoRifiuto.SeguaciInsufficienti;
@@ -258,12 +263,15 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Apre il cantiere: il parco e' pronto dopo <see cref="ParametriSimulazione.SettimaneParco"/> scatti.</summary>
-        private void ApriIlCantiere(Isolato isolato, IdFazione chi, int lotto)
+        private void ApriIlCantiere(Isolato isolato, IdFazione chi, int lotto, bool piccolo)
         {
-            isolato.ParcoProntoDa = SettimanaInCorso + Parametri.SettimaneParco;
+            isolato.ParcoProntoDa = SettimanaInCorso + (piccolo ? Dimezza(Parametri.SettimaneParco) : Parametri.SettimaneParco);
             isolato.ParcoDi = chi;
             isolato.LottoParco = lotto;
-            Esaudisci(chi, isolato, VoceRichiesta.Parco, -1);
+            isolato.ParcoNatoPiccolo = piccolo;
+            isolato.ParcoAmpliatoDa = 0;
+            SgomberaSotto(isolato);
+            Esaudisci(chi, isolato, VoceRichiesta.Parco, -1, piccolo);
         }
     }
 }

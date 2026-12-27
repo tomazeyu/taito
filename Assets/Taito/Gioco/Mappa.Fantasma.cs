@@ -20,7 +20,7 @@ namespace Taito.Gioco
         public Material MaterialeFantasma { get; set; }
 
         /// <summary>Mostra l'edificio in trasparenza nel lotto (null: nessuno). Si chiama ogni fotogramma, costa poco.</summary>
-        public void Fantasma(int isolato, int lotto, TipoEdificio? tipo)
+        public void Fantasma(int isolato, int lotto, TipoEdificio? tipo, bool piccolo = false)
         {
             GameObject voluto = null;
             if (tipo.HasValue && MaterialeFantasma != null && _partita != null)
@@ -31,6 +31,18 @@ namespace Taito.Gioco
                     voluto = CreaFantasma(isolato, lotto, tipo.Value);
                     _fantasmi[chiave] = voluto;
                 }
+            }
+
+            if (voluto != null && EdificiSullaMappa.Caselle > 2)
+            {
+                // Fermento 1.0: il piccolo nella casella puntata, l'intero nella sua meta'.
+                bool corto = piccolo && tipo.Value != TipoEdificio.Clinica;
+                int larghezza = corto ? 1 : _partita.LarghezzaIntero;
+                float scala = corto ? EdificiSullaMappa.ScalaPiccolo : 1f;
+                float centro = EdificiSullaMappa.CentroDi(_partita.PartenzaDa(lotto, larghezza), larghezza);
+                float origine = tipo.Value == TipoEdificio.Parco ? centro - EdificiSullaMappa.CentroLotto(0) * scala : centro;
+                voluto.transform.localPosition = CentroIsolato(isolato) + new Vector3(origine, AltezzaBlocco, 0f);
+                voluto.transform.localScale = new Vector3(scala, 1f, 1f);
             }
 
             if (_fantasmaAcceso == voluto) return;
@@ -46,7 +58,7 @@ namespace Taito.Gioco
             if (tipo == TipoEdificio.Parco)
             {
                 radice.localPosition = CentroIsolato(isolato) + Vector3.up * AltezzaBlocco
-                                       + Vector3.right * EdificiSullaMappa.SpostamentoLotto(lotto);
+                                       + Vector3.right * EdificiSullaMappa.SpostamentoLotto(EdificiSullaMappa.MetaDi(lotto));
                 foreach (ParcoSullaMappa.Pezzo pezzo in ParcoSullaMappa.Pronto)
                 {
                     PrimitiveType forma = !pezzo.Tondo ? PrimitiveType.Cube
@@ -57,7 +69,7 @@ namespace Taito.Gioco
             }
             else
             {
-                radice.localPosition = CentroIsolato(isolato) + new Vector3(EdificiSullaMappa.CentroLotto(lotto), AltezzaBlocco, 0f);
+                radice.localPosition = CentroIsolato(isolato) + new Vector3(EdificiSullaMappa.CentroLotto(EdificiSullaMappa.MetaDi(lotto)), AltezzaBlocco, 0f);
                 foreach (EdificiSullaMappa.Pezzo pezzo in EdificiSullaMappa.Di(tipo, EdificiSullaMappa.Stato.Aperto))
                     PezzoFantasma(radice, pezzo.Tondo ? PrimitiveType.Cylinder : PrimitiveType.Cube, pezzo.X, pezzo.Z, pezzo.Largo,
                         pezzo.Profondo, pezzo.Base, pezzo.Cima, Esadecimale(pezzo.Colore));

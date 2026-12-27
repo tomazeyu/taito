@@ -160,9 +160,9 @@
 /* Barra delle azioni in basso, sempre visibile */
 .barra-azioni { height: 132px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 0 14px 10px 14px;
     background-color: rgb(18, 48, 46); border-top-width: 1px; border-top-color: rgb(47, 86, 82); }
-.gruppo-azioni { margin: 0 14px; }
+.gruppo-azioni { margin: 0 6px; }
 .gruppo-azioni-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(222, 213, 194); margin-bottom: 4px; }
-.unity-button.azione-barra { width: 100px; height: 92px; margin: 0 3px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
+.unity-button.azione-barra { width: 92px; height: 92px; margin: 0 2px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
     color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 6px; }
 .unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); }
 .unity-button.azione-barra.azione-barra-larga { width: 114px; }
@@ -171,7 +171,19 @@
 .unity-button.azione-barra.spento { opacity: 0.4; }
 .tasto { position: absolute; left: 6px; top: 3px; font-size: 16px; -unity-font-style: bold; }
 .icona { width: 28px; height: 28px; margin-bottom: 2px; }
-.azione-barra-nome { font-size: 16px; -unity-text-align: middle-center; }
+.azione-barra-nome { font-size: 14px; -unity-text-align: middle-center; white-space: normal; }
+/* Fermento 1: il pulsante "altro" di ogni gruppo e il suo pannello, sopra il gruppo */
+.unity-button.azione-barra.azione-altro { width: 52px; }
+.azione-altro-punti { font-size: 22px; -unity-font-style: bold; margin-bottom: 8px; }
+.altro-pannello { position: absolute; bottom: 100%; left: 0; width: 400px; margin-bottom: 8px; padding: 8px; border-radius: 6px;
+    background-color: rgb(18, 48, 46); border-width: 1px; border-color: rgb(64, 105, 100); }
+.unity-button.altro-riga { margin: 2px 0; }
+.altro-riga .icona { width: 20px; height: 20px; margin: 0 6px 0 0; }
+.altro-riga .motivo-breve { max-width: 140px; }
+.coppia-versioni { align-items: stretch; }
+.titolo-coppia { font-size: 14px; color: rgb(222, 213, 194); margin: 4px 0 0 6px; }
+.coppia-versioni > .unity-button.azione { flex-grow: 1; flex-basis: 0; margin-right: 4px; }
+.tasto-riga { font-size: 14px; -unity-font-style: bold; margin-right: 6px; color: rgb(222, 213, 194); }
 .costo-breve { flex-direction: row; align-items: center; justify-content: center; }
 .costo-breve > .unity-label { font-size: 16px; }
 .quadratino-costo { width: 7px; height: 12px; margin: 0 4px 0 2px; border-radius: 1px; }

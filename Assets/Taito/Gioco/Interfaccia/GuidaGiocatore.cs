@@ -112,6 +112,9 @@ namespace Taito.Gioco
                         _corpo.Add(Testo("DAL MENU DEI LOTTI E DALLA SCHEDA", "sezione"));
                         foreach (TipoAzione tipo in ElencoAzioni.Costruire)
                             if (AccesaNellaGuida(p, tipo)) Azione(p, tipo, null);
+                        // Fermento 1: dal menu delle caselle e dalla scheda dell'attivita'.
+                        foreach (TipoAzione tipo in ElencoAzioni.NelMenuDelleCaselle)
+                            if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
                     }
 
                     break;

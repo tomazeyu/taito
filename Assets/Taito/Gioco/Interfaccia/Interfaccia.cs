@@ -112,6 +112,7 @@ namespace Taito.Gioco
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
             _azioni.ApriGuida = tipo => _guida.Apri(tipo);
+            _azioni.Fai = Fai;
             // Parte 1: la striscia delle viste sopra la mappa (al posto del pulsante Qualita'), domanda e legenda.
             _viste = new StrisciaViste(radice.Q("riga-mano-contenitore"), _rigaMano, radice.Q("centro"), _suggerimento,
                 () => _avvio.Partita, ScegliVista);
@@ -127,11 +128,12 @@ namespace Taito.Gioco
                 _versione = -1;
             };
             // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.
-            _menuLotto = new SchedaLotto(Fai, RidisegnaOra, _suggerimento);
+            _menuLotto = new SchedaLotto(Fai, RidisegnaOra, _suggerimento, () => _avvio.NomiAbitanti);
             _selezione.LottoCliccato += ApriMenuLotto;
             _schedaIsolato.ApriLotto = ApriMenuLottoSullaMappa;
             _selezione.EscPrima = () =>
             {
+                if (_azioni.ChiudiAltro()) return true;
                 if (!_menuLotto.Aperta) return false;
                 _menuLotto.Chiudi();
                 RidisegnaOra();
@@ -309,7 +311,11 @@ namespace Taito.Gioco
             }
 
             VoceLotto puntata = _menuLotto.Aperta ? _menuLotto.Puntata : null;
-            _mappa.Fantasma(_menuLotto.Isolato, _menuLotto.Lotto, puntata != null ? Partita.EdificioDi(puntata.Voce.Tipo) : null);
+            bool costruisce = puntata != null && (System.Array.IndexOf(MenuDelLotto.DaCostruire, puntata.Voce.Tipo) >= 0
+                                                  || puntata.Voce.Tipo == TipoAzione.ClinicaConIVicini
+                                                  || puntata.Voce.Tipo == TipoAzione.ClinicaAPagamento);
+            _mappa.Fantasma(_menuLotto.Isolato, _menuLotto.Lotto, costruisce ? Partita.EdificioDi(puntata.Voce.Tipo) : null,
+                costruisce && puntata.Voce.Azione.EPiccolo);
             if (_bilancio.DaRifare) _bilancio.Ridisegna(_avvio.Partita, _avvio.Crediti);
             if (_partitaArchi != _avvio.Partita)
             {

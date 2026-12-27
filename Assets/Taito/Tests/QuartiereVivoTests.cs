@@ -601,10 +601,17 @@ namespace Taito.Simulazione.Tests
             new ComportamentoRivale().Agisci(senza);
             Assert.That(senza.Azioni.Where(a => a.Azione.Tipo == TipoAzione.ParcoAPagamento), Is.Empty);
 
-            Partita povera = BandaVicinaAllaRivolta(Accese());
+            Partita povera = BandaVicinaAllaRivolta(Prova.SenzaFermento(Accese()));
             povera.Fazione(Lui).Denaro = 99;
             new ComportamentoRivale().Agisci(povera);
             Assert.That(povera.Azioni.Where(a => a.Azione.Tipo == TipoAzione.ParcoAPagamento), Is.Empty, "99 - 20 = 79: non bastano");
+
+            // Fermento 1.0: l'intero non se lo puo' permettere, il piccolo si'.
+            Partita piccolo = BandaVicinaAllaRivolta(Accese());
+            piccolo.Fazione(Lui).Denaro = 99;
+            new ComportamentoRivale().Agisci(piccolo);
+            Assert.AreEqual(Azione.ParcoAPagamento(Lui, 8, piccolo: true),
+                piccolo.Azioni.Single(a => a.Azione.Tipo == TipoAzione.ParcoAPagamento && a.Fatta).Azione);
         }
 
         // --- Anteprima ---

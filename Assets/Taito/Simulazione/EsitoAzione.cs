@@ -82,7 +82,49 @@ namespace Taito.Simulazione
         LottoOccupato,
 
         /// <summary>Fermento 0.1: dopo aver abbassato la quota su richiesta, la quota alta resta bloccata.</summary>
-        QuotaAltaBloccata
+        QuotaAltaBloccata,
+
+        // Fermento parte 1
+        /// <summary>1.0: la meta' scelta per un intero non e' libera.</summary>
+        MetaOccupata,
+        /// <summary>1.0: questo edificio non ha la versione piccola (clinica, polizia).</summary>
+        SenzaVersionePiccola,
+        /// <summary>1.0: ampliare: non c'e' un piccolo da ampliare, o e' gia' in cantiere.</summary>
+        NienteDaAmpliare,
+        /// <summary>1.0: ampliare: la casella accanto non e' libera.</summary>
+        CasellaAccantoOccupata,
+        /// <summary>1.0: la clinica nasce solo da un ambulatorio intero.</summary>
+        AmbulatorioPiccolo,
+        /// <summary>1b: attivita' solo in isolati non del rivale.</summary>
+        IsolatoDelRivale,
+        /// <summary>1b: gia' due attivita' tue nell'isolato.</summary>
+        TroppeAttivita,
+        /// <summary>1b: una bancarella (o bottega) c'e' gia' qui.</summary>
+        AttivitaGiaPresente,
+        /// <summary>1b: l'attivita' non c'e', non e' tua o non si puo' fare con lei.</summary>
+        AttivitaNonValida,
+        /// <summary>1b: per crescere deve essere aperta da piu' settimane.</summary>
+        AttivitaTroppoGiovane,
+        /// <summary>1b: e' gia' al livello piu' alto o in cantiere.</summary>
+        AttivitaAlMassimo,
+        /// <summary>1b: con il rivale che tiene l'isolato non cresce.</summary>
+        AttivitaBloccata,
+        /// <summary>1c: nessun posto libero (o troppi clienti).</summary>
+        NessunPosto,
+        /// <summary>1c: lavora gia' (o e' gia' cliente) da qualche parte.</summary>
+        LavoraGia,
+        /// <summary>1c: non lavora per te.</summary>
+        NonLavoraPerTe,
+        /// <summary>1c: l'abitante non vive in quell'isolato.</summary>
+        AltroIsolato,
+        /// <summary>1e: nessuno sciopero li'.</summary>
+        NessunoSciopero,
+        /// <summary>1f: serve il pizzo da qualche parte per la copertura.</summary>
+        SenzaPizzo,
+        /// <summary>1g: c'e' gia' un prestito, siamo alla fine o la banca non presta piu'.</summary>
+        PrestitoNonPossibile,
+        /// <summary>1g: la banca vuole almeno un isolato tuo.</summary>
+        NessunIsolatoTuo
     }
 
     /// <summary>

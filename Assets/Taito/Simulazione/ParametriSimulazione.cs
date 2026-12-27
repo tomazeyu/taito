@@ -499,7 +499,170 @@ namespace Taito.Simulazione
         /// <summary>L'attivista rivale fa il posto di polizia dove la tua paura media e' almeno questa.</summary>
         public double PauraPoliziaRivale { get; init; } = 30;
 
+        // --- Passo "Quartiere in fermento", parte 1: caselle, demolizioni, negozi e attivita' ---
+
+        /// <summary>
+        /// Interruttore [ispirata a: SimCity, le zone di taglia diversa] (1.0): il fondo dell'isolato ha 4 caselle in fila;
+        /// un edificio intero ne prende 2 (una meta'), uno piccolo 1, a meta' prezzo e meta' effetto. Spento: 2 lotti.
+        /// </summary>
+        public bool CaselleEPiccoli { get; init; } = true;
+        public int CasellePerIsolato { get; init; } = 4;
+
+        /// <summary>Il piccolo: costi, tempo, settimane e mantenimento per questo (arrotondati per eccesso), effetti per questo.</summary>
+        public double QuotaPiccolo { get; init; } = 0.5;
+
+        /// <summary>Scuola piccola: all'assemblea viene chi ha almeno questa socievolezza (invece di SocievolezzaAssembleaScuola).</summary>
+        public int SocievolezzaAssembleaScuolaPiccola { get; init; } = 57;
+
+        /// <summary>Richiesta esaudita con un edificio piccolo: sostegno li' e nei confinanti non tuoi.</summary>
+        public double SostegnoRichiestaPiccolo { get; init; } = 4;
+        public double SostegnoRichiestaPiccoloVicini { get; init; } = 2;
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco] (1.0b): demolire costa crediti (meta' per un piccolo) e lascia macerie, che
+        /// tolgono ambiente all'isolato finche' non ci si costruisce o non si ripulisce.
+        /// </summary>
+        public bool DemolireConMacerie { get; init; } = true;
+        public int CostoDemolire { get; init; } = 10;
+
+        /// <summary>Ambiente in meno per ogni casella con le macerie (un intero ne lascia 2, un piccolo 1; spenta CaselleEPiccoli, un lotto vale 2).</summary>
+        public double AmbienteMaceriePerCasella { get; init; } = 2;
+
+        /// <summary>Interruttore [ispirata a: SimCity] (1a): negozi indipendenti che nascono e chiudono da soli.</summary>
+        public bool NegoziIndipendenti { get; init; } = true;
+        public int NegoziIniziali { get; init; } = 3;
+
+        /// <summary>Qualita' almeno questa per tante settimane: apre una bancarella; altre tante: diventa negozio.</summary>
+        public double QualitaPerAprire { get; init; } = 67; // misura 1a: 60 ne faceva nascere 10-14 a partita
+        public int SettimaneQualitaBuona { get; init; } = 4;
+
+        /// <summary>Qualita' sotto questa per tante settimane: chiude un negozio (o la bancarella) indipendente.</summary>
+        public double QualitaPerChiudere { get; init; } = 40;
+        public int SettimaneQualitaCattiva { get; init; } = 4;
+
+        /// <summary>Un negozio indipendente rende tanto a settimana a chi tiene l'isolato; con il pizzo l'altro numero.</summary>
+        public int CreditiNegozioIndipendente { get; init; } = 3;
+        public int CreditiNegozioIndipendenteConPizzo { get; init; } = 6;
+
+        /// <summary>Interruttore [inventata per il gioco] (1b): le attivita' tue, commercio e artigianato a tre livelli.</summary>
+        public bool AttivitaPossibili { get; init; } = true;
+        public int AttivitaPerIsolato { get; init; } = 2;
+
+        // Commercio: bancarella, negozio, supermercato. Artigianato: bottega, laboratorio, officina. Rende: gia' tolti gli
+        // stipendi; il commercio per (0,5 + ricchezza/100).
+        public int CostoBancarella { get; init; } = 25;
+        public int TempoBancarella { get; init; } = 1;
+        public int SettimaneBancarella { get; init; } = 1;
+        public int PostiBancarella { get; init; } = 1;
+        public double RendeBancarella { get; init; } = 3;
+        public int CostoNegozio { get; init; } = 50;
+        public int TempoNegozio { get; init; } = 2;
+        public int SettimaneNegozio { get; init; } = 2;
+        public int PostiNegozio { get; init; } = 2;
+        public double RendeNegozio { get; init; } = 8;
+        public int CostoSupermercato { get; init; } = 150;
+        public int TempoSupermercato { get; init; } = 2;
+        public int SettimaneSupermercato { get; init; } = 3;
+        public int PostiSupermercato { get; init; } = 5;
+        public double RendeSupermercato { get; init; } = 22;
+        public int CostoBottega { get; init; } = 25;
+        public int TempoBottega { get; init; } = 1;
+        public int SettimaneBottega { get; init; } = 1;
+        public int PostiBottega { get; init; } = 1;
+        public double RendeBottega { get; init; } = 3;
+        public int CostoLaboratorio { get; init; } = 50;
+        public int TempoLaboratorio { get; init; } = 2;
+        public int SettimaneLaboratorio { get; init; } = 2;
+        public int PostiLaboratorio { get; init; } = 2;
+        public double RendeLaboratorio { get; init; } = 7;
+        public int CostoOfficina { get; init; } = 100;
+        public int TempoOfficina { get; init; } = 2;
+        public int SettimaneOfficina { get; init; } = 3;
+        public int PostiOfficina { get; init; } = 4;
+        public double RendeOfficina { get; init; } = 17;
+
+        /// <summary>Si ingrandisce al secondo livello dopo tante settimane aperta, al terzo dopo le altre.</summary>
+        public int SettimanePerIlSecondo { get; init; } = 4;
+        public int SettimanePerIlTerzo { get; init; } = 5;
+
+        public int CostoComprareNegozio { get; init; } = 60;
+        public int TempoComprareNegozio { get; init; } = 2;
+        public int TempoVendere { get; init; } = 1;
+        public double AmbienteOfficina { get; init; } = 10;
+
+        /// <summary>Crisi: il commercio con la ricchezza sotto questa; tutte le attivita' negli isolati della fabbrica per tante settimane.</summary>
+        public double RicchezzaCrisiCommercio { get; init; } = 30;
+        public int PerditaCrisiNegozio { get; init; } = 2;
+        public int PerditaCrisiSupermercato { get; init; } = 8;
+        public int PerditaCrisiLaboratorio { get; init; } = 2;
+        public int PerditaCrisiOfficina { get; init; } = 6;
+
+        /// <summary>Con la banda rivale che tiene l'isolato, questa parte della resa va a lei (pizzo sull'attivita').</summary>
+        public double QuotaPizzoAttivita { get; init; } = 1.0 / 3;
+
+        /// <summary>Interruttore [inventata per il gioco] (1c): "lavora per te", la terza posizione; assumere, clienti, licenziare.</summary>
+        public bool LavoraPerTe { get; init; } = true;
+        public int TempoAssumere { get; init; } = 1;
+        public int TempoCliente { get; init; } = 1;
+        public int CreditiCliente { get; init; } = 3;
+        public int ClientiPerAttivita { get; init; } = 4;
+        public double RancorePostoPerso { get; init; } = 10;
+
+        /// <summary>Interruttore [ispirata a: Jia 2008] (1d): il supermercato soffoca bancarelle e negozi li' e accanto.</summary>
+        public bool SupermercatoSoffoca { get; init; } = true;
+        public double QuotaSoffocati { get; init; } = 0.5;
+        public int SettimaneSoffocati { get; init; } = 4;
+        public double QualitaSoffocati { get; init; } = 60;
+        public double CoesioneSoffocati { get; init; } = 5;
+        public double SostegnoSoffocati { get; init; } = 5;
+
+        /// <summary>Interruttore [ispirata a: Granovetter 1978] (1e): lo sciopero dei dipendenti.</summary>
+        public bool Scioperi { get; init; } = true;
+        public int DipendentiPerSciopero { get; init; } = 2;
+        public int CostoScioperoATesta { get; init; } = 10;
+        public double RancoreAscolto { get; init; } = 10;
+        public double PauraUomoSciopero { get; init; } = 15;
+        public double RancoreUomoSciopero { get; init; } = 20;
+        public double SospettoUomoSciopero { get; init; } = 10;
+        public double FondoRancoreOfficina { get; init; } = 10;
+        public double FondoRancoreSupermercato { get; init; } = 15;
+        public double RancoreCrisi { get; init; } = 5;
+
+        /// <summary>Scelta mia: dopo uno sciopero risolto, settimane senza uno nuovo (se no ripartirebbe subito).</summary>
+        public int SettimaneTreguaSciopero { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1e): la bancarotta, sconfitta nuova.</summary>
+        public bool Bancarotta { get; init; } = true;
+        public int SettimaneBancarotta { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1f): attivita' di copertura e sospetto dalle attivita' con il pizzo.</summary>
+        public bool CoperturaPossibile { get; init; } = true;
+        public double SospettoAttivitaConPizzo { get; init; } = 1;
+        public int CreditiCopertura { get; init; } = 4;
+        public double SospettoCopertura { get; init; } = 1;
+        public int SettimaneCoperturaChiusa { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1g): prestiti dalla banca o dallo strozzino.</summary>
+        public bool PrestitiPossibili { get; init; } = true;
+        public int SettimaneFinaliSenzaPrestito { get; init; } = 12;
+        public int CreditiPrestito { get; init; } = 100;
+        public int RateBanca { get; init; } = 12;
+        public int RataBanca { get; init; } = 10;
+        public int RateSaltateBanca { get; init; } = 2;
+        public double CaloSostegnoBanca { get; init; } = 5;
+        public int RateStrozzino { get; init; } = 10;
+        public int RataStrozzino { get; init; } = 15;
+        public int RincaroRataStrozzino { get; init; } = 5;
+        public double CaloSostegnoStrozzino { get; init; } = 5;
+        public double PauraStrozzino { get; init; } = 10;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile;
+
+        /// <summary>Fermento 1.0: quante caselle ha il fondo di un isolato (spento CaselleEPiccoli, i lotti).</summary>
+        internal int Caselle => CaselleEPiccoli ? CasellePerIsolato : LottiPerIsolato;
+
+        /// <summary>Fermento 1: ci sono le caselle per le attivita'.</summary>
+        internal bool Attivita => NegoziIndipendenti || AttivitaPossibili;
     }
 }

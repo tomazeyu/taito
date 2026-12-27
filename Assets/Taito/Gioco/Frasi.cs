@@ -151,7 +151,7 @@ namespace Taito.Gioco
                 case TipoAzione.Congedare: return "Congeda";
                 case TipoAzione.ParcoConIVicini: return "Coi vicini"; // T35: nel gruppo Parco della barra
                 case TipoAzione.ParcoAPagamento: return "A pagamento";
-                default: return NomeAzione(tipo);
+                default: return NomeBreveFermento(tipo) ?? NomeAzione(tipo);
             }
         }
 
@@ -329,7 +329,7 @@ namespace Taito.Gioco
                 case TipoAzione.PunizioneEsemplare:
                     return $"Rancore +{Numero(p.RancorePunizione)} nell'isolato; sospetto +{Numero(p.SospettoPunizione)}. Contraccolpo se la coesione è almeno {Numero(p.SogliaContraccolpo)}: sostegno +{Numero(p.SostegnoContraccolpo)} a chi ti si oppone.";
                 default:
-                    return "";
+                    return RischioFermento(tipo, p, rivale) ?? "";
             }
         }
 
@@ -414,7 +414,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.Screditare: return "voci messe in giro";
                 case Simulazione.Causa.Merito: return "come va l'isolato";
                 case Simulazione.Causa.VoceDelParco: return "la voce di un parco qui vicino";
-                default: return CausaCostruire(causa) ?? causa.ToString();
+                default: return CausaCostruire(causa) ?? CausaFermento(causa) ?? causa.ToString();
             }
         }
 
@@ -594,7 +594,7 @@ namespace Taito.Gioco
                         "Quando gli stipendi si mangiano le entrate, o i crediti non bastano per tutti: un uomo non pagato se ne va da solo e può passare al rivale.",
                         "Non rende crediti; un uomo in un isolato va prima ritirato.");
                 default:
-                    return GuidaCostruire(tipo, p);
+                    return NomeFermento(tipo) != null ? GuidaFermento(tipo, p, TipoRivale.BandaDelMercato) : GuidaCostruire(tipo, p);
             }
         }
 
@@ -900,6 +900,9 @@ namespace Taito.Gioco
                 case EsitoPartita.VittoriaAllaFine:
                 {
                     (int seguaci, int piegati) = ConTe(partita);
+                    // Fermento 1c: se vinci soprattutto con chi lavora per te, il finale lo racconta.
+                    int lavorano = LavoranoPerTe(partita);
+                    if (lavorano > 0 && lavorano >= seguaci && lavorano >= piegati) return FinaleChiLavora;
                     switch (StileDi(seguaci, piegati))
                     {
                         case Stile.Portavoce: return "L'assemblea del quartiere ti ha scelto come portavoce. Nessuno ha dovuto minacciare nessuno.";
@@ -915,6 +918,7 @@ namespace Taito.Gioco
                 case EsitoPartita.RovesciatoDaUnaRivolta: return "Il tuo isolato si è ribellato e ti ha cacciato. Troppa paura, troppo rancore.";
                 case EsitoPartita.Abbandonato: return "Nessuno sta più con te. Il quartiere va avanti come se non ci fossi mai stato.";
                 case EsitoPartita.SconfittaAllaFine: return "Il tempo è finito e non sei in testa. Il quartiere resta diviso.";
+                case EsitoPartita.Bancarotta: return EsitoBancarotta;
                 default: return "";
             }
         }
@@ -932,6 +936,7 @@ namespace Taito.Gioco
                 case EsitoPartita.RovesciatoDaUnaRivolta: return "Una rivolta nel tuo isolato di partenza.";
                 case EsitoPartita.Abbandonato: return $"Per {p.SettimanePerAbbandono} settimane nessuno ti ha seguito né si è piegato a te.";
                 case EsitoPartita.SconfittaAllaFine: return $"Il tempo è finito: per vincere servivano almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.";
+                case EsitoPartita.Bancarotta: return ComeBancarotta(p);
                 default: return "";
             }
         }
@@ -962,7 +967,9 @@ namespace Taito.Gioco
         /// <summary>Parte 4: con i lotti, una riga in piu' su come si costruisce.</summary>
         public static string IstruzioniPer(ParametriSimulazione p) =>
             MenuDelLotto.ConLotti(p) ? Istruzioni.Replace("Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n",
-                "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca un lotto in fondo a un isolato tuo per costruire.\n") : Istruzioni;
+                p.CaselleEPiccoli
+                    ? "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca una casella in fondo a un isolato per costruire o aprire un'attività.\n"
+                    : "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca un lotto in fondo a un isolato tuo per costruire.\n") : Istruzioni;
 
         /// <summary>T33: la voce del menu di partenza.</summary>
         public static string VoceSchermo(bool tuttoSchermo) => tuttoSchermo ? "Tutto schermo: sì" : "Tutto schermo: no";

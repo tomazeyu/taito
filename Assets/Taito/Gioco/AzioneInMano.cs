@@ -141,7 +141,7 @@ namespace Taito.Gioco
             if (id == _ultimoId && secondi - _ultimoClic < SecondiStessoBersaglio)
                 return new ClicMano(null, MotivoRifiuto.Nessuno, !suIsolato, id, true);
 
-            Azione azione = ElencoAzioni.AzioneSu(tipo, id);
+            Azione azione = ElencoAzioni.AzioneSu(partita, tipo, id);
             MotivoRifiuto motivo = partita.PuoFare(azione);
             if (motivo != MotivoRifiuto.Nessuno) return new ClicMano(null, motivo, !suIsolato, id, false);
 

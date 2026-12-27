@@ -409,9 +409,14 @@ namespace Taito.Simulazione
 
         private bool ProvaACostruire(TipoAzione tipo, List<Isolato> dove)
         {
-            if (Io.Denaro - _p.CostoDi(tipo).Denaro < Par.CreditiRestantiEdificioRivale) return false;
+            bool intero = Io.Denaro - _p.CostoDi(tipo).Denaro >= Par.CreditiRestantiEdificioRivale;
+            // Fermento 1.0: se l'intero non se lo puo' permettere, il piccolo.
+            bool piccolo = !intero && Par.CaselleEPiccoli && Partita.HaVersionePiccola(Partita.EdificioDi(tipo))
+                           && Io.Denaro - _p.CostoDi(Azione.Costruisci(Lui, tipo, 0, piccolo: true)).Denaro
+                           >= Par.CreditiRestantiEdificioRivale;
+            if (!intero && !piccolo) return false;
             foreach (Isolato isolato in dove)
-                if (Prova(Azione.Costruisci(Lui, tipo, isolato.Id))) return true;
+                if (Prova(Azione.Costruisci(Lui, tipo, isolato.Id, piccolo: piccolo))) return true;
             return false;
         }
 
@@ -627,7 +632,28 @@ namespace Taito.Simulazione
             a.Sostegno(Tu) != b.Sostegno(Tu) ? b.Sostegno(Tu).CompareTo(a.Sostegno(Tu)) : a.Id.CompareTo(b.Id);
 
         /// <summary>Solo azioni permesse: prima PuoFare, poi Esegui.</summary>
-        private bool Prova(Azione azione) =>
-            _p.PuoFare(azione) == MotivoRifiuto.Nessuno && _p.Esegui(azione).Fatta;
+        private bool Prova(Azione azione)
+        {
+            MotivoRifiuto motivo = _p.PuoFare(azione);
+            if (motivo == MotivoRifiuto.Nessuno) return _p.Esegui(azione).Fatta;
+            return ProvaIlPiccolo(azione, motivo);
+        }
+
+        /// <summary>
+        /// Fermento 1.0: l'intero non si puo' (crediti, tempo o spazio)? Il piccolo, se l'edificio ce l'ha. Senza
+        /// CaselleEPiccoli non si prova niente in piu'.
+        /// </summary>
+        private bool ProvaIlPiccolo(Azione intera, MotivoRifiuto motivo)
+        {
+            if (!Par.CaselleEPiccoli || intera.Da == Azione.Piccolo) return false;
+            if (motivo != MotivoRifiuto.DenaroInsufficiente && motivo != MotivoRifiuto.TempoInsufficiente
+                && motivo != MotivoRifiuto.LottiPieni && motivo != MotivoRifiuto.MetaOccupata)
+                return false;
+            bool haPiccolo = intera.Tipo == TipoAzione.ParcoConIVicini || intera.Tipo == TipoAzione.ParcoAPagamento
+                || Partita.Costruisce(intera.Tipo) && Partita.HaVersionePiccola(Partita.EdificioDi(intera.Tipo));
+            if (!haPiccolo) return false;
+            Azione piccola = intera with { Da = Azione.Piccolo };
+            return _p.PuoFare(piccola) == MotivoRifiuto.Nessuno && _p.Esegui(piccola).Fatta;
+        }
     }
 }

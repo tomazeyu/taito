@@ -386,8 +386,11 @@ namespace Taito.Gioco.Tests
             StringAssert.Contains("Accanto a un isolato che vuoi prendere", vicini.Conviene);
             StringAssert.Contains("70 crediti", Frasi.Guida(TipoAzione.ParcoAPagamento, par).Fa);
             Assert.That(Frasi.GuidaBasi(par).Any(r => r.StartsWith("Merito di chi tiene l'isolato")), Is.True);
-            Assert.That(ElencoAzioni.DellaBarra(par), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)));
-            Assert.That(ElencoAzioni.DellaBarra(Prova.RegoleDiPrima()), Is.EqualTo(ElencoAzioni.Tutte));
+            Assert.That(ElencoAzioni.DellaBarra(Prova.SenzaFermento(par)), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)));
+            Assert.That(ElencoAzioni.DellaBarra(Prova.SenzaFermento(Prova.RegoleDiPrima())), Is.EqualTo(ElencoAzioni.Tutte));
+            // Fermento 1: lavoro, affari e prestito si aggiungono con la loro regola.
+            Assert.That(ElencoAzioni.DellaBarra(new ParametriSimulazione()), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)
+                .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.Prestiti)));
             Assert.That(Frasi.GuidaBasi(Prova.RegoleDiPrima()).Any(r => r.Contains("Merito")), Is.False);
         }
 

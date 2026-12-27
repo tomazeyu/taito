@@ -22,5 +22,25 @@ namespace Taito.Gioco.Tests
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;
         }
+
+        /// <summary>
+        /// I parametri dati (o quelli di difetto) con le novita' del passo "fermento" spente, come
+        /// <c>Taito.Simulazione.Tests.Prova.SenzaFermento</c>: i test scritti prima del passo restano uguali.
+        /// </summary>
+        internal static ParametriSimulazione SenzaFermento(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in new[]
+                     {
+                         nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio), nameof(ParametriSimulazione.CaselleEPiccoli),
+                         nameof(ParametriSimulazione.DemolireConMacerie), nameof(ParametriSimulazione.NegoziIndipendenti),
+                         nameof(ParametriSimulazione.AttivitaPossibili), nameof(ParametriSimulazione.LavoraPerTe),
+                         nameof(ParametriSimulazione.SupermercatoSoffoca), nameof(ParametriSimulazione.Scioperi),
+                         nameof(ParametriSimulazione.Bancarotta), nameof(ParametriSimulazione.CoperturaPossibile),
+                         nameof(ParametriSimulazione.PrestitiPossibili)
+                     })
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
     }
 }

@@ -14,12 +14,21 @@ namespace Taito.Simulazione
     public sealed record PrevisioneCrediti(
         int DenaroOra, int Lavoro, int Pizzo, int CheSiPiegano, int Uomini, int Pagati, int StipendioUomo, int DenaroDopo,
         int Contributi = 0, int IsolatiCheContribuiscono = 0, int Mantenimento = 0, IReadOnlyList<PagamentoEdificio> Edifici = null,
-        IReadOnlyList<EntrataIsolato> PerIsolato = null)
+        IReadOnlyList<EntrataIsolato> PerIsolato = null, IReadOnlyList<VoceAffari> Affari = null, int UsciteAffari = 0)
     {
+        /// <summary>Fermento 1: le entrate degli affari (rese, negozi indipendenti, pizzo dalle attivita').</summary>
+        public int EntrateAffari => Affari == null ? 0 : Partita.Entrate(Affari);
+
+        /// <summary>Fermento 1e: qualcosa delle uscite fisse non si paga (bancarotta, se dura).</summary>
+        public bool UsciteNonPagate { get; init; }
+
+        /// <summary>Fermento 1: quanto si paga davvero di ogni uscita degli affari, nell'ordine di <see cref="Affari"/>.</summary>
+        public IReadOnlyList<int> PagatiAffari { get; init; }
+
         /// <summary>Quanto cambiano i crediti allo scatto.</summary>
         public int Saldo => DenaroDopo - DenaroOra;
 
-        public int Entrate => Lavoro + Pizzo + Contributi;
+        public int Entrate => Lavoro + Pizzo + Contributi + EntrateAffari;
 
         public int Stipendi => Pagati * StipendioUomo;
 
@@ -31,6 +40,8 @@ namespace Taito.Simulazione
             && CheSiPiegano == altra.CheSiPiegano && Uomini == altra.Uomini && Pagati == altra.Pagati
             && StipendioUomo == altra.StipendioUomo && DenaroDopo == altra.DenaroDopo && Contributi == altra.Contributi
             && IsolatiCheContribuiscono == altra.IsolatiCheContribuiscono && Mantenimento == altra.Mantenimento
+            && UsciteAffari == altra.UsciteAffari && UsciteNonPagate == altra.UsciteNonPagate
+            && System.Linq.Enumerable.SequenceEqual(Affari ?? new List<VoceAffari>(), altra.Affari ?? new List<VoceAffari>())
             && System.Linq.Enumerable.SequenceEqual(Edifici ?? new List<PagamentoEdificio>(), altra.Edifici ?? new List<PagamentoEdificio>())
             && System.Linq.Enumerable.SequenceEqual(PerIsolato ?? new List<EntrataIsolato>(), altra.PerIsolato ?? new List<EntrataIsolato>());
 
@@ -76,15 +87,19 @@ namespace Taito.Simulazione
             int pizzo = cheSiPiegano * Parametri.CreditiPizzo;
             int uomini = UominiTotali(chi) + uominiInPiu;
             int denaro = fazione.Denaro + denaroInPiu + pizzo;
-            int lavoro = 0, pagati = 0, contributi = 0, isolati = 0, mantenimento = 0;
+            int lavoro = 0, pagati = 0, contributi = 0, isolati = 0, mantenimento = 0, usciteAffari = 0;
+            bool nonPagate = false;
+            var pagatiAffari = new List<int>();
             List<PagamentoEdificio> edifici = null;
+            List<VoceAffari> affari = ContoAffari(chi);
             if (fazione.InScena)
             {
                 lavoro = Parametri.CreditiLavoro;
                 isolati = IsolatiCheContribuiscono(chi, posizioni);
                 contributi = Contributi(chi, posizioni, scelta: true);
-                denaro += lavoro + contributi;
+                denaro += lavoro + contributi + Entrate(affari);
                 pagati = StipendiPagabili(denaro, uomini);
+                nonPagate = pagati < uomini;
                 denaro -= pagati * Parametri.StipendioUomo;
 
                 // Parte 3: il mantenimento, dopo gli stipendi, come allo scatto.
@@ -92,13 +107,58 @@ namespace Taito.Simulazione
                 {
                     edifici = Pagamenti(chi, denaro, SettimanaInCorso + 1);
                     foreach (PagamentoEdificio e in edifici)
+                    {
                         if (e.Pagato) mantenimento += e.Costo;
+                        if (e.Motivo == MotivoChiuso.CreditiInsufficienti) nonPagate = true;
+                    }
+
                     denaro -= mantenimento;
                 }
+
+                // Fermento 1: le uscite degli affari, come le paga lo scatto.
+                int prima = denaro;
+                nonPagate |= UsciteAffariPrevisto(fazione, affari, ref denaro, pagatiAffari);
+                usciteAffari = prima - denaro;
             }
 
             return new PrevisioneCrediti(fazione.Denaro + denaroInPiu, lavoro, pizzo, cheSiPiegano, uomini, pagati,
-                Parametri.StipendioUomo, denaro, contributi, isolati, mantenimento, edifici ?? new List<PagamentoEdificio>(), perIsolato);
+                Parametri.StipendioUomo, denaro, contributi, isolati, mantenimento, edifici ?? new List<PagamentoEdificio>(), perIsolato,
+                affari, usciteAffari) { UsciteNonPagate = nonPagate, PagatiAffari = pagatiAffari };
+        }
+
+        /// <summary>Le uscite degli affari con i crediti dati, come in <see cref="PagaGliAffari"/>, senza cambiare niente.</summary>
+        private bool UsciteAffariPrevisto(Fazione fazione, List<VoceAffari> conto, ref int denaro, List<int> pagati)
+        {
+            bool nonPagato = false;
+            foreach (VoceAffari v in conto)
+            {
+                if (!v.Uscita) continue;
+                int dovuto = -v.Crediti;
+                int prima = denaro;
+                switch (v.Tipo)
+                {
+                    case TipoVoceAffari.Perdita:
+                        if (denaro < dovuto) nonPagato = true;
+                        denaro = Math.Max(0, denaro - dovuto);
+                        break;
+                    case TipoVoceAffari.Clienti:
+                        for (int pagato = 0; pagato < dovuto; pagato += Parametri.CreditiCliente)
+                        {
+                            if (denaro >= Parametri.CreditiCliente) denaro -= Parametri.CreditiCliente;
+                            else nonPagato = true;
+                        }
+
+                        break;
+                    case TipoVoceAffari.Rata:
+                        if (denaro >= dovuto) denaro -= dovuto;
+                        else nonPagato = true;
+                        break;
+                }
+
+                pagati.Add(prima - denaro);
+            }
+
+            return nonPagato;
         }
 
         /// <summary>

@@ -13,10 +13,11 @@ namespace Taito.Gioco.Tests
     {
         private const IdFazione Tu = IdFazione.Giocatore;
 
-        private static ParametriSimulazione Gratis() => new ParametriSimulazione
+        /// <summary>Fermento 1: questi test sono dei 2 lotti, scritti prima delle caselle: girano con il fermento spento.</summary>
+        private static ParametriSimulazione Gratis() => Prova.SenzaFermento(new ParametriSimulazione
         {
             CostoAmbulatorioPagato = 0, CostoScuolaPagata = 0, CostoPolizia = 0, CostoParcoPagato = 0, CostoClinicaPagata = 0
-        };
+        });
 
         /// <summary>Una partita in cui l'isolato di partenza e' gia' tuo (se no il test non vale).</summary>
         private static Partita Nuova(ParametriSimulazione parametri = null, int seme = 3)
@@ -93,7 +94,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void SenzaEdifici_SoloIlParco()
         {
-            var par = new ParametriSimulazione { AmbulatorioPossibile = false, ScuolaPossibile = false, PoliziaPossibile = false };
+            var par = Prova.SenzaFermento(new ParametriSimulazione { AmbulatorioPossibile = false, ScuolaPossibile = false, PoliziaPossibile = false });
             Partita p = Nuova(par);
             CollectionAssert.AreEqual(new[] { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento },
                 MenuDelLotto.Di(p, Mio(p), 0).Tutte.Select(v => v.Voce.Tipo).ToArray());
@@ -124,11 +125,11 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Bilancio_AvvisaQualeEdificioChiude()
         {
-            Partita p = Nuova(new ParametriSimulazione
+            Partita p = Nuova(Prova.SenzaFermento(new ParametriSimulazione
             {
                 CostoAmbulatorioPagato = 0, CostoScuolaPagata = 0, SettimaneAmbulatorio = 1, SettimaneScuola = 1,
                 MantenimentoAmbulatorio = 500, MantenimentoScuola = 1
-            });
+            }));
             int mio = Mio(p);
             Assert.That(p.Esegui(Azione.Costruisci(Tu, TipoAzione.ScuolaAPagamento, mio)).Fatta, Is.True);
             Assert.That(p.Esegui(Azione.Costruisci(Tu, TipoAzione.AmbulatorioAPagamento, mio)).Fatta, Is.True);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Taito.Simulazione
 {
@@ -22,6 +23,7 @@ namespace Taito.Simulazione
             foreach (Isolato isolato in Quartiere.Isolati) tenuti[isolato.Id] = isolato.TenutoDa;
             double?[] meriti = MeritiAllInizio();
             bool[] pizzoPagato = PizzoPagatoAllInizio(inizio);
+            List<VoceAffari>[] conti = { ContoAffari(IdFazione.Giocatore), ContoAffari(IdFazione.Rivale) }; // fermento 1
 
             Passaparola(inizio);
             DiffondiSostegno(inizio);
@@ -40,12 +42,21 @@ namespace Taito.Simulazione
 
             bool rovesciato = Rivolte(Posizioni());
             AggiornaIsolati(Posizioni());
-            Stipendi(contributi);
+            bool[] nonPagati = Stipendi(contributi, conti);
             Ricarica();
             AssestaLaQualita(pizzoPagato);
+            if (Parametri.Attivita) AttivitaNelloScatto();
             ContaLeSettimaneAperte();
             AggiornaLeRichieste();
-            Mantenimento();
+            bool[] edificiNonPagati = Mantenimento();
+            foreach (Fazione fazione in _fazioni)
+            {
+                int i = (int)fazione.Id;
+                bool nonPagato = nonPagati[i] | edificiNonPagati[i];
+                if (conti[i].Count > 0) nonPagato |= PagaGliAffari(fazione, conti[i]);
+                ContaLaBancarotta(fazione, nonPagato);
+            }
+
             Settimana++;
             AggiornaAmbienti();
             Inaugurazioni();
@@ -71,7 +82,7 @@ namespace Taito.Simulazione
             foreach (Abitante abitante in Quartiere.Abitanti)
                 foreach (int conoscente in Quartiere.Rete.Conoscenti(abitante.Id))
                     foreach (Fazione fazione in _fazioni)
-                        if (inizio[conoscente].StaCon(fazione.Id))
+                        if (inizio[conoscente].SegueOSiPiega(fazione.Id)) // fermento 1c: chi lavora soltanto non ne parla
                             abitante.Incontra(fazione.Id);
         }
 
@@ -184,7 +195,9 @@ namespace Taito.Simulazione
                         Posizione posizione = inizio[abitante.Id];
                         double daPresidio = presidiato && posizione.SiPiega(fazione.Id) ? Parametri.FondoRancorePresidio : 0;
                         double daPizzo = PagaIlPizzo(isolato, fazione.Id, posizione) ? pizzo : 0;
+                        double daLavoro = FondoRancoreDelLavoro(abitante, fazione.Id); // fermento 1e
                         double fondo = daQuota > 0 ? daPresidio + daPizzo + daQuota : daPresidio + daPizzo;
+                        fondo += daLavoro;
                         double passo = (fondo - abitante.Rancore(fazione.Id)) * Parametri.QuotaRancoreASettimana;
 
                         if (passo < 0)
@@ -197,6 +210,7 @@ namespace Taito.Simulazione
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / fondo, Causa.Presidio);
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / fondo, Causa.Pizzo);
                             if (daQuota > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daQuota / fondo, Causa.Quota);
+                            if (daLavoro > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daLavoro / fondo, Causa.Lavoro);
                         }
 
                         // Quartiere vivo: il merito sposta il fondo verso chi tiene l'isolato (mai sotto 0), con la sua causa.
@@ -248,8 +262,8 @@ namespace Taito.Simulazione
                 foreach (Fazione fazione in _fazioni)
                 {
                     if (isolato.ChiusoA(fazione.Id, SettimanaInCorso)) continue; // V14
-                    Conta(isolato, fazione.Id, posizioni, out int seguaci, out int piegati);
-                    int conLei = (seguaci + piegati) * 100;
+                    Conta(isolato, fazione.Id, posizioni, out int seguaci, out int piegati, out int lavorano);
+                    int conLei = (seguaci + piegati + lavorano) * 100;
 
                     // Chi arriva al 60% lo prende anche se l'altro e' ancora al 40% esatto.
                     if (conLei >= abitanti * Parametri.PercentualeConquista)
@@ -268,13 +282,15 @@ namespace Taito.Simulazione
 
         /// <summary>§3.1, V15, V16: lavoro, stipendi, uomini che se ne vanno.</summary>
         /// <param name="contributi">Regole dei crediti, 2: i contributi di ogni fazione, contati a inizio scatto.</param>
-        private void Stipendi(int[] contributi)
+        /// <param name="conti">Fermento 1: il conto degli affari, contato a inizio scatto; qui entrano le entrate.</param>
+        /// <returns>Le fazioni che non hanno pagato tutti gli uomini.</returns>
+        private bool[] Stipendi(int[] contributi, List<VoceAffari>[] conti)
         {
             var nonPagati = new bool[2];
             foreach (Fazione fazione in _fazioni)
             {
                 if (!fazione.InScena) continue;
-                fazione.Denaro += Parametri.CreditiLavoro + contributi[(int)fazione.Id];
+                fazione.Denaro += Parametri.CreditiLavoro + contributi[(int)fazione.Id] + Entrate(conti[(int)fazione.Id]);
                 int uomini = UominiTotali(fazione.Id);
                 int pagati = StipendiPagabili(fazione.Denaro, uomini);
                 fazione.Denaro -= pagati * Parametri.StipendioUomo;
@@ -290,6 +306,8 @@ namespace Taito.Simulazione
                 if (altra.InScena && UominiTotali(altra.Id) > 0 && altra.Denaro >= Parametri.StipendioUomo)
                     altra.UominiNonAssegnati++;
             }
+
+            return nonPagati;
         }
 
         /// <summary>V15: prima tra i non assegnati, poi dall'isolato con piu' uomini. Falso se non ne ha.</summary>
@@ -345,6 +363,7 @@ namespace Taito.Simulazione
             if (arrestato) return EsitoPartita.Arrestato;
             if (rovesciato) return EsitoPartita.RovesciatoDaUnaRivolta;
             if (giocatore.SettimaneSenzaNessuno >= Parametri.SettimanePerAbbandono) return EsitoPartita.Abbandonato;
+            if (Parametri.Bancarotta && giocatore.SettimaneSenzaPagare >= Parametri.SettimaneBancarotta) return EsitoPartita.Bancarotta;
             if (Fazione(IdFazione.Rivale).SettimaneInVantaggio >= Parametri.SettimanePerVittoria) return EsitoPartita.BattutoDalRivale;
             if (giocatore.SettimaneInVantaggio >= Parametri.SettimanePerVittoria) return EsitoPartita.VittoriaPerControllo;
             if (Settimana < Impostazioni.Durata) return EsitoPartita.InCorso;
@@ -369,14 +388,20 @@ namespace Taito.Simulazione
             }
         }
 
-        private static void Conta(Isolato isolato, IdFazione fazione, Posizione[] posizioni, out int seguaci, out int piegati)
+        private static void Conta(Isolato isolato, IdFazione fazione, Posizione[] posizioni, out int seguaci, out int piegati) =>
+            Conta(isolato, fazione, posizioni, out seguaci, out piegati, out _);
+
+        /// <summary>Fermento 1c: chi lavora per la fazione conta a parte (per il 60% e il 40%, non per le rivolte).</summary>
+        private static void Conta(Isolato isolato, IdFazione fazione, Posizione[] posizioni, out int seguaci, out int piegati, out int lavorano)
         {
             seguaci = 0;
             piegati = 0;
+            lavorano = 0;
             foreach (Abitante abitante in isolato.Abitanti)
             {
                 if (posizioni[abitante.Id].Segue(fazione)) seguaci++;
                 else if (posizioni[abitante.Id].SiPiega(fazione)) piegati++;
+                else if (posizioni[abitante.Id].LavoraPer(fazione)) lavorano++;
             }
         }
     }

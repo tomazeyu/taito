@@ -60,7 +60,7 @@ namespace Taito.Gioco
                 case TipoAzione.Demolire: return "Demolire";
                 case TipoAzione.CambiareQuota: return "Cambiare la quota";
                 case TipoAzione.Promettere: return "Promettere";
-                default: return null;
+                default: return NomeFermento(tipo);
             }
         }
 
@@ -89,7 +89,7 @@ namespace Taito.Gioco
                     return $"Nessuna: {EffettoQuota(Quota.Nessuna, p)} Normale: {EffettoQuota(Quota.Normale, p)} Alta: {EffettoQuota(Quota.Alta, p)} Vale dallo scatto, poi resta ferma {p.SettimaneQuotaFerma} settimane.";
                 case TipoAzione.Promettere:
                     return $"Altre {p.SettimanePromessa} settimane per rispondere alla richiesta; se poi non la esaudisci: sostegno -{Numero(p.CaloPromessaMancata)} e coesione -{Numero(p.CoesionePromessaMancata)}.";
-                default: return "";
+                default: return EffettoFermento(tipo, p) ?? "";
             }
         }
 
@@ -97,7 +97,10 @@ namespace Taito.Gioco
         {
             switch (motivo)
             {
-                case MotivoRifiuto.LottiPieni: return $"I lotti dell'isolato sono pieni ({p.LottiPerIsolato}): per costruire bisogna demolire qualcosa.";
+                case MotivoRifiuto.LottiPieni:
+                    return p.CaselleEPiccoli
+                        ? $"Non c'è posto: il fondo dell'isolato ha {p.CasellePerIsolato} caselle e un edificio intero ne vuole 2 della stessa metà. Per costruire bisogna demolire qualcosa."
+                        : $"I lotti dell'isolato sono pieni ({p.LottiPerIsolato}): per costruire bisogna demolire qualcosa.";
                 case MotivoRifiuto.EdificioGiaPresente: return "Qui ce n'è già uno.";
                 case MotivoRifiuto.PoliziaGiaPresente: return "Nel quartiere c'è già un posto di polizia: se ne fa uno solo, per tutti.";
                 case MotivoRifiuto.AmbulatorioMancante: return "La clinica si fa ingrandendo un ambulatorio aperto.";
@@ -110,10 +113,10 @@ namespace Taito.Gioco
                 case MotivoRifiuto.QuotaFerma: return $"Dopo un cambio la quota resta ferma {p.SettimaneQuotaFerma} settimane.";
                 case MotivoRifiuto.NessunaRichiesta: return "Qui non c'è una richiesta a cui rispondere.";
                 case MotivoRifiuto.GiaPromesso: return "Hai già promesso: si promette una volta sola.";
-                case MotivoRifiuto.LottoOccupato: return "Questo lotto è occupato: scegline uno libero.";
+                case MotivoRifiuto.LottoOccupato: return "Questa casella è occupata: scegline una libera.";
                 case MotivoRifiuto.QuotaAltaBloccata:
                     return $"Hai abbassato la quota perché te l'hanno chiesto: la quota alta qui non si rimette per {p.SettimaneQuotaAltaBloccata} settimane.";
-                default: return null;
+                default: return RifiutoFermento(motivo, p);
             }
         }
 
@@ -121,7 +124,7 @@ namespace Taito.Gioco
         {
             switch (motivo)
             {
-                case MotivoRifiuto.LottiPieni: return "lotti pieni";
+                case MotivoRifiuto.LottiPieni: return "niente posto";
                 case MotivoRifiuto.EdificioGiaPresente: return "c'è già";
                 case MotivoRifiuto.PoliziaGiaPresente: return "polizia già fatta";
                 case MotivoRifiuto.AmbulatorioMancante: return "serve l'ambulatorio";
@@ -134,9 +137,9 @@ namespace Taito.Gioco
                 case MotivoRifiuto.QuotaFerma: return "quota ferma";
                 case MotivoRifiuto.NessunaRichiesta: return "nessuna richiesta";
                 case MotivoRifiuto.GiaPromesso: return "già promesso";
-                case MotivoRifiuto.LottoOccupato: return "lotto occupato";
+                case MotivoRifiuto.LottoOccupato: return "casella occupata";
                 case MotivoRifiuto.QuotaAltaBloccata: return "alta bloccata";
-                default: return null;
+                default: return MotivoBreveFermento(motivo);
             }
         }
 
@@ -183,13 +186,23 @@ namespace Taito.Gioco
         // ---------------------------------------------------------------- parte 4: il menu dei lotti
 
         /// <summary>"Ambulatorio · isolato 5, lotto 1"; "Lotto libero · isolato 5, lotto 2".</summary>
-        public static string TitoloLotto(Partita p, int isolato, int lotto, TipoEdificio? tipo, IdFazione? di) =>
-            $"{(tipo.HasValue ? Maiuscola(NomeEdificio(tipo.Value)) : "Lotto libero")} · isolato {isolato}, lotto {lotto + 1}";
+        public static string TitoloLotto(Partita p, int isolato, int lotto, TipoEdificio? tipo, IdFazione? di)
+        {
+            if (p.Parametri.CaselleEPiccoli)
+                return $"{(tipo.HasValue ? Maiuscola(NomeEdificio(tipo.Value)) : "Casella libera")} · isolato {isolato}, casella {lotto + 1}";
+            return $"{(tipo.HasValue ? Maiuscola(NomeEdificio(tipo.Value)) : "Lotto libero")} · isolato {isolato}, lotto {lotto + 1}";
+        }
 
-        public static string LottoLibero(Partita p, Isolato qui) =>
-            qui.TenutoDa == IdFazione.Giocatore
-                ? $"Qui si può costruire. Lotti liberi nell'isolato: {p.LottiLiberi(qui)} su {p.Parametri.LottiPerIsolato}."
-                : "Si costruisce solo negli isolati tuoi.";
+        public static string LottoLibero(Partita p, Isolato qui)
+        {
+            ParametriSimulazione par = p.Parametri;
+            bool attivita = par.AttivitaPossibili && qui.TenutoDa != IdFazione.Rivale;
+            if (qui.TenutoDa != IdFazione.Giocatore)
+                return attivita ? "I servizi si costruiscono solo negli isolati tuoi; qui puoi aprire un'attività." : "Si costruisce solo negli isolati tuoi.";
+            if (par.CaselleEPiccoli)
+                return $"Qui si può costruire. Caselle libere nell'isolato: {p.CaselleLibere(qui)} su {p.NumeroCaselle}. Un piccolo prende questa casella, un intero tutta la metà.";
+            return $"Qui si può costruire. Lotti liberi nell'isolato: {p.LottiLiberi(qui)} su {par.LottiPerIsolato}.";
+        }
 
         public static string StatoParcoNelLotto(Partita p, Isolato qui) => Maiuscola(ParcoQui(p, qui.Id) ?? "parco");
 
@@ -376,12 +389,32 @@ namespace Taito.Gioco
         public static string LottoInBreve(Partita p, Isolato qui, int lotto)
         {
             int settimana = p.SettimanaInCorso;
-            if (MenuDelLotto.ParcoNelLotto(qui, lotto))
-                return $"Lotto {lotto + 1}: parco, {(qui.Parco(settimana) == StatoParco.Cantiere ? "in cantiere" : "pronto")}";
-            Edificio e = MenuDelLotto.EdificioNelLotto(qui, lotto);
-            if (e == null) return $"Lotto {lotto + 1}: libero";
-            string stato = !e.Pronto(settimana) ? "in cantiere" : e.Aperto(settimana) ? "aperto" : "chiuso";
-            return $"Lotto {lotto + 1}: {NomeEdificio(e.Tipo(settimana))}, {stato}";
+            string nome = p.Parametri.CaselleEPiccoli ? "Casella" : "Lotto";
+            if (MenuDelLotto.ParcoSullaCasella(p, qui, lotto))
+                return $"{nome} {lotto + 1}: parco{(qui.ParcoPiccolo(settimana) && p.Parametri.CaselleEPiccoli ? " piccolo" : "")}, {(qui.Parco(settimana) == StatoParco.Cantiere ? "in cantiere" : "pronto")}";
+            Edificio e = MenuDelLotto.EdificioSullaCasella(p, qui, lotto);
+            if (e != null)
+            {
+                string stato = !e.Pronto(settimana) ? "in cantiere" : e.Aperto(settimana) ? "aperto" : "chiuso";
+                string piccolo = e.Piccolo(settimana) && p.Parametri.CaselleEPiccoli ? " piccolo" : "";
+                return $"{nome} {lotto + 1}: {NomeEdificio(e.Tipo(settimana))}{piccolo}, {stato}";
+            }
+
+            Attivita a = MenuDelLotto.AttivitaSullaCasella(p, qui, lotto);
+            if (a != null) return $"{nome} {lotto + 1}: {AttivitaInBreve(p, a)}";
+            return qui.Macerie(lotto) ? $"{nome} {lotto + 1}: macerie" : $"{nome} {lotto + 1}: libera";
+        }
+
+        /// <summary>"negozio tuo, aperto"; "bancarella indipendente".</summary>
+        public static string AttivitaInBreve(Partita p, Attivita a)
+        {
+            int settimana = p.SettimanaInCorso;
+            int livello = Math.Max(1, a.LivelloPronto(settimana));
+            bool f = Femminile(a.Ramo, livello);
+            string di = a.Indipendente ? "indipendente" : a.Di == IdFazione.Giocatore ? (f ? "tua" : "tuo") : "del rivale";
+            string stato = a.InCantiere(settimana) ? "in cantiere" : a.InSciopero ? "in sciopero" : a.Chiusa(settimana) ? (f ? "chiusa" : "chiuso") : (f ? "aperta" : "aperto");
+            string dove = a.Casella < 0 ? " (marciapiede)" : "";
+            return $"{Maiuscola(NomeAttivita(a.Ramo, livello))} {di}, {stato}{dove}";
         }
 
         // ---------------------------------------------------------------- parte 4: guida
@@ -406,13 +439,16 @@ namespace Taito.Gioco
         }
 
         public const string LegendaEdifici = "edificio in fondo all'isolato (clic: il menu del lotto); grigio con le assi: chiuso";
+        public const string LegendaCaselle = "edificio o attività in fondo all'isolato (clic: il menu della casella); grigio con le assi: chiuso";
 
         public static List<string> GuidaCostruireBasi(ParametriSimulazione p)
         {
             var righe = new List<string>();
             if (MenuDelLotto.ConLotti(p))
             {
-                righe.Add($"Ogni isolato ha {p.LottiPerIsolato} lotti, in fondo. Clic su un lotto: il menu con parco, ambulatorio, scuola e polizia, con costo, settimane, mantenimento ed effetto; su un edificio: ingrandire, chiudere o riaprire, demolire.");
+                righe.Add(p.CaselleEPiccoli
+                    ? $"Ogni isolato ha {p.CasellePerIsolato} caselle in fila, in fondo: un edificio intero prende le 2 caselle di una metà, uno piccolo una. Clic su una casella: il menu con parco, ambulatorio, scuola e polizia, intero e piccolo uno accanto all'altro, con costo, settimane, mantenimento ed effetto; su un edificio: ampliare, ingrandire, chiudere o riaprire, demolire."
+                    : $"Ogni isolato ha {p.LottiPerIsolato} lotti, in fondo. Clic su un lotto: il menu con parco, ambulatorio, scuola e polizia, con costo, settimane, mantenimento ed effetto; su un edificio: ingrandire, chiudere o riaprire, demolire.");
                 righe.Add("Un edificio resta all'isolato: lavora per chi lo tiene, e chi lo tiene ne paga il mantenimento ogni settimana, dopo gli stipendi, dal più vecchio. Se i crediti non bastano, gli ultimi restano chiusi e non fanno niente.");
             }
 
@@ -422,6 +458,7 @@ namespace Taito.Gioco
                 righe.Add($"Richieste: in un isolato tuo da almeno {p.SettimaneTenutoPerRichiesta} settimane gli abitanti chiedono quello che manca. Hai {p.SettimaneRisposta} settimane per farlo; «Prometti» ne dà altre {p.SettimanePromessa}, ma mancare la promessa costa il doppio.");
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
                 righe.Add("Bilancio (F9, o clic su Denaro o sulla barretta del saldo): entrate e uscite della settimana isolato per isolato, che cosa chiuderà, i crediti tra 4 settimane. Vista Soldi (F8): quali isolati rendono e quali costano.");
+            righe.AddRange(GuidaFermentoBasi(p));
             return righe;
         }
 
@@ -437,6 +474,7 @@ namespace Taito.Gioco
             if (p.RichiestePossibili) righe.Add("«chiedono · 3» sulla targa: una richiesta degli abitanti e le settimane che restano per rispondere.");
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
                 righe.Add("Barretta accanto a Denaro: il saldo della settimana, zero al centro; verde verso destra se guadagni, rossa verso sinistra se perdi. Le spese di un'azione non la spostano.");
+            righe.AddRange(GuidaFermentoSimboli(p));
             return righe;
         }
 

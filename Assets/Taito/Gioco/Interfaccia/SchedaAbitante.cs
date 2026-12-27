@@ -91,6 +91,14 @@ namespace Taito.Gioco
                         fissa.Add(RigaAzione(voce, p, fai, suggerimento, Frasi.NomeOrdineOppureRevoca(voce.Azione)));
             }
 
+            // Fermento 4: le scelte delle storie che la riguardano.
+            List<Ricordo> ricordi = p.RicordiDi(id);
+            if (ricordi.Count > 0)
+            {
+                fissa.Add(Testo(Frasi.TitoloRicordi, "sezione"));
+                foreach (Ricordo r in ricordi) fissa.Add(Testo(Frasi.Ricordo(r), "piccolo"));
+            }
+
             scheda.Add(Testo("PERCHÉ È CAMBIATA", "sezione"));
             var cause = new ScrollView(ScrollViewMode.Vertical);
             cause.AddToClassList("cause");

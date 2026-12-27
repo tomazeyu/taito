@@ -330,7 +330,7 @@ namespace Taito.Gioco
 
             _previsioneSoldi = null;
             for (int i = 0; i < _blocchi.Count; i++)
-                _blocchi[i].Verso(ColoreBlocco(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
+                _blocchi[i].Verso(ColoreConBuio(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
             foreach (Pedina pedina in _pedine) pedina.Verso(AspettoNellaVista(pedina.Abitante));
 
@@ -343,6 +343,7 @@ namespace Taito.Gioco
             AggiornaAspetti();
             AggiornaLavoro();
             AggiornaLavori();
+            AggiornaSituazioni();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>

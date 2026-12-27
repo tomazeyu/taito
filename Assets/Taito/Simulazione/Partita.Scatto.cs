@@ -59,11 +59,14 @@ namespace Taito.Simulazione
             }
 
             CollaboratoriAlLavoro(); // fermento 2e, dopo i pagamenti
+            SituazioniNelloScatto(); // fermento 4: la corruzione
 
             Settimana++;
+            Contagi(); // fermento 4
             AggiornaAmbienti();
             Inaugurazioni();
             InauguraIlCampo(); // fermento 2a
+            Vota(); // fermento 4: le elezioni a meta' partita
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
             if (Esito != EsitoPartita.InCorso) return;
 

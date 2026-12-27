@@ -807,6 +807,105 @@ namespace Taito.Simulazione
         public int LarghezzaIncerto { get; init; } = 30;
         public int SettimaneVistoDaVicino { get; init; } = 4;
 
+        // --- Fermento parte 4: situazioni (tutto [inventata per il gioco]) ---
+
+        /// <summary>4: un evento a caso ogni 4-6 settimane (invece di 6-8), uno solo a settimana, nessuno nelle ultime 3.</summary>
+        public bool EventiPiuFitti { get; init; } = true;
+        public int IntervalloEventiMinimoFitti { get; init; } = 4;
+        public int IntervalloEventiMassimoFitti { get; init; } = 6;
+        public int SettimaneFinaliSenzaEventi { get; init; } = 3;
+
+        /// <summary>Influenza: un isolato con salute sotto 35, senza clinica li' o accanto.</summary>
+        public bool InfluenzaPossibile { get; init; } = true;
+        public double SaluteInfluenza { get; init; } = 35;
+        public int CostoCurare { get; init; } = 40;
+        public int CostoCurareConAmbulatorio { get; init; } = 20;
+        public double SaluteCurare { get; init; } = 15;
+        public int TempoViciniInfluenza { get; init; } = 3;
+        public double SaluteVicini { get; init; } = 8;
+        public double CoesioneViciniInfluenza { get; init; } = 3;
+        public double CaloSaluteInfluenza { get; init; } = 10;
+        public int SettimaneContagio { get; init; } = 2;
+        public double SaluteContagio { get; init; } = 45;
+
+        /// <summary>Il lotto conteso: un tuo isolato con una bancarella indipendente e una meta' libera, senza parco.</summary>
+        public bool LottoContesoPossibile { get; init; } = true;
+        public double QuotaParcoConteso { get; init; } = 0.5;
+        public double SostegnoGestoreConteso { get; init; } = 10;
+        public double SostegnoAltriConteso { get; init; } = 3;
+        public double CoesioneConteso { get; init; } = 5;
+
+        /// <summary>I negozianti contro il supermercato: quando ne inizi uno con negozi indipendenti li' o accanto.</summary>
+        public bool NegoziantiPossibile { get; init; } = true;
+        public double QuotaAccordo { get; init; } = 0.75;
+        public int CostoNegozioDeiNegozianti { get; init; } = 60;
+
+        /// <summary>Incendio: un edificio o un'attivita' tua in un tuo isolato resta chiuso finche' non lo ripari.</summary>
+        public bool IncendioPossibile { get; init; } = true;
+        public double QuotaRiparare { get; init; } = 0.4;
+        public int TempoRiparareConIVicini { get; init; } = 3;
+        public int PersoneRiparareConIVicini { get; init; } = 3;
+        public int TempoRiparare { get; init; } = 1;
+
+        /// <summary>Blackout: un tuo isolato e un confinante, 2 settimane: tutto chiuso, ambiente -10.</summary>
+        public bool BlackoutPossibile { get; init; } = true;
+        public int SettimaneBlackout { get; init; } = 2;
+        public double AmbienteBlackout { get; init; } = 10;
+        public int CostoSquadraPrivata { get; init; } = 30;
+        public int TempoViciniBlackout { get; init; } = 2;
+        public double CoesioneBlackout { get; init; } = 5;
+        public double SostegnoBlackout { get; init; } = 3;
+
+        /// <summary>Il poliziotto chiude un occhio: 2 settimane dopo che la banda rivale ha corrotto il posto.</summary>
+        public bool PoliziottoPossibile { get; init; } = true;
+        public int SettimanePoliziotto { get; init; } = 2;
+        public double SospettoPoliziotto { get; init; } = 20;
+        public int CostoPagareDiPiu { get; init; } = 60;
+
+        /// <summary>Corrompere il posto di polizia: per 8 settimane non fa effetto contro chi corrompe; ogni settimana il 10% di essere scoperto.</summary>
+        public bool CorromperePossibile { get; init; } = true;
+        public int UominiCorrompere { get; init; } = 2;
+        public int CostoCorrompere { get; init; } = 80;
+        public int TempoCorrompere { get; init; } = 1;
+        public int SettimaneCorrotto { get; init; } = 8;
+        public double ProbabilitaCorruzioneScoperta { get; init; } = 0.10;
+        public double SospettoCorruzioneScoperta { get; init; } = 20;
+
+        /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
+        public bool ElezioniPossibili { get; init; } = true;
+        public int SettimaneCampagna { get; init; } = 4;
+        public double QuotaCampagna { get; init; } = 1.5;
+        public double SostegnoVotoLibero { get; init; } = 30;
+        public int PremioElezioni { get; init; } = 100;
+        public int SettimaneEdificiAMeta { get; init; } = 8;
+        public double QuotaEdificiElezioni { get; init; } = 0.5;
+
+        /// <summary>Storie delle persone: una per volta, 3 momenti a 3-5 settimane l'uno dall'altro.</summary>
+        public bool StoriePossibili { get; init; } = true;
+        public int SettimaneTraMomentiMinimo { get; init; } = 3;
+        public int SettimaneTraMomentiMassimo { get; init; } = 5;
+        /// <summary>Una storia comincia solo se restano almeno tante settimane prima di quelle senza eventi.</summary>
+        public int SettimanePerUnaStoria { get; init; } = 10;
+        public int SettimaneTestimone { get; init; } = 8;
+        public int SettimaneVetrinaRotta { get; init; } = 2;
+        public int TempoStoriaPiccolo { get; init; } = 1;
+        public int TempoStoriaGrande { get; init; } = 2;
+        public int CostoStoriaBasso { get; init; } = 20;
+        public int CostoStoriaMedio { get; init; } = 30;
+        public int CostoStoriaAlto { get; init; } = 40;
+        public double SostegnoStoriaPiccolo { get; init; } = 5;
+        public double SostegnoStoria { get; init; } = 10;
+        public double SostegnoStoriaMedio { get; init; } = 15;
+        /// <summary>Correzione 6: "farne una militante" e "prenderla come uomo" danno +15, non portano di colpo a 85.</summary>
+        public double SostegnoStoriaGrande { get; init; } = 15;
+        public double SostegnoStoriaConoscenti { get; init; } = 3;
+        public double CaloStoria { get; init; } = 5;
+        public double PauraStoriaPiccola { get; init; } = 5;
+        public double PauraStoria { get; init; } = 10;
+        public double CoesioneStoriaPiccola { get; init; } = 3;
+        public double CoesioneStoria { get; init; } = 5;
+        public double SospettoStoria { get; init; } = 5;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 
@@ -822,5 +921,8 @@ namespace Taito.Simulazione
 
         /// <summary>Fermento 1: ci sono le caselle per le attivita'.</summary>
         internal bool Attivita => NegoziIndipendenti || AttivitaPossibili;
+
+        /// <summary>Fermento 4: un evento nuovo, o le storie, entrano tra quelli a caso (con il loro generatore).</summary>
+        internal bool EventiNuovi => InfluenzaPossibile || LottoContesoPossibile || IncendioPossibile || BlackoutPossibile || StoriePossibili;
     }
 }

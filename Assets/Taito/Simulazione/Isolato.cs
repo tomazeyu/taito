@@ -197,6 +197,12 @@ namespace Taito.Simulazione
         internal void Limita(IdFazione fazione, int finoA) => _limiteFinoA[(int)fazione] = System.Math.Max(_limiteFinoA[(int)fazione], finoA);
 
         /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>
+        /// <summary>Fermento 4: blackout fino a questa settimana compresa (0: mai).</summary>
+        public int BuioFinoA { get; internal set; }
+
+        /// <summary>Fermento 4: influenza non curata: dalla settimana del contagio i confinanti deboli si ammalano (0: niente).</summary>
+        public int ContagioIn { get; internal set; }
+
         internal Isolato Copia(Abitante[] abitanti)
         {
             var copia = new Isolato(Id, 0, 0, abitanti)
@@ -223,7 +229,9 @@ namespace Taito.Simulazione
                 ParcoNatoPiccolo = ParcoNatoPiccolo,
                 ParcoAmpliatoDa = ParcoAmpliatoDa,
                 SettimaneQualitaBuona = SettimaneQualitaBuona,
-                SettimaneQualitaCattiva = SettimaneQualitaCattiva
+                SettimaneQualitaCattiva = SettimaneQualitaCattiva,
+                BuioFinoA = BuioFinoA,
+                ContagioIn = ContagioIn
             };
             foreach (Edificio e in _edifici) copia._edifici.Add(e.Copia());
             foreach (Attivita a in _attivita) copia._attivita.Add(a.Copia());

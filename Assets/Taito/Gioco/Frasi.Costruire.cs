@@ -239,6 +239,8 @@ namespace Taito.Gioco
         private static string PercheChiuso(Partita p, Isolato qui, Edificio e)
         {
             if (e.ChiusoDaChiTiene) return "l'ha chiuso chi tiene l'isolato";
+            if (e.Incendiato) return "è bruciato: resta chiuso finché non lo ripari"; // fermento 4
+            if (p.SettimanaInCorso <= e.SpentoFinoA) return $"manca la corrente fino alla settimana {e.SpentoFinoA}";
             if (qui.TenutoDa == null) return "l'isolato non è di nessuno, e nessuno paga il mantenimento";
             if (qui.TenutoDa == IdFazione.Rivale && p.Rivale == TipoRivale.BandaDelMercato) return "la banda non paga i servizi";
             return "i crediti non bastavano per il mantenimento";
@@ -253,6 +255,8 @@ namespace Taito.Gioco
                 case MotivoChiuso.CreditiInsufficienti: return "i crediti non bastano";
                 case MotivoChiuso.IsolatoDiNessuno: return "isolato di nessuno";
                 case MotivoChiuso.BandaRivale: return "la banda non paga";
+                case MotivoChiuso.Incendiato: return "bruciato";
+                case MotivoChiuso.AlBuio: return "senza corrente";
                 default: return "aperto";
             }
         }
@@ -465,6 +469,7 @@ namespace Taito.Gioco
                 righe.Add("Bilancio (F9, o clic su Denaro o sulla barretta del saldo): entrate e uscite della settimana isolato per isolato, che cosa chiuderà, i crediti tra 4 settimane. Vista Soldi (F8): quali isolati rendono e quali costano.");
             righe.AddRange(GuidaFermentoBasi(p));
             righe.AddRange(GuidaLavoriBasi(p));
+            righe.AddRange(GuidaSituazioniBasi(p));
             return righe;
         }
 
@@ -482,6 +487,7 @@ namespace Taito.Gioco
                 righe.Add("Barretta accanto a Denaro: il saldo della settimana, zero al centro; verde verso destra se guadagni, rossa verso sinistra se perdi. Le spese di un'azione non la spostano.");
             righe.AddRange(GuidaFermentoSimboli(p));
             righe.AddRange(GuidaLavoriSimboli(p));
+            righe.AddRange(GuidaSituazioniSimboli(p));
             return righe;
         }
 

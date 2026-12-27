@@ -109,7 +109,13 @@ namespace Taito.Simulazione
         Collaboratore,
 
         /// <summary>Fermento 2g: un uomo portato via, o l'imboscata.</summary>
-        PortareVia
+        PortareVia,
+
+        /// <summary>Fermento 4: una situazione (lotto conteso, blackout).</summary>
+        Situazione,
+
+        /// <summary>Fermento 4: un momento di una storia.</summary>
+        Storia
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -98,7 +98,9 @@ namespace Taito.Simulazione
                 case TipoAzione.ChiedereUnPrestito:
                     return CostoAttivita(azione);
                 default:
-                    return AzioneDeiLavori(tipo) ? CostoLavori(azione) : (p.TempoAzione, 0);
+                    return AzioneDeiLavori(tipo) ? CostoLavori(azione)
+                        : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
+                        : (p.TempoAzione, 0);
             }
         }
 
@@ -159,6 +161,8 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Denunciare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    // Fermento 4, correzione 6: il negoziante tenuto come testimone vale anche se hai denunciato da poco.
+                    if (chi == IdFazione.Giocatore && TestimoneTenuto == abitante.Id && Fazione(altra).InScena) return MotivoRifiuto.Nessuno;
                     int ultima = Fazione(chi).UltimaDenuncia; // 0: mai denunciato
                     if (ultima > 0 && settimana < ultima + Parametri.SettimaneTraDenunce) return MotivoRifiuto.GiaDenunciatoDiRecente;
                     bool valido = Fazione(altra).InScena && PosizioneDi(abitante).Segue(chi)
@@ -234,7 +238,9 @@ namespace Taito.Simulazione
                     return dove.DifesoDa(altra, settimana) ? MotivoRifiuto.IsolatoDifeso : MotivoRifiuto.Nessuno;
 
                 default:
-                    return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione) : MotivoRifiuto.BersaglioNonValido;
+                    return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione)
+                        : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
+                        : MotivoRifiuto.BersaglioNonValido;
             }
         }
 
@@ -309,7 +315,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere: Promette(chi); break;
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
                 default:
-                    if (!ApplicaLavori(azione, esito)) ApplicaAttivita(azione, esito);
+                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione)) ApplicaAttivita(azione, esito);
                     break;
             }
         }
@@ -345,12 +351,13 @@ namespace Taito.Simulazione
 
         /// <summary>V60: l'assemblea dell'attivista rivale in un isolato tuo apre un evento.</summary>
         private bool ConDilemma(IdFazione chi, Isolato isolato) =>
-            chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore;
+            chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore
+            && !(Parametri.EventiPiuFitti && _settimanaUltimoEvento == SettimanaInCorso); // fermento 4: un evento a settimana
 
         private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1)
         {
             List<Abitante> partecipanti = Partecipanti(isolato, chi);
-            double sostegno = quota * Math.Min(Parametri.SostegnoAssembleaMassimo,
+            double sostegno = quota * QuotaCampagna * Math.Min(Parametri.SostegnoAssembleaMassimo, // fermento 4: elezioni
                 Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
 
             var ids = new List<int>();
@@ -447,14 +454,14 @@ namespace Taito.Simulazione
         }
 
         /// <summary>A6, V33, V34.</summary>
-        private void Denuncia(Abitante testimone, IdFazione chi, EsitoAzione esito)
+        private void Denuncia(Abitante testimone, IdFazione chi, EsitoAzione esito, IRng dado = null)
         {
             Fazione denunciata = Fazione(Altra(chi));
             Fazione(chi).UltimaDenuncia = SettimanaInCorso;
             ChiudiLaCopertura(denunciata.Id); // fermento 1f
             AggiungiSospetto(denunciata, Parametri.SospettoDenuncia + SospettoDelCovo(denunciata.Id)); // fermento 2a
 
-            if (_rng.ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
+            if ((dado ?? _rng).ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
             esito.Scoperta = true;
             denunciata.Scopre(testimone.Id);
         }

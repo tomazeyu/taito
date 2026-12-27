@@ -202,6 +202,8 @@
 .avviso-conto.tuo .avviso-conto-casella { border-color: rgb(96, 165, 250); }
 .avviso-conto.tuo .avviso-conto-casella.piena { background-color: rgb(96, 165, 250); }
 .avviso-conto-riga { font-size: 16px; color: rgb(226, 232, 228); }
+.avviso-elezioni { margin-top: 6px; padding: 5px 12px; border-radius: 8px; border-width: 2px; border-color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.94); font-size: 16px; color: rgb(226, 232, 228); white-space: normal; max-width: 720px; -unity-text-align: middle-center; }
+.targa-voti { -unity-font-style: bold; color: rgb(250, 204, 21); margin-left: 4px; }
 /* T27: la storia nella finestra di fine partita. */
 .finestra.fine-con-storia { width: 780px; }
 .fine-storia { flex-direction: row; margin-top: 8px; margin-bottom: 6px; }

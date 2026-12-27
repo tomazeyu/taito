@@ -347,7 +347,7 @@ namespace Taito.Simulazione
             bool attivistaRivale = Rivale == TipoRivale.AttivistaRivale && Fazione(altra).InScena;
             foreach (Abitante a in invitati)
             {
-                Convince(a, chi, p.SostegnoFesta * quota * FattoreRiunioni(a), Causa.Festa); // 3a
+                Convince(a, chi, p.SostegnoFesta * quota * QuotaCampagna * FattoreRiunioni(a), Causa.Festa); // 3a, 4: elezioni
                 if (attivistaRivale) Varia(a, altra, Grandezza.Sostegno, p.SostegnoFestaAttivistaRivale, Causa.Festa);
                 if (rovinata) Varia(a, altra, Grandezza.Paura, p.PauraFestaRovinata, Causa.Festa);
                 esito.ListaCoinvolti.Add(a.Id);
@@ -375,7 +375,8 @@ namespace Taito.Simulazione
             foreach (Abitante a in isolato.Abitanti)
             {
                 if (Fazione(altra).InScena && PosizioneDi(a).StaCon(altra)) continue;
-                double quanto = Math.Min(p.SostegnoVolantini * FattoreTestardaggine(a) * FattoreRiunioni(a), p.LimiteVolantini - a.Sostegno(chi)); // 3a
+                double quanto = Math.Min(p.SostegnoVolantini * QuotaCampagna * FattoreTestardaggine(a) * FattoreRiunioni(a), // 3a, 4: elezioni
+                    p.LimiteVolantini - a.Sostegno(chi));
                 if (quanto > 0)
                 {
                     Spinge(a, chi, quanto, Causa.Volantini);

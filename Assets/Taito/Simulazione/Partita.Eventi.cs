@@ -71,19 +71,54 @@ namespace Taito.Simulazione
                 return;
             }
 
+            // Fermento 4: nessun evento nelle ultime 3 settimane.
+            if (Parametri.EventiPiuFitti && SettimanaInCorso > Impostazioni.Durata - Parametri.SettimaneFinaliSenzaEventi) return;
+
+            // Fermento 4: gli eventi a scatto vengono prima di quello a caso (uno solo a settimana).
+            if (_supermercatoNuovo >= 0)
+            {
+                Apri(TipoEvento.NegoziantiControIlSupermercato);
+                if (EventoInAttesa != null) return;
+            }
+
+            if (_poliziottoIn > 0 && SettimanaInCorso >= _poliziottoIn)
+            {
+                Apri(TipoEvento.PoliziottoChiudeUnOcchio);
+                if (EventoInAttesa != null) return;
+            }
+
+            // Fermento 4: con una storia aperta, il suo momento prende il posto dell'evento a caso.
+            if (_storia != null)
+            {
+                if (Settimana >= _storia.Prossimo) Apri(_storia.Tipo);
+                return;
+            }
+
             if (Settimana < _prossimoEvento) return;
 
             var possibili = new List<TipoEvento>();
             foreach (TipoEvento tipo in new[] { TipoEvento.PizzoAlNegoziante, TipoEvento.ChiudeLaFabbrica })
                 if (Possibile(tipo)) possibili.Add(tipo);
+            if (Parametri.EventiNuovi)
+            {
+                possibili.AddRange(SituazioniACaso());
+                possibili.AddRange(StorieDaIniziare());
+            }
+
             if (possibili.Count == 0) return; // slitta allo scatto dopo
             if (possibili.Count > 1 && _ultimoEvento.HasValue) possibili.Remove(_ultimoEvento.Value);
 
-            TipoEvento scelto = possibili[_rng.ProssimoIntero(possibili.Count)];
+            IRng dado = DadoEventi;
+            TipoEvento scelto = possibili[dado.ProssimoIntero(possibili.Count)];
             Apri(scelto);
             _ultimoEvento = scelto;
-            _prossimoEvento = Settimana + TraEstremi(Parametri.IntervalloEventiMinimo, Parametri.IntervalloEventiMassimo);
+            _prossimoEvento = Settimana + ProssimoIntervallo(dado);
         }
+
+        /// <summary>Le settimane fino al prossimo evento a caso: 6-8, o 4-6 con gli eventi piu' fitti (fermento 4).</summary>
+        private int ProssimoIntervallo(IRng dado) => Parametri.EventiPiuFitti
+            ? TraEstremi(dado, Parametri.IntervalloEventiMinimoFitti, Parametri.IntervalloEventiMassimoFitti)
+            : TraEstremi(dado, Parametri.IntervalloEventiMinimo, Parametri.IntervalloEventiMassimo);
 
         private bool Possibile(TipoEvento tipo)
         {
@@ -136,7 +171,7 @@ namespace Taito.Simulazione
                 {
                     List<Abitante> candidati = CandidatiNegoziante();
                     if (candidati.Count == 0) return null;
-                    Abitante negoziante = candidati[_rng.ProssimoIntero(candidati.Count)];
+                    Abitante negoziante = candidati[DadoEventi.ProssimoIntero(candidati.Count)];
                     if (giocatore.Tempo >= Parametri.TempoDifesa) scelte.Add(SceltaEvento.OrganizzareIVicini);
                     if (giocatore.Denaro >= Parametri.CostoNegoziante) scelte.Add(SceltaEvento.PagareTu);
                     scelte.Add(SceltaEvento.LasciarCorrere);
@@ -151,8 +186,8 @@ namespace Taito.Simulazione
 
                 case TipoEvento.ChiudeLaFabbrica:
                 {
-                    int primo = _rng.ProssimoIntero(Quartiere.Isolati.Count);
-                    int secondo = _rng.ProssimoIntero(Quartiere.Isolati.Count - 1);
+                    int primo = DadoEventi.ProssimoIntero(Quartiere.Isolati.Count);
+                    int secondo = DadoEventi.ProssimoIntero(Quartiere.Isolati.Count - 1);
                     if (secondo >= primo) secondo++;
                     int[] isolati = { Math.Min(primo, secondo), Math.Max(primo, secondo) };
 
@@ -174,7 +209,7 @@ namespace Taito.Simulazione
                     return new Evento(tipo, settimana, null, new[] { _assembleaDelRivale.Value }, scelte);
 
                 default:
-                    return null;
+                    return CreaSituazione(tipo); // fermento 4
             }
         }
 
@@ -191,6 +226,7 @@ namespace Taito.Simulazione
             Fazione giocatore = Fazione(io);
             int settimana = SettimanaInCorso;
             if (evento.Tipo == TipoEvento.Retata) ChiudiLaCopertura(io); // fermento 1f
+            if (ApplicaSceltaNuova(evento, scelta, esito)) return; // fermento 4
 
             switch (scelta)
             {

@@ -29,6 +29,7 @@ namespace Taito.Gioco
         private VisualElement _gioco, _destra, _evento, _fine;
         private Label _rigaMano;
         private AvvisoDelConto _conto;
+        private AvvisoElezioni _elezioni;
         private AnteprimaSullaMappa _anteprima;
         private Label _stipendi;
         private BarraInAlto _barra;
@@ -105,6 +106,7 @@ namespace Taito.Gioco
             _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
+            _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
             _stipendi = Testo("", "avviso-stipendi");
             radice.Q("riga-mano-contenitore").Add(_stipendi);
             Mostra(_stipendi, false);
@@ -383,6 +385,7 @@ namespace Taito.Gioco
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
             FineDellaPartita.Ridisegna(_fine, _avvio);
             _conto.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
+            _elezioni.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
             // T28: prima dello scatto, se gli stipendi non bastano.
             string stipendi = _avvio.Fase == FaseGioco.InPartita && _avvio.Crediti != null
                 ? Frasi.StipendiNonPagabili(_avvio.Crediti.Previsione, _avvio.Partita.Fazione(IdFazione.Giocatore).UominiNonAssegnati) : null;

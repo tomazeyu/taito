@@ -651,7 +651,7 @@ namespace Taito.Gioco
                 case TipoEvento.Retata: return "Retata";
                 case TipoEvento.ChiudeLaFabbrica: return "Chiude la fabbrica";
                 case TipoEvento.AssembleaDelRivale: return "L'assemblea del rivale";
-                default: return tipo.ToString();
+                default: return TitoloSituazione(tipo) ?? tipo.ToString();
             }
         }
 
@@ -677,7 +677,7 @@ namespace Taito.Gioco
                     return $"L'attivista rivale ha convocato un'assemblea nell'isolato {evento.Isolati[0]}, che tieni tu. "
                            + "Ci andranno in molti.";
                 default:
-                    return "";
+                    return DescrizioneSituazione(evento, partita, nomi) ?? "";
             }
         }
 
@@ -697,7 +697,7 @@ namespace Taito.Gioco
                 case SceltaEvento.AndareERibattere: return "Andare e ribattere";
                 case SceltaEvento.Screditarlo: return "Screditarlo";
                 case SceltaEvento.LasciarFare: return "Lasciar fare";
-                default: return scelta.ToString();
+                default: return NomeScelta(scelta) ?? scelta.ToString();
             }
         }
 
@@ -706,6 +706,7 @@ namespace Taito.Gioco
         {
             if (System.Math.Abs(quota - 0.5) < 1e-9) return "una volta su due";
             double decimi = quota * 10;
+            if (System.Math.Abs(decimi - 1) < 1e-9) return "una volta su 10";
             if (System.Math.Abs(decimi - System.Math.Round(decimi)) < 1e-9) return $"{Numero(decimi)} volte su 10";
             return $"{Percento(quota)} delle volte";
         }

@@ -31,7 +31,7 @@ namespace Taito.Gioco
 
             if (!evento) return;
             Evento e = p.EventoInAttesa;
-            finestra.Add(Testo(Frasi.TitoloEvento(e.Tipo), "titolo"));
+            finestra.Add(Testo(Frasi.TitoloEvento(e.Tipo) + Frasi.MomentoDellaStoria(e), "titolo"));
             finestra.Add(Testo(Frasi.DescrizioneEvento(e, p, nomi), "testo-evento"));
             finestra.Add(Testo(Frasi.SceltaDaFare, "piccolo", "attenuato"));
 
@@ -39,9 +39,11 @@ namespace Taito.Gioco
             foreach (VoceScelta voce in ElencoAzioni.Scelte(p))
             {
                 string nome = Frasi.Scelta(voce.Scelta);
+                bool nuova = p.ScelteMostrate(e) != null; // fermento 4: testi con i nomi, motivi dal nucleo
                 if (!voce.Possibile)
                 {
-                    finestra.Add(Testo($"<b>{nome}</b>  {Frasi.RifiutoScelta(voce, tu)}", "azione-spenta"));
+                    string perche = nuova ? Frasi.RifiutoSceltaSituazione(voce, p) : Frasi.RifiutoScelta(voce, tu);
+                    finestra.Add(Testo($"<b>{nome}</b>  {perche}", "azione-spenta"));
                     continue;
                 }
 
@@ -51,8 +53,8 @@ namespace Taito.Gioco
                 testa.Add(Testo(nome, "azione-nome"));
                 testa.Add(Testo(Frasi.Costo(voce.Tempo, voce.Denaro), "azione-costo"));
                 pulsante.Add(testa);
-                pulsante.Add(Testo(Frasi.EffettoScelta(scelta, p.Parametri), "azione-effetto"));
-                string rischio = Frasi.RischioScelta(scelta, p.Parametri, p.Rivale);
+                pulsante.Add(Testo(nuova ? Frasi.EffettoSceltaSituazione(e, scelta, p, nomi) : Frasi.EffettoScelta(scelta, p.Parametri), "azione-effetto"));
+                string rischio = nuova ? Frasi.RischioSceltaSituazione(scelta, p) : Frasi.RischioScelta(scelta, p.Parametri, p.Rivale);
                 if (scelta == SceltaEvento.OffrireLavoro)
                 {
                     // T28: il saldo di prima e di dopo, evidenziato se arriva a zero o sotto.

@@ -126,6 +126,15 @@ namespace Taito.Simulazione
             return true;
         }
 
+        /// <summary>Fermento 4: il legame tra due persone si rompe. Vero se c'era.</summary>
+        internal bool Scollega(int a, int b)
+        {
+            if (Array.BinarySearch(_conoscenti[a], b) < 0) return false;
+            _conoscenti[a] = Array.FindAll(_conoscenti[a], x => x != b);
+            _conoscenti[b] = Array.FindAll(_conoscenti[b], x => x != a);
+            return true;
+        }
+
         /// <summary>Si conoscono.</summary>
         public bool SiConoscono(int a, int b) => Array.BinarySearch(_conoscenti[a], b) >= 0;
 

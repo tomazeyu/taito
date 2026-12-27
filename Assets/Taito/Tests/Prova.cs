@@ -43,11 +43,35 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.QuotaPossibile), nameof(ParametriSimulazione.RichiestePossibili)
         };
 
+        /// <summary>Fermento, parte 4: le situazioni, le elezioni e le storie.</summary>
+        internal static readonly string[] NovitaDellaParte4 =
+        {
+            nameof(ParametriSimulazione.EventiPiuFitti),
+            nameof(ParametriSimulazione.InfluenzaPossibile),
+            nameof(ParametriSimulazione.LottoContesoPossibile),
+            nameof(ParametriSimulazione.NegoziantiPossibile),
+            nameof(ParametriSimulazione.IncendioPossibile),
+            nameof(ParametriSimulazione.BlackoutPossibile),
+            nameof(ParametriSimulazione.PoliziottoPossibile),
+            nameof(ParametriSimulazione.CorromperePossibile),
+            nameof(ParametriSimulazione.ElezioniPossibili),
+            nameof(ParametriSimulazione.StoriePossibili)
+        };
+
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 4 spente.</summary>
+        internal static ParametriSimulazione SenzaParte4(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDellaParte4)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
+
         /// <summary>
         /// Passo "Quartiere in fermento": gli interruttori delle novita'. Spenti, la partita e' quella di a0bb494
         /// (test <c>ImprontaFermentoTests</c>). Ogni parte del passo aggiunge qui i suoi.
         /// </summary>
-        internal static readonly string[] NovitaDelFermento =
+        internal static readonly string[] NovitaDelFermento = new[]
         {
             nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio),
             nameof(ParametriSimulazione.CaselleEPiccoli),
@@ -72,7 +96,7 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
             nameof(ParametriSimulazione.CaratteriPossibili),
             nameof(ParametriSimulazione.IncertiPossibili)
-        };
+        }.Concat(NovitaDellaParte4).ToArray();
 
         internal static readonly string[] Spente = new[]
         {

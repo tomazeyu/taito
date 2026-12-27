@@ -246,6 +246,36 @@ namespace Taito.Simulazione.Tests
             Fai(new Azione(Io, TipoAzione.PortareViaUnUomo, 0));
         }
 
+        /// <summary>Fermento 4: corrompere il posto di polizia (con 2 uomini) e riparare un edificio e un'attivita' bruciati.</summary>
+        private static void CopioneDellaParte4(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SettimanePolizia = 1, SettimaneBancarella = 0, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            p.Fazione(Io).Denaro = 2000;
+            p.Fazione(Io).Tempo = 20;
+            Assert.That(p.Esegui(Azione.Costruisci(Io, TipoAzione.PostoDiPolizia, 0)).Fatta, Is.True);
+            Assert.That(p.Esegui(Azione.ApriBancarella(Io, 0)).Fatta, Is.True);
+            p.AvanzaScatto();
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[^1]);
+            p.Quartiere.Isolati[0].ImpostaUomini(Io, 2);
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            Fai(Azione.Corrompere(Io));
+            p.Quartiere.Isolati[0].Edificio(TipoEdificio.Polizia).Incendiato = true;
+            Fai(Azione.RiparaEdificio(Io, 0, TipoEdificio.Polizia));
+            Attivita bancarella = p.Quartiere.Isolati[0].Attivita.First(a => a.Di == Io);
+            bancarella.Incendiata = true;
+            Fai(Azione.RiparaAttivita(Io, 0, bancarella.Id));
+        }
+
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
         {
             for (int s = 0; s < settimane && p.Esito == EsitoPartita.InCorso; s++)
@@ -315,7 +345,7 @@ namespace Taito.Simulazione.Tests
             };
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 4; seme++)
-                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), parte3), provati, true, 30);
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), SenzaParte4(parte3)), provati, true, 30);
 
             // Fermento, parte 1: attivita', piccoli e prestiti con tempi e costi che fanno provare tutto (anche lo sciopero:
             // il fondo del rancore al lavoro e' altissimo).
@@ -330,10 +360,11 @@ namespace Taito.Simulazione.Tests
             };
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 4; seme++)
-                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), fermento), provati, true, 30);
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), SenzaParte4(fermento)), provati, true, 30);
 
             CopioneDelFermento(provati);
             CopioneDellaParte2(provati);
+            CopioneDellaParte4(provati);
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -421,17 +452,19 @@ namespace Taito.Simulazione.Tests
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,"
-                + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_fabbriche,_fattiLavori,_fazioni,"
-                + "_illuminatoFinoA,_negoziChiusi,_negoziNati,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
-                + "_richieste,_rng,_rngFeste,_rngLegami,_rngNegozi,_rngUomini,_settimanaUltimoEvento,_turnoDelRivale,"
+                + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
+                + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
+                + "_illuminatoFinoA,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
+                + "_richieste,_ricordi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
+                + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Carattere>k__BackingField,<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
                 + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
-                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
-                + "<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
+                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,<BuioFinoA>k__BackingField,"
+                + "<Coesione>k__BackingField,<ContagioIn>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
                 + "<Id>k__BackingField,<LottoParco>k__BackingField,<ParcoAmpliatoDa>k__BackingField,<ParcoDi>k__BackingField,"
                 + "<ParcoNatoPiccolo>k__BackingField,<ParcoProntoDa>k__BackingField,"
                 + "<PizzoAttivo>k__BackingField,<PresoIn>k__BackingField,<QualitaAllaPresa>k__BackingField,"
@@ -446,11 +479,11 @@ namespace Taito.Simulazione.Tests
                 + "<Tempo>k__BackingField,<UltimaDenuncia>k__BackingField,<UominiNonAssegnati>k__BackingField,_testimoniScoperti"));
             // Fermento, parte 1 (Attivita.Copia, Prestito.Copia).
             Assert.That(Campi(typeof(Attivita)), Is.EqualTo(
-                "<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"
+                "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"
                 + "<CostoUltimoLivello>k__BackingField,<Di>k__BackingField,<Gestore>k__BackingField,<Id>k__BackingField,"
-                + "<InSciopero>k__BackingField,<Isolato>k__BackingField,<Larghezza>k__BackingField,<Livello>k__BackingField,"
+                + "<InSciopero>k__BackingField,<Incendiata>k__BackingField,<Isolato>k__BackingField,<Larghezza>k__BackingField,<Livello>k__BackingField,"
                 + "<LivelloPrima>k__BackingField,<ProntaDa>k__BackingField,<Ramo>k__BackingField,<SettimaneSoffocata>k__BackingField,"
-                + "<TreguaFinoA>k__BackingField,_clienti,_dipendenti"));
+                + "<SpentaFinoA>k__BackingField,<TreguaFinoA>k__BackingField,_clienti,_dipendenti"));
             Assert.That(Campi(typeof(Prestito)), Is.EqualTo(
                 "<Di>k__BackingField,<PresoIn>k__BackingField,<Rata>k__BackingField,<RateRestanti>k__BackingField,"
                 + "<RateSaltate>k__BackingField,<Tipo>k__BackingField"));

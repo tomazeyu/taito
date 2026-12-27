@@ -97,10 +97,16 @@ namespace Taito.Simulazione
         public bool ClinicaInCantiere(int settimana) => ClinicaProntaDa > 0 && settimana < ClinicaProntaDa;
 
         /// <summary>Aperto in quella settimana: pronto e pagato per quella settimana.</summary>
-        public bool Aperto(int settimana) => Pronto(settimana) && PagatoPer == settimana;
+        public bool Aperto(int settimana) => Pronto(settimana) && PagatoPer == settimana && !Incendiato && settimana > SpentoFinoA; // fermento 4
 
         /// <summary>Ambulatorio o clinica: lo stesso lotto.</summary>
         public bool Sanitario => Base == TipoEdificio.Ambulatorio;
+
+        /// <summary>Fermento 4: bruciato, resta chiuso finche' non si ripara.</summary>
+        public bool Incendiato { get; internal set; }
+
+        /// <summary>Fermento 4: senza luce (blackout) fino a questa settimana compresa.</summary>
+        public int SpentoFinoA { get; internal set; }
 
         internal Edificio Copia() => new Edificio(Id, Base, Di, CostruitoIn, ProntoDa)
         {
@@ -108,6 +114,8 @@ namespace Taito.Simulazione
             ClinicaProntaDa = ClinicaProntaDa,
             ClinicaDi = ClinicaDi,
             ChiusoDaChiTiene = ChiusoDaChiTiene,
+            Incendiato = Incendiato,
+            SpentoFinoA = SpentoFinoA,
             PagatoPer = PagatoPer,
             SettimaneAperto = SettimaneAperto,
             HaAperto = HaAperto,

@@ -94,8 +94,18 @@ namespace Taito.Simulazione
         /// <summary>1d: settimane di fila soffocata da un supermercato con la qualita' bassa (solo indipendenti).</summary>
         public int SettimaneSoffocata { get; internal set; }
 
-        /// <summary>Chiusa in quella settimana (copertura scoperta o ascolto): non rende.</summary>
-        public bool Chiusa(int settimana) => settimana <= ChiusaFinoA || settimana <= AscoltoFinoA;
+        /// <summary>Fermento 4: bruciata, resta chiusa finche' non si ripara.</summary>
+        public bool Incendiata { get; internal set; }
+
+        /// <summary>Fermento 4: senza luce (blackout) fino a questa settimana compresa.</summary>
+        public int SpentaFinoA { get; internal set; }
+
+        /// <summary>Fermento 4: il supermercato con l'accordo con i negozianti: rende un quarto in meno, non soffoca.</summary>
+        public bool Accordo { get; internal set; }
+
+        /// <summary>Chiusa in quella settimana (copertura scoperta, ascolto; fermento 4: incendio, blackout): non rende.</summary>
+        public bool Chiusa(int settimana) =>
+            settimana <= ChiusaFinoA || settimana <= AscoltoFinoA || Incendiata || settimana <= SpentaFinoA;
 
         internal void Assume(int abitante) => _dipendenti.Add(abitante);
 
@@ -119,7 +129,10 @@ namespace Taito.Simulazione
                 InSciopero = InSciopero,
                 AscoltoFinoA = AscoltoFinoA,
                 TreguaFinoA = TreguaFinoA,
-                SettimaneSoffocata = SettimaneSoffocata
+                SettimaneSoffocata = SettimaneSoffocata,
+                Incendiata = Incendiata,
+                SpentaFinoA = SpentaFinoA,
+                Accordo = Accordo
             };
             copia._dipendenti.AddRange(_dipendenti);
             copia._clienti.AddRange(_clienti);

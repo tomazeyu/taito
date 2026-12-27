@@ -177,7 +177,7 @@ namespace Taito.Simulazione
             {
                 if (vicino.Id != isolato && !Rete.Confinanti(isolato, vicino.Id)) continue;
                 foreach (Attivita s in vicino.Attivita)
-                    if (s.Ramo == Ramo.Commercio && s.LivelloPronto(settimana) == 3) return true;
+                    if (s.Ramo == Ramo.Commercio && s.LivelloPronto(settimana) == 3 && !s.Accordo) return true; // fermento 4
             }
 
             return false;
@@ -204,7 +204,8 @@ namespace Taito.Simulazione
             int lorda = 0;
             if (livello > 0 && !crisi && !chiusa && !sciopero && posti > 0)
             {
-                double valore = rende * ricchezza * Math.Min(occupati, posti) / posti * (soffocata ? Parametri.QuotaSoffocati : 1);
+                double valore = rende * ricchezza * Math.Min(occupati, posti) / posti * (soffocata ? Parametri.QuotaSoffocati : 1)
+                                * (a.Accordo ? Parametri.QuotaAccordo : 1); // fermento 4
                 lorda = (int)Math.Round(valore, MidpointRounding.AwayFromZero);
             }
 
@@ -532,6 +533,10 @@ namespace Taito.Simulazione
                     a.ProntaDa = settimana + settimane;
                     a.CostoUltimoLivello = costo;
                     SgomberaSotto(isolato);
+                    // Fermento 4: un supermercato nuovo con negozi indipendenti li' o accanto: i negozianti protestano.
+                    if (nuovo == 3 && a.Ramo == Ramo.Commercio && chi == IdFazione.Giocatore && p.NegoziantiPossibile
+                        && NegoziAccanto(isolato.Id).Count > 0)
+                        _supermercatoNuovo = a.Id;
                     break;
                 }
 
@@ -780,7 +785,7 @@ namespace Taito.Simulazione
             {
                 if (vicino.Id != isolato && !Rete.Confinanti(isolato, vicino.Id)) continue;
                 foreach (Attivita s in vicino.Attivita)
-                    if (s.Ramo == Ramo.Commercio && s.LivelloPronto(settimana) == 3) return s.Di;
+                    if (s.Ramo == Ramo.Commercio && s.LivelloPronto(settimana) == 3 && !s.Accordo) return s.Di;
             }
 
             return null;

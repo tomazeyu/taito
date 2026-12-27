@@ -19,7 +19,13 @@ namespace Taito.Simulazione
         IsolatoDiNessuno,
 
         /// <summary>La banda rivale non paga i servizi che conquista.</summary>
-        BandaRivale
+        BandaRivale,
+
+        /// <summary>Fermento 4: bruciato, finche' non si ripara.</summary>
+        Incendiato,
+
+        /// <summary>Fermento 4: blackout.</summary>
+        AlBuio
     }
 
     /// <summary>
@@ -181,6 +187,14 @@ namespace Taito.Simulazione
 
         /// <summary>Il costo dell'azione di costruire o gestire: fermento 1.0, il piccolo la meta' per eccesso; 1.0b, demolire costa.</summary>
         private (int Tempo, int Denaro) CostoEdificio(Azione azione)
+        {
+            (int tempo, int denaro) = CostoEdificioSenzaElezioni(azione);
+            // Fermento 4: chi ha vinto le elezioni costruisce a meta' prezzo per 8 settimane.
+            if (CostruisceQualcosa(azione.Tipo) && EdificiAMeta(azione.Chi)) denaro = (int)Math.Round(denaro * Parametri.QuotaEdificiElezioni, MidpointRounding.AwayFromZero);
+            return (tempo, denaro);
+        }
+
+        private (int Tempo, int Denaro) CostoEdificioSenzaElezioni(Azione azione)
         {
             if (azione.Tipo == TipoAzione.Ampliare) return CostoAmpliare(azione);
             (int tempo, int denaro) = CostoIntero(azione.Tipo);
@@ -491,8 +505,9 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Con la polizia aperta nell'isolato, le azioni violente valgono come un pallino di notorieta' in piu'.</summary>
-        private int PalliniInPiu(int isolato) =>
-            Parametri.PoliziaPossibile && Aperto(Quartiere.Isolati[isolato], TipoEdificio.Polizia) ? Parametri.PalliniPolizia : 0;
+        private int PalliniInPiu(int isolato, IdFazione fazione) =>
+            Parametri.PoliziaPossibile && Aperto(Quartiere.Isolati[isolato], TipoEdificio.Polizia) && PoliziaControDi(fazione) // fermento 4
+                ? Parametri.PalliniPolizia : 0;
 
         /// <summary>L'aiuto dei servizi al fondo della salute: ambulatorio o clinica li' o accanto, conta il piu' alto.</summary>
         public double AiutoSalute(int isolato)
@@ -546,8 +561,11 @@ namespace Taito.Simulazione
             {
                 if (!Aperto(isolato, TipoEdificio.Polizia)) continue;
                 foreach (Fazione fazione in _fazioni)
+                {
+                    if (!PoliziaControDi(fazione.Id)) continue; // fermento 4: corrotto, non fa effetto contro chi l'ha corrotto
                     foreach (Abitante abitante in isolato.Abitanti)
                         Varia(abitante, fazione.Id, Grandezza.Paura, -Parametri.CaloPauraPolizia, Causa.Polizia);
+                }
             }
         }
 
@@ -660,6 +678,8 @@ namespace Taito.Simulazione
                 MotivoChiuso motivo;
                 if (bandaRivale) motivo = MotivoChiuso.BandaRivale;
                 else if (e.ChiusoDaChiTiene) motivo = MotivoChiuso.ChiusoDaChiTiene;
+                else if (e.Incendiato) motivo = MotivoChiuso.Incendiato; // fermento 4
+                else if (settimana <= e.SpentoFinoA) motivo = MotivoChiuso.AlBuio;
                 else if (bloccato || denaro < costo)
                 {
                     bloccato = true;

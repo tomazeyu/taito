@@ -13,7 +13,8 @@ namespace Taito.Gioco
     }
 
     /// <summary>Una scelta di un evento: possibile o no (il nucleo mette in <see cref="Evento.Scelte"/> solo le possibili) e quanto costa.</summary>
-    public sealed record VoceScelta(SceltaEvento Scelta, bool Possibile, int Tempo, int Denaro);
+    /// <param name="Motivo">Fermento 4: perche' non si puo' fare (dal nucleo, per le scelte della parte 4).</param>
+    public sealed record VoceScelta(SceltaEvento Scelta, bool Possibile, int Tempo, int Denaro, MotivoRifiuto Motivo = MotivoRifiuto.Nessuno);
 
     /// <summary>Un'origine possibile per gli uomini da portare in un isolato (B2).</summary>
     public sealed record OrigineUomini(int Da, int Disponibili);
@@ -96,6 +97,8 @@ namespace Taito.Gioco
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento: return p.MensaPossibile;
                 case TipoAzione.Covo: return p.CovoPossibile;
+                case TipoAzione.CorrompereLaPolizia: return p.CorromperePossibile; // fermento 4
+                case TipoAzione.Riparare: return p.IncendioPossibile;
                 default: return true;
             }
         }
@@ -178,6 +181,9 @@ namespace Taito.Gioco
             TipoAzione.NominareCollaboratore, TipoAzione.PortareViaUnUomo
         };
 
+        /// <summary>Fermento 4: riparare sta nel menu dell'edificio o dell'attivita' bruciata.</summary>
+        public static readonly TipoAzione[] NelMenuDiChiBrucia = { TipoAzione.Riparare };
+
         /// <summary>Fermento 2e: nella scheda del collaboratore.</summary>
         public static readonly TipoAzione[] DelCollaboratore = { TipoAzione.OrdineCollaboratore, TipoAzione.RevocareCollaboratore };
 
@@ -202,7 +208,8 @@ namespace Taito.Gioco
         {
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
-            foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori))
+            foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori)
+                         .Append(TipoAzione.CorrompereLaPolizia))
                 if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
         }
@@ -219,7 +226,7 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DegliUomini =
         {
             TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo, TipoAzione.ComprareIlSilenzio,
-            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo
+            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia
         };
 
         /// <summary>Hai uomini, o ne hai avuti: allora le azioni della banda stanno a vista.</summary>
@@ -274,7 +281,8 @@ namespace Taito.Gioco
         }
 
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
-        public static bool SenzaBersaglioDa(TipoAzione tipo) => System.Array.IndexOf(SenzaBersaglio, tipo) >= 0;
+        public static bool SenzaBersaglioDa(TipoAzione tipo) =>
+            System.Array.IndexOf(SenzaBersaglio, tipo) >= 0 || tipo == TipoAzione.CorrompereLaPolizia; // fermento 4
 
         /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio; parte 3: costruire, quota, promessa.</summary>
         public static bool SuIsolatoDa(TipoAzione tipo) =>
@@ -510,6 +518,18 @@ namespace Taito.Gioco
             var voci = new List<VoceScelta>();
             Evento evento = partita.EventoInAttesa;
             if (evento == null) return voci;
+
+            // Fermento 4: le scelte, i costi e i motivi vengono dal nucleo.
+            if (partita.ScelteMostrate(evento) is IReadOnlyList<SceltaEvento> mostrate)
+            {
+                foreach (SceltaEvento scelta in mostrate)
+                {
+                    (int tempo, int denaro) = partita.CostoScelta(evento, scelta);
+                    voci.Add(new VoceScelta(scelta, evento.Scelte.Contains(scelta), tempo, denaro, partita.MotivoScelta(evento, scelta)));
+                }
+
+                return voci;
+            }
 
             foreach (SceltaEvento scelta in ScelteDi(evento.Tipo))
             {

@@ -36,6 +36,7 @@ namespace Taito.Simulazione
             if (ParcoProntoAccanto(isolato.Id)) ambiente += Parametri.AmbienteParcoVicino;
             ambiente -= AmbienteDalleMacerie(isolato) + AmbienteDalleOfficine(isolato); // fermento 1.0b, 1b
             ambiente += AmbienteIlluminato(isolato); // fermento 2b
+            ambiente -= AmbienteAlBuio(isolato); // fermento 4
             return Entro100(ambiente);
         }
 

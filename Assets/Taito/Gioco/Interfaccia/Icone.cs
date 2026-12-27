@@ -328,6 +328,17 @@ namespace Taito.Gioco
                         Linea(13, 15, 22, 15);
                         Linea(19, 12, 22, 15, 19, 18);
                         break;
+                    case TipoAzione.CorrompereLaPolizia: // busta passata sotto un berretto
+                        Chiusa(5, 6, 19, 6, 17, 9, 7, 9);
+                        Linea(9, 4, 15, 4, 17, 6);
+                        Chiusa(4, 14, 20, 14, 20, 21, 4, 21);
+                        Linea(4, 14, 12, 18, 20, 14);
+                        break;
+                    case TipoAzione.Riparare: // martello
+                        Chiusa(4, 4, 14, 4, 14, 9, 4, 9);
+                        Linea(9, 9, 9, 21);
+                        Linea(14, 6, 19, 6);
+                        break;
                 }
             }
         }

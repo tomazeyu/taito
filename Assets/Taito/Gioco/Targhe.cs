@@ -30,7 +30,8 @@ namespace Taito.Gioco
         int Differenza,
         int? Qualita = null,
         int CambioQualita = 0,
-        int Incerti = 0);
+        int Incerti = 0,
+        string Voti = null);
 
     /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
     public static class Targhe
@@ -61,7 +62,15 @@ namespace Taito.Gioco
                 p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
                 i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza,
                 p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(i.Qualita) : (int?)null,
-                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti);
+                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti, Voti(p, isolato));
+        }
+
+        /// <summary>Fermento 4: la stima del voto in campagna, il risultato dopo; null senza elezioni.</summary>
+        private static string Voti(Partita p, int isolato)
+        {
+            if (!p.Parametri.ElezioniPossibili) return null;
+            string voti = Frasi.VotiDellIsolato(p, isolato);
+            return string.IsNullOrEmpty(voti) ? null : voti;
         }
 
         /// <summary>

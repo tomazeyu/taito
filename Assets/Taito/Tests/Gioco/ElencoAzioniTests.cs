@@ -20,7 +20,7 @@ namespace Taito.Gioco.Tests
                 .Concat(ElencoAzioni.Costruire).Append(TipoAzione.Presidiare)
                 .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.NelMenuDelleCaselle)
                 .Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori).Concat(ElencoAzioni.EdificiNuovi)
-                .Concat(ElencoAzioni.DelCollaboratore).ToList();
+                .Concat(ElencoAzioni.DelCollaboratore).Append(TipoAzione.CorrompereLaPolizia).Concat(ElencoAzioni.NelMenuDiChiBrucia).ToList();
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

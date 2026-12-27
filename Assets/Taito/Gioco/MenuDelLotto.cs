@@ -162,6 +162,9 @@ namespace Taito.Gioco
             {
                 TipoEdificio tipo = e.Tipo(settimana);
                 righe.AddRange(Frasi.StatoEdificio(p, qui, e));
+                if (e.Incendiato && e.Di == Tu) // fermento 4
+                    voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.Riparare), ElencoAzioni.Voce(p, Azione.RiparaEdificio(Tu, isolato, e.Base)), 0, 0,
+                        Frasi.Effetto(TipoAzione.Riparare, par)));
                 if (e.Piccolo(settimana)) righe.Add(Frasi.EdificioPiccolo(e.AmpliamentoInCantiere(settimana) ? e.AmpliatoDa - settimana : 0));
                 if (e.NatoPiccolo && e.AmpliatoDa == 0 && par.CaselleEPiccoli) voci.Add(Ampliare(p, isolato, e.Base));
                 if (e.Base == TipoEdificio.Ambulatorio && tipo == TipoEdificio.Ambulatorio && !e.ClinicaInCantiere(settimana)
@@ -224,6 +227,9 @@ namespace Taito.Gioco
             }
             else if (a.Di == Tu)
             {
+                if (a.Incendiata) // fermento 4
+                    voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.Riparare), ElencoAzioni.Voce(p, Azione.RiparaAttivita(Tu, isolato, a.Id)), 0, 0,
+                        Frasi.Effetto(TipoAzione.Riparare, par)));
                 if (a.InSciopero)
                     for (int scelta = 0; scelta < 3; scelta++)
                         voci.Add(new VoceLotto(Frasi.SceltaSciopero(scelta, p, a), ElencoAzioni.Voce(p, Azione.Sciopero(Tu, isolato, a.Id, scelta)), 0, 0,

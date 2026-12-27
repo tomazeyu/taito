@@ -41,6 +41,9 @@ namespace Taito.Gioco
         private readonly Label _richiesta;
         private DatiTarga _ultimi;
 
+        /// <summary>Fermento 4: i voti dell'isolato, in campagna e dopo il voto.</summary>
+        private readonly Label _voti;
+
         public int Isolato { get; }
 
         public Targa(int isolato)
@@ -122,6 +125,9 @@ namespace Taito.Gioco
             _richiesta = Testo("", "targa-richiesta");
             Elementi.Mostra(_richiesta, false);
             riga.Add(_richiesta);
+            _voti = Testo("", "targa-piccolo", "targa-voti");
+            Elementi.Mostra(_voti, false);
+            riga.Add(_voti);
 
             // Non prende i clic: la selezione la trova con TargaSotto, dopo le persone (una persona sotto ha la precedenza).
             this.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
@@ -203,6 +209,8 @@ namespace Taito.Gioco
             Elementi.Mostra(_difesa, d.DifesaTua || d.DifesaRivale);
             _difesa.style.color = d.DifesaTua ? Colori.TuSeguaci : Colori.RivaleSeguaci;
             _difesa.MarkDirtyRepaint();
+            Elementi.Mostra(_voti, d.Voti != null);
+            if (d.Voti != null && _voti.text != d.Voti) _voti.text = d.Voti;
             Elementi.Mostra(_simboli, d.Divisi > 0 || d.Incerti > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale);
         }
 

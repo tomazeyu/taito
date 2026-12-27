@@ -166,7 +166,21 @@ namespace Taito.Simulazione
         /// <summary>2g: nessuno ti segue li'.</summary>
         NessunoTiSegue,
         /// <summary>2g: solo contro la banda.</summary>
-        SoloControLaBanda
+        SoloControLaBanda,
+
+        // Fermento parte 4.
+        /// <summary>4: non c'e' un posto di polizia aperto.</summary>
+        NessunaPolizia,
+        /// <summary>4: il posto e' gia' corrotto.</summary>
+        PoliziaGiaCorrotta,
+        /// <summary>4: niente di bruciato da riparare.</summary>
+        NienteDaRiparare,
+        /// <summary>4: per prendere un uomo bisogna averne gia' avuti.</summary>
+        MaiAvutoUomini,
+        /// <summary>4: deve gia' seguirti.</summary>
+        NonTiSegue,
+        /// <summary>4: la scelta non si puo' fare in questo momento della storia.</summary>
+        SceltaNonPossibile
     }
 
     /// <summary>

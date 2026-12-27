@@ -208,7 +208,7 @@ namespace Taito.Simulazione
             }
 
             // Fermento 2: la rete puo' cambiare (legami nuovi): con le regole della parte 2 la copia ha la sua.
-            Quartiere = new Quartiere(isolati, abitanti, o.Parametri.Lavori ? o.Quartiere.Rete.Copia() : o.Quartiere.Rete);
+            Quartiere = new Quartiere(isolati, abitanti, o.Parametri.Lavori || o.Parametri.StoriePossibili ? o.Quartiere.Rete.Copia() : o.Quartiere.Rete);
             _fazioni = new Fazione[o._fazioni.Length];
             for (int i = 0; i < _fazioni.Length; i++) _fazioni[i] = o._fazioni[i].Copia();
             Cause = o.Cause.Copia();
@@ -219,6 +219,7 @@ namespace Taito.Simulazione
             CopiaLaParte3(o);
             CopiaIlFermento(o, dado);
             CopiaLaParte2(o, dado);
+            CopiaLaParte4(o, dado);
             IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;

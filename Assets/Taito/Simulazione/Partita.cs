@@ -105,7 +105,8 @@ namespace Taito.Simulazione
         public Fazione Fazione(IdFazione id) => _fazioni[(int)id];
 
         /// <summary>Da che parte sta l'abitante in questo momento (§1.4).</summary>
-        public Posizione PosizioneDi(Abitante abitante) => Posizione.Calcola(abitante, _fazioni, Parametri);
+        public Posizione PosizioneDi(Abitante abitante) =>
+            Posizione.Calcola(abitante, _fazioni, Parametri, Rivale == TipoRivale.AttivistaRivale);
 
         /// <summary>Segue la fazione con sostegno almeno 85 (§1.4).</summary>
         public bool EMilitante(Abitante abitante, IdFazione fazione) =>
@@ -168,9 +169,27 @@ namespace Taito.Simulazione
             return aumento;
         }
 
+        /// <summary>
+        /// Aumento di sostegno da un'azione o da una scelta di un evento. Di solito come <see cref="AumentaSostegno"/>;
+        /// con le varianti C o D, tra due attivisti, l'altro perde la sua quota della spinta anche se l'aumento vero e' minore
+        /// (per esempio a 100). Contagio, merito e voce del parco non passano da qui.
+        /// </summary>
+        private double Spinge(Abitante abitante, IdFazione fazione, double spinta, Causa causa, int? idOrigine = null)
+        {
+            if (!SpintaPiena) return AumentaSostegno(abitante, fazione, spinta, causa, idOrigine);
+            double aumento = Varia(abitante, fazione, Grandezza.Sostegno, spinta, causa, idOrigine);
+            if (spinta > 0)
+                Varia(abitante, Altra(fazione), Grandezza.Sostegno, -spinta * Parametri.QuotaIdeeInConcorrenza, Causa.IdeeInConcorrenza);
+            return aumento;
+        }
+
+        /// <summary>Varianti C e D: valgono solo tra due attivisti.</summary>
+        internal bool SpintaPiena =>
+            Rivale == TipoRivale.AttivistaRivale && (Parametri.IdeePesanoAncheA100 || Parametri.SiSegueChiConvinceDiPiu);
+
         /// <summary>Aumento di sostegno che nasce dal convincere: lo frena la testardaggine (V23).</summary>
         private double Convince(Abitante abitante, IdFazione fazione, double quantita, Causa causa, int? idOrigine = null) =>
-            AumentaSostegno(abitante, fazione, quantita * FattoreTestardaggine(abitante), causa, idOrigine);
+            Spinge(abitante, fazione, quantita * FattoreTestardaggine(abitante), causa, idOrigine);
 
         /// <summary>V10, V23: quanto dell'aumento resta dopo la testardaggine.</summary>
         internal double FattoreTestardaggine(Abitante abitante) =>

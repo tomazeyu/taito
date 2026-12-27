@@ -196,9 +196,9 @@ namespace Taito.Simulazione
                     Abitante negoziante = Quartiere.Abitanti[evento.Abitante.Value];
                     giocatore.Denaro -= Parametri.CostoNegoziante;
                     negoziante.Incontra(io);
-                    AumentaSostegno(negoziante, io, Parametri.SostegnoNegoziante, Causa.PizzoAlNegoziante);
+                    Spinge(negoziante, io, Parametri.SostegnoNegoziante, Causa.PizzoAlNegoziante);
                     foreach (int id in Quartiere.Rete.Conoscenti(negoziante.Id))
-                        AumentaSostegno(Quartiere.Abitanti[id], io, Parametri.SostegnoNegozianteConoscenti,
+                        Spinge(Quartiere.Abitanti[id], io, Parametri.SostegnoNegozianteConoscenti,
                             Causa.PizzoAlNegoziante, negoziante.Id);
                     break;
                 }
@@ -243,7 +243,7 @@ namespace Taito.Simulazione
                         foreach (Abitante abitante in Quartiere.Isolati[id].Abitanti)
                         {
                             abitante.Incontra(io);
-                            AumentaSostegno(abitante, io, Parametri.SostegnoFamiglie, Causa.ChiudeLaFabbrica);
+                            Spinge(abitante, io, Parametri.SostegnoFamiglie, Causa.ChiudeLaFabbrica);
                         }
 
                     break;

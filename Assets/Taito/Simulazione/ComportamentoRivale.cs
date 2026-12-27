@@ -376,6 +376,7 @@ namespace Taito.Simulazione
 
             List<Abitante> indecisi = Indecisi(bersaglio);
             indecisi.Sort((a, b) => a.Socievolezza != b.Socievolezza ? b.Socievolezza.CompareTo(a.Socievolezza) : a.Id.CompareTo(b.Id));
+            if (_p.SpintaPiena) indecisi.AddRange(Divisi(bersaglio));
             int fatte = 0;
             foreach (Abitante abitante in indecisi)
             {
@@ -390,8 +391,14 @@ namespace Taito.Simulazione
             if (Io.Denaro > Par.CreditiPerAiutare && _annunciato.HasValue)
             {
                 Abitante aiutato = null;
-                foreach (Abitante abitante in Indecisi(_p.Quartiere.Isolati[_annunciato.Value]))
+                Isolato annunciato = _p.Quartiere.Isolati[_annunciato.Value];
+                foreach (Abitante abitante in Indecisi(annunciato))
                     if (aiutato == null || abitante.Sostegno(Lui) > aiutato.Sostegno(Lui)) aiutato = abitante;
+                if (aiutato == null && _p.SpintaPiena)
+                {
+                    List<Abitante> divisi = Divisi(annunciato);
+                    if (divisi.Count > 0) aiutato = divisi[0];
+                }
                 if (aiutato != null) Prova(Azione.Aiutare(Lui, aiutato.Id));
             }
 
@@ -408,6 +415,23 @@ namespace Taito.Simulazione
             foreach (Abitante abitante in isolato.Abitanti)
                 if (_p.PosizioneDi(abitante).Tipo == TipoPosizione.Nessuno) indecisi.Add(abitante);
             return indecisi;
+        }
+
+        /// <summary>
+        /// Varianti C e D: i divisi, dopo gli indecisi. Prima chi e' piu' vicino a passare con lui (il suo vantaggio di sostegno
+        /// su di te piu' alto), a parita' l'id piu' basso.
+        /// </summary>
+        private List<Abitante> Divisi(Isolato isolato)
+        {
+            var divisi = new List<Abitante>();
+            foreach (Abitante abitante in isolato.Abitanti)
+                if (_p.PosizioneDi(abitante).Tipo == TipoPosizione.Diviso) divisi.Add(abitante);
+            divisi.Sort((a, b) =>
+            {
+                double va = a.Sostegno(Lui) - a.Sostegno(Tu), vb = b.Sostegno(Lui) - b.Sostegno(Tu);
+                return va != vb ? vb.CompareTo(va) : a.Id.CompareTo(b.Id);
+            });
+            return divisi;
         }
 
         /// <summary>V27: chi verrebbe all'assemblea.</summary>

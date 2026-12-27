@@ -261,9 +261,9 @@ namespace Taito.Simulazione
         private void Aiuta(Abitante abitante, IdFazione chi)
         {
             abitante.Incontra(chi);
-            AumentaSostegno(abitante, chi, Parametri.SostegnoAiuto, Causa.Aiutare);
+            Spinge(abitante, chi, Parametri.SostegnoAiuto, Causa.Aiutare);
             foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
-                AumentaSostegno(Quartiere.Abitanti[id], chi, Parametri.SostegnoAiutoConoscenti, Causa.Aiutare, abitante.Id);
+                Spinge(Quartiere.Abitanti[id], chi, Parametri.SostegnoAiutoConoscenti, Causa.Aiutare, abitante.Id);
         }
 
         /// <summary>V29: i conoscenti che non seguono, dal sostegno piu' alto.</summary>
@@ -453,7 +453,7 @@ namespace Taito.Simulazione
             foreach (Abitante abitante in isolato.Abitanti)
             {
                 if (contraccolpo)
-                    AumentaSostegno(abitante, Altra(chi), Parametri.SostegnoContraccolpo, Causa.Contraccolpo, bersaglio.Id);
+                    Spinge(abitante, Altra(chi), Parametri.SostegnoContraccolpo, Causa.Contraccolpo, bersaglio.Id);
                 else
                     Varia(abitante, chi, Grandezza.Paura,
                         abitante == bersaglio ? Parametri.PauraPunizione : Parametri.PauraPunizioneIsolato,
@@ -470,7 +470,7 @@ namespace Taito.Simulazione
         {
             abitante.Incontra(chi);
             Varia(abitante, chi, Grandezza.Rancore, -Parametri.CaloRancoreFavore, Causa.FareUnFavore);
-            AumentaSostegno(abitante, chi, Parametri.SostegnoFavore, Causa.FareUnFavore);
+            Spinge(abitante, chi, Parametri.SostegnoFavore, Causa.FareUnFavore);
         }
 
         private Abitante AbitanteValido(int id) =>

@@ -31,7 +31,8 @@ namespace Taito.Simulazione
 
         public bool StaCon(IdFazione fazione) => Segue(fazione) || SiPiega(fazione);
 
-        internal static Posizione Calcola(Abitante abitante, Fazione[] fazioni, ParametriSimulazione p)
+        /// <param name="dueAttivisti">Il rivale e' l'attivista rivale: solo allora vale la variante D.</param>
+        internal static Posizione Calcola(Abitante abitante, Fazione[] fazioni, ParametriSimulazione p, bool dueAttivisti)
         {
             var risultato = new Posizione(TipoPosizione.Nessuno, default);
             foreach (Fazione fazione in fazioni)
@@ -42,12 +43,23 @@ namespace Taito.Simulazione
                 if (!segue && abitante.Paura(fazione.Id) < p.SogliaSiPiega) continue;
 
                 if (risultato.Tipo != TipoPosizione.Nessuno)
-                    return new Posizione(TipoPosizione.Diviso, default);
+                    return segue && risultato.Tipo == TipoPosizione.Segue && dueAttivisti && p.SiSegueChiConvinceDiPiu
+                        ? ChiConvinceDiPiu(abitante, risultato._fazione, fazione.Id, p)
+                        : new Posizione(TipoPosizione.Diviso, default);
 
                 risultato = new Posizione(segue ? TipoPosizione.Segue : TipoPosizione.SiPiega, fazione.Id);
             }
 
             return risultato;
+        }
+
+        /// <summary>Variante D: sostegno almeno SogliaSegue verso tutti e due; segue chi ha almeno DistanzaPerSeguire punti in piu'.</summary>
+        private static Posizione ChiConvinceDiPiu(Abitante abitante, IdFazione una, IdFazione altra, ParametriSimulazione p)
+        {
+            double distanza = abitante.Sostegno(una) - abitante.Sostegno(altra);
+            if (distanza >= p.DistanzaPerSeguire) return new Posizione(TipoPosizione.Segue, una);
+            if (-distanza >= p.DistanzaPerSeguire) return new Posizione(TipoPosizione.Segue, altra);
+            return new Posizione(TipoPosizione.Diviso, default);
         }
     }
 }

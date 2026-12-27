@@ -22,7 +22,13 @@ namespace Taito.Gioco
         VoceDelParco,
 
         /// <summary>Parte 2: la settimana in breve, le variazioni di sostegno a te piu' grandi con la loro causa.</summary>
-        Riepilogo
+        Riepilogo,
+
+        /// <summary>Parte 4: un edificio cominciato, pronto, chiuso perche' i crediti non bastano; una richiesta.</summary>
+        EdificioCominciato,
+        EdificioPronto,
+        EdificioChiuso,
+        Richiesta
     }
 
     /// <summary>
@@ -56,6 +62,10 @@ namespace Taito.Gioco
         private int[] _qualita;
         private int[] _cambioQualita;
         private int _vociLette;
+
+        /// <summary>Parte 4: gli edifici all'ultima foto (pronto, aperto, tipo) e l'esito delle richieste gia' lette.</summary>
+        private Dictionary<int, (bool Pronto, bool Aperto, TipoEdificio Tipo)> _edifici = new Dictionary<int, (bool, bool, TipoEdificio)>();
+        private readonly List<EsitoRichiesta> _richieste = new List<EsitoRichiesta>();
         private readonly HashSet<(int Parco, int Isolato, IdFazione Chi)> _vociViste = new HashSet<(int, int, IdFazione)>();
 
         /// <summary>Tutti i fatti, dal piu' vecchio al piu' recente.</summary>
@@ -95,6 +105,7 @@ namespace Taito.Gioco
                 _azioniLette = p.Azioni.Count;
                 _arresti = p.Fazione(Lui).Arresti;
                 _vociLette = p.VociDelParco.Count;
+                foreach (Richiesta r in p.Richieste) _richieste.Add(r.Esito);
                 Fotografa(p);
                 _differenza = new int[isolati];
                 _cambioQualita = new int[isolati];
@@ -106,6 +117,7 @@ namespace Taito.Gioco
             List<(int Isolato, IdFazione Contro)> rivolte = Rivolte(p);
             if (scatto) Scatto(p, rivolte);
             AzioniDelRivale(p);
+            Richieste(p, scatto);
 
             int arresti = p.Fazione(Lui).Arresti;
             if (arresti > _arresti)
@@ -146,6 +158,10 @@ namespace Taito.Gioco
                 _parchi[i] = b.Parco(p.SettimanaInCorso);
                 _qualita[i] = Frasi.QualitaIntera(b.Qualita);
             }
+            _edifici = new Dictionary<int, (bool, bool, TipoEdificio)>();
+            foreach (Isolato b in p.Quartiere.Isolati)
+                foreach (Edificio e in b.Edifici)
+                    _edifici[e.Id] = (e.Pronto(p.SettimanaInCorso), e.Aperto(p.SettimanaInCorso), e.Tipo(p.SettimanaInCorso));
             _posizioni = new Posizione[p.Quartiere.Abitanti.Count];
             foreach (Abitante a in p.Quartiere.Abitanti)
             {
@@ -240,7 +256,41 @@ namespace Taito.Gioco
             }
 
             _vociLette = p.VociDelParco.Count;
+            Edifici(p, settimana);
             Riepilogo(p, settimana);
+        }
+
+        /// <summary>Parte 4: dopo lo scatto, gli edifici pronti (o diventati clinica) e i tuoi chiusi perche' i crediti non bastano.</summary>
+        private void Edifici(Partita p, int settimana)
+        {
+            int ora = p.SettimanaInCorso;
+            foreach (Isolato b in p.Quartiere.Isolati)
+                foreach (Edificio e in b.Edifici)
+                {
+                    if (!_edifici.TryGetValue(e.Id, out var prima)) continue;
+                    TipoEdificio tipo = e.Tipo(ora);
+                    IdFazione chi = b.TenutoDa ?? e.Di;
+                    if ((!prima.Pronto && e.Pronto(ora)) || (prima.Tipo != tipo && tipo == TipoEdificio.Clinica))
+                        Aggiungi(new FattoCronaca(settimana, GenereFatto.EdificioPronto, chi, b.Id, 1, null, Frasi.EdificioPronto(tipo, b.Id)));
+                    else if (prima.Aperto && !e.Aperto(ora) && !e.ChiusoDaChiTiene && b.TenutoDa == Tu)
+                        Aggiungi(new FattoCronaca(settimana, GenereFatto.EdificioChiuso, Tu, b.Id, 1, null, Frasi.EdificioChiusoPerICrediti(tipo, b.Id)));
+                }
+        }
+
+        /// <summary>Parte 4: le tue richieste nuove e quelle che si sono chiuse (esaudite subito con un'azione, o allo scatto).</summary>
+        private void Richieste(Partita p, bool scatto)
+        {
+            int settimana = scatto ? p.SettimanaInCorso - 1 : p.SettimanaInCorso;
+            for (int i = 0; i < p.Richieste.Count; i++)
+            {
+                Richiesta r = p.Richieste[i];
+                bool nuova = i >= _richieste.Count;
+                if (nuova) _richieste.Add(r.Esito);
+                bool cambiata = !nuova && _richieste[i] != r.Esito;
+                _richieste[i] = r.Esito;
+                if (r.Fazione != Tu || (!nuova && !cambiata)) continue;
+                Aggiungi(new FattoCronaca(settimana, GenereFatto.Richiesta, Tu, r.Isolato, 1, null, Frasi.CronacaRichiesta(r, p)));
+            }
         }
 
         /// <summary>
@@ -261,6 +311,7 @@ namespace Taito.Gioco
             var gruppi = new List<(int Settimana, TipoAzione Tipo, int? Isolato, int Quanti)>();
             var difese = new List<(int Settimana, EsitoDifesa Difesa, IdFazione Chi)>();
             var parchi = new List<(int Settimana, IdFazione Chi, int Isolato)>();
+            var edifici = new List<(int Settimana, IdFazione Chi, int Isolato, TipoAzione Tipo)>();
             for (int i = _azioniLette; i < p.Azioni.Count; i++)
             {
                 AzioneFatta fatta = p.Azioni[i];
@@ -275,6 +326,13 @@ namespace Taito.Gioco
                 if (fatta.Azione.Tipo == TipoAzione.ParcoConIVicini || fatta.Azione.Tipo == TipoAzione.ParcoAPagamento)
                 {
                     parchi.Add((fatta.Settimana, fatta.Azione.Chi, fatta.Azione.Bersaglio));
+                    continue;
+                }
+
+                if (Array.IndexOf(MenuDelLotto.DaCostruire, fatta.Azione.Tipo) >= 0 || fatta.Azione.Tipo == TipoAzione.ClinicaConIVicini
+                    || fatta.Azione.Tipo == TipoAzione.ClinicaAPagamento)
+                {
+                    edifici.Add((fatta.Settimana, fatta.Azione.Chi, fatta.Azione.Bersaglio, fatta.Azione.Tipo));
                     continue;
                 }
 
@@ -303,6 +361,11 @@ namespace Taito.Gioco
                 Aggiungi(new FattoCronaca(settimana, GenereFatto.ParcoCominciato, chi, isolato, 1, null,
                     Frasi.ParcoCominciato(chi, isolato, pronto - settimana, p.Rivale)));
             }
+
+            foreach ((int settimana, IdFazione chi, int isolato, TipoAzione tipo) in edifici)
+                // Quello del rivale resta tra le sue azioni (con la frase del cantiere).
+                Aggiungi(new FattoCronaca(settimana, chi == Lui ? GenereFatto.AzioneDelRivale : GenereFatto.EdificioCominciato, chi, isolato, 1, tipo,
+                    Frasi.EdificioCominciato(chi, tipo, isolato, MenuDelLotto.SettimaneDi(p.Parametri, tipo), p.Rivale)));
         }
 
         /// <summary>Dove e' successa: l'isolato bersaglio, o quello della persona; per il presidio l'isolato d'arrivo.</summary>

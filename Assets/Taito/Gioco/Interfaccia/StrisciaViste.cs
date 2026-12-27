@@ -8,14 +8,15 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// Parte 1: la striscia delle viste sopra la mappa (linguette Potere ... Paura, tasti F2-F7), la domanda della vista
+    /// Parte 1: la striscia delle viste sopra la mappa (linguette Potere ... Soldi, tasti F2-F8), la domanda della vista
     /// sotto la striscia (sparisce con un'azione in mano, al suo posto c'e' la riga dell'azione) e la legenda in basso a
     /// sinistra. Dall'alto: striscia, riga dell'azione o domanda, avviso del conto. [inventata per il gioco]
     /// </summary>
     public sealed class StrisciaViste
     {
-        /// <summary>Le viste che hanno una linguetta; Soldi arrivera' con la parte 4.</summary>
-        public static readonly Vista[] Linguette = { Vista.Potere, Vista.Qualita, Vista.Influenze, Vista.Legami, Vista.Consenso, Vista.Paura };
+        /// <summary>Le viste che hanno una linguetta, con i tasti F2-F8 (parte 4: Soldi).</summary>
+        public static readonly Vista[] Linguette =
+            { Vista.Potere, Vista.Qualita, Vista.Influenze, Vista.Legami, Vista.Consenso, Vista.Paura, Vista.Soldi };
 
         private readonly Dictionary<Vista, Button> _linguette = new Dictionary<Vista, Button>();
         private readonly VisualElement _domanda, _legenda;
@@ -73,11 +74,11 @@ namespace Taito.Gioco
             {
                 _vistaLegenda = vista;
                 _rivaleLegenda = p.Rivale;
-                Legenda(vista, p.Rivale);
+                Legenda(vista, p.Rivale, p.Parametri.PoliziaPossibile);
             }
         }
 
-        /// <summary>La vista scelta con F2-F7 (null se nessun tasto).</summary>
+        /// <summary>La vista scelta con F2-F8 (null se nessun tasto).</summary>
         public static Vista? DaiTasti(Func<int, bool> premuto)
         {
             for (int i = 0; i < Linguette.Length; i++)
@@ -86,7 +87,7 @@ namespace Taito.Gioco
             return null;
         }
 
-        private void Legenda(Vista vista, TipoRivale rivale)
+        private void Legenda(Vista vista, TipoRivale rivale, bool polizia)
         {
             _legenda.Clear();
             switch (vista)
@@ -102,6 +103,7 @@ namespace Taito.Gioco
                 case Vista.Paura:
                     Gradini(Frasi.TitoloLegendaPaura(rivale), DatiViste.TerrenoPaura, DatiViste.Etichetta);
                     Segno(Colori.PedinaGrigia, Frasi.LegendaPaura);
+                    if (polizia) Riga(Frasi.LegendaPauraPolizia);
                     break;
                 case Vista.Influenze:
                     _legenda.Add(Testo(Frasi.NomeVista(vista), "legenda-qualita-titolo"));
@@ -109,6 +111,11 @@ namespace Taito.Gioco
                     Segno(Colori.RivaleSeguaci, $"Freccia arancio: sostegno {(rivale == TipoRivale.BandaDelMercato ? "alla banda" : "all'attivista rivale")}");
                     Riga(Frasi.LegendaInfluenzeAlberi);
                     Riga(Frasi.LegendaInfluenzeUomini);
+                    break;
+                case Vista.Soldi:
+                    _legenda.Add(Testo(Frasi.TitoloLegendaSoldi, "legenda-qualita-titolo"));
+                    foreach (StatoSoldi stato in new[] { StatoSoldi.Rende, StatoSoldi.InPari, StatoSoldi.Costa, StatoSoldi.NonMio })
+                        Segno(Colore(DatiViste.ColoriSoldi[(int)stato]), Frasi.EtichettaSoldi(stato));
                     break;
                 case Vista.Legami:
                     _legenda.Add(Testo(Frasi.NomeVista(vista), "legenda-qualita-titolo"));

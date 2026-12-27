@@ -3,8 +3,11 @@ using Taito.Simulazione;
 
 namespace Taito.Gioco
 {
-    /// <summary>Un'entrata o una spesa del giocatore: settimana, quanto (negativo se spesa) e perche'.</summary>
-    public sealed record Movimento(int Settimana, int Quanto, string Motivo);
+    /// <summary>
+    /// Un'entrata o una spesa del giocatore: settimana, quanto (negativo se spesa) e perche'. Parte 4: <see cref="AlloScatto"/>
+    /// e' falso per le azioni e gli eventi (le spese una tantum del bilancio).
+    /// </summary>
+    public sealed record Movimento(int Settimana, int Quanto, string Motivo, bool AlloScatto = false);
 
     /// <summary>
     /// I crediti del giocatore (passo D, parte 3, T28): la previsione della prossima settimana dal nucleo
@@ -26,6 +29,20 @@ namespace Taito.Gioco
         public IReadOnlyList<Movimento> Tutti => _movimenti;
 
         /// <summary>Gli ultimi movimenti, dal piu' recente.</summary>
+        /// <summary>Parte 4: le spese delle azioni e degli eventi nelle ultime settimane (dalla piu' recente).</summary>
+        public List<Movimento> UnaTantum(int settimanaInCorso, int settimane)
+        {
+            var spese = new List<Movimento>();
+            for (int i = _movimenti.Count - 1; i >= 0; i--)
+            {
+                Movimento m = _movimenti[i];
+                if (m.Settimana <= settimanaInCorso - settimane) break;
+                if (!m.AlloScatto && m.Quanto < 0) spese.Add(m);
+            }
+
+            return spese;
+        }
+
         public List<Movimento> Ultimi(int quanti)
         {
             var ultimi = new List<Movimento>();
@@ -48,15 +65,17 @@ namespace Taito.Gioco
             PrevisioneCrediti prima = Previsione;
             if (quanto == prima.Saldo)
             {
-                if (prima.Lavoro != 0) _movimenti.Add(new Movimento(settimana, prima.Lavoro, "lavoro"));
-                if (prima.Pizzo != 0) _movimenti.Add(new Movimento(settimana, prima.Pizzo, Frasi.PizzoDa(prima.CheSiPiegano)));
+                if (prima.Lavoro != 0) _movimenti.Add(new Movimento(settimana, prima.Lavoro, "lavoro", true));
+                if (prima.Pizzo != 0) _movimenti.Add(new Movimento(settimana, prima.Pizzo, Frasi.PizzoDa(prima.CheSiPiegano), true));
                 if (prima.Contributi != 0)
-                    _movimenti.Add(new Movimento(settimana, prima.Contributi, Frasi.ContributiDa(prima.IsolatiCheContribuiscono)));
-                if (prima.Stipendi != 0) _movimenti.Add(new Movimento(settimana, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati)));
+                    _movimenti.Add(new Movimento(settimana, prima.Contributi, Frasi.ContributiDa(prima.IsolatiCheContribuiscono), true));
+                if (prima.Stipendi != 0) _movimenti.Add(new Movimento(settimana, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati), true));
+                // Parte 4: il mantenimento degli edifici aperti.
+                if (prima.Mantenimento != 0) _movimenti.Add(new Movimento(settimana, -prima.Mantenimento, "mantenimento degli edifici", true));
             }
             else if (quanto != 0)
             {
-                _movimenti.Add(new Movimento(settimana, quanto, "fine settimana"));
+                _movimenti.Add(new Movimento(settimana, quanto, "fine settimana", true));
             }
 
             Leggi(p);

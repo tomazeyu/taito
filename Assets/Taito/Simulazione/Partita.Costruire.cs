@@ -56,6 +56,35 @@ namespace Taito.Simulazione
 
         public int LottiLiberi(Isolato isolato) => Parametri.LottiPerIsolato - isolato.LottiOccupati;
 
+        /// <summary>Il lotto (da 0) e' occupato da un parco, un edificio o un cantiere.</summary>
+        public static bool LottoOccupato(Isolato isolato, int lotto)
+        {
+            if (isolato.ParcoProntoDa != 0 && isolato.LottoParco == lotto) return true;
+            foreach (Edificio e in isolato.Edifici)
+                if (e.Lotto == lotto) return true;
+            return false;
+        }
+
+        /// <summary>Il primo lotto libero (da 0); -1 se sono tutti occupati.</summary>
+        public int PrimoLottoLibero(Isolato isolato)
+        {
+            for (int lotto = 0; lotto < Parametri.LottiPerIsolato; lotto++)
+                if (!LottoOccupato(isolato, lotto)) return lotto;
+            return -1;
+        }
+
+        /// <summary>Il lotto chiesto dall'azione (Quanti = lotto + 1) e' valido e libero; 0 vuol dire il primo libero.</summary>
+        private MotivoRifiuto LottoChiesto(Azione azione, Isolato isolato)
+        {
+            if (azione.Quanti <= 0) return MotivoRifiuto.Nessuno;
+            if (azione.Quanti > Parametri.LottiPerIsolato) return MotivoRifiuto.BersaglioNonValido;
+            return LottoOccupato(isolato, azione.Quanti - 1) ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
+        }
+
+        /// <summary>Dove va il parco o l'edificio dell'azione: il lotto chiesto o il primo libero.</summary>
+        private int LottoDi(Azione azione, Isolato isolato) =>
+            azione.Quanti > 0 ? azione.Quanti - 1 : Math.Max(0, PrimoLottoLibero(isolato));
+
         /// <summary>Il posto di polizia del quartiere (anche in cantiere); null se non c'e'.</summary>
         public Edificio PostoDiPolizia(out int isolato)
         {
@@ -178,6 +207,8 @@ namespace Taito.Simulazione
                 if (isolato.Edificio(tipo) != null) return MotivoRifiuto.EdificioGiaPresente;
                 if (tipo == TipoEdificio.Polizia && PostoDiPolizia(out _) != null) return MotivoRifiuto.PoliziaGiaPresente;
                 if (LottiLiberi(isolato) <= 0) return MotivoRifiuto.LottiPieni;
+                MotivoRifiuto lotto = LottoChiesto(azione, isolato);
+                if (lotto != MotivoRifiuto.Nessuno) return lotto;
             }
 
             if (ConIVicini(azione.Tipo) && SeguaciNellIsolato(isolato, azione.Chi) < Parametri.SeguaciEdificioVicini)
@@ -237,8 +268,10 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Apre il cantiere di un edificio, o dell'ingrandimento in clinica.</summary>
-        private void Costruisci(Isolato isolato, TipoAzione tipo, IdFazione chi)
+        private void Costruisci(Isolato isolato, Azione azione)
         {
+            TipoAzione tipo = azione.Tipo;
+            IdFazione chi = azione.Chi;
             TipoEdificio edificio = EdificioDi(tipo);
             int settimana = SettimanaInCorso;
             if (edificio == TipoEdificio.Clinica)
@@ -250,7 +283,10 @@ namespace Taito.Simulazione
                 return;
             }
 
-            var nuovo = new Edificio(_prossimoEdificio++, edificio, chi, settimana, settimana + SettimaneDi(edificio));
+            var nuovo = new Edificio(_prossimoEdificio++, edificio, chi, settimana, settimana + SettimaneDi(edificio))
+            {
+                Lotto = LottoDi(azione, isolato)
+            };
             isolato.Aggiungi(nuovo);
             Esaudisci(chi, isolato, VoceDi(edificio), nuovo.Id);
         }

@@ -113,9 +113,9 @@ namespace Taito.Gioco
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) => System.Array.IndexOf(SenzaBersaglio, tipo) >= 0;
 
-        /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio.</summary>
+        /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio; parte 3: costruire, quota, promessa.</summary>
         public static bool SuIsolatoDa(TipoAzione tipo) =>
-            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0;
+            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0 || System.Array.IndexOf(Costruire, tipo) >= 0;
 
         /// <summary>
         /// L'azione su un bersaglio. Presidiare dall'azione in mano manda 1 uomo libero

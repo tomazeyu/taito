@@ -312,14 +312,43 @@ namespace Taito.Gioco
                     .Campo("salute", Math.Round(isolato.Salute, 3))
                     .Campo("qualita", Math.Round(isolato.Qualita, 3))
                     .Grezzo("merito", isolato.Merito.HasValue ? Json.Numero(Math.Round(isolato.Merito.Value, 3)) : "null")
-                    .Campo("parco", DelParco(isolato, p.SettimanaInCorso)));
+                    .Campo("parco", DelParco(isolato, p.SettimanaInCorso))
+                    .Campo("lottoParco", isolato.LottoParco)
+                    .Campo("quota", isolato.Quota.ToString())
+                    .Campo("quotaScelta", isolato.QuotaScelta.ToString())
+                    .Campo("edifici", DegliEdifici(isolato, p.SettimanaInCorso)));
             }
+
+            var richieste = new ListaJson();
+            foreach (Richiesta r in p.Richieste)
+                if (r.Esito == EsitoRichiesta.InAttesa)
+                    richieste.Aggiungi(new OggettoJson()
+                        .Campo("di", r.Fazione.ToString())
+                        .Campo("isolato", r.Isolato)
+                        .Campo("voce", r.Voce.ToString())
+                        .Campo("scadenza", r.Scadenza)
+                        .Campo("promessa", r.Promessa));
 
             return new OggettoJson()
                 .Campo("settimana", p.Settimana)
                 .Campo("esito", p.Esito.ToString())
                 .Campo("fazioni", fazioni)
-                .Campo("isolati", isolati);
+                .Campo("isolati", isolati)
+                .Campo("richieste", richieste);
+        }
+
+        /// <summary>Parte 4: gli edifici dell'isolato: tipo, lotto, cantiere/aperto/chiuso, chi l'ha costruito.</summary>
+        private static ListaJson DegliEdifici(Isolato isolato, int settimana)
+        {
+            var lista = new ListaJson();
+            foreach (Edificio e in isolato.Edifici)
+                lista.Aggiungi(new OggettoJson()
+                    .Campo("tipo", e.Tipo(settimana).ToString())
+                    .Campo("lotto", e.Lotto)
+                    .Campo("stato", !e.Pronto(settimana) ? "cantiere" : e.Aperto(settimana) ? "aperto" : "chiuso")
+                    .Campo("prontoDa", e.ProntoDa)
+                    .Campo("di", e.Di.ToString()));
+            return lista;
         }
 
         /// <summary>T35: il parco dell'isolato (null se non c'e'): "cantiere" o "pronto", da quale settimana, chi l'ha fatto.</summary>

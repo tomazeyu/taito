@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Taito.Simulazione
 {
+    /// <summary>Parte 4: le entrate di un isolato alla prossima settimana (per il bilancio e la vista Soldi).</summary>
+    public sealed record EntrataIsolato(int Isolato, int Contributo, int Pizzo, int CheSiPiegano);
+
     /// <summary>
     /// I crediti della prossima settimana, calcolati con le stesse formule dello scatto (§3.1, B4): lavoro e pizzo
     /// entrano, poi si pagano gli stipendi finche' bastano i crediti. <see cref="NonPagati"/> maggiore di zero vuol dire
@@ -10,7 +13,8 @@ namespace Taito.Simulazione
     /// </summary>
     public sealed record PrevisioneCrediti(
         int DenaroOra, int Lavoro, int Pizzo, int CheSiPiegano, int Uomini, int Pagati, int StipendioUomo, int DenaroDopo,
-        int Contributi = 0, int IsolatiCheContribuiscono = 0, int Mantenimento = 0, IReadOnlyList<PagamentoEdificio> Edifici = null)
+        int Contributi = 0, int IsolatiCheContribuiscono = 0, int Mantenimento = 0, IReadOnlyList<PagamentoEdificio> Edifici = null,
+        IReadOnlyList<EntrataIsolato> PerIsolato = null)
     {
         /// <summary>Quanto cambiano i crediti allo scatto.</summary>
         public int Saldo => DenaroDopo - DenaroOra;
@@ -27,7 +31,8 @@ namespace Taito.Simulazione
             && CheSiPiegano == altra.CheSiPiegano && Uomini == altra.Uomini && Pagati == altra.Pagati
             && StipendioUomo == altra.StipendioUomo && DenaroDopo == altra.DenaroDopo && Contributi == altra.Contributi
             && IsolatiCheContribuiscono == altra.IsolatiCheContribuiscono && Mantenimento == altra.Mantenimento
-            && System.Linq.Enumerable.SequenceEqual(Edifici ?? new List<PagamentoEdificio>(), altra.Edifici ?? new List<PagamentoEdificio>());
+            && System.Linq.Enumerable.SequenceEqual(Edifici ?? new List<PagamentoEdificio>(), altra.Edifici ?? new List<PagamentoEdificio>())
+            && System.Linq.Enumerable.SequenceEqual(PerIsolato ?? new List<EntrataIsolato>(), altra.PerIsolato ?? new List<EntrataIsolato>());
 
         public override int GetHashCode() => HashCode.Combine(DenaroOra, DenaroDopo, Contributi, Mantenimento);
 
@@ -57,7 +62,17 @@ namespace Taito.Simulazione
             Fazione fazione = Fazione(chi);
             Posizione[] posizioni = Posizioni();
             int cheSiPiegano = 0;
-            foreach (Isolato isolato in Quartiere.Isolati) cheSiPiegano += PaganoIlPizzo(isolato, chi, posizioni);
+            var perIsolato = new List<EntrataIsolato>();
+            foreach (Isolato isolato in Quartiere.Isolati)
+            {
+                int qui = PaganoIlPizzo(isolato, chi, posizioni);
+                cheSiPiegano += qui;
+                int contributo = fazione.InScena && Contribuisce(isolato, chi, posizioni)
+                    ? Parametri.QuotaPossibile ? CreditiDellaQuota(isolato.QuotaScelta) : Parametri.CreditiContributo
+                    : 0;
+                if (isolato.TenutoDa == chi || qui > 0)
+                    perIsolato.Add(new EntrataIsolato(isolato.Id, contributo, qui * Parametri.CreditiPizzo, qui));
+            }
             int pizzo = cheSiPiegano * Parametri.CreditiPizzo;
             int uomini = UominiTotali(chi) + uominiInPiu;
             int denaro = fazione.Denaro + denaroInPiu + pizzo;
@@ -83,7 +98,7 @@ namespace Taito.Simulazione
             }
 
             return new PrevisioneCrediti(fazione.Denaro + denaroInPiu, lavoro, pizzo, cheSiPiegano, uomini, pagati,
-                Parametri.StipendioUomo, denaro, contributi, isolati, mantenimento, edifici ?? new List<PagamentoEdificio>());
+                Parametri.StipendioUomo, denaro, contributi, isolati, mantenimento, edifici ?? new List<PagamentoEdificio>(), perIsolato);
         }
 
         /// <summary>

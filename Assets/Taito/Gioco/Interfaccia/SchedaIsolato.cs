@@ -27,6 +27,9 @@ namespace Taito.Gioco
         /// <summary>Parte 2: la storia della partita, per il grafico dell'isolato (null: niente grafico).</summary>
         public StoriaDellaPartita Storia { get; set; }
 
+        /// <summary>Parte 4: apre il menu di un lotto (isolato, lotto).</summary>
+        public Action<int, int> ApriLotto { get; set; }
+
         public void Ridisegna(VisualElement scheda, Partita p, int id, Action<Azione> fai, Action ridisegna, Suggerimento suggerimento)
         {
             if (id != _ultimoIsolato) _quanti = 1;
@@ -65,6 +68,9 @@ namespace Taito.Gioco
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
             fissa.Add(dati);
+            SezioneRichiesta(fissa, p, id, fai, suggerimento);
+            SezioneLotti(fissa, p, id);
+            SezioneQuota(fissa, p, id, fai, suggerimento);
             Qualita(fissa, p, id);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
@@ -94,6 +100,81 @@ namespace Taito.Gioco
                 (double finora, double settimana) = DatiViste.DalParco(p, id, chi);
                 if (finora >= 0.5) dove.Add(Testo(Frasi.DalParco(finora, settimana, chi, p.Rivale), "piccolo"));
             }
+        }
+
+        /// <summary>Parte 4: la richiesta aperta qui, con «Prometti» e il pulsante verso il lotto che serve.</summary>
+        private void SezioneRichiesta(VisualElement dove, Partita p, int id, Action<Azione> fai, Suggerimento suggerimento)
+        {
+            Richiesta r = p.RichiestaAperta(Tu);
+            if (r == null || r.Isolato != id) return;
+            VisualElement riquadro = Blocco("riquadro-richiesta");
+            riquadro.Add(Testo("RICHIESTA DEGLI ABITANTI", "sezione"));
+            riquadro.Add(Testo(Frasi.TestoRichiesta(p, r), "piccolo"));
+            riquadro.Add(Testo(Frasi.EffettoRichiesta(p.Parametri), "piccolo", "attenuato"));
+            VisualElement pulsanti = Blocco("riga", "pulsanti-richiesta");
+            VoceAzione prometti = ElencoAzioni.Voce(p, Azione.Prometti(Tu, id));
+            Button promettiPulsante = Pulsante("Prometti", () => { if (prometti.Possibile) fai(prometti.Azione); }, "velocita", "pulsante-richiesta");
+            promettiPulsante.EnableInClassList("spento", !prometti.Possibile);
+            suggerimento?.Collega(promettiPulsante, () => prometti.Possibile
+                ? EffettoERischio(TipoAzione.Promettere, p)
+                : Frasi.RifiutoAzione(TipoAzione.Promettere, prometti.Motivo, p));
+            if (!r.Promessa) pulsanti.Add(promettiPulsante); // promesso: il testo lo dice gia'
+            int? lotto = LottoPerLaRichiesta(p, r);
+            if (lotto.HasValue && ApriLotto != null)
+            {
+                int l = lotto.Value;
+                pulsanti.Add(Pulsante($"Al lotto {l + 1}", () => ApriLotto(id, l), "velocita", "pulsante-richiesta"));
+            }
+
+            riquadro.Add(pulsanti);
+            dove.Add(riquadro);
+        }
+
+        /// <summary>Dove si esaudisce: il lotto dell'ambulatorio per la clinica, il primo libero per gli altri; null per la quota.</summary>
+        private static int? LottoPerLaRichiesta(Partita p, Richiesta r)
+        {
+            Isolato qui = p.Quartiere.Isolati[r.Isolato];
+            if (r.Voce == VoceRichiesta.QuotaPiuBassa) return null;
+            if (r.Voce == VoceRichiesta.Clinica) return qui.Edificio(TipoEdificio.Ambulatorio)?.Lotto;
+            int libero = p.PrimoLottoLibero(qui);
+            return libero >= 0 ? libero : (int?)null;
+        }
+
+        /// <summary>Parte 4: i lotti dell'isolato, uno per riga; il clic apre il menu del lotto.</summary>
+        private void SezioneLotti(VisualElement dove, Partita p, int id)
+        {
+            if (!MenuDelLotto.ConLotti(p.Parametri) || ApriLotto == null) return;
+            Isolato qui = p.Quartiere.Isolati[id];
+            dove.Add(Testo("LOTTI", "sezione"));
+            for (int lotto = 0; lotto < Math.Min(2, p.Parametri.LottiPerIsolato); lotto++)
+            {
+                int l = lotto;
+                dove.Add(Pulsante(Frasi.LottoInBreve(p, qui, l), () => ApriLotto(id, l), "azione-riga", "riga-lotto"));
+            }
+        }
+
+        /// <summary>Parte 4: la quota, tre pulsanti con l'effetto e le settimane che mancano per cambiarla.</summary>
+        private static void SezioneQuota(VisualElement dove, Partita p, int id, Action<Azione> fai, Suggerimento suggerimento)
+        {
+            Isolato qui = p.Quartiere.Isolati[id];
+            if (!p.Parametri.QuotaPossibile || qui.TenutoDa != Tu) return;
+            dove.Add(Testo("QUOTA PER LA CASSA COMUNE", "sezione"));
+            VisualElement riga = Blocco("riga", "pulsanti-quota");
+            foreach (Quota quota in new[] { Simulazione.Quota.Nessuna, Simulazione.Quota.Normale, Simulazione.Quota.Alta })
+            {
+                VoceAzione voce = ElencoAzioni.Voce(p, Azione.CambiaQuota(Tu, id, quota));
+                Button pulsante = Pulsante(Frasi.NomeQuota(quota), () => { if (voce.Possibile) fai(voce.Azione); }, "velocita", "pulsante-quota");
+                pulsante.EnableInClassList("scelto", qui.QuotaScelta == quota);
+                pulsante.EnableInClassList("spento", !voce.Possibile && qui.QuotaScelta != quota);
+                suggerimento?.Collega(pulsante, () => $"{Frasi.NomeQuota(quota)}: {Frasi.EffettoQuota(quota, p.Parametri)}"
+                    + (voce.Possibile || qui.QuotaScelta == quota ? "" : $"\n{Frasi.RifiutoAzione(TipoAzione.CambiareQuota, voce.Motivo, p)}"));
+                riga.Add(pulsante);
+            }
+
+            dove.Add(riga);
+            dove.Add(Testo(Frasi.StatoQuota(p, qui), "piccolo"));
+            string limite = Frasi.LimiteQui(p, id);
+            if (limite != null) dove.Add(Testo(limite, "piccolo", "avviso-vista"));
         }
 
         private static double Percento(int quanti, int su) => su == 0 ? 0 : 100.0 * quanti / su;

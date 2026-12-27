@@ -269,7 +269,7 @@ namespace Taito.Simulazione.Tests
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
                 "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
                 + "<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
-                + "<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
+                + "<Id>k__BackingField,<LottoParco>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
                 + "<PizzoAttivo>k__BackingField,<PresoIn>k__BackingField,<QualitaAllaPresa>k__BackingField,"
                 + "<Quota>k__BackingField,<QuotaAltaDa>k__BackingField,<QuotaCambiataIn>k__BackingField,<QuotaScelta>k__BackingField,"
                 + "<Ricchezza>k__BackingField,<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,"

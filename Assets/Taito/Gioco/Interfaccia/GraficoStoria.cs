@@ -147,6 +147,22 @@ namespace Taito.Gioco
                     p.Stroke();
                 }
 
+                // Parte 4: un quadratino per ogni edificio pronto, nel suo colore, sopra il segno del parco.
+                float sopra = 0f;
+                foreach (TipoEdificio tipo in new[] { TipoEdificio.Ambulatorio, TipoEdificio.Clinica, TipoEdificio.Scuola, TipoEdificio.Polizia })
+                {
+                    if (prima.Ha(tipo) || !ora.Ha(tipo)) continue;
+                    p.fillColor = ColoreEdificio(tipo);
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(x - 4f, a.y + 3f + sopra));
+                    p.LineTo(new Vector2(x + 4f, a.y + 3f + sopra));
+                    p.LineTo(new Vector2(x + 4f, a.y + 11f + sopra));
+                    p.LineTo(new Vector2(x - 4f, a.y + 11f + sopra));
+                    p.ClosePath();
+                    p.Fill();
+                    sopra += 10f;
+                }
+
                 if (!prima.ParcoPronto && ora.ParcoPronto)
                 {
                     p.fillColor = Colori.Chioma;
@@ -161,6 +177,18 @@ namespace Taito.Gioco
 
             if (_righe[0].Qualita.HasValue) Linea(p, a, true);
             Linea(p, a, false);
+        }
+
+        /// <summary>Parte 4: i colori degli edifici sulla storia, come sulla mappa (verde della croce, verde acqua, scuro).</summary>
+        public static Color ColoreEdificio(TipoEdificio tipo)
+        {
+            switch (tipo)
+            {
+                case TipoEdificio.Ambulatorio: return new Color(0.95f, 0.94f, 0.91f);
+                case TipoEdificio.Clinica: return new Color(0.18f, 0.62f, 0.31f);
+                case TipoEdificio.Scuola: return new Color(0.24f, 0.61f, 0.53f);
+                default: return new Color(0.19f, 0.2f, 0.23f);
+            }
         }
 
         private void Linea(Painter2D p, Rect a, bool qualita)

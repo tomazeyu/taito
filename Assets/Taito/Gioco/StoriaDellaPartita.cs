@@ -29,7 +29,11 @@ namespace Taito.Gioco
     /// Parte 2: un isolato alla fine di una settimana (0: la partenza): qualita' intera (null con la regola spenta),
     /// sostegno medio verso di te, chi lo tiene, se il parco e' pronto.
     /// </summary>
-    public sealed record IsolatoNellaSettimana(int Settimana, int? Qualita, double Consenso, IdFazione? TenutoDa, bool ParcoPronto);
+    /// <param name="Edifici">Parte 4: gli edifici pronti, un bit per <see cref="TipoEdificio"/> (la clinica al posto dell'ambulatorio).</param>
+    public sealed record IsolatoNellaSettimana(int Settimana, int? Qualita, double Consenso, IdFazione? TenutoDa, bool ParcoPronto, int Edifici = 0)
+    {
+        public bool Ha(TipoEdificio tipo) => (Edifici & (1 << (int)tipo)) != 0;
+    }
 
     /// <summary>Quanto ha reso un tipo di azione: volte, mezze giornate spese, sostegno verso di te guadagnato.</summary>
     public sealed class Resa
@@ -71,6 +75,14 @@ namespace Taito.Gioco
         public IReadOnlyList<PassaggioDiMano> Passaggi => _passaggi;
 
         /// <summary>Parte 2: la storia di un isolato, una riga per settimana chiusa (vuota prima della prima osservazione).</summary>
+        private static int EdificiPronti(Isolato b, int settimana)
+        {
+            int bit = 0;
+            foreach (Edificio e in b.Edifici)
+                if (e.Pronto(settimana)) bit |= 1 << (int)e.Tipo(settimana);
+            return bit;
+        }
+
         public IReadOnlyList<IsolatoNellaSettimana> DellIsolato(int isolato) =>
             _isolati == null ? (IReadOnlyList<IsolatoNellaSettimana>)Array.Empty<IsolatoNellaSettimana>() : _isolati[isolato];
 
@@ -80,7 +92,8 @@ namespace Taito.Gioco
             {
                 Isolato b = p.Quartiere.Isolati[i];
                 _isolati[i].Add(new IsolatoNellaSettimana(settimana, p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(b.Qualita) : (int?)null,
-                    DatiViste.Media(p, i, Tu, Grandezza.Sostegno), b.TenutoDa, b.Parco(p.SettimanaInCorso) == StatoParco.Pronto));
+                    DatiViste.Media(p, i, Tu, Grandezza.Sostegno), b.TenutoDa, b.Parco(p.SettimanaInCorso) == StatoParco.Pronto,
+                    EdificiPronti(b, p.SettimanaInCorso)));
             }
         }
 

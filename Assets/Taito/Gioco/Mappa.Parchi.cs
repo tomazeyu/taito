@@ -21,15 +21,13 @@ namespace Taito.Gioco
         private Material _materialeParchi;
 
         /// <summary>Il punto sopra il centro del parco, nel mondo: per il cartellino del cantiere e il segno della voce.</summary>
-        public static Vector3 CentroParco(int isolato, float sopra = 0f) =>
-            CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX, AltezzaBlocco + sopra, ParcoSullaMappa.CentroZ);
+        /// <param name="lotto">Parte 4: il lotto del parco (0 a sinistra, 1 a destra).</param>
+        public static Vector3 CentroParco(int isolato, float sopra = 0f, int lotto = 0) =>
+            CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX + EdificiSullaMappa.SpostamentoLotto(lotto), AltezzaBlocco + sopra,
+                ParcoSullaMappa.CentroZ);
 
-        /// <summary>
-        /// Il cartellino del cantiere si aggancia al bordo in fondo del parco: guardando dal davanti sta sopra quel punto,
-        /// guardando dal fondo sotto. Cosi' resta dalla parte opposta alle persone in tutte e 4 le viste.
-        /// </summary>
-        public static Vector3 PostoCartellino(int isolato) =>
-            CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX, AltezzaBlocco, ParcoSullaMappa.Dietro);
+        // Il cartellino del cantiere si aggancia al bordo in fondo del lotto: guardando dal davanti sta sopra quel punto,
+        // guardando dal fondo sotto. Cosi' resta dalla parte opposta alle persone in tutte e 4 le viste (PostoCartellino).
 
         private void AggiornaParchi()
         {
@@ -50,6 +48,11 @@ namespace Taito.Gioco
 
                 Attiva(parco.Pronto, stato == StatoParco.Pronto);
                 Attiva(parco.Cantiere, stato == StatoParco.Cantiere);
+                // Parte 4: nel suo lotto.
+                Vector3 posto = CentroIsolato(isolato.Id) + Vector3.up * AltezzaBlocco
+                                + Vector3.right * EdificiSullaMappa.SpostamentoLotto(isolato.LottoParco);
+                parco.Pronto.transform.localPosition = posto;
+                parco.Cantiere.transform.localPosition = posto;
                 // Parte 1: nella vista Legami i parchi si abbassano, per non coprire le linee.
                 var alto = new Vector3(1f, Vista == Vista.Legami ? AltezzaNeiLegami : 1f, 1f);
                 parco.Pronto.transform.localScale = alto;
@@ -71,7 +74,11 @@ namespace Taito.Gioco
             {
                 PrimitiveType tipo = !pezzo.Tondo ? PrimitiveType.Cube
                     : pezzo.Forma == ParcoSullaMappa.Forma.Chioma ? PrimitiveType.Sphere : PrimitiveType.Cylinder;
-                Renderer r = Crea(tipo, pezzo.Forma.ToString(), _materialeParchi, radice, false);
+                // Parte 4: il parco prende il clic per il suo lotto.
+                Renderer r = Crea(tipo, pezzo.Forma.ToString(), _materialeParchi, radice, true);
+                Collider c = r.GetComponent<Collider>();
+                _sottoIlClic[c] = (false, isolato);
+                _lottoDi[c] = (isolato, -1);
                 float alto = pezzo.Cima - pezzo.Base;
                 r.transform.localPosition = new Vector3(pezzo.X, (pezzo.Base + pezzo.Cima) / 2f, pezzo.Z);
                 // Il cilindro di Unity e' alto 2.

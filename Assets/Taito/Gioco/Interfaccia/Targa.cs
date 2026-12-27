@@ -36,6 +36,9 @@ namespace Taito.Gioco
         private readonly Segno _frecciaVista;
         private readonly Segno[] _alberelli = new Segno[2];
         private bool _qualitaNellaVista = true;
+
+        /// <summary>Parte 4: la richiesta degli abitanti, con le settimane che restano.</summary>
+        private readonly Label _richiesta;
         private DatiTarga _ultimi;
 
         public int Isolato { get; }
@@ -114,6 +117,9 @@ namespace Taito.Gioco
             _simboli.Add(_pizzo);
             _simboli.Add(_difesa);
             riga.Add(_simboli);
+            _richiesta = Testo("", "targa-richiesta");
+            Elementi.Mostra(_richiesta, false);
+            riga.Add(_richiesta);
 
             // Non prende i clic: la selezione la trova con TargaSotto, dopo le persone (una persona sotto ha la precedenza).
             this.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
@@ -136,6 +142,13 @@ namespace Taito.Gioco
             numero = Testo("", "targa-piccolo");
             blocco.Add(numero);
             return blocco;
+        }
+
+        /// <summary>Parte 4: il segno della richiesta (null: nessuna).</summary>
+        public void MostraRichiesta(string testo)
+        {
+            Elementi.Mostra(_richiesta, testo != null);
+            if (testo != null && _richiesta.text != testo) _richiesta.text = testo;
         }
 
         public void Mostra(DatiTarga d)

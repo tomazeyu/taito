@@ -537,7 +537,7 @@ namespace Taito.Gioco
                 t.Partenza = Nastri.LargaPartenza * 0.5f;
                 t.Arrivo = Nastri.LargaArrivo * 0.5f;
                 t.ConOmbra = false;
-                Curva(t.Punti, Mappa.CentroParco(parco, 0.1f), Punto(Capo.CentroIsolato, isolato, chi), 0.3f, 0.2f, camera, pannello);
+                Curva(t.Punti, Mappa.CentroParco(parco, 0.1f, partita?.Quartiere.Isolati[parco].LottoParco ?? 0), Punto(Capo.CentroIsolato, isolato, chi), 0.3f, 0.2f, camera, pannello);
                 t.Lunghezza = Nastri.Frazioni(t.Punti, t.Frazioni);
             }
 

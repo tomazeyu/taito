@@ -407,6 +407,66 @@ namespace Taito.Gioco.Tests
             Assert.That(voci, Is.GreaterThan(0), "e la voce arriva da qualche parte");
         }
 
+        /// <summary>
+        /// Parte 4: come un giocatore che usa il menu dei lotti e la scheda. Promette alle richieste, costruisce quello che
+        /// chiedono nel primo lotto libero (o una scuola), alza la quota dove il sostegno e' alto e la toglie dove e' basso.
+        /// </summary>
+        internal static void AttivistaCostruttore(Giocata g)
+        {
+            Partita p = g.P;
+            Richiesta r = p.RichiestaAperta(IdFazione.Giocatore);
+            if (r != null) Fai(g, ElencoAzioni.Voce(p, Azione.Prometti(IdFazione.Giocatore, r.Isolato)));
+            foreach (Isolato i in p.Quartiere.Isolati.Where(i => i.TenutoDa == IdFazione.Giocatore))
+            {
+                // Quello che chiedono (la clinica nel lotto dell'ambulatorio), se no una scuola con i vicini.
+                bool chiedonoQui = r != null && r.Isolato == i.Id && r.Voce != VoceRichiesta.QuotaPiuBassa;
+                int lotto = chiedonoQui && r.Voce == VoceRichiesta.Clinica
+                    ? i.Edificio(TipoEdificio.Ambulatorio)?.Lotto ?? -1
+                    : p.PrimoLottoLibero(i);
+                if (lotto >= 0)
+                {
+                    VoceLotto voce = MenuDelLotto.Di(p, i.Id, lotto).Voci.FirstOrDefault(v => v.Voce.Possibile
+                        && (chiedonoQui ? v.Voce.Tipo.ToString().Contains(r.Voce.ToString()) : v.Voce.Tipo == TipoAzione.ScuolaConIVicini));
+                    if (voce != null) Fai(g, voce.Voce);
+                }
+
+                double sostegno = i.Abitanti.Average(a => a.Valore(Grandezza.Sostegno, IdFazione.Giocatore));
+                Quota quota = sostegno > 70 ? Quota.Alta : sostegno < 40 ? Quota.Nessuna : Quota.Normale;
+                if (quota != i.QuotaScelta) Fai(g, ElencoAzioni.Voce(p, Azione.CambiaQuota(IdFazione.Giocatore, i.Id, quota)));
+            }
+
+            Attivista(g);
+        }
+
+        [TestCase(TipoRivale.BandaDelMercato)]
+        [TestCase(TipoRivale.AttivistaRivale)]
+        public void RegoleDelGioco_PartiteIntere_ConEdificiQuotaERichieste_SiRigiocano(TipoRivale rivale)
+        {
+            int edifici = 0, promesse = 0, quote = 0;
+            foreach (int seme in new[] { 1, 2, 3 })
+            {
+                Giocata g = GiocaSuFile(seme, rivale, 52, AttivistaCostruttore, Prima);
+                g.Esci();
+                Assert.That(g.P.Esito, Is.Not.EqualTo(EsitoPartita.InCorso), $"seme {seme}: partita intera");
+                edifici += g.P.Quartiere.Isolati.Sum(i => i.Edifici.Count(e => e.Di == IdFazione.Giocatore));
+                promesse += g.P.Azioni.Count(a => a.Azione.Tipo == TipoAzione.Promettere && a.Motivo == MotivoRifiuto.Nessuno);
+                quote += g.P.Azioni.Count(a => a.Azione.Tipo == TipoAzione.CambiareQuota && a.Motivo == MotivoRifiuto.Nessuno);
+
+                List<Dictionary<string, object>> righe = Righe(g.R.Percorso);
+                foreach (Dictionary<string, object> riga in righe.Where(r => Tipo(r) == "situazione"))
+                    foreach (Dictionary<string, object> isolato in Oggetti(((Dictionary<string, object>)riga["stato"])["isolati"]))
+                        foreach (string campo in new[] { "lottoParco", "quota", "quotaScelta", "edifici" })
+                            Assert.That(isolato.ContainsKey(campo), Is.True, campo);
+
+                RigiocaPartita rigioco = RigiocaPartita.DaFile(g.R.Percorso);
+                ComeLOriginale(rigioco, g, $"seme {seme}");
+            }
+
+            Assert.That(edifici, Is.GreaterThan(0), "si costruisce");
+            Assert.That(quote, Is.GreaterThan(0), "si cambia la quota");
+            TestContext.WriteLine($"edifici {edifici}, promesse {promesse}, cambi di quota {quote}");
+        }
+
         [Test]
         public void FileDiPrima_SiLeggeMaNonSiRigioca()
         {

@@ -15,7 +15,7 @@ namespace Taito.Gioco
         Consenso,
         Paura,
 
-        /// <summary>Posto tenuto per la vista dei soldi (parte 4).</summary>
+        /// <summary>Parte 4: quali isolati rendono e quali costano.</summary>
         Soldi
     }
 
@@ -36,6 +36,15 @@ namespace Taito.Gioco
     public sealed record Freccia(int Da, int A, IdFazione Chi, IReadOnlyList<(TipoSpinta Tipo, double Sostegno)> Parti)
     {
         public double Totale => Parti.Sum(x => x.Sostegno);
+    }
+
+    /// <summary>Parte 4: un isolato nella vista Soldi.</summary>
+    public enum StatoSoldi
+    {
+        NonMio,
+        Rende,
+        InPari,
+        Costa
     }
 
     /// <summary>Che cosa segnala la vista Consenso su un isolato tuo.</summary>
@@ -87,11 +96,19 @@ namespace Taito.Gioco
         }
 
         /// <summary>Che cosa la vista aggiunge alla targa di un isolato.</summary>
-        public static DatiVistaTarga SullaTarga(Partita p, int isolato, Vista vista)
+        /// <param name="previsione">Per la vista Soldi; se manca si calcola (e' la stessa per tutti gli isolati).</param>
+        public static DatiVistaTarga SullaTarga(Partita p, int isolato, Vista vista, PrevisioneCrediti previsione = null)
         {
             List<IdFazione> voci = VociArrivateQui(p, isolato);
             switch (vista)
             {
+                case Vista.Soldi:
+                {
+                    previsione ??= p.PrevisioneCrediti(IdFazione.Giocatore);
+                    if (Soldi(p, previsione, isolato) == StatoSoldi.NonMio) return new DatiVistaTarga("", 0, "", false, voci);
+                    (int entrate, int uscite) = SoldiDi(previsione, isolato);
+                    return new DatiVistaTarga($"{Frasi.Segno(entrate - uscite)} cr", 0, "", false, voci);
+                }
                 case Vista.Consenso:
                 {
                     double media = Media(p, isolato, IdFazione.Giocatore, Grandezza.Sostegno);
@@ -398,6 +415,37 @@ namespace Taito.Gioco
             int conTe = b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(IdFazione.Giocatore));
             if (conTe * 100 < b.Abitanti.Count * (p.Parametri.PercentualePerdita + MargineSoglia)) return AvvisoConsenso.VicinoAllaSoglia;
             return Math.Round(VariazioneDelConsenso(p, isolato, p.Settimana), 1) < 0 ? AvvisoConsenso.Scende : AvvisoConsenso.Nessuno;
+        }
+
+        // ------------------------------------------------------------------ soldi
+
+        /// <summary>
+        /// Parte 4: rende verde, in pari color sabbia, costa rosso rosato, non tuo grigio. Niente azzurro ne' arancio.
+        /// In ordine di <see cref="StatoSoldi"/>.
+        /// </summary>
+        public static readonly int[] ColoriSoldi = { 0xBDB8B0, 0x79B36A, 0xE6DEC4, 0xC96F78 };
+
+        /// <summary>
+        /// Parte 4: entrate (quota e pizzo) e uscite (mantenimento degli edifici pagati) di un isolato alla prossima
+        /// settimana, dalla previsione dei crediti. Gli stipendi non sono di un isolato e non contano qui.
+        /// </summary>
+        public static (int Entrate, int Uscite) SoldiDi(PrevisioneCrediti prev, int isolato)
+        {
+            int entrate = 0, uscite = 0;
+            if (prev.PerIsolato != null)
+                foreach (EntrataIsolato e in prev.PerIsolato)
+                    if (e.Isolato == isolato) entrate += e.Contributo + e.Pizzo;
+            if (prev.Edifici != null)
+                foreach (PagamentoEdificio e in prev.Edifici)
+                    if (e.Isolato == isolato && e.Pagato) uscite += e.Costo;
+            return (entrate, uscite);
+        }
+
+        public static StatoSoldi Soldi(Partita p, PrevisioneCrediti prev, int isolato)
+        {
+            if (p.Quartiere.Isolati[isolato].TenutoDa != IdFazione.Giocatore) return StatoSoldi.NonMio;
+            (int entrate, int uscite) = SoldiDi(prev, isolato);
+            return entrate > uscite ? StatoSoldi.Rende : entrate == uscite ? StatoSoldi.InPari : StatoSoldi.Costa;
         }
 
         // ------------------------------------------------------------------ paura

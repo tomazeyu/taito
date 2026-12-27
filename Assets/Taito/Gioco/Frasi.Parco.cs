@@ -40,6 +40,12 @@ namespace Taito.Gioco
         /// La scheda dell'isolato: le tre voci con il perche', la qualita', il merito e il suo effetto a settimana
         /// ("Ambiente 50 → 75: parco +25"). Vuota se la regola e' spenta.
         /// </summary>
+        /// <summary>Parte 4: chi aiuta la salute: la clinica o l'ambulatorio qui, altrimenti un servizio accanto.</summary>
+        private static string ServizioDellaSalute(Partita p, Isolato b) =>
+            p.Aperto(b, TipoEdificio.Clinica) ? "clinica qui"
+            : p.Aperto(b, TipoEdificio.Ambulatorio) ? "ambulatorio qui"
+            : "ambulatorio o clinica accanto";
+
         public static List<(string Voce, string Valore)> QualitaDellIsolato(Partita p, int id)
         {
             var righe = new List<(string, string)>();
@@ -64,9 +70,12 @@ namespace Taito.Gioco
             righe.Add(("Ricchezza", ricchezza));
 
             double fondoSalute = p.FondoSalute(b);
+            // Parte 4: l'aiuto dell'ambulatorio o della clinica, qui o accanto.
+            double aiuto = p.AiutoSalute(id);
+            string servizi = aiuto > 0 ? $"; {ServizioDellaSalute(p, b)} +{Numero(aiuto)}" : "";
             righe.Add(("Salute", Intero(fondoSalute) != Intero(b.Salute)
-                ? $"{Intero(b.Salute)}, va verso {Intero(fondoSalute)} (con ambiente e ricchezza)"
-                : Intero(b.Salute)));
+                ? $"{Intero(b.Salute)}, va verso {Intero(fondoSalute)} (con ambiente e ricchezza{servizi})"
+                : aiuto > 0 ? $"{Intero(b.Salute)} (con {ServizioDellaSalute(p, b)} +{Numero(aiuto)})" : Intero(b.Salute)));
 
             if (b.TenutoDa == null)
             {
@@ -255,7 +264,7 @@ namespace Taito.Gioco
             var righe = new List<string>();
             if (p.ParcoPossibile)
             {
-                righe.Add("Parco nel lotto in fondo a sinistra dell'isolato: prato, fontana, alberi e panchina. Con il recinto e un numero: il cantiere e le settimane che mancano.");
+                righe.Add("Parco in uno dei lotti in fondo all'isolato: prato, fontana, alberi e panchina. Con il recinto e un numero: il cantiere e le settimane che mancano.");
                 if (p.VoceDelParco)
                     righe.Add("Nastro sottile da un parco a un isolato vicino, a fine settimana: la voce del parco che gira, nel colore di chi ci guadagna.");
             }

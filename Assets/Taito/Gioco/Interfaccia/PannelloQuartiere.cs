@@ -60,7 +60,7 @@ namespace Taito.Gioco
         }
 
         /// <summary>Le persone della legenda (T22) e la staccionata, ogni riga con il suo disegno.</summary>
-        public static void RigheLegenda(VisualElement colonna, string classe)
+        public static void RigheLegenda(VisualElement colonna, string classe, ParametriSimulazione par = null)
         {
             for (int i = 0; i < AspettoPersona.Legenda.Length; i++)
             {
@@ -85,6 +85,9 @@ namespace Taito.Gioco
             var voce = new IconaArco(false);
             voce.style.opacity = ArchiEFumetti.OpacitaVoce;
             Riga(colonna, voce, Frasi.LegendaVoce, classe);
+
+            // Parte 4: gli edifici in fondo all'isolato (bianco con la croce verde come l'ambulatorio).
+            if (par != null && MenuDelLotto.ConLotti(par)) Riga(colonna, Blocco("quadratino-legenda", "legenda-edificio"), Frasi.LegendaEdifici, classe);
         }
 
         private static void Riga(VisualElement colonna, VisualElement icona, string testo, string classe)
@@ -96,10 +99,10 @@ namespace Taito.Gioco
         }
 
         /// <summary>La legenda dei colori: per chi guarda la mappa la prima volta.</summary>
-        public static void Legenda(VisualElement colonna)
+        public static void Legenda(VisualElement colonna, ParametriSimulazione par = null)
         {
             colonna.Add(Testo("LEGENDA", "sezione"));
-            RigheLegenda(colonna, "piccolo");
+            RigheLegenda(colonna, "piccolo", par);
 
             colonna.Add(Testo(Frasi.LegendaBlocchi, "piccolo", "attenuato"));
         }

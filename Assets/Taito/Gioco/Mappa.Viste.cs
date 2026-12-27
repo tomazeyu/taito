@@ -18,6 +18,9 @@ namespace Taito.Gioco
 
         public Vista Vista { get; private set; }
 
+        /// <summary>Parte 4: la previsione dei crediti per la vista Soldi, rifatta a ogni Aggiorna.</summary>
+        private PrevisioneCrediti _previsioneSoldi;
+
         /// <summary>La vista Qualita' (T35): i blocchi per qualita' della vita invece che per fazione.</summary>
         public bool InVistaQualita => Vista == Vista.Qualita;
 
@@ -43,6 +46,9 @@ namespace Taito.Gioco
                 case Vista.Paura:
                     return Esadecimale(DatiViste.TerrenoPaura[
                         DatiViste.Gradino(DatiViste.Media(_partita, isolato.Id, IdFazione.Rivale, Grandezza.Paura))]);
+                case Vista.Soldi:
+                    _previsioneSoldi ??= _partita.PrevisioneCrediti(IdFazione.Giocatore);
+                    return Esadecimale(DatiViste.ColoriSoldi[(int)DatiViste.Soldi(_partita, _previsioneSoldi, isolato.Id)]);
                 default:
                     return Colori.DellIsolato(_partita, isolato);
             }

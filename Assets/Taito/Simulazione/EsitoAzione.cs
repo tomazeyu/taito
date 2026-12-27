@@ -78,7 +78,8 @@ namespace Taito.Simulazione
         QuotaGiaScelta,
         QuotaFerma,
         NessunaRichiesta,
-        GiaPromesso
+        GiaPromesso,
+        LottoOccupato
     }
 
     /// <summary>

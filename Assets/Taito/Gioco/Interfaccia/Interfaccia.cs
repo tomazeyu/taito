@@ -51,6 +51,11 @@ namespace Taito.Gioco
         private Vista _vistaTarghe;
         private PrimaVoce _primaVoce;
 
+        /// <summary>Parte 4: il menu dei lotti e il pannello Bilancio.</summary>
+        private FinestraLotto _menuLotto;
+        private PannelloBilancio _bilancio;
+        private int? _isolatoMenu;
+
         /// <summary>Dove stanno le targhe in questo fotogramma: i fumetti cercano di non coprirle (T25).</summary>
         private readonly List<Rect> _riquadriTarghe = new List<Rect>();
         private int _versioneTarghe = -1;
@@ -114,6 +119,22 @@ namespace Taito.Gioco
             VisualElement numeri = radice.Q("numeri");
             numeri.parent.Insert(numeri.parent.IndexOf(numeri), _strato); // sotto le targhe
             _primaVoce = new PrimaVoce(radice.Q("centro"));
+            // Parte 4: bilancio in cima alla colonna di sinistra, menu dei lotti sopra la mappa.
+            _bilancio = new PannelloBilancio(sinistra, SelezionaIsolato);
+            _barra.ApriBilancio = () =>
+            {
+                _bilancio.ApriOChiudi();
+                _versione = -1;
+            };
+            _menuLotto = new FinestraLotto(sopra, () => _avvio.Partita, Fai, _suggerimento);
+            _selezione.LottoCliccato += ApriMenuLotto;
+            _schedaIsolato.ApriLotto = ApriMenuLottoSullaMappa;
+            _selezione.EscPrima = () =>
+            {
+                if (!_menuLotto.Aperta) return false;
+                _menuLotto.Chiudi();
+                return true;
+            };
             // T33: tutto schermo o finestra, accanto alla guida.
             Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo");
             schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
@@ -141,7 +162,7 @@ namespace Taito.Gioco
 
             _selezione.TargaSotto = TargaSotto;
 
-            _cartellini = new Label[Rete.NumeroIsolati];
+            _cartellini = new Label[Rete.NumeroIsolati * 2]; // parte 4: uno per lotto
             for (int id = 0; id < _cartellini.Length; id++)
             {
                 _cartellini[id] = Testo("", "cartellino-cantiere");
@@ -151,7 +172,7 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>Parte 1: una linguetta o un tasto F2-F7; la vista scelta di nuovo resta (non si torna indietro).</summary>
+        /// <summary>Parte 1: una linguetta o un tasto F2-F8; la vista scelta di nuovo resta (non si torna indietro).</summary>
         private void ScegliVista(Vista vista)
         {
             if (_avvio.Partita == null) return;
@@ -182,6 +203,26 @@ namespace Taito.Gioco
             if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
             if (_avvio != null) _avvio.NuoviArchi -= NuoviArchi;
             if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
+            if (_selezione != null) _selezione.LottoCliccato -= ApriMenuLotto;
+        }
+
+        /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta: il menu accanto al lotto sulla mappa.</summary>
+        private void ApriMenuLottoSullaMappa(int isolato, int lotto)
+        {
+            IPanel pannello = _documento.rootVisualElement.panel;
+            if (pannello == null || _camera == null || _avvio.Partita == null) return;
+            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroLotto(isolato, lotto), _camera));
+            _isolatoMenu = isolato;
+        }
+
+        /// <summary>Parte 4: clic su un lotto: il menu accanto al punto del clic.</summary>
+        private void ApriMenuLotto(int isolato, int lotto)
+        {
+            IPanel pannello = _documento.rootVisualElement.panel;
+            if (pannello == null || _avvio.Partita == null) return;
+            Vector2 schermo = _selezione.PuntoMouse;
+            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(schermo.x, Screen.height - schermo.y)));
+            _isolatoMenu = isolato;
         }
 
         /// <summary>Un clic non valido con l'azione in mano: il motivo sopra il bersaglio, come le reazioni.</summary>
@@ -232,6 +273,7 @@ namespace Taito.Gioco
                 Mostra(_gioco, !inMenu);
                 foreach (Targa targa in _targhe) Mostra(targa, !inMenu);
                 foreach (Label cartellino in _cartellini) Mostra(cartellino, false);
+                _menuLotto.Chiudi();
                 if (inMenu) _mappa.MostraVista(Vista.Potere);
                 if (inMenu) _primaVoce.Dimentica();
                 if (inMenu)
@@ -263,6 +305,10 @@ namespace Taito.Gioco
             _strato.Aggiorna(_avvio.Partita, _avvio.Versione, _mappa.Vista, _selezione.Abitante, _selezione.Isolato, _mappa, _camera,
                 _documento.rootVisualElement.panel);
             _primaVoce.Aggiorna(_avvio.Partita);
+            // Parte 4: il menu del lotto si chiude se si seleziona altro o durante un evento.
+            if (_menuLotto.Aperta && (_selezione.Isolato != _isolatoMenu || _avvio.Orologio.Motivo == MotivoPausa.Evento)) _menuLotto.Chiudi();
+            _menuLotto.Aggiorna(_avvio.Versione, _centro.worldBound);
+            if (_bilancio.DaRifare) _bilancio.Ridisegna(_avvio.Partita, _avvio.Crediti);
             if (_partitaArchi != _avvio.Partita)
             {
                 _partitaArchi = _avvio.Partita;
@@ -284,7 +330,7 @@ namespace Taito.Gioco
             Ridisegna();
         }
 
-        /// <summary>Parte 1: F2-F7 scelgono la vista, in partita e con la guida chiusa.</summary>
+        /// <summary>Parte 1: F2-F8 scelgono la vista, in partita e con la guida chiusa. Parte 4: F9 apre o chiude il bilancio.</summary>
         private void TastiDelleViste()
         {
             var tastiera = UnityEngine.InputSystem.Keyboard.current;
@@ -292,10 +338,12 @@ namespace Taito.Gioco
             UnityEngine.InputSystem.Key[] tasti =
             {
                 UnityEngine.InputSystem.Key.F2, UnityEngine.InputSystem.Key.F3, UnityEngine.InputSystem.Key.F4,
-                UnityEngine.InputSystem.Key.F5, UnityEngine.InputSystem.Key.F6, UnityEngine.InputSystem.Key.F7
+                UnityEngine.InputSystem.Key.F5, UnityEngine.InputSystem.Key.F6, UnityEngine.InputSystem.Key.F7,
+                UnityEngine.InputSystem.Key.F8
             };
             Vista? vista = StrisciaViste.DaiTasti(i => tastiera[tasti[i]].wasPressedThisFrame);
             if (vista.HasValue) ScegliVista(vista.Value);
+            if (tastiera.f9Key.wasPressedThisFrame) _bilancio.ApriOChiudi();
         }
 
         /// <summary>Per gli strumenti: ridisegna subito, senza aspettare il fotogramma dopo.</summary>
@@ -308,6 +356,7 @@ namespace Taito.Gioco
         private void Ridisegna()
         {
             Partita p = _avvio.Partita;
+            _bilancio.Ridisegna(p, _avvio.Crediti);
             _quartiere.Ridisegna(p);
             _rivale.Ridisegna(p);
             Scheda(p);
@@ -342,8 +391,8 @@ namespace Taito.Gioco
                 _destra.Clear();
                 SchedaVista.Quartiere(_destra, p, _mappa.Vista);
                 _destra.Add(Testo(Frasi.ComeSiGioca, "titolo"));
-                _destra.Add(Testo(Frasi.Istruzioni, "piccolo"));
-                PannelloQuartiere.Legenda(_destra);
+                _destra.Add(Testo(Frasi.IstruzioniPer(p.Parametri), "piccolo"));
+                PannelloQuartiere.Legenda(_destra, p.Parametri);
             }
         }
 
@@ -423,21 +472,37 @@ namespace Taito.Gioco
             IPanel pannello = _documento.rootVisualElement.panel;
             if (_camera == null || pannello == null) return;
             float scala = ScalaTarga(_camera.orthographicSize);
-            for (int id = 0; id < _cartellini.Length; id++)
+            for (int k = 0; k < _cartellini.Length; k++)
             {
-                bool cantiere = p.Quartiere.Isolati[id].Parco(p.SettimanaInCorso) == StatoParco.Cantiere;
-                Mostra(_cartellini[id], cantiere);
+                int id = k / 2, lotto = k % 2;
+                string testo = CartellinoDelLotto(p, id, lotto);
+                bool cantiere = testo != null;
+                Mostra(_cartellini[k], cantiere);
                 if (!cantiere) continue;
-                _cartellini[id].text = ParcoSullaMappa.Cartellino(p, id);
-                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.PostoCartellino(id), _camera);
-                Rect misura = _cartellini[id].layout;
+                Label cartellino = _cartellini[k];
+                if (cartellino.text != testo) cartellino.text = testo;
+                Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.PostoCartellino(id, lotto), _camera);
+                Rect misura = cartellino.layout;
                 float larga = float.IsNaN(misura.width) ? 0f : misura.width, alta = float.IsNaN(misura.height) ? 0f : misura.height;
                 bool dalDavanti = _camera.transform.forward.z > 0f;
-                _cartellini[id].style.left = punto.x - larga / 2f;
-                _cartellini[id].style.top = dalDavanti ? punto.y - alta - 2f : punto.y + 2f;
-                _cartellini[id].style.transformOrigin = new TransformOrigin(Length.Percent(50), dalDavanti ? Length.Percent(100) : Length.Percent(0));
-                _cartellini[id].style.scale = new Scale(new Vector3(scala, scala, 1f));
+                cartellino.style.left = punto.x - larga / 2f;
+                cartellino.style.top = dalDavanti ? punto.y - alta - 2f : punto.y + 2f;
+                cartellino.style.transformOrigin = new TransformOrigin(Length.Percent(50), dalDavanti ? Length.Percent(100) : Length.Percent(0));
+                cartellino.style.scale = new Scale(new Vector3(scala, scala, 1f));
             }
+        }
+
+        /// <summary>Parte 4: il cartellino di un cantiere nel lotto (parco, edificio o clinica), o null.</summary>
+        private static string CartellinoDelLotto(Partita p, int id, int lotto)
+        {
+            Isolato isolato = p.Quartiere.Isolati[id];
+            if (MenuDelLotto.ParcoNelLotto(isolato, lotto) && isolato.Parco(p.SettimanaInCorso) == StatoParco.Cantiere)
+                return ParcoSullaMappa.Cartellino(p, id);
+            Edificio e = MenuDelLotto.EdificioNelLotto(isolato, lotto);
+            if (e == null) return null;
+            int settimana = p.SettimanaInCorso;
+            if (!e.Pronto(settimana)) return Frasi.CartellinoEdificio(e.Base, e.ProntoDa - settimana);
+            return e.ClinicaInCantiere(settimana) ? Frasi.CartellinoEdificio(TipoEdificio.Clinica, e.ClinicaProntaDa - settimana) : null;
         }
 
         private void Fai(Azione azione) => _avvio.Esegui(azione);
@@ -480,10 +545,12 @@ namespace Taito.Gioco
                 _versioneTarghe = _avvio.Versione;
                 _vistaTarghe = _mappa.Vista;
                 bool qualita = _vistaTarghe == Vista.Potere || _vistaTarghe == Vista.Qualita;
+                Richiesta richiesta = p.RichiestaAperta(IdFazione.Giocatore);
                 for (int id = 0; id < _targhe.Length; id++)
                 {
                     _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0, _avvio.Cronaca?.CambioQualita(id) ?? 0));
-                    _targhe[id].MostraVista(DatiViste.SullaTarga(p, id, _vistaTarghe), qualita);
+                    _targhe[id].MostraVista(DatiViste.SullaTarga(p, id, _vistaTarghe, _avvio.Crediti?.Previsione), qualita);
+                    _targhe[id].MostraRichiesta(richiesta != null && richiesta.Isolato == id ? Frasi.SegnoRichiesta(p, richiesta) : null);
                 }
             }
 

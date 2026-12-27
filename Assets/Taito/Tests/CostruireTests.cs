@@ -82,6 +82,40 @@ namespace Taito.Simulazione.Tests
             Assert.AreEqual(MotivoRifiuto.LottiPieni, p.PuoFare(Azione.ParcoAPagamento(Io, 1)), "anche il parco vuole un lotto");
         }
 
+        [TestCase(Copione.BandaFurba, TipoRivale.BandaDelMercato)]
+        [TestCase(Copione.AttivistaCostruttore, TipoRivale.AttivistaRivale)]
+        [TestCase(Copione.BandaCostruttrice, TipoRivale.AttivistaRivale)]
+        public void Previsione_LeEntrateIsolatoPerIsolato_SommanoContributiEPizzo(Copione copione, TipoRivale rivale)
+        {
+            foreach (int seme in new[] { 1, 2, 3, 4 })
+            {
+                Partita p = Copioni.Gioca(seme, rivale, copione, out _);
+                foreach (IdFazione f in new[] { Io, Lui })
+                {
+                    PrevisioneCrediti prev = p.PrevisioneCrediti(f);
+                    Assert.AreEqual(prev.Contributi, prev.PerIsolato.Sum(e => e.Contributo), $"seme {seme}, {f}: contributi");
+                    Assert.AreEqual(prev.Pizzo, prev.PerIsolato.Sum(e => e.Pizzo), $"seme {seme}, {f}: pizzo");
+                    Assert.AreEqual(prev.CheSiPiegano, prev.PerIsolato.Sum(e => e.CheSiPiegano));
+                }
+            }
+        }
+
+        [Test]
+        public void Lotto_SiSceglie_OIlPrimoLibero()
+        {
+            Partita p = Nuova(new ParametriSimulazione { CostoScuolaPagata = 0, CostoAmbulatorioPagato = 0, CostoParcoPagato = 0 });
+            Mio(p, 0);
+            Assert.That(Fai(p, Azione.Costruisci(Io, TipoAzione.ScuolaAPagamento, 0, lotto: 1)).Fatta, Is.True);
+            Assert.AreEqual(1, I(p, 0).Edificio(TipoEdificio.Scuola).Lotto);
+            Assert.AreEqual(MotivoRifiuto.LottoOccupato, p.PuoFare(Azione.ParcoAPagamento(Io, 0, lotto: 1)));
+            Assert.AreEqual(MotivoRifiuto.BersaglioNonValido, p.PuoFare(Azione.ParcoAPagamento(Io, 0, lotto: 2)));
+            Assert.That(Fai(p, Azione.ParcoAPagamento(Io, 0)).Fatta, Is.True);
+            Assert.AreEqual(0, I(p, 0).LottoParco, "il primo libero");
+            Fai(p, Azione.Demolisci(Io, 0, TipoEdificio.Scuola));
+            Assert.That(Fai(p, Azione.Costruisci(Io, TipoAzione.AmbulatorioAPagamento, 0)).Fatta, Is.True);
+            Assert.AreEqual(1, I(p, 0).Edificio(TipoEdificio.Ambulatorio).Lotto);
+        }
+
         [Test]
         public void Polizia_UnaSolaInTuttoIlQuartiere_AncheInCantiere_AncheDellAltro()
         {

@@ -47,6 +47,9 @@ namespace Taito.Simulazione
         /// <summary>La settimana da cui e' pronto (come il parco).</summary>
         public int ProntoDa { get; }
 
+        /// <summary>Il lotto dell'isolato (da 0).</summary>
+        public int Lotto { get; internal set; }
+
         /// <summary>L'ingrandimento in clinica: la settimana da cui e' pronta (0: nessun ingrandimento).</summary>
         public int ClinicaProntaDa { get; internal set; }
 
@@ -80,6 +83,7 @@ namespace Taito.Simulazione
 
         internal Edificio Copia() => new Edificio(Id, Base, Di, CostruitoIn, ProntoDa)
         {
+            Lotto = Lotto,
             ClinicaProntaDa = ClinicaProntaDa,
             ClinicaDi = ClinicaDi,
             ChiusoDaChiTiene = ChiusoDaChiTiene,

@@ -101,11 +101,16 @@ namespace Taito.Simulazione
 
         public static Azione FareUnFavore(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.FareUnFavore, abitante);
 
-        public static Azione ParcoConIVicini(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoConIVicini, isolato);
+        /// <param name="lotto">Parte 3: il lotto (da 0); null, il primo libero. In Quanti: lotto + 1, 0 per il primo libero.</param>
+        public static Azione ParcoConIVicini(IdFazione chi, int isolato, int? lotto = null) =>
+            new Azione(chi, TipoAzione.ParcoConIVicini, isolato, Quanti: lotto + 1 ?? 0);
 
-        public static Azione ParcoAPagamento(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoAPagamento, isolato);
+        public static Azione ParcoAPagamento(IdFazione chi, int isolato, int? lotto = null) =>
+            new Azione(chi, TipoAzione.ParcoAPagamento, isolato, Quanti: lotto + 1 ?? 0);
 
-        public static Azione Costruisci(IdFazione chi, TipoAzione tipo, int isolato) => new Azione(chi, tipo, isolato);
+        /// <param name="lotto">Il lotto (da 0); null, il primo libero. La clinica ingrandisce l'ambulatorio e non lo guarda.</param>
+        public static Azione Costruisci(IdFazione chi, TipoAzione tipo, int isolato, int? lotto = null) =>
+            new Azione(chi, tipo, isolato, Quanti: lotto + 1 ?? 0);
 
         public static Azione Chiudi(IdFazione chi, int isolato, TipoEdificio edificio) =>
             new Azione(chi, TipoAzione.ChiudereEdificio, isolato, Quanti: (int)edificio);

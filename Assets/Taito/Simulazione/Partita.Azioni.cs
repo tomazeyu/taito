@@ -236,14 +236,14 @@ namespace Taito.Simulazione
                 case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
                 case TipoAzione.ParcoConIVicini:
-                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi); break;
+                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi, LottoDi(azione, isolato)); break;
                 case TipoAzione.AmbulatorioConIVicini:
                 case TipoAzione.AmbulatorioAPagamento:
                 case TipoAzione.ClinicaConIVicini:
                 case TipoAzione.ClinicaAPagamento:
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
-                case TipoAzione.PostoDiPolizia: Costruisci(isolato, azione.Tipo, chi); break;
+                case TipoAzione.PostoDiPolizia: Costruisci(isolato, azione); break;
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;

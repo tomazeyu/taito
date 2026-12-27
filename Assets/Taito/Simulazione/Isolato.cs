@@ -103,6 +103,9 @@ namespace Taito.Simulazione
         /// <summary>Chi ha aperto il cantiere. Il parco resta all'isolato: serve a chi lo tiene.</summary>
         public IdFazione? ParcoDi { get; internal set; }
 
+        /// <summary>Parte 3: il lotto del parco (0 o 1), se c'e' un parco o un cantiere.</summary>
+        public int LottoParco { get; internal set; }
+
         public StatoParco Parco(int settimana) =>
             ParcoProntoDa == 0 ? StatoParco.Nessuno : settimana >= ParcoProntoDa ? StatoParco.Pronto : StatoParco.Cantiere;
 
@@ -162,6 +165,7 @@ namespace Taito.Simulazione
                 QualitaAllaPresa = QualitaAllaPresa,
                 ParcoProntoDa = ParcoProntoDa,
                 ParcoDi = ParcoDi,
+                LottoParco = LottoParco,
                 PresoIn = PresoIn,
                 Quota = Quota,
                 QuotaScelta = QuotaScelta,

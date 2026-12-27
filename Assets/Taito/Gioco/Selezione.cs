@@ -64,6 +64,15 @@ namespace Taito.Gioco
         /// <summary>Il mouse, in coordinate dello schermo (origine in basso).</summary>
         public Vector2 PuntoMouse { get; private set; }
 
+        /// <summary>Parte 4: il lotto sotto il mouse (con <see cref="SottoIsolato"/>), se c'e'.</summary>
+        public int? SottoLotto { get; private set; }
+
+        /// <summary>Parte 4: clic su un lotto senza azione in mano: isolato e lotto.</summary>
+        public event Action<int, int> LottoCliccato;
+
+        /// <summary>Parte 4: Esc chiude prima questo (il menu del lotto), se risponde vero.</summary>
+        public Func<bool> EscPrima { get; set; }
+
         /// <summary>L'isolato della targa sotto un punto del pannello, se c'e' (le targhe non prendono i clic da sole).</summary>
         public Func<Vector2, int?> TargaSotto { get; set; }
 
@@ -133,7 +142,8 @@ namespace Taito.Gioco
                 bool guidaAperta = Guida != null && Guida.Aperta;
                 if (tastiera.escapeKey.wasPressedThisFrame)
                 {
-                    if (guidaAperta) Guida.Chiudi();
+                    if (EscPrima?.Invoke() == true) { }
+                    else if (guidaAperta) Guida.Chiudi();
                     else if (Mano.Tipo.HasValue) Mano.Posa();
                     else Togli();
                 }
@@ -169,6 +179,11 @@ namespace Taito.Gioco
             {
                 if (Mano.Tipo.HasValue && _avvio.Fase == FaseGioco.InPartita) ClicConLaMano(p);
                 else if (SottoAbitante.HasValue) SelezionaAbitante(SottoAbitante.Value);
+                else if (SottoIsolato.HasValue && SottoLotto.HasValue && _avvio.Fase == FaseGioco.InPartita)
+                {
+                    SelezionaIsolato(SottoIsolato.Value);
+                    LottoCliccato?.Invoke(SottoIsolato.Value, SottoLotto.Value);
+                }
                 else if (SottoIsolato.HasValue) SelezionaIsolato(SottoIsolato.Value);
                 else Togli();
             }
@@ -198,6 +213,7 @@ namespace Taito.Gioco
         {
             SottoAbitante = null;
             SottoIsolato = null;
+            SottoLotto = null;
             if (sopraLInterfaccia) return;
 
             if (_camera == null) _camera = Camera.main;
@@ -216,7 +232,11 @@ namespace Taito.Gioco
             IPanel pannello = _documento != null ? _documento.rootVisualElement?.panel : null;
             int? targa = pannello == null ? null : TargaSotto?.Invoke(RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(PuntoMouse.x, Screen.height - PuntoMouse.y)));
             if (targa.HasValue) SottoIsolato = targa;
-            else if (colpito) SottoIsolato = id;
+            else if (colpito)
+            {
+                SottoIsolato = id;
+                if (_mappa.TrovaLotto(colpo.collider, out _, out int lotto)) SottoLotto = lotto;
+            }
         }
 
         /// <summary>

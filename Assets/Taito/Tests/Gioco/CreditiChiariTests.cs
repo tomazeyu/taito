@@ -41,7 +41,7 @@ namespace Taito.Gioco.Tests
                 Assert.That(p.Fazione(Tu).Denaro - prima.DenaroOra, Is.EqualTo(prima.Saldo));
                 if (prima.Stipendi > 0)
                 {
-                    Assert.That(m.Ultimi(1)[0], Is.EqualTo(new Movimento(p.SettimanaInCorso - 1, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati))));
+                    Assert.That(m.Ultimi(1)[0], Is.EqualTo(new Movimento(p.SettimanaInCorso - 1, -prima.Stipendi, Frasi.StipendiDi(prima.Pagati), true)));
                     controllati++;
                 }
             }

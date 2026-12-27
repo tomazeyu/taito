@@ -19,13 +19,16 @@ namespace Taito.Simulazione
         /// <summary>1c: i clienti pagati (uscita).</summary>
         Clienti,
         /// <summary>1g: la rata del prestito (uscita).</summary>
-        Rata
+        Rata,
+        /// <summary>2e: un collaboratore (uscita); Attivita e' l'abitante.</summary>
+        Collaboratore
     }
 
     /// <summary>Una riga del conto degli affari: entrata se Crediti &gt; 0, uscita se &lt; 0. Attivita' -1: nessuna.</summary>
     public sealed record VoceAffari(TipoVoceAffari Tipo, int Isolato, int Attivita, int Crediti)
     {
-        public bool Uscita => Tipo == TipoVoceAffari.Perdita || Tipo == TipoVoceAffari.Clienti || Tipo == TipoVoceAffari.Rata;
+        public bool Uscita => Tipo == TipoVoceAffari.Perdita || Tipo == TipoVoceAffari.Clienti || Tipo == TipoVoceAffari.Rata
+                              || Tipo == TipoVoceAffari.Collaboratore;
     }
 
     /// <summary>
@@ -236,7 +239,7 @@ namespace Taito.Simulazione
         public List<VoceAffari> ContoAffari(IdFazione chi)
         {
             var voci = new List<VoceAffari>();
-            if (!Parametri.Attivita && !Parametri.PrestitiPossibili) return voci;
+            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili) return voci;
             var uscite = new List<VoceAffari>();
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Attivita a in isolato.Attivita)
@@ -264,6 +267,7 @@ namespace Taito.Simulazione
 
             Prestito prestito = Fazione(chi).Prestito;
             if (prestito != null) uscite.Add(new VoceAffari(TipoVoceAffari.Rata, -1, -1, -prestito.Rata));
+            VociDeiCollaboratori(chi, uscite); // fermento 2e
             voci.AddRange(uscite);
             return voci;
         }
@@ -817,6 +821,10 @@ namespace Taito.Simulazione
 
                     case TipoVoceAffari.Rata:
                         nonPagato |= !PagaLaRata(fazione);
+                        break;
+
+                    case TipoVoceAffari.Collaboratore:
+                        nonPagato |= !PagaIlCollaboratore(fazione, v);
                         break;
                 }
             }

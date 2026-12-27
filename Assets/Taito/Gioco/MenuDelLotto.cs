@@ -41,13 +41,17 @@ namespace Taito.Gioco
         /// La partita ha i lotti: almeno un edificio e' possibile (come <c>ParametriSimulazione.Costruire</c> del nucleo,
         /// che resta interno: una proprieta' pubblica finirebbe tra le regole scritte nel registro).
         /// </summary>
-        public static bool ConLotti(ParametriSimulazione p) => p.AmbulatorioPossibile || p.ScuolaPossibile || p.PoliziaPossibile;
+        public static bool ConLotti(ParametriSimulazione p) =>
+            p.AmbulatorioPossibile || p.ScuolaPossibile || p.PoliziaPossibile
+            || p.CentroSocialePossibile || p.CampoSportivoPossibile || p.MensaPossibile || p.CovoPossibile;
 
         /// <summary>Che cosa si puo' costruire in un lotto libero, nell'ordine del menu.</summary>
         public static readonly TipoAzione[] DaCostruire =
         {
             TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento, TipoAzione.AmbulatorioConIVicini, TipoAzione.AmbulatorioAPagamento,
-            TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, TipoAzione.PostoDiPolizia
+            TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, TipoAzione.PostoDiPolizia,
+            TipoAzione.CentroSocialeConIVicini, TipoAzione.CentroSocialeAPagamento, TipoAzione.CampoSportivoConIVicini,
+            TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaConIVicini, TipoAzione.MensaAPagamento, TipoAzione.Covo
         };
 
         /// <summary>L'edificio che occupa la casella (anche partendo da quella prima), o null.</summary>
@@ -102,6 +106,10 @@ namespace Taito.Gioco
                 case TipoEdificio.Ambulatorio: return par.SettimaneAmbulatorio;
                 case TipoEdificio.Clinica: return par.SettimaneClinica;
                 case TipoEdificio.Scuola: return par.SettimaneScuola;
+                case TipoEdificio.CentroSociale: return par.SettimaneCentro;
+                case TipoEdificio.CampoSportivo: return par.SettimaneCampo;
+                case TipoEdificio.Mensa: return par.SettimaneMensa;
+                case TipoEdificio.Covo: return par.SettimaneCovo;
                 default: return par.SettimanePolizia;
             }
         }
@@ -114,6 +122,10 @@ namespace Taito.Gioco
                 case TipoEdificio.Clinica: return par.MantenimentoClinica;
                 case TipoEdificio.Scuola: return par.MantenimentoScuola;
                 case TipoEdificio.Polizia: return par.MantenimentoPolizia;
+                case TipoEdificio.CentroSociale: return par.MantenimentoCentro;
+                case TipoEdificio.CampoSportivo: return par.MantenimentoCampo;
+                case TipoEdificio.Mensa: return par.MantenimentoMensa;
+                case TipoEdificio.Covo: return par.MantenimentoCovo;
                 default: return 0;
             }
         }

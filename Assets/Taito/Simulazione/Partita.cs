@@ -40,6 +40,7 @@ namespace Taito.Simulazione
             Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
+            PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
             PreparaINegozi();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
@@ -59,6 +60,7 @@ namespace Taito.Simulazione
             _rng = new Rng(impostazioni.Seme);
             Cause = new RegistroCause(quartiere.Abitanti.Count);
             _prossimoEvento = int.MaxValue;
+            PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
             _rngNegozi = new Rng(impostazioni.Seme ^ SemeDeiNegozi);
         }

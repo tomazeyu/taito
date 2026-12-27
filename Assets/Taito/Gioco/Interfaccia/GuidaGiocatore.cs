@@ -115,6 +115,9 @@ namespace Taito.Gioco
                         // Fermento 1: dal menu delle caselle e dalla scheda dell'attivita'.
                         foreach (TipoAzione tipo in ElencoAzioni.NelMenuDelleCaselle)
                             if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
+                        // Fermento 2: gli edifici nuovi e gli ordini al collaboratore.
+                        foreach (TipoAzione tipo in ElencoAzioni.EdificiNuovi.Concat(ElencoAzioni.DelCollaboratore))
+                            if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
                     }
 
                     break;

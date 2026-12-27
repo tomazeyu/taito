@@ -37,6 +37,13 @@ namespace Taito.Simulazione.Tests
                 case TipoAzione.Promettere:
                 case TipoAzione.ApriBancarella:
                 case TipoAzione.ApriBottega:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
                     // Negli isolati pari prima l'intero, nei dispari prima il piccolo: cosi' si prova anche ad ampliare.
                     candidati = p.Quartiere.Isolati.SelectMany(i => i.Id % 2 == 0
                         ? new[] { new Azione(Io, tipo, i.Id), new Azione(Io, tipo, i.Id, Azione.Piccolo) }
@@ -63,6 +70,19 @@ namespace Taito.Simulazione.Tests
                         .SelectMany(a => p.Quartiere.Abitanti.Select(b => new Azione(Io, tipo, b.Id, a.Id))); break;
                 case TipoAzione.ChiedereUnPrestito:
                     candidati = new[] { Azione.Prestito(Io, TipoPrestito.Banca), Azione.Prestito(Io, TipoPrestito.Strozzino) }; break;
+                case TipoAzione.IlluminareERipulire:
+                case TipoAzione.FestaDiQuartiere:
+                case TipoAzione.Volantini:
+                case TipoAzione.PortareViaUnUomo:
+                    candidati = p.Quartiere.Isolati.Select(i => new Azione(Io, tipo, i.Id)); break;
+                case TipoAzione.NominareCollaboratore:
+                case TipoAzione.OrdineCollaboratore:
+                    candidati = p.Quartiere.Abitanti.SelectMany(a => Enumerable.Range(0, 3).Select(q => new Azione(Io, tipo, a.Id, Quanti: q)));
+                    break;
+                case TipoAzione.FarIncontrare:
+                    candidati = p.Quartiere.Abitanti.Where(a => a.Conosce(Io)).SelectMany(a => p.Quartiere.Abitanti
+                        .Where(b => b.Id > a.Id && b.Conosce(Io)).Select(b => new Azione(Io, tipo, a.Id, b.Id)));
+                    break;
                 case TipoAzione.CambiareQuota:
                     candidati = p.Quartiere.Isolati.SelectMany(i => ((Quota[])Enum.GetValues(typeof(Quota)))
                         .Select(q => new Azione(Io, tipo, i.Id, Quanti: (int)q))); break;
@@ -132,7 +152,9 @@ namespace Taito.Simulazione.Tests
                     Assert.That(resto.Remove(v), Is.True, $"variazione certa che non c'e' davvero: {v}");
                 foreach (CambioDiPosizione c in anteprima.Cambi) Assert.That(cambiVeri, Does.Contain(c));
                 Assert.That(anteprima.Tiro.Probabilita, Is.InRange(0.0, 1.0));
-                Assert.That(tipo == TipoAzione.Denunciare ? esito.Scontro == null : esito.Scontro != null, $"tiro di {azione}");
+                Assert.That(anteprima.Tiro.Tipo == TipoTiro.Scontro ? esito.Scontro != null : esito.Scontro == null, $"tiro di {azione}");
+                if (anteprima.Tiro.Tipo == TipoTiro.FestaRovinata || anteprima.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
+                    Assert.That(esito.Tiro, Is.EqualTo(anteprima.Tiro), $"tiro di {azione}");
             }
         }
 
@@ -175,6 +197,53 @@ namespace Taito.Simulazione.Tests
             Avanza(p, 1);
             Assert.That(p.AttivitaConId(bottega).InSciopero, Is.True, "sciopero");
             Fai(Azione.Sciopero(Io, 0, bottega, 1));
+        }
+
+        /// <summary>
+        /// Fermento, parte 2: gli edifici nuovi, luci, festa (con la banda li': c'e' il tiro), volantini, collaboratore
+        /// con ordine e revoca, far incontrare, portare via un uomo.
+        /// </summary>
+        private static void CopioneDellaParte2(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SeguaciEdificioVicini = 0, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            foreach (Abitante a in p.Quartiere.Isolati[0].Abitanti) a.Incontra(Io);
+            p.Fazione(Io).Denaro = 2000;
+            p.Quartiere.Isolati[1].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 1, Io, PerIsolato, 70);
+            foreach (Isolato i in p.Quartiere.Isolati.Take(2)) i.Ricchezza = 30;
+            p.Quartiere.Isolati[0].Abitanti[0].Imposta(Grandezza.Sostegno, Io, 95); // militante: puo' collaborare
+            p.Quartiere.Isolati[0].ImpostaUomini(Io, 2);
+            p.Quartiere.Isolati[0].ImpostaUomini(Lui, 3);
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            foreach (TipoAzione tipo in new[]
+                     {
+                         TipoAzione.CentroSocialeConIVicini, TipoAzione.CampoSportivoConIVicini, TipoAzione.MensaConIVicini,
+                         TipoAzione.Covo
+                     })
+                Fai(Azione.Costruisci(Io, tipo, 0, piccolo: tipo != TipoAzione.Covo));
+            foreach (TipoAzione tipo in new[]
+                     {
+                         TipoAzione.CentroSocialeAPagamento, TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaAPagamento
+                     })
+                Fai(Azione.Costruisci(Io, tipo, 1, piccolo: true));
+            Fai(new Azione(Io, TipoAzione.IlluminareERipulire, 0));
+            Fai(new Azione(Io, TipoAzione.FestaDiQuartiere, 0));
+            Fai(new Azione(Io, TipoAzione.Volantini, 0));
+            Fai(new Azione(Io, TipoAzione.NominareCollaboratore, 0, Quanti: (int)OrdineCollaboratore.Convincere));
+            Fai(new Azione(Io, TipoAzione.OrdineCollaboratore, 0, Quanti: (int)OrdineCollaboratore.Difendere));
+            Fai(new Azione(Io, TipoAzione.RevocareCollaboratore, 0));
+            Fai(new Azione(Io, TipoAzione.FarIncontrare, 1, 2));
+            Fai(new Azione(Io, TipoAzione.PortareViaUnUomo, 0));
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
@@ -264,6 +333,7 @@ namespace Taito.Simulazione.Tests
                     Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), fermento), provati, true, 30);
 
             CopioneDelFermento(provati);
+            CopioneDellaParte2(provati);
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -350,9 +420,11 @@ namespace Taito.Simulazione.Tests
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
-                + "<Settimana>k__BackingField,_assembleaDelRivale,_assemblee,_azioni,_fabbriche,_fazioni,_negoziChiusi,_negoziNati,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,"
-                + "_raccolta,_retataPronta,_richieste,_rng,_rngNegozi,_settimanaUltimoEvento,_turnoDelRivale,_ultimaRichiestaChiusa,_ultimoEvento,"
-                + "_voci,_vociDelParco"));
+                + "<Settimana>k__BackingField,"
+                + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_fabbriche,_fattiLavori,_fazioni,"
+                + "_illuminatoFinoA,_negoziChiusi,_negoziNati,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
+                + "_richieste,_rng,_rngFeste,_rngLegami,_rngNegozi,_rngUomini,_settimanaUltimoEvento,_turnoDelRivale,"
+                + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
                 + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"

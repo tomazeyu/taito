@@ -57,7 +57,8 @@ namespace Taito.Gioco.Tests
             Partita p = Nuova();
             int mio = Mio(p);
             ContenutoLotto menu = MenuDelLotto.Di(p, mio, 1);
-            CollectionAssert.AreEqual(MenuDelLotto.DaCostruire, menu.Tutte.Select(v => v.Voce.Tipo).ToArray());
+            CollectionAssert.AreEqual(MenuDelLotto.DaCostruire.Where(t => ElencoAzioni.Accesa(p.Parametri, t)).ToArray(),
+                menu.Tutte.Select(v => v.Voce.Tipo).ToArray());
             foreach (VoceLotto v in menu.Tutte)
             {
                 Assert.AreEqual(p.PuoFare(v.Voce.Azione), v.Voce.Motivo, v.Nome);

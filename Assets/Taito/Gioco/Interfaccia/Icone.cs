@@ -239,6 +239,50 @@ namespace Taito.Gioco
                         Chiusa(5, 4, 19, 4, 19, 12, 5, 12);
                         Linea(12, 12, 12, 21);
                         break;
+                    // Fermento 2: incontri, isolato, uomini, collaboratori.
+                    case TipoAzione.FarIncontrare: // due teste unite da una linea
+                        Cerchio(6, 9, 3f);
+                        Cerchio(18, 9, 3f);
+                        Linea(3, 20, 3, 16, 9, 16, 9, 20);
+                        Linea(15, 20, 15, 16, 21, 16, 21, 20);
+                        Linea(9, 12, 15, 12);
+                        break;
+                    case TipoAzione.Volantini: // due fogli sovrapposti
+                        Chiusa(8, 3, 20, 3, 20, 17, 8, 17);
+                        Linea(5, 7, 5, 21, 16, 21);
+                        Linea(11, 8, 17, 8);
+                        Linea(11, 12, 17, 12);
+                        break;
+                    case TipoAzione.FestaDiQuartiere: // filo di bandierine
+                        Linea(2, 6, 22, 6);
+                        Chiusa(4, 6, 8, 6, 6, 11);
+                        Chiusa(10, 6, 14, 6, 12, 11);
+                        Chiusa(16, 6, 20, 6, 18, 11);
+                        Linea(4, 20, 20, 20);
+                        Linea(12, 14, 12, 20);
+                        break;
+                    case TipoAzione.IlluminareERipulire: // lampione
+                        Linea(8, 21, 16, 21);
+                        Linea(12, 21, 12, 6);
+                        Linea(12, 6, 17, 6);
+                        Chiusa(15, 6, 19, 6, 20, 10, 14, 10);
+                        Linea(17, 12, 17, 14);
+                        break;
+                    case TipoAzione.NominareCollaboratore:
+                    case TipoAzione.OrdineCollaboratore:
+                    case TipoAzione.RevocareCollaboratore: // persona con la fascia al braccio
+                        Cerchio(12, 6, 3f);
+                        Chiusa(7, 11, 17, 11, 17, 21, 7, 21);
+                        Linea(4, 14, 7, 14);
+                        Linea(4, 17, 7, 17);
+                        Linea(4, 14, 4, 17);
+                        break;
+                    case TipoAzione.PortareViaUnUomo: // persona e freccia verso di te
+                        Cerchio(7, 6, 3f);
+                        Chiusa(3, 11, 11, 11, 11, 21, 3, 21);
+                        Linea(13, 15, 22, 15);
+                        Linea(19, 12, 22, 15, 19, 18);
+                        break;
                 }
             }
         }

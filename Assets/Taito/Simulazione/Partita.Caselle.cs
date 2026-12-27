@@ -114,7 +114,8 @@ namespace Taito.Simulazione
 
         /// <summary>Ha la versione piccola: parco, ambulatorio, scuola (parte 2: centro, campo, mensa). Non clinica e polizia.</summary>
         public static bool HaVersionePiccola(TipoEdificio tipo) =>
-            tipo == TipoEdificio.Parco || tipo == TipoEdificio.Ambulatorio || tipo == TipoEdificio.Scuola;
+            tipo == TipoEdificio.Parco || tipo == TipoEdificio.Ambulatorio || tipo == TipoEdificio.Scuola
+            || tipo == TipoEdificio.CentroSociale || tipo == TipoEdificio.CampoSportivo || tipo == TipoEdificio.Mensa;
 
         /// <summary>Meta' (QuotaPiccolo), arrotondato per eccesso: costi, tempo, settimane, mantenimento.</summary>
         public int Dimezza(int valore) => (int)Math.Ceiling(valore * Parametri.QuotaPiccolo - 1e-9);
@@ -129,7 +130,7 @@ namespace Taito.Simulazione
 
         private MotivoRifiuto RequisitiAmpliare(Azione azione, Isolato isolato)
         {
-            if (!Parametri.CaselleEPiccoli || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)TipoEdificio.Polizia)
+            if (!Parametri.CaselleEPiccoli || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio)
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             var tipo = (TipoEdificio)azione.Quanti;
@@ -155,6 +156,9 @@ namespace Taito.Simulazione
             var tipo = (TipoEdificio)Math.Max(0, azione.Quanti);
             TipoAzione pagato = tipo == TipoEdificio.Parco ? TipoAzione.ParcoAPagamento
                 : tipo == TipoEdificio.Ambulatorio ? TipoAzione.AmbulatorioAPagamento
+                : tipo == TipoEdificio.CentroSociale ? TipoAzione.CentroSocialeAPagamento
+                : tipo == TipoEdificio.CampoSportivo ? TipoAzione.CampoSportivoAPagamento
+                : tipo == TipoEdificio.Mensa ? TipoAzione.MensaAPagamento
                 : TipoAzione.ScuolaAPagamento;
             (int tempo, int denaro) = CostoIntero(pagato);
             return (tempo - Dimezza(tempo), denaro - Dimezza(denaro));

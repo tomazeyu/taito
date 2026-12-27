@@ -59,7 +59,17 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.Scioperi),
             nameof(ParametriSimulazione.Bancarotta),
             nameof(ParametriSimulazione.CoperturaPossibile),
-            nameof(ParametriSimulazione.PrestitiPossibili)
+            nameof(ParametriSimulazione.PrestitiPossibili),
+            nameof(ParametriSimulazione.CentroSocialePossibile),
+            nameof(ParametriSimulazione.CampoSportivoPossibile),
+            nameof(ParametriSimulazione.MensaPossibile),
+            nameof(ParametriSimulazione.CovoPossibile),
+            nameof(ParametriSimulazione.IlluminarePossibile),
+            nameof(ParametriSimulazione.FestaPossibile),
+            nameof(ParametriSimulazione.VolantiniPossibili),
+            nameof(ParametriSimulazione.CollaboratoriPossibili),
+            nameof(ParametriSimulazione.FarIncontrarePossibile),
+            nameof(ParametriSimulazione.PortareViaUnUomoPossibile)
         };
 
         internal static readonly string[] Spente = new[]

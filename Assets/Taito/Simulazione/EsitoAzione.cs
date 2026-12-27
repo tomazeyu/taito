@@ -124,7 +124,49 @@ namespace Taito.Simulazione
         /// <summary>1g: c'e' gia' un prestito, siamo alla fine o la banca non presta piu'.</summary>
         PrestitoNonPossibile,
         /// <summary>1g: la banca vuole almeno un isolato tuo.</summary>
-        NessunIsolatoTuo
+        NessunIsolatoTuo,
+
+        // Fermento parte 2.
+        /// <summary>2a: la mensa solo dove la ricchezza e' bassa.</summary>
+        IsolatoTroppoRicco,
+        /// <summary>2a: il covo vuole 2 tuoi uomini li'.</summary>
+        UominiPerIlCovo,
+        /// <summary>2a: covo e posto di polizia non stanno nello stesso isolato.</summary>
+        CovoEPolizia,
+        /// <summary>2b: l'isolato e' gia' illuminato.</summary>
+        GiaIlluminato,
+        /// <summary>2c-2d, 2g: c'e' stata da poco (festa, volantini, un uomo portato via).</summary>
+        TroppoPresto,
+        /// <summary>2c: servono almeno 3 persone che stanno con te li'.</summary>
+        PocheConTe,
+        /// <summary>2e: deve essere un tuo militante o lavorare per te.</summary>
+        NonPuoCollaborare,
+        /// <summary>2e: hai gia' tutti i collaboratori che puoi avere.</summary>
+        TroppiCollaboratori,
+        /// <summary>2e: l'isolato ha gia' un collaboratore, o lui lo e' gia'.</summary>
+        GiaCollaboratore,
+        /// <summary>2e: non e' un tuo collaboratore.</summary>
+        NonECollaboratore,
+        /// <summary>2e: fa gia' quello.</summary>
+        OrdineGiaDato,
+        /// <summary>2f: una volta a settimana.</summary>
+        GiaFattoIncontrare,
+        /// <summary>2f: tutte e due devono conoscerti.</summary>
+        NonTiConoscono,
+        /// <summary>2f: almeno una deve stare con te.</summary>
+        NessunaStaConTe,
+        /// <summary>2f: stesso isolato o confinanti.</summary>
+        TroppoLontani,
+        /// <summary>2f: si conoscono gia'.</summary>
+        SiConosconoGia,
+        /// <summary>2f: una delle due ha gia' 8 conoscenti.</summary>
+        TroppiConoscenti,
+        /// <summary>2g: la banda rivale non ha uomini li'.</summary>
+        NessunUomoDelRivale,
+        /// <summary>2g: nessuno ti segue li'.</summary>
+        NessunoTiSegue,
+        /// <summary>2g: solo contro la banda.</summary>
+        SoloControLaBanda
     }
 
     /// <summary>
@@ -170,6 +212,9 @@ namespace Taito.Simulazione
 
         /// <summary>A6: l'altra fazione ha scoperto il testimone. Evento dell'assemblea: sei stato scoperto a screditarlo.</summary>
         public bool Scoperta { get; internal set; }
+
+        /// <summary>Fermento 2c, 2g: il tiro dell'azione (festa rovinata, uomo portato via), con la sua probabilita'.</summary>
+        public Tiro Tiro { get; internal set; }
 
         internal List<Variazione> ListaVariazioni => _variazioni;
 

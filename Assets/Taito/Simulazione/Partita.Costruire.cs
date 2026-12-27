@@ -111,6 +111,10 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: costo = Parametri.MantenimentoAmbulatorio; break;
                 case TipoEdificio.Clinica: costo = Parametri.MantenimentoClinica; break;
                 case TipoEdificio.Scuola: costo = Parametri.MantenimentoScuola; break;
+                case TipoEdificio.CentroSociale: costo = Parametri.MantenimentoCentro; break;
+                case TipoEdificio.CampoSportivo: costo = Parametri.MantenimentoCampo; break;
+                case TipoEdificio.Mensa: costo = Parametri.MantenimentoMensa; break;
+                case TipoEdificio.Covo: costo = Parametri.MantenimentoCovo; break;
                 default: costo = Parametri.MantenimentoPolizia; break;
             }
 
@@ -122,7 +126,13 @@ namespace Taito.Simulazione
         internal static bool Costruisce(TipoAzione tipo) =>
             tipo == TipoAzione.AmbulatorioConIVicini || tipo == TipoAzione.AmbulatorioAPagamento
             || tipo == TipoAzione.ClinicaConIVicini || tipo == TipoAzione.ClinicaAPagamento
-            || tipo == TipoAzione.ScuolaConIVicini || tipo == TipoAzione.ScuolaAPagamento || tipo == TipoAzione.PostoDiPolizia;
+            || tipo == TipoAzione.ScuolaConIVicini || tipo == TipoAzione.ScuolaAPagamento || tipo == TipoAzione.PostoDiPolizia
+            || tipo == TipoAzione.CentroSocialeConIVicini || tipo == TipoAzione.CentroSocialeAPagamento
+            || tipo == TipoAzione.CampoSportivoConIVicini || tipo == TipoAzione.CampoSportivoAPagamento
+            || tipo == TipoAzione.MensaConIVicini || tipo == TipoAzione.MensaAPagamento || tipo == TipoAzione.Covo;
+
+        /// <summary>Fermento 2a: l'ultimo tipo di edificio (per i controlli di Quanti).</summary>
+        internal const TipoEdificio UltimoEdificio = TipoEdificio.Covo;
 
         /// <summary>Che cosa costruisce l'azione.</summary>
         public static TipoEdificio EdificioDi(TipoAzione tipo)
@@ -136,13 +146,21 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento: return TipoEdificio.Scuola;
                 case TipoAzione.PostoDiPolizia: return TipoEdificio.Polizia;
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento: return TipoEdificio.CentroSociale;
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento: return TipoEdificio.CampoSportivo;
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento: return TipoEdificio.Mensa;
+                case TipoAzione.Covo: return TipoEdificio.Covo;
                 default: return TipoEdificio.Parco;
             }
         }
 
         public static bool ConIVicini(TipoAzione tipo) =>
             tipo == TipoAzione.AmbulatorioConIVicini || tipo == TipoAzione.ClinicaConIVicini || tipo == TipoAzione.ScuolaConIVicini
-            || tipo == TipoAzione.ParcoConIVicini;
+            || tipo == TipoAzione.ParcoConIVicini || tipo == TipoAzione.CentroSocialeConIVicini || tipo == TipoAzione.CampoSportivoConIVicini
+            || tipo == TipoAzione.MensaConIVicini;
 
         /// <summary>La regola dell'edificio e' accesa.</summary>
         public bool Possibile(TipoEdificio tipo)
@@ -153,6 +171,10 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return Parametri.AmbulatorioPossibile;
                 case TipoEdificio.Clinica: return Parametri.AmbulatorioPossibile && Parametri.ClinicaPossibile;
                 case TipoEdificio.Scuola: return Parametri.ScuolaPossibile;
+                case TipoEdificio.CentroSociale: return Parametri.CentroSocialePossibile;
+                case TipoEdificio.CampoSportivo: return Parametri.CampoSportivoPossibile;
+                case TipoEdificio.Mensa: return Parametri.MensaPossibile;
+                case TipoEdificio.Covo: return Parametri.CovoPossibile;
                 default: return Parametri.PoliziaPossibile;
             }
         }
@@ -176,7 +198,7 @@ namespace Taito.Simulazione
         private bool EdificioDaDemolirePiccolo(Azione azione)
         {
             Isolato isolato = IsolatoValido(azione.Bersaglio);
-            if (isolato == null || azione.Quanti < 0 || azione.Quanti > (int)TipoEdificio.Polizia) return false;
+            if (isolato == null || azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio) return false;
             var tipo = (TipoEdificio)azione.Quanti;
             if (tipo == TipoEdificio.Parco) return isolato.ParcoProntoDa != 0 && isolato.ParcoPiccolo(SettimanaInCorso);
             Edificio e = isolato.Edificio(tipo);
@@ -199,6 +221,13 @@ namespace Taito.Simulazione
                 case TipoAzione.Demolire: return (p.TempoDemolire, 0);
                 case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
                 case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
+                case TipoAzione.CentroSocialeConIVicini: return (p.TempoCentroVicini, p.CostoCentroVicini);
+                case TipoAzione.CentroSocialeAPagamento: return (p.TempoCentroPagato, p.CostoCentroPagato);
+                case TipoAzione.CampoSportivoConIVicini: return (p.TempoCampoVicini, p.CostoCampoVicini);
+                case TipoAzione.CampoSportivoAPagamento: return (p.TempoCampoPagato, p.CostoCampoPagato);
+                case TipoAzione.MensaConIVicini: return (p.TempoMensaVicini, p.CostoMensaVicini);
+                case TipoAzione.MensaAPagamento: return (p.TempoMensaPagata, p.CostoMensaPagata);
+                case TipoAzione.Covo: return (p.TempoCovo, p.CostoCovo);
                 default: return (0, 0);
             }
         }
@@ -210,6 +239,10 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return Parametri.SettimaneAmbulatorio;
                 case TipoEdificio.Clinica: return Parametri.SettimaneClinica;
                 case TipoEdificio.Scuola: return Parametri.SettimaneScuola;
+                case TipoEdificio.CentroSociale: return Parametri.SettimaneCentro;
+                case TipoEdificio.CampoSportivo: return Parametri.SettimaneCampo;
+                case TipoEdificio.Mensa: return Parametri.SettimaneMensa;
+                case TipoEdificio.Covo: return Parametri.SettimaneCovo;
                 default: return Parametri.SettimanePolizia;
             }
         }
@@ -234,6 +267,12 @@ namespace Taito.Simulazione
             {
                 if (isolato.Edificio(tipo) != null) return MotivoRifiuto.EdificioGiaPresente;
                 if (tipo == TipoEdificio.Polizia && PostoDiPolizia(out _) != null) return MotivoRifiuto.PoliziaGiaPresente;
+                // Fermento 2a: la mensa dove si e' poveri; il covo con 2 uomini li' e mai con la polizia.
+                if (tipo == TipoEdificio.Mensa && isolato.Ricchezza >= Parametri.RicchezzaMensa) return MotivoRifiuto.IsolatoTroppoRicco;
+                if (tipo == TipoEdificio.Covo && isolato.Uomini(azione.Chi) < Parametri.UominiCovo) return MotivoRifiuto.UominiPerIlCovo;
+                if ((tipo == TipoEdificio.Covo && isolato.Edificio(TipoEdificio.Polizia) != null)
+                    || (tipo == TipoEdificio.Polizia && Parametri.CovoPossibile && isolato.Edificio(TipoEdificio.Covo) != null))
+                    return MotivoRifiuto.CovoEPolizia;
                 if (!CePosto(isolato, LarghezzaAzione(azione))) return MotivoRifiuto.LottiPieni;
                 MotivoRifiuto lotto = LottoChiesto(azione, isolato);
                 if (lotto != MotivoRifiuto.Nessuno) return lotto;
@@ -247,7 +286,7 @@ namespace Taito.Simulazione
         /// <summary>Chiudere, riaprire, demolire: <see cref="Azione.Quanti"/> e' il <see cref="TipoEdificio"/>.</summary>
         private MotivoRifiuto RequisitiGestione(Azione azione, Isolato isolato)
         {
-            if (!Parametri.Costruire || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)TipoEdificio.Polizia)
+            if (!Parametri.Costruire || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio)
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             var tipo = (TipoEdificio)azione.Quanti;
@@ -321,10 +360,12 @@ namespace Taito.Simulazione
             };
             isolato.Aggiungi(nuovo);
             SgomberaSotto(isolato);
-            Esaudisci(chi, isolato, VoceDi(edificio), nuovo.Id, piccolo);
+            VoceRichiesta? voce = VoceDi(edificio);
+            if (voce.HasValue) Esaudisci(chi, isolato, voce.Value, nuovo.Id, piccolo);
         }
 
-        private static VoceRichiesta VoceDi(TipoEdificio tipo)
+        /// <summary>La richiesta che l'edificio esaudisce; null per gli edifici del fermento 2a, che nessuno chiede.</summary>
+        private static VoceRichiesta? VoceDi(TipoEdificio tipo)
         {
             switch (tipo)
             {
@@ -332,7 +373,8 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return VoceRichiesta.Ambulatorio;
                 case TipoEdificio.Clinica: return VoceRichiesta.Clinica;
                 case TipoEdificio.Scuola: return VoceRichiesta.Scuola;
-                default: return VoceRichiesta.Polizia;
+                case TipoEdificio.Polizia: return VoceRichiesta.Polizia;
+                default: return null;
             }
         }
 
@@ -472,7 +514,7 @@ namespace Taito.Simulazione
                 aiuto = Math.Max(aiuto, questo);
             }
 
-            return aiuto;
+            return aiuto + AiutoMensa(isolato); // fermento 2a: la mensa si somma
         }
 
         /// <summary>I crediti a settimana di un isolato che contribuisce, con quella quota.</summary>

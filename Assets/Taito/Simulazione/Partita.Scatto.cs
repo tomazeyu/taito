@@ -46,6 +46,7 @@ namespace Taito.Simulazione
             Ricarica();
             AssestaLaQualita(pizzoPagato);
             if (Parametri.Attivita) AttivitaNelloScatto();
+            if (Parametri.Lavori) LavoriNelloScatto(tenuti); // fermento 2
             ContaLeSettimaneAperte();
             AggiornaLeRichieste();
             bool[] edificiNonPagati = Mantenimento();
@@ -57,9 +58,12 @@ namespace Taito.Simulazione
                 ContaLaBancarotta(fazione, nonPagato);
             }
 
+            CollaboratoriAlLavoro(); // fermento 2e, dopo i pagamenti
+
             Settimana++;
             AggiornaAmbienti();
             Inaugurazioni();
+            InauguraIlCampo(); // fermento 2a
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
             if (Esito != EsitoPartita.InCorso) return;
 
@@ -198,6 +202,9 @@ namespace Taito.Simulazione
                         double daLavoro = FondoRancoreDelLavoro(abitante, fazione.Id); // fermento 1e
                         double fondo = daQuota > 0 ? daPresidio + daPizzo + daQuota : daPresidio + daPizzo;
                         fondo += daLavoro;
+                        double somma = fondo; // le parti che salgono, prima della mensa
+                        double mensa = RiduzioneRancoreMensa(isolato, fazione.Id, tenuti); // fermento 2a
+                        if (mensa > 0) fondo = Math.Max(0, fondo - mensa);
                         double passo = (fondo - abitante.Rancore(fazione.Id)) * Parametri.QuotaRancoreASettimana;
 
                         if (passo < 0)
@@ -207,10 +214,10 @@ namespace Taito.Simulazione
                         else if (passo > 0)
                         {
                             // Se sale, ogni causa prende la sua parte del fondo.
-                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / fondo, Causa.Presidio);
-                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / fondo, Causa.Pizzo);
-                            if (daQuota > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daQuota / fondo, Causa.Quota);
-                            if (daLavoro > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daLavoro / fondo, Causa.Lavoro);
+                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / somma, Causa.Presidio);
+                            Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / somma, Causa.Pizzo);
+                            if (daQuota > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daQuota / somma, Causa.Quota);
+                            if (daLavoro > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daLavoro / somma, Causa.Lavoro);
                         }
 
                         // Quartiere vivo: il merito sposta il fondo verso chi tiene l'isolato (mai sotto 0), con la sua causa.

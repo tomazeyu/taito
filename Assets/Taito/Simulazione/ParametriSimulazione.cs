@@ -656,8 +656,125 @@ namespace Taito.Simulazione
         public double CaloSostegnoStrozzino { get; init; } = 5;
         public double PauraStrozzino { get; init; } = 10;
 
+        // ------------------------------------------------------------------ fermento parte 2: edifici, lavori e azioni
+
+        /// <summary>2a: centro sociale (legami nuovi, assemblee piu' forti).</summary>
+        public bool CentroSocialePossibile { get; init; } = true;
+        public int CostoCentroVicini { get; init; } = 40;
+        public int TempoCentroVicini { get; init; } = 4;
+        public int CostoCentroPagato { get; init; } = 120;
+        public int TempoCentroPagato { get; init; } = 1;
+        public int SettimaneCentro { get; init; } = 4;
+        public int MantenimentoCentro { get; init; } = 5;
+        /// <summary>Ogni quante settimane nasce un legame (il piccolo: il doppio).</summary>
+        public int SettimaneLegameCentro { get; init; } = 2;
+        public int SettimaneLegameCentroPiccolo { get; init; } = 4;
+        /// <summary>Quanti legami fa in tutto (il piccolo: 3).</summary>
+        public int LegamiCentro { get; init; } = 6;
+        public int LegamiCentroPiccolo { get; init; } = 3;
+        /// <summary>Punti in piu' a chi viene all'assemblea (il piccolo: meta').</summary>
+        public double AssembleaCentro { get; init; } = 3;
+
+        /// <summary>2a: campo sportivo (legami coi confinanti, sostegno ai socievoli).</summary>
+        public bool CampoSportivoPossibile { get; init; } = true;
+        public int CostoCampoVicini { get; init; } = 30;
+        public int TempoCampoVicini { get; init; } = 4;
+        public int CostoCampoPagato { get; init; } = 100;
+        public int TempoCampoPagato { get; init; } = 1;
+        public int SettimaneCampo { get; init; } = 3;
+        public int MantenimentoCampo { get; init; } = 3;
+        public double SostegnoCampo { get; init; } = 1;
+        public int SocievolezzaCampo { get; init; } = 50;
+        /// <summary>Il piccolo fa legami con al massimo 2 isolati confinanti.</summary>
+        public int IsolatiCampoPiccolo { get; init; } = 2;
+
+        /// <summary>2a: mensa popolare (salute e meno rancore, dove si e' poveri).</summary>
+        public bool MensaPossibile { get; init; } = true;
+        public int CostoMensaVicini { get; init; } = 20;
+        public int TempoMensaVicini { get; init; } = 4;
+        public int CostoMensaPagata { get; init; } = 80;
+        public int TempoMensaPagata { get; init; } = 1;
+        public int SettimaneMensa { get; init; } = 2;
+        public int MantenimentoMensa { get; init; } = 6;
+        public double RicchezzaMensa { get; init; } = 45;
+        public double SaluteMensa { get; init; } = 10;
+        public double FondoRancoreMensa { get; init; } = 10;
+
+        /// <summary>2a: covo (solo a pagamento, con 2 uomini li').</summary>
+        public bool CovoPossibile { get; init; } = true;
+        public int CostoCovo { get; init; } = 60;
+        public int TempoCovo { get; init; } = 1;
+        public int SettimaneCovo { get; init; } = 2;
+        public int MantenimentoCovo { get; init; } = 4;
+        public int UominiCovo { get; init; } = 2;
+        public double PauraCovo { get; init; } = 1;
+        public double SospettoCovo { get; init; } = 1;
+        public double SospettoDenunciaCovo { get; init; } = 10;
+
+        /// <summary>2b: illuminare e ripulire un isolato tuo.</summary>
+        public bool IlluminarePossibile { get; init; } = true;
+        public int CostoIlluminare { get; init; } = 15;
+        public int TempoIlluminare { get; init; } = 1;
+        public double AmbienteIlluminare { get; init; } = 10;
+        public int SettimaneIlluminare { get; init; } = 6;
+        public double PauraIlluminare { get; init; } = 5;
+
+        /// <summary>2c: festa di quartiere.</summary>
+        public bool FestaPossibile { get; init; } = true;
+        public int CostoFesta { get; init; } = 40;
+        public int TempoFesta { get; init; } = 3;
+        public int PersoneFesta { get; init; } = 3;
+        public int SettimaneTraFeste { get; init; } = 6;
+        public int SocievolezzaFesta { get; init; } = 50;
+        public double SostegnoFesta { get; init; } = 6;
+        public double CoesioneFesta { get; init; } = 5;
+        public int LegamiFesta { get; init; } = 2;
+        public double ProbabilitaFestaRovinata { get; init; } = 0.5;
+        public double PauraFestaRovinata { get; init; } = 5;
+        public double SostegnoFestaAttivistaRivale { get; init; } = 2;
+
+        /// <summary>2d: volantini.</summary>
+        public bool VolantiniPossibili { get; init; } = true;
+        public int CostoVolantini { get; init; } = 10;
+        public int TempoVolantini { get; init; } = 1;
+        public int SettimaneTraVolantini { get; init; } = 3;
+        public double SostegnoVolantini { get; init; } = 2;
+        public double LimiteVolantini { get; init; } = 40;
+        public int SocievolezzaVolantini { get; init; } = 50;
+
+        /// <summary>2e: collaboratori.</summary>
+        public bool CollaboratoriPossibili { get; init; } = true;
+        public int TempoCollaboratore { get; init; } = 1;
+        public int CreditiCollaboratore { get; init; } = 5;
+        public int CollaboratoriMassimi { get; init; } = 3;
+        public int PersoneConvinceCollaboratore { get; init; } = 2;
+        public double QuotaConvinceCollaboratore { get; init; } = 0.5;
+        public double PauraDifendereCollaboratore { get; init; } = 3;
+        public double QuotaIntimidireDifeso { get; init; } = 0.5;
+        public int SettimaneAiutoCollaboratore { get; init; } = 2;
+        public int CreditiRestantiAiutoCollaboratore { get; init; } = 40;
+
+        /// <summary>2f: far incontrare due persone; il limite dei conoscenti vale per tutti i legami nuovi.</summary>
+        public bool FarIncontrarePossibile { get; init; } = true;
+        public int ConoscentiMassimiNuovi { get; init; } = 8;
+
+        /// <summary>2g: portare via un uomo alla banda rivale.</summary>
+        public bool PortareViaUnUomoPossibile { get; init; } = true;
+        public int CostoPortareVia { get; init; } = 30;
+        public int TempoPortareVia { get; init; } = 2;
+        public int SettimaneTraPortareVia { get; init; } = 4;
+        public double ProbabilitaPortareVia { get; init; } = 0.6;
+        public double PauraImboscata { get; init; } = 15;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
-        internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile;
+        internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
+
+        /// <summary>Fermento 2a: almeno uno degli edifici nuovi.</summary>
+        internal bool EdificiNuovi => CentroSocialePossibile || CampoSportivoPossibile || MensaPossibile || CovoPossibile;
+
+        /// <summary>Fermento 2: almeno una delle regole della parte 2.</summary>
+        internal bool Lavori => EdificiNuovi || IlluminarePossibile || FestaPossibile || VolantiniPossibili || CollaboratoriPossibili
+                                || FarIncontrarePossibile || PortareViaUnUomoPossibile;
 
         /// <summary>Fermento 1.0: quante caselle ha il fondo di un isolato (spento CaselleEPiccoli, i lotti).</summary>
         internal int Caselle => CaselleEPiccoli ? CasellePerIsolato : LottiPerIsolato;

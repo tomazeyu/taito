@@ -91,7 +91,25 @@ namespace Taito.Simulazione
         Supermercato,
 
         /// <summary>Fermento 1g: rate del prestito saltate.</summary>
-        Prestito
+        Prestito,
+
+        /// <summary>Fermento 2a: campo sportivo, covo.</summary>
+        Edifici,
+
+        /// <summary>Fermento 2b: un isolato illuminato e ripulito.</summary>
+        Illuminare,
+
+        /// <summary>Fermento 2c: una festa di quartiere.</summary>
+        Festa,
+
+        /// <summary>Fermento 2d: i volantini.</summary>
+        Volantini,
+
+        /// <summary>Fermento 2e: un collaboratore.</summary>
+        Collaboratore,
+
+        /// <summary>Fermento 2g: un uomo portato via, o l'imboscata.</summary>
+        PortareVia
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -81,6 +81,21 @@ namespace Taito.Gioco
                 case TipoAzione.Copertura: return p.AttivitaPossibili && p.CoperturaPossibile;
                 case TipoAzione.ChiedereUnPrestito: return p.PrestitiPossibili;
                 case TipoAzione.Ampliare: return p.CaselleEPiccoli;
+                case TipoAzione.IlluminareERipulire: return p.IlluminarePossibile;
+                case TipoAzione.FestaDiQuartiere: return p.FestaPossibile;
+                case TipoAzione.Volantini: return p.VolantiniPossibili;
+                case TipoAzione.NominareCollaboratore:
+                case TipoAzione.OrdineCollaboratore:
+                case TipoAzione.RevocareCollaboratore: return p.CollaboratoriPossibili;
+                case TipoAzione.FarIncontrare: return p.FarIncontrarePossibile;
+                case TipoAzione.PortareViaUnUomo: return p.PortareViaUnUomoPossibile;
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento: return p.CentroSocialePossibile;
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento: return p.CampoSportivoPossibile;
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento: return p.MensaPossibile;
+                case TipoAzione.Covo: return p.CovoPossibile;
                 default: return true;
             }
         }
@@ -93,6 +108,16 @@ namespace Taito.Gioco
             foreach (TipoAzione tipo in Lavoro)
                 if (Accesa(partita.Parametri, tipo))
                     voci.Add(Voce(partita, AzioneSu(partita, tipo, abitante)));
+            // Fermento 2: far incontrare (da qui si sceglie solo la seconda persona) e nominare un collaboratore.
+            if (Accesa(partita.Parametri, TipoAzione.FarIncontrare))
+            {
+                Azione incontro = new Azione(Tu, TipoAzione.FarIncontrare, abitante);
+                (int tempo, int denaro) = partita.CostoDi(incontro);
+                voci.Add(new VoceAzione(incontro, PrimaPersona(partita, abitante), tempo, denaro));
+            }
+
+            if (Accesa(partita.Parametri, TipoAzione.NominareCollaboratore) && partita.CollaboratoreDi(abitante) == null)
+                voci.Add(Voce(partita, new Azione(Tu, TipoAzione.NominareCollaboratore, abitante)));
             return voci;
         }
 
@@ -105,6 +130,9 @@ namespace Taito.Gioco
             foreach (TipoAzione tipo in AffariSuIsolato)
                 if (Accesa(partita.Parametri, tipo))
                     voci.Add(Voce(partita, AzioneSu(partita, tipo, isolato)));
+            foreach (TipoAzione tipo in new[] { TipoAzione.Volantini, TipoAzione.FestaDiQuartiere, TipoAzione.IlluminareERipulire, TipoAzione.PortareViaUnUomo })
+                if (Accesa(partita.Parametri, tipo))
+                    voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
             return voci;
         }
 
@@ -143,6 +171,23 @@ namespace Taito.Gioco
             TipoAzione.RisolvereSciopero
         };
 
+        /// <summary>Fermento 2: le azioni nuove della barra (persone, isolato, uomini), ognuna con la sua regola.</summary>
+        public static readonly TipoAzione[] Lavori =
+        {
+            TipoAzione.FarIncontrare, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere, TipoAzione.IlluminareERipulire,
+            TipoAzione.NominareCollaboratore, TipoAzione.PortareViaUnUomo
+        };
+
+        /// <summary>Fermento 2e: nella scheda del collaboratore.</summary>
+        public static readonly TipoAzione[] DelCollaboratore = { TipoAzione.OrdineCollaboratore, TipoAzione.RevocareCollaboratore };
+
+        /// <summary>Fermento 2: gli edifici nuovi, nel menu delle caselle.</summary>
+        public static readonly TipoAzione[] EdificiNuovi =
+        {
+            TipoAzione.CentroSocialeConIVicini, TipoAzione.CentroSocialeAPagamento, TipoAzione.CampoSportivoConIVicini,
+            TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaConIVicini, TipoAzione.MensaAPagamento, TipoAzione.Covo
+        };
+
         /// <summary>Fermento 1g: il prestito, nel gruppo Affari ("altro").</summary>
         public static readonly TipoAzione[] Prestiti = { TipoAzione.ChiedereUnPrestito };
 
@@ -157,7 +202,7 @@ namespace Taito.Gioco
         {
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
-            foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito))
+            foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori))
                 if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
         }
@@ -174,7 +219,7 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DegliUomini =
         {
             TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo, TipoAzione.ComprareIlSilenzio,
-            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore
+            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo
         };
 
         /// <summary>Hai uomini, o ne hai avuti: allora le azioni della banda stanno a vista.</summary>
@@ -202,12 +247,15 @@ namespace Taito.Gioco
             switch (gruppo)
             {
                 case GruppoBarra.Persone:
-                    vista.AddRange(new[] { TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante });
+                    vista.AddRange(new[] { TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare }
+                        .Where(t => Accesa(par, t)));
                     altro.Add(TipoAzione.Denunciare);
                     altro.AddRange(Lavoro.Where(t => Accesa(par, t)));
                     break;
                 case GruppoBarra.Isolato:
-                    vista.AddRange(new[] { TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa });
+                    vista.AddRange(new[] { TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere }
+                        .Where(t => Accesa(par, t)));
+                    altro.AddRange(new[] { TipoAzione.IlluminareERipulire, TipoAzione.NominareCollaboratore }.Where(t => Accesa(par, t)));
                     if (!MenuDelLotto.ConLotti(par)) altro.AddRange(Parchi.Where(t => Accesa(par, t)));
                     break;
                 case GruppoBarra.Affari:
@@ -215,9 +263,10 @@ namespace Taito.Gioco
                     altro.AddRange(new[] { TipoAzione.ChiedereUnPrestito, TipoAzione.Copertura }.Where(t => Accesa(par, t)));
                     break;
                 default:
+                    TipoAzione[] uomini = DegliUomini.Where(t => Accesa(par, t)).ToArray();
                     int aVista = HaUomini(p) ? VisibiliPerGruppo : 1;
-                    vista.AddRange(DegliUomini.Take(aVista));
-                    altro.AddRange(DegliUomini.Skip(aVista));
+                    vista.AddRange(uomini.Take(aVista));
+                    altro.AddRange(uomini.Skip(aVista));
                     break;
             }
 
@@ -231,7 +280,46 @@ namespace Taito.Gioco
         public static bool SuIsolatoDa(TipoAzione tipo) =>
             tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0 || System.Array.IndexOf(Costruire, tipo) >= 0
             || System.Array.IndexOf(AffariSuIsolato, tipo) >= 0 || tipo == TipoAzione.Ampliare || tipo == TipoAzione.IngrandireAttivita
-            || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero;
+            || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero
+            || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
+            || tipo == TipoAzione.PortareViaUnUomo || System.Array.IndexOf(EdificiNuovi, tipo) >= 0;
+
+        /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
+        public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;
+
+        /// <summary>Fermento 2e: gli ordini che si possono dare al collaboratore (non quello che fa gia') e la revoca.</summary>
+        public static List<VoceAzione> PerCollaboratore(Partita partita, int abitante)
+        {
+            var voci = new List<VoceAzione>();
+            Collaboratore c = partita.CollaboratoreDi(abitante);
+            if (c == null || c.Di != Tu) return voci;
+            foreach (OrdineCollaboratore ordine in new[] { OrdineCollaboratore.Convincere, OrdineCollaboratore.Difendere, OrdineCollaboratore.Aiutare })
+                if (ordine != c.Ordine)
+                    voci.Add(Voce(partita, new Azione(Tu, TipoAzione.OrdineCollaboratore, abitante, Quanti: (int)ordine)));
+            voci.Add(Voce(partita, new Azione(Tu, TipoAzione.RevocareCollaboratore, abitante)));
+            return voci;
+        }
+
+        /// <summary>Fermento 2f: con la prima persona scelta, l'azione verso la seconda.</summary>
+        public static Azione Incontro(int prima, int seconda) => new Azione(Tu, TipoAzione.FarIncontrare, prima, seconda);
+
+        /// <summary>
+        /// Fermento 2f: la prima persona va bene se esiste almeno una seconda con cui farla incontrare; il motivo e' quello
+        /// della prima coppia possibile, o (se nessuna) il piu' frequente.
+        /// </summary>
+        public static MotivoRifiuto PrimaPersona(Partita partita, int prima)
+        {
+            MotivoRifiuto primo = MotivoRifiuto.BersaglioNonValido;
+            foreach (Abitante b in partita.Quartiere.Abitanti)
+            {
+                if (b.Id == prima) continue;
+                MotivoRifiuto m = partita.PuoFare(Incontro(prima, b.Id));
+                if (m == MotivoRifiuto.Nessuno || MancaUnaRisorsa(TipoAzione.FarIncontrare, m)) return m;
+                if (primo == MotivoRifiuto.BersaglioNonValido || m < primo) primo = m;
+            }
+
+            return primo;
+        }
 
         /// <summary>Fermento 1g: il prestito si chiede senza bersaglio (banca o strozzino).</summary>
         public static bool PrestitoDa(TipoAzione tipo) => tipo == TipoAzione.ChiedereUnPrestito;
@@ -289,7 +377,8 @@ namespace Taito.Gioco
             var candidati = new List<(int, MotivoRifiuto)>();
             if (SenzaBersaglioDa(tipo)) return candidati;
             int quanti = SuIsolatoDa(tipo) ? partita.Quartiere.Isolati.Count : partita.Quartiere.Abitanti.Count;
-            for (int id = 0; id < quanti; id++) candidati.Add((id, partita.PuoFare(AzioneSu(partita, tipo, id))));
+            for (int id = 0; id < quanti; id++)
+                candidati.Add((id, DueBersagliDa(tipo) ? PrimaPersona(partita, id) : partita.PuoFare(AzioneSu(partita, tipo, id))));
             return candidati;
         }
 

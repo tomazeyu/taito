@@ -8,7 +8,7 @@ namespace Taito.Gioco
     public static partial class Frasi
     {
         private static bool EdificioDaCostruire(TipoAzione? tipo) =>
-            tipo >= TipoAzione.AmbulatorioConIVicini && tipo <= TipoAzione.PostoDiPolizia;
+            (tipo >= TipoAzione.AmbulatorioConIVicini && tipo <= TipoAzione.PostoDiPolizia) || EdificioDeiLavori(tipo);
 
         public static string NomeEdificio(TipoEdificio tipo)
         {
@@ -18,7 +18,8 @@ namespace Taito.Gioco
                 case TipoEdificio.Ambulatorio: return "ambulatorio";
                 case TipoEdificio.Clinica: return "clinica";
                 case TipoEdificio.Scuola: return "scuola";
-                default: return "posto di polizia";
+                case TipoEdificio.Polizia: return "posto di polizia";
+                default: return NomeEdificioLavori(tipo);
             }
         }
 
@@ -265,6 +266,10 @@ namespace Taito.Gioco
                 case TipoEdificio.Ambulatorio: return $"salute +{Numero(p.SaluteAmbulatorio)} qui, +{Numero(p.SaluteAmbulatorioVicino)} accanto";
                 case TipoEdificio.Clinica: return $"salute +{Numero(p.SaluteClinica)} qui, +{Numero(p.SaluteClinicaVicino)} accanto";
                 case TipoEdificio.Scuola: return $"coesione +{Numero(p.CoesioneScuola)} a settimana; assemblee più piene";
+                case TipoEdificio.CentroSociale:
+                case TipoEdificio.CampoSportivo:
+                case TipoEdificio.Mensa:
+                case TipoEdificio.Covo: return EffettoBreveLavori(tipo, p, false);
                 default: return $"paura −{Numero(p.CaloPauraPolizia)} in più a settimana; la violenza dà più sospetto";
             }
         }
@@ -459,6 +464,7 @@ namespace Taito.Gioco
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
                 righe.Add("Bilancio (F9, o clic su Denaro o sulla barretta del saldo): entrate e uscite della settimana isolato per isolato, che cosa chiuderà, i crediti tra 4 settimane. Vista Soldi (F8): quali isolati rendono e quali costano.");
             righe.AddRange(GuidaFermentoBasi(p));
+            righe.AddRange(GuidaLavoriBasi(p));
             return righe;
         }
 
@@ -475,13 +481,14 @@ namespace Taito.Gioco
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
                 righe.Add("Barretta accanto a Denaro: il saldo della settimana, zero al centro; verde verso destra se guadagni, rossa verso sinistra se perdi. Le spese di un'azione non la spostano.");
             righe.AddRange(GuidaFermentoSimboli(p));
+            righe.AddRange(GuidaLavoriSimboli(p));
             return righe;
         }
 
         // ---------------------------------------------------------------- parte 4: cronaca
 
         public static string EdificioPronto(TipoEdificio tipo, int isolato) =>
-            tipo == TipoEdificio.Clinica ? $"Nell'isolato {isolato} la clinica è pronta." : $"Nell'isolato {isolato} {Articolo(tipo)} è pronto.";
+            EdificioFemminile(tipo) ? $"Nell'isolato {isolato} {Articolo(tipo)} è pronta." : $"Nell'isolato {isolato} {Articolo(tipo)} è pronto.";
 
         public static string EdificioChiusoPerICrediti(TipoEdificio tipo, int isolato) =>
             $"{Maiuscola(Articolo(tipo))} dell'isolato {isolato} resta chiuso: i crediti non bastano per il mantenimento.";
@@ -494,6 +501,10 @@ namespace Taito.Gioco
                 case TipoEdificio.Clinica: return "la clinica";
                 case TipoEdificio.Scuola: return "la scuola";
                 case TipoEdificio.Parco: return "il parco";
+                case TipoEdificio.CentroSociale: return "il centro sociale";
+                case TipoEdificio.CampoSportivo: return "il campo sportivo";
+                case TipoEdificio.Mensa: return "la mensa";
+                case TipoEdificio.Covo: return "il covo";
                 default: return "il posto di polizia";
             }
         }
@@ -501,7 +512,7 @@ namespace Taito.Gioco
         public static string EdificioCominciato(IdFazione chi, TipoAzione tipo, int isolato, int settimane, TipoRivale rivale)
         {
             TipoEdificio edificio = Partita.EdificioDi(tipo);
-            string cosa = edificio == TipoEdificio.Clinica ? "l'ingrandimento in clinica" : $"il cantiere {(edificio == TipoEdificio.Scuola ? "della scuola" : edificio == TipoEdificio.Polizia ? "del posto di polizia" : "dell'ambulatorio")}";
+            string cosa = edificio == TipoEdificio.Clinica ? "l'ingrandimento in clinica" : $"il cantiere {Del(Articolo(edificio))}";
             string chiFa = chi == IdFazione.Giocatore ? "Hai aperto" : $"{Maiuscola(IlRivale(rivale))} ha aperto";
             return $"{chiFa} {cosa} nell'isolato {isolato}: pronto {TraSettimane(settimane)}.";
         }
@@ -519,6 +530,10 @@ namespace Taito.Gioco
                 default: return null;
             }
         }
+
+        /// <summary>"la scuola" -> "della scuola"; "il covo" -> "del covo"; "l'ambulatorio" -> "dell'ambulatorio".</summary>
+        private static string Del(string articolo) =>
+            articolo.StartsWith("il ") ? "del " + articolo.Substring(3) : "del" + articolo;
 
         /// <summary>Sopra un cantiere: "Scuola · 3 settimane".</summary>
         public static string CartellinoEdificio(TipoEdificio tipo, int mancano) =>

@@ -9,7 +9,13 @@ namespace Taito.Simulazione
         DenunciaScoperta,
 
         /// <summary>§3.4: scontro tra uomini. La probabilita' e' quella che vinca chi agisce.</summary>
-        Scontro
+        Scontro,
+
+        /// <summary>Fermento 2c: la banda rovina la festa. La probabilita' e' quella che succeda.</summary>
+        FestaRovinata,
+
+        /// <summary>Fermento 2g: l'uomo lascia la banda. La probabilita' e' quella che riesca.</summary>
+        PortareViaUnUomo
     }
 
     /// <summary>Una parte dell'azione che dipende da un tiro: che cosa e con che probabilita', mai come andra'.</summary>
@@ -108,6 +114,14 @@ namespace Taito.Simulazione
                 int suoi = scontro.Vincitore == azione.Chi ? scontro.UominiPerdente : scontro.UominiVincitore;
                 tiro = new Tiro(TipoTiro.Scontro, ProbabilitaDiVincereLoScontro(miei, suoi), scontro.Isolato);
             }
+            else if ((esitoBasso.Tiro ?? esitoAlto.Tiro) != null)
+            {
+                tiro = esitoBasso.Tiro ?? esitoAlto.Tiro; // fermento 2c, 2g
+            }
+            else if (azione.Tipo == TipoAzione.FestaDiQuartiere)
+            {
+                tiro = null; // fermento 2c: a caso solo chi fa conoscenza, non come va la festa
+            }
             else
             {
                 tiro = new Tiro(TipoTiro.DenunciaScoperta, Parametri.ProbabilitaDenunciaScoperta, null);
@@ -193,7 +207,8 @@ namespace Taito.Simulazione
                 isolati[i] = o.Quartiere.Isolati[i].Copia(nuovi);
             }
 
-            Quartiere = new Quartiere(isolati, abitanti, o.Quartiere.Rete);
+            // Fermento 2: la rete puo' cambiare (legami nuovi): con le regole della parte 2 la copia ha la sua.
+            Quartiere = new Quartiere(isolati, abitanti, o.Parametri.Lavori ? o.Quartiere.Rete.Copia() : o.Quartiere.Rete);
             _fazioni = new Fazione[o._fazioni.Length];
             for (int i = 0; i < _fazioni.Length; i++) _fazioni[i] = o._fazioni[i].Copia();
             Cause = o.Cause.Copia();
@@ -203,6 +218,7 @@ namespace Taito.Simulazione
             _vociDelParco.AddRange(o._vociDelParco);
             CopiaLaParte3(o);
             CopiaIlFermento(o, dado);
+            CopiaLaParte2(o, dado);
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

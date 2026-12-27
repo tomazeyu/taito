@@ -148,6 +148,7 @@ namespace Taito.Gioco
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
             _selezione.Rifiutato += Rifiuto;
+            _selezione.PrimaPersonaScelta += PrimaPersona;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
             _anteprima = new AnteprimaSullaMappa(radice.Q("reazioni"), _mappa);
@@ -207,6 +208,7 @@ namespace Taito.Gioco
             if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
             if (_avvio != null) _avvio.NuoviArchi -= NuoviArchi;
             if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
+            if (_selezione != null) _selezione.PrimaPersonaScelta -= PrimaPersona;
             if (_selezione != null) _selezione.LottoCliccato -= ApriMenuLotto;
         }
 
@@ -223,6 +225,14 @@ namespace Taito.Gioco
         }
 
         /// <summary>Un clic non valido con l'azione in mano: il motivo sopra il bersaglio, come le reazioni.</summary>
+        /// <summary>Fermento 2f: scelta la prima persona, si apre la vista Legami e si dice che cosa fare.</summary>
+        private void PrimaPersona(int id)
+        {
+            if (_avvio.Partita == null) return;
+            ScegliVista(Vista.Legami);
+            MostraReazione(new Reazione(true, id, Frasi.SceglieLaSeconda));
+        }
+
         private void Rifiuto(ClicMano clic)
         {
             Partita p = _avvio.Partita;
@@ -415,7 +425,7 @@ namespace Taito.Gioco
             Mostra(_rigaMano, tipo.HasValue);
             if (!tipo.HasValue) return;
             bool attesa = _selezione.StatoMano == StatoMano.InAttesa;
-            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa, _avvio.Partita) : Frasi.ComeUsare(tipo.Value);
+            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa, _avvio.Partita) : Frasi.ComeUsare(tipo.Value, _selezione.Mano.Prima.HasValue);
             _rigaMano.EnableInClassList("attesa", attesa);
         }
 
@@ -444,7 +454,8 @@ namespace Taito.Gioco
                 _versioneRiquadro = _avvio.Versione;
                 _versioneManoRiquadro = _selezione.Mano.Versione;
                 // T29: l'anteprima si calcola qui, solo quando cambiano bersaglio, mano o partita.
-                _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
+                _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo,
+                    _selezione.Mano.Prima);
                 _anteprima.Mostra(_ultimaDescrizione?.Anteprima, _avvio.Partita);
                 _mappa.MostraDoveArrivaLaVoce(DoveArrivaLaVoce(_avvio.Partita, isolato, _selezione.Mano.Tipo));
             }
@@ -517,7 +528,12 @@ namespace Taito.Gioco
             return e.ClinicaInCantiere(settimana) ? Frasi.CartellinoEdificio(TipoEdificio.Clinica, e.ClinicaProntaDa - settimana) : null;
         }
 
-        private void Fai(Azione azione) => _avvio.Esegui(azione);
+        private void Fai(Azione azione)
+        {
+            // Fermento 2f: dalla scheda si sceglie solo la prima persona; la seconda sulla mappa.
+            if (azione.Tipo == TipoAzione.FarIncontrare && azione.Da < 0) _selezione.IniziaIncontro(azione.Bersaglio);
+            else _avvio.Esegui(azione);
+        }
 
         /// <summary>
         /// Di quanto la targa scende verso il davanti dell'isolato (-z) dallo spigolo del blocco verso la telecamera (T22).

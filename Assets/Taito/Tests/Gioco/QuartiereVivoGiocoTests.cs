@@ -390,7 +390,7 @@ namespace Taito.Gioco.Tests
             Assert.That(ElencoAzioni.DellaBarra(Prova.SenzaFermento(Prova.RegoleDiPrima())), Is.EqualTo(ElencoAzioni.Tutte));
             // Fermento 1: lavoro, affari e prestito si aggiungono con la loro regola.
             Assert.That(ElencoAzioni.DellaBarra(new ParametriSimulazione()), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)
-                .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.Prestiti)));
+                .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori)));
             Assert.That(Frasi.GuidaBasi(Prova.RegoleDiPrima()).Any(r => r.Contains("Merito")), Is.False);
         }
 

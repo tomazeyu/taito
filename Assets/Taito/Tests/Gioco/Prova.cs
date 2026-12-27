@@ -37,7 +37,12 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.AttivitaPossibili), nameof(ParametriSimulazione.LavoraPerTe),
                          nameof(ParametriSimulazione.SupermercatoSoffoca), nameof(ParametriSimulazione.Scioperi),
                          nameof(ParametriSimulazione.Bancarotta), nameof(ParametriSimulazione.CoperturaPossibile),
-                         nameof(ParametriSimulazione.PrestitiPossibili)
+                         nameof(ParametriSimulazione.PrestitiPossibili),
+                         nameof(ParametriSimulazione.CentroSocialePossibile), nameof(ParametriSimulazione.CampoSportivoPossibile),
+                         nameof(ParametriSimulazione.MensaPossibile), nameof(ParametriSimulazione.CovoPossibile),
+                         nameof(ParametriSimulazione.IlluminarePossibile), nameof(ParametriSimulazione.FestaPossibile),
+                         nameof(ParametriSimulazione.VolantiniPossibili), nameof(ParametriSimulazione.CollaboratoriPossibili),
+                         nameof(ParametriSimulazione.FarIncontrarePossibile), nameof(ParametriSimulazione.PortareViaUnUomoPossibile)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

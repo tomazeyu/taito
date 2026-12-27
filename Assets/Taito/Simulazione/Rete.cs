@@ -105,6 +105,45 @@ namespace Taito.Simulazione
             return new Rete(conoscenti);
         }
 
+        /// <summary>Fermento 2: una copia indipendente (per l'anteprima, quando la rete puo' cambiare).</summary>
+        internal Rete Copia()
+        {
+            var copia = new int[_conoscenti.Length][];
+            for (int i = 0; i < copia.Length; i++) copia[i] = (int[])_conoscenti[i].Clone();
+            return new Rete(copia);
+        }
+
+        /// <summary>
+        /// Fermento 2: un legame nuovo tra due persone che non si conoscono, se nessuna delle due ha gia' il massimo dei
+        /// conoscenti. Le liste restano in ordine crescente. Vero se il legame e' nato.
+        /// </summary>
+        internal bool Collega(int a, int b, int massimo)
+        {
+            if (a == b || Array.BinarySearch(_conoscenti[a], b) >= 0) return false;
+            if (_conoscenti[a].Length >= massimo || _conoscenti[b].Length >= massimo) return false;
+            _conoscenti[a] = Inserisci(_conoscenti[a], b);
+            _conoscenti[b] = Inserisci(_conoscenti[b], a);
+            return true;
+        }
+
+        /// <summary>Si conoscono.</summary>
+        public bool SiConoscono(int a, int b) => Array.BinarySearch(_conoscenti[a], b) >= 0;
+
+        private static int[] Inserisci(int[] lista, int valore)
+        {
+            var nuova = new int[lista.Length + 1];
+            int i = 0;
+            while (i < lista.Length && lista[i] < valore)
+            {
+                nuova[i] = lista[i];
+                i++;
+            }
+
+            nuova[i] = valore;
+            Array.Copy(lista, i, nuova, i + 1, lista.Length - i);
+            return nuova;
+        }
+
         private static void Collega(HashSet<int>[] adiacenza, int a, int b)
         {
             adiacenza[a].Add(b);

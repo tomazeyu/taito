@@ -73,7 +73,7 @@
 .icona-persona { width: 20px; height: 24px; margin-right: 8px; flex-shrink: 0; }
 .riga-legenda > Label { flex-shrink: 1; white-space: normal; }
 .quadratino-legenda { width: 14px; height: 14px; margin-right: 8px; border-radius: 3px; flex-shrink: 0; }
-.riga-legenda { align-items: center; margin-bottom: 3px; }
+.riga-legenda { align-items: center; margin-bottom: 3px; flex-shrink: 0; }
 .riga-fazione { align-items: center; margin-bottom: 4px; }
 .riga-fazione-nome { flex-grow: 1; }
 .riga-fazione-valore { -unity-font-style: bold; }

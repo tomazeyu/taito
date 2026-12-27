@@ -71,6 +71,13 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
                 case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire:
@@ -90,7 +97,8 @@ namespace Taito.Simulazione
                 case TipoAzione.Copertura:
                 case TipoAzione.ChiedereUnPrestito:
                     return CostoAttivita(azione);
-                default: return (p.TempoAzione, 0);
+                default:
+                    return AzioneDeiLavori(tipo) ? CostoLavori(azione) : (p.TempoAzione, 0);
             }
         }
 
@@ -179,6 +187,13 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
                 case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
                     return RequisitiEdificio(azione, isolato);
 
                 case TipoAzione.ChiudereEdificio:
@@ -219,7 +234,7 @@ namespace Taito.Simulazione
                     return dove.DifesoDa(altra, settimana) ? MotivoRifiuto.IsolatoDifeso : MotivoRifiuto.Nessuno;
 
                 default:
-                    return MotivoRifiuto.BersaglioNonValido;
+                    return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione) : MotivoRifiuto.BersaglioNonValido;
             }
         }
 
@@ -279,14 +294,23 @@ namespace Taito.Simulazione
                 case TipoAzione.ClinicaAPagamento:
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
-                case TipoAzione.PostoDiPolizia: Costruisci(isolato, azione); break;
+                case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo: Costruisci(isolato, azione); break;
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;
                 case TipoAzione.CambiareQuota: CambiaQuota(isolato, (Quota)azione.Quanti, chi); break;
                 case TipoAzione.Promettere: Promette(chi); break;
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
-                default: ApplicaAttivita(azione, esito); break;
+                default:
+                    if (!ApplicaLavori(azione, esito)) ApplicaAttivita(azione, esito);
+                    break;
             }
         }
 
@@ -333,7 +357,7 @@ namespace Taito.Simulazione
             foreach (Abitante abitante in partecipanti)
             {
                 ids.Add(abitante.Id);
-                Convince(abitante, chi, sostegno, Causa.Assemblea);
+                Convince(abitante, chi, sostegno + BonusAssembleaCentro(isolato), Causa.Assemblea); // fermento 2a
             }
 
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
@@ -425,7 +449,7 @@ namespace Taito.Simulazione
             Fazione denunciata = Fazione(Altra(chi));
             Fazione(chi).UltimaDenuncia = SettimanaInCorso;
             ChiudiLaCopertura(denunciata.Id); // fermento 1f
-            AggiungiSospetto(denunciata, Parametri.SospettoDenuncia);
+            AggiungiSospetto(denunciata, Parametri.SospettoDenuncia + SospettoDelCovo(denunciata.Id)); // fermento 2a
 
             if (_rng.ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
             esito.Scoperta = true;
@@ -510,14 +534,15 @@ namespace Taito.Simulazione
 
             double moltiplicatore = MoltiplicatoreNotorieta(chi, bersaglio.Isolato); // la notorieta' di prima dell'azione
             bool seguiva = PosizioneDi(bersaglio).Segue(chi);
+            double q = QuotaIntimidazione(bersaglio.Isolato, chi); // fermento 2e: un collaboratore che difende, meta'
             bersaglio.Incontra(chi);
-            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione, Causa.Intimidire);
-            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione, Causa.Intimidire);
+            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione * q, Causa.Intimidire);
+            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione * q, Causa.Intimidire);
             foreach (int id in Quartiere.Rete.Conoscenti(bersaglio.Id))
             {
                 Abitante conoscente = Quartiere.Abitanti[id];
-                Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
-                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti * q, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti * q, Causa.Intimidire, bersaglio.Id);
             }
 
             if (seguiva)

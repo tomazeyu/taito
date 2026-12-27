@@ -261,7 +261,7 @@ Storie (dal piano):
 | Piano | confermato con 8 correzioni (27 dicembre) | — |
 | 0. Correzioni | fatta (T41, V102); misura quota: dentro i 5 punti, 75/85 non servito | vedi git log |
 | 1. Caselle, demolizioni, negozi, attività | fatta (T42, V103–V113); soglie dei negozi 67/40 dopo la misura | vedi git log |
-| 2. Edifici, lavori, azioni (build 1) | da fare | — |
+| 2. Edifici, lavori, azioni (build 1) | fatta (T43, V114–V123) | vedi git log |
 | 3. Le persone | da fare | — |
 | 4. Situazioni (build 2) | da fare | — |
 | 5. Rivali ed equilibrio | da fare | — |

@@ -167,7 +167,7 @@ namespace Taito.Gioco
             Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
             Orologio = new Orologio(new PartitaInCorso(Partita)) { PausaOgniSettimana = PausaOgniSettimana };
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
-            Cronaca = new Cronaca();
+            Cronaca = new Cronaca { Nomi = NomiAbitanti };
             Cronaca.Osserva(Partita);
             Storia = new StoriaDellaPartita();
             Storia.Osserva(Partita);

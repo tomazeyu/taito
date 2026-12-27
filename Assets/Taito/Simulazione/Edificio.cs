@@ -7,7 +7,13 @@ namespace Taito.Simulazione
         Ambulatorio,
         Clinica,
         Scuola,
-        Polizia
+        Polizia,
+
+        // Fermento 2a.
+        CentroSociale,
+        CampoSportivo,
+        Mensa,
+        Covo
     }
 
     /// <summary>Parte 3, quota per la cassa comune, isolato per isolato.</summary>
@@ -64,6 +70,9 @@ namespace Taito.Simulazione
         /// <summary>Le settimane in cui l'ambulatorio e' stato aperto (servono per la clinica).</summary>
         public int SettimaneAperto { get; internal set; }
 
+        /// <summary>Fermento 2a: i legami fatti dal centro sociale (e dal campo quando apre).</summary>
+        public int LegamiFatti { get; internal set; }
+
         /// <summary>Vero dopo la prima settimana aperta (l'ambulatorio fa conoscere chi lo tiene una volta sola).</summary>
         public bool HaAperto { get; internal set; }
 
@@ -103,7 +112,8 @@ namespace Taito.Simulazione
             SettimaneAperto = SettimaneAperto,
             HaAperto = HaAperto,
             NatoPiccolo = NatoPiccolo,
-            AmpliatoDa = AmpliatoDa
+            AmpliatoDa = AmpliatoDa,
+            LegamiFatti = LegamiFatti
         };
     }
 

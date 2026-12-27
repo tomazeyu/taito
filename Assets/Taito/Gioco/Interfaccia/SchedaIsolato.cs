@@ -67,6 +67,10 @@ namespace Taito.Gioco
                 Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
+            // Fermento 2: luci nuove e collaboratore.
+            if (p.Illuminato(id)) Dato(dati, "Luci", Frasi.Minuscola(Frasi.LuciAccese(p, id).Replace("Luci nuove: ", "")));
+            if (p.CollaboratoreDellIsolato(id, Tu) is Collaboratore c)
+                Dato(dati, "Collaboratore", $"{Frasi.Nome(Nomi, c.Abitante)} · {Frasi.Minuscola(Frasi.NomeOrdine(c.Ordine))}");
             fissa.Add(dati);
             SezioneRichiesta(fissa, p, id, fai, suggerimento);
             SezioneLotti(fissa, p, id);

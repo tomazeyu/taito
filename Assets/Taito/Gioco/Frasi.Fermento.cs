@@ -26,7 +26,7 @@ namespace Taito.Gioco
                 case TipoAzione.RisolvereSciopero: return "Rispondere allo sciopero";
                 case TipoAzione.Copertura: return "Attività di copertura";
                 case TipoAzione.ChiedereUnPrestito: return "Chiedere un prestito";
-                default: return null;
+                default: return NomeLavori(tipo);
             }
         }
 
@@ -46,7 +46,7 @@ namespace Taito.Gioco
                 case TipoAzione.RisolvereSciopero: return "Sciopero";
                 case TipoAzione.Copertura: return "Copertura";
                 case TipoAzione.ChiedereUnPrestito: return "Prestito";
-                default: return null;
+                default: return NomeBreveLavori(tipo);
             }
         }
 
@@ -89,7 +89,7 @@ namespace Taito.Gioco
                     return $"Rende {Crediti(p.CreditiCopertura)} in più a settimana e dà un altro sospetto +{Numero(p.SospettoCopertura)}. Una sola per volta; un altro clic la toglie.";
                 case TipoAzione.ChiedereUnPrestito:
                     return $"{Crediti(p.CreditiPrestito)} subito. Banca: {p.RateBanca} rate da {p.RataBanca}. Strozzino: {p.RateStrozzino} rate da {p.RataStrozzino}. Uno per volta, non nelle ultime {p.SettimaneFinaliSenzaPrestito} settimane.";
-                default: return null;
+                default: return EffettoLavori(tipo, p);
             }
         }
 
@@ -112,7 +112,7 @@ namespace Taito.Gioco
                         ? $" Lo strozzino è un uomo della banda: le rate vanno a lei e ogni rata saltata dà anche paura della banda +{Numero(p.PauraStrozzino)}."
                         : "";
                     return $"Banca: dopo {p.RateSaltateBanca} rate saltate si prende la tua ultima attività. Strozzino: ogni rata saltata +{Crediti(p.RincaroRataStrozzino)} alle successive e sostegno -{Numero(p.CaloSostegnoStrozzino)} nel tuo isolato di casa.{strozzino}";
-                default: return null;
+                default: return RischioLavori(tipo, p, rivale);
             }
         }
 
@@ -142,7 +142,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.PrestitoNonPossibile:
                     return $"Un prestito per volta, non nelle ultime {p.SettimaneFinaliSenzaPrestito} settimane; la banca non presta più a chi ha perso un'attività per i debiti.";
                 case MotivoRifiuto.NessunIsolatoTuo: return "La banca presta solo a chi tiene almeno un isolato.";
-                default: return null;
+                default: return RifiutoLavori(motivo, p);
             }
         }
 
@@ -170,7 +170,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.SenzaPizzo: return "senza pizzo";
                 case MotivoRifiuto.PrestitoNonPossibile: return "niente prestito";
                 case MotivoRifiuto.NessunIsolatoTuo: return "serve un isolato tuo";
-                default: return null;
+                default: return MotivoBreveLavori(motivo);
             }
         }
 
@@ -181,12 +181,13 @@ namespace Taito.Gioco
                 case Simulazione.Causa.Lavoro: return "il lavoro";
                 case Simulazione.Causa.Supermercato: return "il supermercato che soffoca i piccoli";
                 case Simulazione.Causa.Prestito: return "un debito";
-                default: return null;
+                default: return CausaLavori(causa);
             }
         }
 
         private static VoceGuida GuidaFermento(TipoAzione tipo, ParametriSimulazione p, TipoRivale rivale)
         {
+            if (NomeLavori(tipo) != null) return GuidaLavori(tipo, p, rivale);
             string effetto = EffettoFermento(tipo, p);
             string rischio = RischioFermento(tipo, p, rivale) ?? "";
             switch (tipo)
@@ -279,13 +280,16 @@ namespace Taito.Gioco
             if (!haPiccolo) return nome;
             string edificio = Maiuscola(NomeEdificio(Partita.EdificioDi(tipo)));
             string resto = nome.Length > edificio.Length ? nome.Substring(edificio.Length) : "";
-            return $"{edificio} {(piccolo ? "piccolo" : "intero")}{resto}";
+            bool f = EdificioFemminile(Partita.EdificioDi(tipo));
+            return $"{edificio} {(piccolo ? (f ? "piccola" : "piccolo") : (f ? "intera" : "intero"))}{resto}";
         }
 
         /// <summary>L'effetto breve, a meta' per il piccolo (gli effetti non si arrotondano).</summary>
         public static string EffettoBreveLotto(TipoAzione tipo, ParametriSimulazione p, bool piccolo)
         {
             if (!piccolo) return EffettoBreveLotto(tipo, p);
+            string lavori = EffettoBreveLavori(tipo, p, true);
+            if (lavori != null) return lavori;
             double q = p.QuotaPiccolo;
             switch (Partita.EdificioDi(tipo))
             {
@@ -478,6 +482,7 @@ namespace Taito.Gioco
                 return prestito != null && prestito.Tipo == TipoPrestito.Strozzino ? "Rata dello strozzino" : "Rata della banca";
             }
 
+            if (v.Tipo == TipoVoceAffari.Collaboratore) return VoceCollaboratore(p, v);
             Attivita a = p.AttivitaConId(v.Attivita);
             string nome = a == null ? "Attività" : Maiuscola(NomeAttivita(a.Ramo, Math.Max(1, a.LivelloPronto(p.SettimanaInCorso))));
             switch (v.Tipo)
@@ -502,6 +507,7 @@ namespace Taito.Gioco
                 case TipoVoceAffari.PizzoDalleAttivita: return "un terzo della loro resa";
                 case TipoVoceAffari.Perdita: return "crisi";
                 case TipoVoceAffari.Clienti: return $"{par.CreditiCliente} cr a cliente";
+                case TipoVoceAffari.Collaboratore: return p.CollaboratoreDi(v.Attivita) is Collaboratore c ? Minuscola(NomeOrdine(c.Ordine)) : "collaboratore";
                 default:
                     Prestito prestito = p.Fazione(IdFazione.Giocatore).Prestito;
                     return prestito == null ? "rata" : $"ne restano {prestito.RateRestanti}";

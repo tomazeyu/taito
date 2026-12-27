@@ -14,9 +14,12 @@ namespace Taito.Gioco
     {
         private const int RosaInsegna = 0xE07FA6;
 
+        /// <summary>Fermento 2e: la fascia al braccio del collaboratore, gialla: si vede sul corpo azzurro e su quello arancio.</summary>
+        private const int GialloFascia = 0xF2C230;
+
         private sealed class SegniDelLavoro
         {
-            public Renderer Grembiule, Borsa, Insegna, PaloInsegna;
+            public Renderer Grembiule, Borsa, Insegna, PaloInsegna, Fascia;
         }
 
         private readonly Dictionary<int, SegniDelLavoro> _segniLavoro = new Dictionary<int, SegniDelLavoro>();
@@ -30,7 +33,8 @@ namespace Taito.Gioco
                 bool dipendente = a.Impiego == Impiego.Dipendente;
                 bool cliente = a.Impiego == Impiego.Cliente;
                 bool gestore = _partita.EGestore(a);
-                if (!dipendente && !cliente && !gestore && !_segniLavoro.ContainsKey(a.Id)) continue;
+                bool collabora = _partita.Parametri.CollaboratoriPossibili && _partita.CollaboratoreDi(a.Id) != null;
+                if (!dipendente && !cliente && !gestore && !collabora && !_segniLavoro.ContainsKey(a.Id)) continue;
                 if (!_segniLavoro.TryGetValue(a.Id, out SegniDelLavoro segni))
                 {
                     segni = CreaSegni(pedina);
@@ -43,6 +47,7 @@ namespace Taito.Gioco
                 segni.Borsa.gameObject.SetActive(cliente);
                 segni.Insegna.gameObject.SetActive(gestore);
                 segni.PaloInsegna.gameObject.SetActive(gestore);
+                segni.Fascia.gameObject.SetActive(collabora);
                 if (dipendente) Colora(segni.Grembiule, colore);
                 if (cliente) Colora(segni.Borsa, colore);
             }
@@ -58,8 +63,11 @@ namespace Taito.Gioco
                     new Vector3(0.07f, 0.15f, 0.16f)),
                 PaloInsegna = PezzoDelLavoro(pedina.TestaPerno, "palo dell'insegna", new Vector3(0f, Omino.RaggioTesta + 0.06f, 0f),
                     new Vector3(0.02f, 0.12f, 0.02f)),
-                Insegna = PezzoDelLavoro(pedina.TestaPerno, "insegna", new Vector3(0f, Omino.RaggioTesta + 0.15f, 0f), new Vector3(0.26f, 0.1f, 0.03f))
+                Insegna = PezzoDelLavoro(pedina.TestaPerno, "insegna", new Vector3(0f, Omino.RaggioTesta + 0.15f, 0f), new Vector3(0.26f, 0.1f, 0.03f)),
+                Fascia = PezzoDelLavoro(pedina.CorpoPerno, "fascia del collaboratore", new Vector3(0f, Omino.AltezzaCorpo * 0.72f, 0f),
+                    new Vector3(Omino.RaggioCorpo * 2.2f, 0.06f, Omino.RaggioCorpo * 2.2f))
             };
+            Colora(segni.Fascia, Esadecimale(GialloFascia));
             Colora(segni.Insegna, Esadecimale(RosaInsegna));
             Colora(segni.PaloInsegna, Colori.Tronco);
             return segni;

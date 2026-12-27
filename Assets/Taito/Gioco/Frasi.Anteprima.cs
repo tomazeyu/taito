@@ -104,6 +104,10 @@ namespace Taito.Gioco
             testo.AddRange(CambiDiPosizione(a, rivale));
             if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.Scontro)
                 testo.Add($"Scontro tra uomini: vinci con probabilità {Percento(a.Tiro.Probabilita)}. Il resto dipende da come va.");
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.FestaRovinata)
+                testo.Add($"{Percento(a.Tiro.Probabilita)} che la banda la rovini: allora metà effetto e paura della banda +{Numero(partita.Parametri.PauraFestaRovinata)}; il conto sopra è quello sicuro.");
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
+                testo.Add(EsitiPortareVia(a.Tiro.Probabilita, azione.Bersaglio, partita));
             return string.Join(" ", testo);
         }
 

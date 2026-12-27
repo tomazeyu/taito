@@ -79,6 +79,10 @@ namespace Taito.Gioco
         private const int Cemento = 0x9A958C, Palo = 0xC9B07A, Mattone = 0x8E4B3A, Asse = 0x7A5A3E;
         private const int Grigio = 0x76716B;
 
+        // Fermento 2: centro sociale, campo sportivo, mensa, covo.
+        private const int Sabbia = 0xD8C3A5, Giallo = 0xE3B23C, Prato = 0x4C9A4A, Righe = 0xF4F2EA, Mensa_ = 0xEFE6D2;
+        private const int Lamiera = 0x8A8F96, Capanno = 0x4A4038, TettoScuro = 0x2B2622;
+
         /// <summary>Chiuso: lo stesso colore spento, mescolato con il grigio.</summary>
         public static int Spento(int rgb)
         {
@@ -99,6 +103,8 @@ namespace Taito.Gioco
                 case TipoEdificio.Clinica: return (1.6f, 1.16f, 1.9f, 0.27f);
                 case TipoEdificio.Scuola: return (1.4f, 1.2f, 1.86f, 0.24f);
                 case TipoEdificio.Polizia: return (1.2f, 1.2f, 1.86f, 0.27f);
+                case TipoEdificio.CampoSportivo: return (1.5f, 1.16f, 1.9f, 0.02f);
+                case TipoEdificio.Covo: return (1.0f, 1.3f, 1.86f, 0.2f);
                 default: return (1.2f, 1.2f, 1.86f, 0.27f);
             }
         }
@@ -113,6 +119,10 @@ namespace Taito.Gioco
                 case TipoEdificio.Clinica: Clinica(pezzi); break;
                 case TipoEdificio.Scuola: Scuola(pezzi); break;
                 case TipoEdificio.Polizia: Polizia(pezzi); break;
+                case TipoEdificio.CentroSociale: CentroSociale(pezzi); break;
+                case TipoEdificio.CampoSportivo: CampoSportivo(pezzi); break;
+                case TipoEdificio.Mensa: Mensa(pezzi); break;
+                case TipoEdificio.Covo: Covo(pezzi); break;
                 default: Ambulatorio(pezzi); break;
             }
 
@@ -236,9 +246,76 @@ namespace Taito.Gioco
             pezzi.Add(new Pezzo(0f, z, 0.1f, 0.1f, alto + 0.07f, alto + 0.15f, Rosso, tondo: true, lampeggiante: true));
         }
 
+        /// <summary>Fermento 2a: muri color sabbia, una striscia dipinta (giallo, verde, rosso) sul davanti, tetto piatto.</summary>
+        private static void CentroSociale(List<Pezzo> pezzi)
+        {
+            (float largo, float davanti, float dietro, float alto) = Corpo(TipoEdificio.CentroSociale);
+            Muri(pezzi, TipoEdificio.CentroSociale, Sabbia);
+            float terzo = (largo - 0.4f) / 3f;
+            int[] colori = { Giallo, Verde, Rosso };
+            for (int i = 0; i < 3; i++)
+                pezzi.Add(new Pezzo(-0.1f + terzo * (i + 0.5f), davanti - 0.01f, terzo, 0.02f, 0.06f, 0.2f, colori[i]));
+            pezzi.Add(new Pezzo(0f, (davanti + dietro) / 2f, largo + 0.06f, dietro - davanti, alto, alto + 0.03f, Tetto));
+            // Un piano sopra piu' indietro, con la stessa striscia.
+            const float sopraDavanti = 1.5f, sopraAlto = 0.42f;
+            pezzi.Add(new Pezzo(-0.15f, (sopraDavanti + dietro - 0.02f) / 2f, 0.8f, dietro - 0.02f - sopraDavanti, alto + 0.03f, sopraAlto, Sabbia));
+            pezzi.Add(new Pezzo(-0.15f, sopraDavanti - 0.01f, 0.8f, 0.02f, 0.33f, 0.37f, Giallo));
+            pezzi.Add(new Pezzo(-0.15f, (sopraDavanti + dietro - 0.02f) / 2f, 0.86f, dietro - 0.02f - sopraDavanti, sopraAlto, sopraAlto + 0.025f, Tetto));
+        }
+
+        /// <summary>Fermento 2a: un prato con le righe bianche e due porte; niente muri.</summary>
+        private static void CampoSportivo(List<Pezzo> pezzi)
+        {
+            (float largo, float davanti, float dietro, float alto) = Corpo(TipoEdificio.CampoSportivo);
+            float z = (davanti + dietro) / 2f, profondo = dietro - davanti;
+            pezzi.Add(new Pezzo(0f, z, largo, profondo, 0f, alto, Prato));
+            const float riga = 0.025f, sopra = 0.004f;
+            pezzi.Add(new Pezzo(0f, davanti + 0.06f, largo - 0.1f, riga, alto, alto + sopra, Righe));
+            pezzi.Add(new Pezzo(0f, dietro - 0.06f, largo - 0.1f, riga, alto, alto + sopra, Righe));
+            pezzi.Add(new Pezzo(-largo / 2f + 0.06f, z, riga, profondo - 0.1f, alto, alto + sopra, Righe));
+            pezzi.Add(new Pezzo(largo / 2f - 0.06f, z, riga, profondo - 0.1f, alto, alto + sopra, Righe));
+            pezzi.Add(new Pezzo(0f, z, riga, profondo - 0.1f, alto, alto + sopra, Righe));
+            pezzi.Add(new Pezzo(0f, z, 0.16f, 0.16f, alto, alto + sopra, Righe, tondo: true));
+            pezzi.Add(new Pezzo(0f, z, 0.12f, 0.12f, alto, alto + sopra * 2, Prato, tondo: true));
+            // Le due porte, basse, sui lati corti.
+            foreach (float x in new[] { -largo / 2f + 0.08f, largo / 2f - 0.08f })
+            {
+                pezzi.Add(new Pezzo(x, z - 0.15f, 0.03f, 0.03f, 0f, 0.14f, Righe));
+                pezzi.Add(new Pezzo(x, z + 0.15f, 0.03f, 0.03f, 0f, 0.14f, Righe));
+                pezzi.Add(new Pezzo(x, z, 0.03f, 0.33f, 0.12f, 0.14f, Righe));
+            }
+        }
+
+        /// <summary>Fermento 2a: muri chiari, una tenda a righe rosse e bianche sopra la porta, un comignolo in fondo.</summary>
+        private static void Mensa(List<Pezzo> pezzi)
+        {
+            (float largo, float davanti, float dietro, float alto) = Corpo(TipoEdificio.Mensa);
+            Muri(pezzi, TipoEdificio.Mensa, Mensa_);
+            const int strisce = 8;
+            float lato = largo / strisce;
+            for (int i = 0; i < strisce; i++)
+                pezzi.Add(new Pezzo(-largo / 2f + lato * (i + 0.5f), davanti - 0.04f, lato, 0.06f, 0.19f, 0.23f, i % 2 == 0 ? Rosso : Righe));
+            foreach (float x in new[] { 0.1f, 0.35f })
+                pezzi.Add(new Pezzo(x, davanti - 0.01f, 0.14f, 0.02f, 0.07f, 0.16f, Finestra));
+            pezzi.Add(new Pezzo(0f, (davanti + dietro) / 2f, largo + 0.06f, dietro - davanti, alto, alto + 0.03f, Tetto));
+            pezzi.Add(new Pezzo(0.35f, 1.7f, 0.1f, 0.1f, alto + 0.03f, alto + 0.2f, Mattone));
+        }
+
+        /// <summary>Fermento 2a: un capanno scuro e basso, la serranda di lamiera, il tetto scuro.</summary>
+        private static void Covo(List<Pezzo> pezzi)
+        {
+            (float largo, float davanti, float dietro, float alto) = Corpo(TipoEdificio.Covo);
+            pezzi.Add(new Pezzo(0f, (davanti + dietro) / 2f, largo, dietro - davanti, 0f, alto, Capanno));
+            pezzi.Add(new Pezzo(0f, davanti - 0.01f, 0.5f, 0.02f, 0f, 0.16f, Lamiera));
+            for (int i = 1; i < 5; i++)
+                pezzi.Add(new Pezzo(0f, davanti - 0.022f, 0.5f, 0.005f, 0.032f * i - 0.003f, 0.032f * i + 0.003f, Capanno));
+            pezzi.Add(new Pezzo(0f, (davanti + dietro) / 2f, largo + 0.06f, dietro - davanti + 0.04f, alto, alto + 0.03f, TettoScuro));
+        }
+
         private static List<Pezzo> Cantiere(TipoEdificio tipo)
         {
             (float largo, float davanti, float dietro, float alto) = Corpo(tipo);
+            alto = Math.Max(alto, 0.24f); // il campo sportivo e' piatto: i pali del cantiere no
             var pezzi = new List<Pezzo>
             {
                 new Pezzo(0f, (davanti + dietro) / 2f, largo, dietro - davanti, 0f, 0.03f, Cemento),

@@ -342,6 +342,7 @@ namespace Taito.Gioco
             AggiornaEdifici();
             AggiornaAspetti();
             AggiornaLavoro();
+            AggiornaLavori();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>

@@ -119,7 +119,8 @@ namespace Taito.Gioco
         /// Persona o isolato sotto il mouse; con un'azione in mano anche effetto e rischio, o il motivo del rifiuto.
         /// Con un'azione sull'isolato, una persona vale per il suo isolato (come il clic).
         /// </summary>
-        public static Descrizione Di(Partita p, int? abitante, int? isolato, IReadOnlyList<string> nomi, TipoAzione? inMano)
+        /// <param name="prima">Fermento 2f: con Far incontrare, la prima persona gia' scelta.</param>
+        public static Descrizione Di(Partita p, int? abitante, int? isolato, IReadOnlyList<string> nomi, TipoAzione? inMano, int? prima = null)
         {
             if (inMano.HasValue && ElencoAzioni.SuIsolatoDa(inMano.Value) && abitante.HasValue)
             {
@@ -167,6 +168,7 @@ namespace Taito.Gioco
                 return base_;
 
             TipoAzione tipo = inMano.Value;
+            if (ElencoAzioni.DueBersagliDa(tipo)) return Incontro(p, base_, id, prima, nomi);
             Azione azione = ElencoAzioni.AzioneSu(p, tipo, id);
             Anteprima anteprima = p.Anteprima(azione);
             if (!anteprima.Possibile) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, anteprima.Motivo, p) };
@@ -176,12 +178,37 @@ namespace Taito.Gioco
             bool tocca = anteprima.Variazioni.Count > 0 || anteprima.Coinvolti.Count > 0 || anteprima.Tiro != null
                          || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea
                          || ElencoAzioni.Parchi.Contains(tipo); // T35: quando, dove arrivera' la voce, il merito stimato
+            tocca &= tipo != TipoAzione.NominareCollaboratore; // fermento 2e: il lavoro comincia dalla settimana
             string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
             // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.
             string avviso = Frasi.AvvisoDifesa(anteprima, p);
             if (avviso != null) rischio = "";
             return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null, Anteprima = anteprima, Avviso = avviso };
+        }
+
+        /// <summary>Fermento 2f: prima persona (va bene se ha almeno una seconda possibile), poi la seconda con il passaparola.</summary>
+        private static Descrizione Incontro(Partita p, Descrizione base_, int id, int? prima, IReadOnlyList<string> nomi)
+        {
+            const TipoAzione tipo = TipoAzione.FarIncontrare;
+            if (!prima.HasValue)
+            {
+                MotivoRifiuto m = ElencoAzioni.PrimaPersona(p, id);
+                return m != MotivoRifiuto.Nessuno
+                    ? base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, m, p) }
+                    : base_ with { Effetto = Frasi.PrimaDellIncontro };
+            }
+
+            if (id == prima.Value) return base_ with { Effetto = Frasi.AnnullaLaPrima };
+            Azione azione = ElencoAzioni.Incontro(prima.Value, id);
+            MotivoRifiuto motivo = p.PuoFare(azione);
+            if (motivo != MotivoRifiuto.Nessuno) return base_ with { Rifiuto = Frasi.RifiutoAzione(tipo, motivo, p) };
+            Abitante a = p.Quartiere.Abitanti[prima.Value], b = p.Quartiere.Abitanti[id];
+            return base_ with
+            {
+                Effetto = $"{Frasi.Nome(nomi, a.Id)} e {Frasi.Nome(nomi, b.Id)} si conosceranno. {Frasi.PassaparolaDopoLIncontro(p, a, b)}",
+                Rischio = Frasi.Rischio(tipo, p.Parametri, p.Rivale) is { Length: > 0 } r ? r : null
+            };
         }
     }
 }

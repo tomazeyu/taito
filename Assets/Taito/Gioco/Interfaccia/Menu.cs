@@ -30,6 +30,7 @@ namespace Taito.Gioco
             schermo.Add(scatola);
             scatola.Add(Testo("Taitō", "titolo-grande"));
             scatola.Add(Testo("Il quartiere", "piccolo", "attenuato"));
+            if (Frasi.NotaSulRivale != null) scatola.Add(Testo(Frasi.NotaSulRivale, "piccolo", "attenuato"));
 
             scatola.Add(Testo("Rivale", "sezione"));
             VisualElement rivali = Blocco("riga", "scelte-menu");

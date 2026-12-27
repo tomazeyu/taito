@@ -168,10 +168,14 @@ namespace Taito.Gioco
         }
 
         /// <summary>La riga in alto sulla mappa con un'azione in mano.</summary>
-        public static string ComeUsare(TipoAzione tipo)
+        public static string ComeUsare(TipoAzione tipo, bool primaScelta = false)
         {
+            if (tipo == TipoAzione.FarIncontrare && primaScelta)
+                return "Incontro: ora clicca la seconda persona con il bordo giallo. Esc o di nuovo la prima per cambiarla";
             if (tipo == TipoAzione.Presidiare)
                 return "Presidiare: clicca un isolato con il bordo giallo per mandare 1 uomo libero. Esc per smettere";
+            if (tipo == TipoAzione.FarIncontrare)
+                return "Incontro: clicca la prima persona con il bordo giallo, poi la seconda. Esc per smettere";
             return ElencoAzioni.SuIsolatoDa(tipo)
                 ? $"{NomeBreve(tipo)}: clicca un isolato con il bordo giallo. Esc per smettere"
                 : $"{NomeBreve(tipo)}: clicca le persone con il bordo giallo. Esc per smettere";

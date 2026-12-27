@@ -46,8 +46,11 @@ namespace Taito.Gioco.Tests
             Partita p = Nuova(new ParametriSimulazione());
             int mio = p.Fazione(Tu).IsolatoDiPartenza;
             ContenutoLotto menu = MenuDelLotto.Di(p, mio, 1);
-            CollectionAssert.AreEqual(new[] { TipoEdificio.Parco, TipoEdificio.Ambulatorio, TipoEdificio.Scuola, TipoEdificio.Polizia },
-                menu.Gruppi.Select(g => g.Edificio).ToArray());
+            CollectionAssert.AreEqual(new[]
+                {
+                    TipoEdificio.Parco, TipoEdificio.Ambulatorio, TipoEdificio.Scuola, TipoEdificio.Polizia,
+                    TipoEdificio.CentroSociale, TipoEdificio.CampoSportivo, TipoEdificio.Mensa, TipoEdificio.Covo
+                }, menu.Gruppi.Select(g => g.Edificio).ToArray());
             foreach (GruppoLotto g in menu.Gruppi)
             {
                 Assert.AreEqual(g.Versioni.Min(v => v.Voce.Denaro), g.CostoMinimo, g.Nome);

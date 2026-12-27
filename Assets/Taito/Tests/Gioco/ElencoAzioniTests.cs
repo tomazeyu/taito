@@ -19,7 +19,8 @@ namespace Taito.Gioco.Tests
             var tutte = ElencoAzioni.SuPersona.Concat(ElencoAzioni.SuIsolato).Concat(ElencoAzioni.SenzaBersaglio)
                 .Concat(ElencoAzioni.Costruire).Append(TipoAzione.Presidiare)
                 .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.NelMenuDelleCaselle)
-                .Concat(ElencoAzioni.Prestiti).ToList();
+                .Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori).Concat(ElencoAzioni.EdificiNuovi)
+                .Concat(ElencoAzioni.DelCollaboratore).ToList();
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }
@@ -36,7 +37,9 @@ namespace Taito.Gioco.Tests
 
             foreach (VoceAzione v in voci)
             {
-                Assert.That(v.Motivo, Is.EqualTo(p.PuoFare(v.Azione)), v.Azione.ToString());
+                // Fermento 2f: dalla scheda si sceglie la prima persona; va bene se c'e' una seconda possibile.
+                MotivoRifiuto atteso = v.Tipo == TipoAzione.FarIncontrare ? ElencoAzioni.PrimaPersona(p, v.Azione.Bersaglio) : p.PuoFare(v.Azione);
+                Assert.That(v.Motivo, Is.EqualTo(atteso), v.Azione.ToString());
                 Assert.That((v.Tempo, v.Denaro), Is.EqualTo(p.CostoDi(v.Azione)));
                 Assert.That(v.Possibile || Frasi.Rifiuto(v.Motivo, p).Length > 0, "ogni azione spenta dice perche'");
             }

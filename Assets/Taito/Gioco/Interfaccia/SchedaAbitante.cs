@@ -52,6 +52,16 @@ namespace Taito.Gioco
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerAbitante(p, id), p, fai, suggerimento);
 
+            // Fermento 2e: il collaboratore, i suoi ordini e la revoca.
+            if (p.CollaboratoreDi(id) is Collaboratore collaboratore)
+            {
+                fissa.Add(Testo("COLLABORATORE", "sezione"));
+                fissa.Add(Testo(Frasi.StatoCollaboratore(p, collaboratore), "piccolo"));
+                foreach (VoceAzione voce in ElencoAzioni.PerCollaboratore(p, id))
+                    if (voce.Possibile)
+                        fissa.Add(RigaAzione(voce, p, fai, suggerimento, Frasi.NomeOrdineOppureRevoca(voce.Azione)));
+            }
+
             scheda.Add(Testo("PERCHÉ È CAMBIATA", "sezione"));
             var cause = new ScrollView(ScrollViewMode.Vertical);
             cause.AddToClassList("cause");

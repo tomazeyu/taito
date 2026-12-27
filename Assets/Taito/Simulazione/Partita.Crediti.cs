@@ -150,6 +150,7 @@ namespace Taito.Simulazione
 
                         break;
                     case TipoVoceAffari.Rata:
+                    case TipoVoceAffari.Collaboratore:
                         if (denaro >= dovuto) denaro -= dovuto;
                         else nonPagato = true;
                         break;

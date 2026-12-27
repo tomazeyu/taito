@@ -74,7 +74,33 @@ namespace Taito.Simulazione
         /// <summary>1f: segna (o toglie) l'attivita' come copertura.</summary>
         Copertura,
         /// <summary>1g: Quanti e' il TipoPrestito; nessun bersaglio.</summary>
-        ChiedereUnPrestito
+        ChiedereUnPrestito,
+
+        // Fermento parte 2. Il bersaglio e' l'isolato, salvo dove e' detto.
+        CentroSocialeConIVicini,
+        CentroSocialeAPagamento,
+        CampoSportivoConIVicini,
+        CampoSportivoAPagamento,
+        MensaConIVicini,
+        MensaAPagamento,
+        /// <summary>2a: solo a pagamento, in un isolato tuo con 2 tuoi uomini.</summary>
+        Covo,
+        /// <summary>2b: ambiente in piu' per qualche settimana, meno paura, via le macerie.</summary>
+        IlluminareERipulire,
+        /// <summary>2c: con un tiro se la banda rivale ha uomini li'.</summary>
+        FestaDiQuartiere,
+        /// <summary>2d: sostegno poco, a tutto l'isolato, mai oltre 40.</summary>
+        Volantini,
+        /// <summary>2e: il bersaglio e' l'abitante; Quanti e' l'OrdineCollaboratore.</summary>
+        NominareCollaboratore,
+        /// <summary>2e: il bersaglio e' l'abitante (il collaboratore); Quanti e' l'ordine nuovo; gratis.</summary>
+        OrdineCollaboratore,
+        /// <summary>2e: il bersaglio e' l'abitante (il collaboratore); gratis.</summary>
+        RevocareCollaboratore,
+        /// <summary>2f: il bersaglio e' un abitante, Da l'altro.</summary>
+        FarIncontrare,
+        /// <summary>2g: con un tiro; il bersaglio e' l'isolato dove la banda rivale ha uomini.</summary>
+        PortareViaUnUomo
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>

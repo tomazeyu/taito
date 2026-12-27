@@ -32,9 +32,25 @@ namespace Taito.Gioco
                 case StatoAspetto.Trascurato:
                     return $"trascurato: qualità {q}, sotto {AspettoIsolato.SogliaTrascurato}. Si vede dai sacchi e dall'erba sul marciapiede.{su}";
                 case StatoAspetto.Curato:
-                    return $"curato: qualità {q}, da {AspettoIsolato.SogliaCurato} in su. Si vede dalle aiuole fiorite sul marciapiede.{giu}";
+                    return $"curato: qualità {q}, da {AspettoIsolato.SogliaCurato} in su. Si vede dalle aiuole con i cespugli fioriti sul marciapiede.{giu}";
                 default:
                     return $"normale: qualità {q} (trascurato sotto {AspettoIsolato.SogliaTrascurato}, curato da {AspettoIsolato.SogliaCurato}).";
+            }
+        }
+
+        /// <summary>
+        /// T49: la riga breve del riquadro della mappa, solo per un isolato trascurato o curato ("Curato: qualità 80");
+        /// null se e' normale o la qualita' e' spenta. La spiegazione lunga resta nella scheda e nella legenda.
+        /// </summary>
+        public static string AspettoBreve(Partita p, int id)
+        {
+            double qualita = p.Quartiere.Isolati[id].Qualita;
+            int q = QualitaIntera(qualita);
+            switch (AspettoIsolato.Di(qualita, p.Parametri.QualitaEMerito))
+            {
+                case StatoAspetto.Trascurato: return $"Trascurato: qualità {q}";
+                case StatoAspetto.Curato: return $"Curato: qualità {q}";
+                default: return null;
             }
         }
 
@@ -45,6 +61,6 @@ namespace Taito.Gioco
             $"sacchi e cestino rovesciato sul marciapiede: isolato trascurato (qualità sotto {AspettoIsolato.SogliaTrascurato})";
 
         public static string LegendaCurato =>
-            $"aiuole fiorite sul marciapiede: isolato curato (qualità da {AspettoIsolato.SogliaCurato})";
+            $"aiuole con cespugli fioriti sul marciapiede: isolato curato (qualità da {AspettoIsolato.SogliaCurato})";
     }
 }

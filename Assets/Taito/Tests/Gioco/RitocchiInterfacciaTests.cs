@@ -109,6 +109,63 @@ namespace Taito.Gioco.Tests
             }
         }
 
+        // ---------------------------------------------------------------- l'aspetto curato (T49)
+
+        [Test]
+        public void Curato_PocheAiuole_ConBordoCespugliTondiEFioriDiUnColore()
+        {
+            IReadOnlyList<AspettoIsolato.Pezzo> pezzi = AspettoIsolato.Pezzi(StatoAspetto.Curato);
+            Assert.That(AspettoIsolato.Aiuole.Length, Is.InRange(3, 4), "tre o quattro aiuole, non otto");
+            var perAiuola = new List<AspettoIsolato.Pezzo>[AspettoIsolato.Aiuole.Length];
+            for (int a = 0; a < perAiuola.Length; a++) perAiuola[a] = new List<AspettoIsolato.Pezzo>();
+            foreach (AspettoIsolato.Pezzo p in pezzi)
+            {
+                float fuori = Math.Max(Math.Abs(p.X) - p.Largo / 2f, Math.Abs(p.Z) - p.Profondo / 2f);
+                Assert.That(fuori, Is.GreaterThanOrEqualTo(AspettoIsolato.MezzoLotto - 1e-4f), $"sul lotto: {p.X} {p.Z}");
+                Assert.That(Math.Max(Math.Abs(p.X) + p.Largo / 2f, Math.Abs(p.Z) + p.Profondo / 2f),
+                    Is.LessThanOrEqualTo(AspettoIsolato.MezzoBlocco), $"in strada: {p.X} {p.Z}");
+                Assert.That(p.Base, Is.GreaterThanOrEqualTo(AspettoIsolato.Marciapiede - 1e-4f));
+                Assert.That(p.Cima, Is.LessThan(AspettoIsolato.Lotto), "sotto il piano del lotto: non copre le persone");
+                // Niente cubetti: le sole scatole sono il bordo e la terra, lunghe quasi quanto l'aiuola.
+                if (p.Forma == FormaAspetto.Scatola)
+                    Assert.That(Math.Max(p.Largo, p.Profondo), Is.GreaterThan(AspettoIsolato.LungaAiuola * 0.8f), "cubetto");
+                int vicina = Enumerable.Range(0, perAiuola.Length)
+                    .OrderBy(a => Distanza(p.X, p.Z, AspettoIsolato.Aiuole[a].X, AspettoIsolato.Aiuole[a].Z)).First();
+                Assert.That(Distanza(p.X, p.Z, AspettoIsolato.Aiuole[vicina].X, AspettoIsolato.Aiuole[vicina].Z),
+                    Is.LessThan(AspettoIsolato.LungaAiuola / 2f + 0.05f), $"sparso: {p.X} {p.Z}");
+                perAiuola[vicina].Add(p);
+            }
+
+            foreach (List<AspettoIsolato.Pezzo> aiuola in perAiuola)
+            {
+                Assert.That(aiuola.Count(p => p.Forma == FormaAspetto.Scatola && p.Base <= AspettoIsolato.Marciapiede + 1e-4f),
+                    Is.EqualTo(1), "il bordo basso");
+                var cespugli = aiuola.Where(p => p.Forma == FormaAspetto.Palla && p.Largo >= 0.1f).ToList();
+                var fiori = aiuola.Where(p => p.Forma == FormaAspetto.Palla && p.Largo < 0.1f).ToList();
+                Assert.That(cespugli.Count, Is.GreaterThanOrEqualTo(3));
+                Assert.That(cespugli.Select(p => p.Colore).Distinct().Count(), Is.EqualTo(2), "due verdi");
+                Assert.That(cespugli.Select(p => p.Largo).Distinct().Count(), Is.GreaterThanOrEqualTo(2), "grandezze diverse");
+                Assert.That(fiori.Count, Is.GreaterThan(0));
+                Assert.That(fiori.Select(p => p.Colore).Distinct().Count(), Is.EqualTo(1), "un colore di fiore per aiuola");
+                Assert.That(cespugli.Select(p => p.Colore), Has.No.Member(fiori[0].Colore));
+            }
+        }
+
+        [Test]
+        public void Curato_LontanoDagliAngoliEDalleBancarelle()
+        {
+            foreach ((float x, float z, bool lungoX) in AspettoIsolato.Aiuole)
+            {
+                float lungo = lungoX ? x : z;
+                Assert.That(Math.Abs(lungo) + AspettoIsolato.LungaAiuola / 2f, Is.LessThan(1.4f), "lontano dagli angoli (lampioni, sede)");
+                for (int i = 0; i < 3; i++)
+                {
+                    (float bx, float bz) = EdificiSullaMappa.PostoSulMarciapiede(i);
+                    Assert.That(Distanza(x, z, bx, bz) - AspettoIsolato.LungaAiuola / 2f, Is.GreaterThan(0.8f), $"bancarella {i}");
+                }
+            }
+        }
+
         private static float Distanza(float x0, float z0, float x1, float z1) =>
             (float)Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1));
 
@@ -133,6 +190,19 @@ namespace Taito.Gioco.Tests
             Metti(b, 55, 55, 55);
             StringAssert.StartsWith("normale: qualità 55", Frasi.AspettoDellIsolato(p, 0));
             Assert.That(Frasi.QualitaDellIsolato(p, 0).Select(r => r.Item1), Has.Member("Aspetto"));
+        }
+
+        [Test]
+        public void RiquadroDellaMappa_UnaRigaBreve_SoloTrascuratoOCurato()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione());
+            Isolato b = p.Quartiere.Isolati[0];
+            Metti(b, 80, 80, 80);
+            Assert.That(DescriviBersaglio.Di(p, null, 0, null, null).Righe, Has.Member("Curato: qualità 80"));
+            Metti(b, 25, 25, 25);
+            Assert.That(DescriviBersaglio.Di(p, null, 0, null, null).Righe, Has.Member("Trascurato: qualità 25"));
+            Metti(b, 55, 55, 55);
+            Assert.That(DescriviBersaglio.Di(p, null, 0, null, null).Righe.Any(r => r.Contains("qualità")), Is.False, "normale: niente");
         }
 
         /// <summary>I valori dell'isolato hanno il setter interno al nucleo: qui si mettono per riflessione.</summary>

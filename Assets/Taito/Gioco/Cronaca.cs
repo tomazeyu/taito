@@ -28,7 +28,13 @@ namespace Taito.Gioco
         EdificioCominciato,
         EdificioPronto,
         EdificioChiuso,
-        Richiesta
+        Richiesta,
+
+        /// <summary>Fermento 2: legami nuovi, collaboratori al lavoro, feste, uomini portati via, imboscate, luci spente.</summary>
+        Lavori,
+
+        /// <summary>Fermento 4: corruzione scoperta o finita, contagi, elezioni, storie chiuse prima del tempo.</summary>
+        Situazioni
     }
 
     /// <summary>
@@ -62,6 +68,11 @@ namespace Taito.Gioco
         private int[] _qualita;
         private int[] _cambioQualita;
         private int _vociLette;
+        private int _lavoriLetti;
+        private int _situazioniLette;
+
+        /// <summary>Fermento 2: i nomi delle persone, per raccontare collaboratori e incontri (senza: "Abitante 12").</summary>
+        public IReadOnlyList<string> Nomi { get; set; }
 
         /// <summary>Parte 4: gli edifici all'ultima foto (pronto, aperto, tipo) e l'esito delle richieste gia' lette.</summary>
         private Dictionary<int, (bool Pronto, bool Aperto, TipoEdificio Tipo)> _edifici = new Dictionary<int, (bool, bool, TipoEdificio)>();
@@ -105,6 +116,8 @@ namespace Taito.Gioco
                 _azioniLette = p.Azioni.Count;
                 _arresti = p.Fazione(Lui).Arresti;
                 _vociLette = p.VociDelParco.Count;
+                _lavoriLetti = p.FattiLavori.Count;
+                _situazioniLette = p.FattiSituazioni.Count;
                 foreach (Richiesta r in p.Richieste) _richieste.Add(r.Esito);
                 Fotografa(p);
                 _differenza = new int[isolati];
@@ -118,6 +131,8 @@ namespace Taito.Gioco
             if (scatto) Scatto(p, rivolte);
             AzioniDelRivale(p);
             Richieste(p, scatto);
+            Lavori(p);
+            Situazioni(p);
 
             int arresti = p.Fazione(Lui).Arresti;
             if (arresti > _arresti)
@@ -165,7 +180,7 @@ namespace Taito.Gioco
             _posizioni = new Posizione[p.Quartiere.Abitanti.Count];
             foreach (Abitante a in p.Quartiere.Abitanti)
             {
-                Posizione pos = p.PosizioneDi(a);
+                Posizione pos = p.Incerto(a) ? default : p.PosizioneDi(a); // 3c: un incerto non sta con nessuno di sicuro
                 _posizioni[a.Id] = pos;
                 if (pos.StaCon(Tu)) _netta[a.Isolato]++;
                 else if (pos.StaCon(Lui)) _netta[a.Isolato]--;
@@ -228,7 +243,7 @@ namespace Taito.Gioco
             {
                 var nuovi = new int[p.Quartiere.Isolati.Count];
                 foreach (Abitante a in p.Quartiere.Abitanti)
-                    if (p.PosizioneDi(a).StaCon(f) && !_posizioni[a.Id].StaCon(f)) nuovi[a.Isolato]++;
+                    if (Visti.StaCon(p, a, f) && !_posizioni[a.Id].StaCon(f)) nuovi[a.Isolato]++;
                 for (int i = 0; i < nuovi.Length; i++)
                 {
                     if (nuovi[i] == 0) continue;
@@ -337,6 +352,8 @@ namespace Taito.Gioco
                 }
 
                 if (fatta.Azione.Chi != Lui) continue;
+                // Fermento 5c: la festa e l'uomo portato via li raccontano gia' i fatti dei lavori.
+                if (fatta.Azione.Tipo == TipoAzione.FestaDiQuartiere || fatta.Azione.Tipo == TipoAzione.PortareViaUnUomo) continue;
                 Azione azione = fatta.Azione;
                 int? isolato = IsolatoDi(p, azione);
                 int quanti = azione.Tipo == TipoAzione.Presidiare ? azione.Quanti : 1;
@@ -381,5 +398,32 @@ namespace Taito.Gioco
         }
 
         private void Aggiungi(FattoCronaca fatto) => _fatti.Add(fatto);
+
+        /// <summary>Fermento 2: i fatti dei lavori non ancora letti, nell'ordine del nucleo.</summary>
+        private void Lavori(Partita p)
+        {
+            IReadOnlyList<FattoLavori> fatti = p.FattiLavori;
+            for (int i = _lavoriLetti; i < fatti.Count; i++)
+            {
+                FattoLavori f = fatti[i];
+                Aggiungi(new FattoCronaca(f.Settimana, GenereFatto.Lavori, f.Fazione, f.Isolato, f.Quanti, null, Frasi.FattoDeiLavori(p, f, Nomi)));
+            }
+
+            _lavoriLetti = fatti.Count;
+        }
+
+        /// <summary>Fermento 4: i fatti delle situazioni non ancora letti.</summary>
+        private void Situazioni(Partita p)
+        {
+            IReadOnlyList<FattoSituazione> fatti = p.FattiSituazioni;
+            for (int i = _situazioniLette; i < fatti.Count; i++)
+            {
+                FattoSituazione f = fatti[i];
+                Aggiungi(new FattoCronaca(f.Settimana, GenereFatto.Situazioni, f.Fazione, f.Isolato >= 0 ? f.Isolato : (int?)null, f.Quanti, null,
+                    Frasi.FattoSituazione(f, p, Nomi)));
+            }
+
+            _situazioniLette = fatti.Count;
+        }
     }
 }

@@ -48,6 +48,33 @@ namespace Taito.Simulazione
 
         internal void Parla(IdFazione fazione, int settimana) => _parlatoInSettimana[(int)fazione] = settimana;
 
+        /// <summary>Fermento 3a: il carattere, al massimo uno (Nessuno per il 28%).</summary>
+        public Carattere Carattere { get; internal set; }
+
+        // --- Fermento 1c: lavora per una fazione ---
+
+        /// <summary>Dipendente o cliente di un'attivita' (Nessuno: niente).</summary>
+        public Impiego Impiego { get; internal set; }
+
+        /// <summary>Di chi e' l'attivita' dove lavora o compra.</summary>
+        public IdFazione ImpiegoDi { get; internal set; }
+
+        /// <summary>L'attivita' (id); -1 nessuna.</summary>
+        public int ImpiegoIn { get; internal set; } = -1;
+
+        /// <summary>1e: in sciopero, non conta.</summary>
+        public bool InSciopero { get; internal set; }
+
+        /// <summary>Per chi lavora adesso (dipendente o cliente, non in sciopero); null nessuno.</summary>
+        public IdFazione? LavoraPer => Impiego != Impiego.Nessuno && !InSciopero ? ImpiegoDi : (IdFazione?)null;
+
+        internal void Lascia()
+        {
+            Impiego = Impiego.Nessuno;
+            ImpiegoIn = -1;
+            InSciopero = false;
+        }
+
         /// <summary>
         /// Valore di partenza, senza causa: solo per la generazione e per preparare i test.
         /// Durante la partita si passa sempre da Partita.Varia, che scrive nel registro.
@@ -62,6 +89,11 @@ namespace Taito.Simulazione
             Array.Copy(_stato, copia._stato, _stato.Length);
             Array.Copy(_conosce, copia._conosce, _conosce.Length);
             Array.Copy(_parlatoInSettimana, copia._parlatoInSettimana, _parlatoInSettimana.Length);
+            copia.Impiego = Impiego;
+            copia.ImpiegoDi = ImpiegoDi;
+            copia.ImpiegoIn = ImpiegoIn;
+            copia.InSciopero = InSciopero;
+            copia.Carattere = Carattere;
             return copia;
         }
     }

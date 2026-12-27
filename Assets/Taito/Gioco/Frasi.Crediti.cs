@@ -133,16 +133,18 @@ namespace Taito.Gioco
             Isolato i = partita.Quartiere.Isolati[isolato];
             if (i.TenutoDa == null) return $"nessuno: non lo tiene nessuno ({Segno(p.CreditiContributo)} a settimana a chi lo tiene, se chi lo segue è più di chi si piega)";
             IdFazione chi = i.TenutoDa.Value;
-            int seguono = 0, siPiegano = 0;
+            int seguono = 0, siPiegano = 0, incerti = 0;
             foreach (Abitante a in i.Abitanti)
             {
                 Posizione posizione = partita.PosizioneDi(a);
-                if (posizione.Segue(chi)) seguono++;
+                if (partita.Incerto(a)) incerti++; // fermento 3c: fuori dai conti
+                else if (posizione.Segue(chi)) seguono++;
                 else if (posizione.SiPiega(chi)) siPiegano++;
             }
 
             bool tu = chi == IdFazione.Giocatore;
             string conta = tu ? $"ti seguono {seguono}, si piegano a te {siPiegano}" : $"lo seguono {seguono}, si piegano {siPiegano}";
+            if (incerti > 0) conta += $", più {IncertiQui(incerti)}";
             int crediti = partita.ContributoCheRenderebbe(isolato, chi);
             if (crediti > 0) return $"{Segno(crediti)} a settimana {(tu ? "a te" : "al rivale")} ({conta})";
             return $"nessuno ({conta}: servono più persone che {(tu ? "ti" : "lo")} seguono che persone che si piegano)";

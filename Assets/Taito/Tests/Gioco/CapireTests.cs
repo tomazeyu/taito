@@ -69,7 +69,8 @@ namespace Taito.Gioco.Tests
         {
             var p = new ParametriSimulazione();
             var viste = new HashSet<SceltaEvento>();
-            foreach (TipoEvento tipo in Enum.GetValues(typeof(TipoEvento)))
+            // Gli eventi di prima: quelli della parte 4 prendono le scelte dal nucleo (FermentoParte4GiocoTests).
+            foreach (TipoEvento tipo in Enum.GetValues(typeof(TipoEvento)).Cast<TipoEvento>().Where(t => t < TipoEvento.Influenza))
             {
                 SceltaEvento[] scelte = ElencoAzioni.ScelteDi(tipo);
                 Assert.That(scelte, Has.Length.EqualTo(3));
@@ -80,7 +81,7 @@ namespace Taito.Gioco.Tests
                 }
             }
 
-            Assert.That(viste, Is.EquivalentTo(Enum.GetValues(typeof(SceltaEvento))));
+            Assert.That(viste, Is.EquivalentTo(Enum.GetValues(typeof(SceltaEvento)).Cast<SceltaEvento>().Where(s => s < SceltaEvento.CurareTutti)));
         }
 
         [Test]

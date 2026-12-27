@@ -42,6 +42,7 @@ Campi comuni a ogni riga:
 | `scelta` | ogni scelta per un evento | `evento`, `scelta`, `motivo`, risorse `prima` e `dopo`, `effetto` e `rischio` promessi, esito vero come per `azione` |
 | `rivale` | azioni nuove del rivale (da `Partita.Azioni`), dopo ogni scatto, azione e scelta, senza doppioni | `settimanaAzione`, `azione`, `motivo`; per una Difesa fatta anche `difesa` (vedi sotto). Il resto dell'esito non è esposto dal nucleo: si ricava rigiocando |
 | `voce` | voci nuove (`Partita.Voci`) | `fazione`, `isolato`, `settimanaVoce`, `dallaSettimana` |
+| `ripresa` | una volta, nella partita ripresa da «Riprendi» (fermento 6d), dopo le mosse rigiocate dal salvataggio | `mosse`: quante mosse (azioni, scelte e scatti) sono state rigiocate. Prima di questa riga il registro della partita ripresa contiene le stesse righe di una partita giocata (inizio, azioni, scelte, scatti, situazioni): si legge e si rigioca come le altre |
 | `fine` / `interrotta` | una volta sola: a partita finita, oppure se si esce prima (nuova partita, chiusura del gioco, uscita da Play) | `esito`, `isolati` delle due fazioni, `durataReale` |
 
 **`difesa`** (T32): com'è andata una Difesa, anche quella della scelta «Organizzare i vicini»; `null` per le altre azioni. Campi: `isolato`, `respinta` (vero se gli uomini del rivale nell'isolato erano più dei militanti), `uominiDelRivale`, `militanti` (contati prima del calo della paura, come nella regola), `difesoFinoA` (la difesa dell'isolato dopo l'azione: la nuova se riuscita; se respinta quella di prima, oppure una settimana già passata). È solo un'informazione: le partite registrate prima non hanno il campo, si leggono e si rigiocano lo stesso.
@@ -60,6 +61,10 @@ Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità
 **Partite registrate prima delle regole dei crediti (T31).** Le partite registrate prima del congedo e dei contributi non si rigiocano più: al rigioco mancano `CongedoPossibile` e `CreditiContributo` e il rigioco si ferma con il messaggio. È previsto: con i contributi le stesse mosse darebbero un'altra partita. Le azioni `Congedare` finiscono nel registro come le altre (`tipo`: `Congedare`).
 
 **Partite registrate prima del Quartiere vivo (T34, T35).** I file vecchi si leggono ancora (i campi nuovi mancano e basta), ma non si rigiocano: al rigioco mancano `QualitaEMerito`, `PizzoImpoverisce`, `ParcoPossibile`, `ParcoDelRivale`, `VoceDelParco` e gli altri valori del Quartiere vivo, e il rigioco si ferma con il messaggio. È previsto: con le regole nuove le stesse mosse darebbero un'altra partita (un test lo controlla con un file di prima ricostruito).
+
+**Partite registrate prima del Quartiere in fermento (T41–T47).** I file vecchi si leggono ancora, ma non si rigiocano più: al rigioco mancano i parametri nuovi (caselle, attività, lavori, persone, situazioni, uomini legati agli isolati e gli altri) e il rigioco si ferma con il messaggio. È previsto: con le regole nuove le stesse mosse darebbero un'altra partita.
+
+**Il salvataggio non è il registro (fermento 6d).** «Riprendi» usa un file suo, `Salvataggio/partita.jsonl` in `Application.persistentDataPath` (o la cartella data con `-salvataggio`), mai in `Partite/` e scritto anche con il registro spento. Contiene i parametri e una riga per azione, scelta e scatto; riprendere rigioca quelle mosse. Un salvataggio di un'altra versione (formato o parametri diversi) dà un messaggio e non si riprende. È provvisorio (T47).
 
 Il confronto usa i totali (isolati, uomini, seguaci, piegati), non i valori di ogni persona. I test confrontano anche quelli, partita contro partita.
 

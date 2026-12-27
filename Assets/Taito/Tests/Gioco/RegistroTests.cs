@@ -425,7 +425,7 @@ namespace Taito.Gioco.Tests
                     : p.PrimoLottoLibero(i);
                 if (lotto >= 0)
                 {
-                    VoceLotto voce = MenuDelLotto.Di(p, i.Id, lotto).Voci.FirstOrDefault(v => v.Voce.Possibile
+                    VoceLotto voce = MenuDelLotto.Di(p, i.Id, lotto).Tutte.FirstOrDefault(v => v.Voce.Possibile
                         && (chiedonoQui ? v.Voce.Tipo.ToString().Contains(r.Voce.ToString()) : v.Voce.Tipo == TipoAzione.ScuolaConIVicini));
                     if (voce != null) Fai(g, voce.Voce);
                 }

@@ -149,7 +149,11 @@ namespace Taito.Gioco
 
                 // Parte 4: un quadratino per ogni edificio pronto, nel suo colore, sopra il segno del parco.
                 float sopra = 0f;
-                foreach (TipoEdificio tipo in new[] { TipoEdificio.Ambulatorio, TipoEdificio.Clinica, TipoEdificio.Scuola, TipoEdificio.Polizia })
+                foreach (TipoEdificio tipo in new[]
+                         {
+                             TipoEdificio.Ambulatorio, TipoEdificio.Clinica, TipoEdificio.Scuola, TipoEdificio.Polizia,
+                             TipoEdificio.CentroSociale, TipoEdificio.CampoSportivo, TipoEdificio.Mensa, TipoEdificio.Covo
+                         })
                 {
                     if (prima.Ha(tipo) || !ora.Ha(tipo)) continue;
                     p.fillColor = ColoreEdificio(tipo);
@@ -187,6 +191,11 @@ namespace Taito.Gioco
                 case TipoEdificio.Ambulatorio: return new Color(0.95f, 0.94f, 0.91f);
                 case TipoEdificio.Clinica: return new Color(0.18f, 0.62f, 0.31f);
                 case TipoEdificio.Scuola: return new Color(0.24f, 0.61f, 0.53f);
+                // Fermento 2: i colori sul davanti, come sulla mappa.
+                case TipoEdificio.CentroSociale: return new Color(0.89f, 0.7f, 0.24f);
+                case TipoEdificio.CampoSportivo: return new Color(0.3f, 0.6f, 0.29f);
+                case TipoEdificio.Mensa: return new Color(0.82f, 0.23f, 0.23f);
+                case TipoEdificio.Covo: return new Color(0.29f, 0.25f, 0.22f);
                 default: return new Color(0.19f, 0.2f, 0.23f);
             }
         }

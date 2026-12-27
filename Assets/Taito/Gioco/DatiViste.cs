@@ -91,7 +91,7 @@ namespace Taito.Gioco
             IReadOnlyList<Abitante> abitanti = p.Quartiere.Isolati[isolato].Abitanti;
             if (abitanti.Count == 0) return 0;
             double somma = 0;
-            foreach (Abitante a in abitanti) somma += a.Valore(grandezza, verso);
+            foreach (Abitante a in abitanti) somma += Visti.Valore(p, a, grandezza, verso); // 3c: gli incerti non si svelano
             return somma / abitanti.Count;
         }
 
@@ -273,14 +273,14 @@ namespace Taito.Gioco
         {
             int n = 0;
             foreach (int id in p.Quartiere.Rete.Conoscenti(abitante))
-                if (p.PosizioneDi(p.Quartiere.Abitanti[id]).Segue(chi))
+                if (p.PosizioneVista(p.Quartiere.Abitanti[id]).Segue(chi))
                     n++;
             return n;
         }
 
         /// <summary>Il cerchio: chi non ti segue ma ha gia' abbastanza conoscenti che ti seguono per il passaparola.</summary>
         public static bool PassaparolaGiaArriva(Partita p, int abitante) =>
-            !p.PosizioneDi(p.Quartiere.Abitanti[abitante]).Segue(IdFazione.Giocatore)
+            !p.PosizioneVista(p.Quartiere.Abitanti[abitante]).Segue(IdFazione.Giocatore)
             && ConoscentiCheSeguono(p, abitante, IdFazione.Giocatore) >= p.Parametri.ConoscentiPerContagio;
 
         /// <summary>
@@ -289,11 +289,11 @@ namespace Taito.Gioco
         /// </summary>
         public static int PortaIlPassaparola(Partita p, int abitante)
         {
-            if (p.PosizioneDi(p.Quartiere.Abitanti[abitante]).Segue(IdFazione.Giocatore)) return 0;
+            if (p.PosizioneVista(p.Quartiere.Abitanti[abitante]).Segue(IdFazione.Giocatore)) return 0;
             int soglia = p.Parametri.ConoscentiPerContagio, n = 0;
             foreach (int id in p.Quartiere.Rete.Conoscenti(abitante))
             {
-                if (p.PosizioneDi(p.Quartiere.Abitanti[id]).Segue(IdFazione.Giocatore)) continue;
+                if (p.PosizioneVista(p.Quartiere.Abitanti[id]).Segue(IdFazione.Giocatore)) continue;
                 if (ConoscentiCheSeguono(p, id, IdFazione.Giocatore) == soglia - 1) n++;
             }
 
@@ -412,7 +412,7 @@ namespace Taito.Gioco
         {
             Isolato b = p.Quartiere.Isolati[isolato];
             if (b.TenutoDa != IdFazione.Giocatore || b.Abitanti.Count == 0) return AvvisoConsenso.Nessuno;
-            int conTe = b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(IdFazione.Giocatore));
+            int conTe = b.Abitanti.Count(a => Visti.StaCon(p, a, IdFazione.Giocatore));
             if (conTe * 100 < b.Abitanti.Count * (p.Parametri.PercentualePerdita + MargineSoglia)) return AvvisoConsenso.VicinoAllaSoglia;
             return Math.Round(VariazioneDelConsenso(p, isolato, p.Settimana), 1) < 0 ? AvvisoConsenso.Scende : AvvisoConsenso.Nessuno;
         }
@@ -438,12 +438,28 @@ namespace Taito.Gioco
             if (prev.Edifici != null)
                 foreach (PagamentoEdificio e in prev.Edifici)
                     if (e.Isolato == isolato && e.Pagato) uscite += e.Costo;
+            // Fermento 1: attivita', negozi, pizzo alla banda, perdite e clienti dell'isolato (la rata non e' di un isolato).
+            if (prev.Affari != null)
+            {
+                int u = 0;
+                foreach (VoceAffari v in prev.Affari)
+                {
+                    int pagato = 0;
+                    if (v.Uscita) pagato = prev.PagatiAffari != null && u < prev.PagatiAffari.Count ? prev.PagatiAffari[u++] : -v.Crediti;
+                    if (v.Isolato != isolato) continue;
+                    if (v.Uscita) uscite += pagato;
+                    else if (v.Crediti >= 0) entrate += v.Crediti;
+                    else uscite -= v.Crediti;
+                }
+            }
+
             return (entrate, uscite);
         }
 
         public static StatoSoldi Soldi(Partita p, PrevisioneCrediti prev, int isolato)
         {
-            if (p.Quartiere.Isolati[isolato].TenutoDa != IdFazione.Giocatore) return StatoSoldi.NonMio;
+            Isolato qui = p.Quartiere.Isolati[isolato];
+            if (qui.TenutoDa != IdFazione.Giocatore && p.AttivitaDi(qui, IdFazione.Giocatore) == 0) return StatoSoldi.NonMio;
             (int entrate, int uscite) = SoldiDi(prev, isolato);
             return entrate > uscite ? StatoSoldi.Rende : entrate == uscite ? StatoSoldi.InPari : StatoSoldi.Costa;
         }
@@ -453,7 +469,7 @@ namespace Taito.Gioco
         /// <summary>Nella vista Paura restano a colori solo chi si piega e chi e' diviso per paura.</summary>
         public static bool PerPaura(Partita p, Abitante a)
         {
-            Posizione pos = p.PosizioneDi(a);
+            Posizione pos = p.PosizioneVista(a);
             if (pos.Tipo == TipoPosizione.SiPiega) return true;
             if (pos.Tipo != TipoPosizione.Diviso) return false;
             foreach (IdFazione f in new[] { IdFazione.Giocatore, IdFazione.Rivale })

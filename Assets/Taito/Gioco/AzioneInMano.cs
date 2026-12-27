@@ -19,7 +19,8 @@ namespace Taito.Gioco
     /// Che cosa fare dopo un clic sulla mappa con un'azione in mano. Se <see cref="Azione"/> c'e', va eseguita
     /// con Avvio.Esegui (cosi' finisce nel registro); se c'e' un <see cref="Motivo"/>, si mostra sopra il bersaglio.
     /// </summary>
-    public sealed record ClicMano(Azione Azione, MotivoRifiuto Motivo, bool SuAbitante, int Id, bool Ignorato);
+    /// <param name="PrimaScelta">Fermento 2f: il clic ha scelto la prima persona di Far incontrare; ora si sceglie la seconda.</param>
+    public sealed record ClicMano(Azione Azione, MotivoRifiuto Motivo, bool SuAbitante, int Id, bool Ignorato, bool PrimaScelta = false);
 
     /// <summary>
     /// L'azione in mano (T19): si prende con il pulsante o il tasto, poi si clicca il bersaglio; resta in mano dopo l'uso.
@@ -35,6 +36,9 @@ namespace Taito.Gioco
         private double _ultimoClic = double.NegativeInfinity;
 
         public TipoAzione? Tipo { get; private set; }
+
+        /// <summary>Fermento 2f: la prima persona scelta per Far incontrare (null finche' non c'e').</summary>
+        public int? Prima { get; private set; }
 
         /// <summary>Cresce quando si prende o si posa un'azione.</summary>
         public int Versione { get; private set; }
@@ -67,6 +71,7 @@ namespace Taito.Gioco
         private void Cambia(TipoAzione? tipo)
         {
             Tipo = tipo;
+            Prima = null;
             Versione++;
             _ultimoId = -1;
             _ultimoClic = double.NegativeInfinity;
@@ -88,7 +93,7 @@ namespace Taito.Gioco
             TipoAzione tipo = Tipo.Value;
             bool risorsa = false;
             MotivoRifiuto manca = MotivoRifiuto.Nessuno;
-            foreach ((int id, MotivoRifiuto m) in ElencoAzioni.Candidati(partita, tipo))
+            foreach ((int id, MotivoRifiuto m) in Candidati(partita, tipo))
             {
                 if (m == MotivoRifiuto.Nessuno)
                 {
@@ -107,6 +112,34 @@ namespace Taito.Gioco
             return risorsa ? StatoMano.InAttesa : StatoMano.Vuota;
         }
 
+        /// <summary>Con la prima persona di Far incontrare scelta, i candidati sono le seconde.</summary>
+        private IEnumerable<(int, MotivoRifiuto)> Candidati(Partita partita, TipoAzione tipo)
+        {
+            if (!Prima.HasValue || !ElencoAzioni.DueBersagliDa(tipo)) return ElencoAzioni.Candidati(partita, tipo);
+            var seconde = new List<(int, MotivoRifiuto)>();
+            foreach (Abitante b in partita.Quartiere.Abitanti)
+                if (b.Id != Prima.Value) seconde.Add((b.Id, partita.PuoFare(ElencoAzioni.Incontro(Prima.Value, b.Id))));
+            return seconde;
+        }
+
+        /// <summary>Fermento 2f: dalla scheda, Far incontrare con la prima persona gia' scelta.</summary>
+        public bool PrendiConPrima(Partita partita, int prima)
+        {
+            const TipoAzione tipo = TipoAzione.FarIncontrare;
+            if (ElencoAzioni.PrimaPersona(partita, prima) != MotivoRifiuto.Nessuno) return false;
+            Cambia(tipo);
+            Prima = prima;
+            return true;
+        }
+
+        /// <summary>Fermento 2f: torna alla scelta della prima persona.</summary>
+        public void TogliPrima()
+        {
+            if (!Prima.HasValue) return;
+            Prima = null;
+            Versione++;
+        }
+
         /// <summary>
         /// Da chiamare quando la partita cambia. Si posa da sola se si apre un evento, se la partita finisce
         /// o se non restano bersagli per un motivo diverso da tempo, crediti o uomini liberi.
@@ -115,8 +148,9 @@ namespace Taito.Gioco
         public bool Controlla(Partita partita)
         {
             if (!Tipo.HasValue) return false;
-            bool posa = partita.EventoInAttesa != null || partita.Esito != EsitoPartita.InCorso
-                        || Stato(partita, out _) == StatoMano.Vuota;
+            bool posa = partita.EventoInAttesa != null || partita.Esito != EsitoPartita.InCorso;
+            if (!posa && Prima.HasValue && Stato(partita, out _) == StatoMano.Vuota) TogliPrima(); // la prima non va piu' bene
+            posa |= Stato(partita, out _) == StatoMano.Vuota;
             if (posa) Posa();
             return posa;
         }
@@ -141,7 +175,36 @@ namespace Taito.Gioco
             if (id == _ultimoId && secondi - _ultimoClic < SecondiStessoBersaglio)
                 return new ClicMano(null, MotivoRifiuto.Nessuno, !suIsolato, id, true);
 
-            Azione azione = ElencoAzioni.AzioneSu(tipo, id);
+            if (ElencoAzioni.DueBersagliDa(tipo))
+            {
+                if (!Prima.HasValue)
+                {
+                    MotivoRifiuto primo = ElencoAzioni.PrimaPersona(partita, id);
+                    if (primo != MotivoRifiuto.Nessuno) return new ClicMano(null, primo, true, id, false);
+                    Prima = id;
+                    Versione++;
+                    _ultimoId = id;
+                    _ultimoClic = secondi;
+                    return new ClicMano(null, MotivoRifiuto.Nessuno, true, id, false, PrimaScelta: true);
+                }
+
+                if (id == Prima.Value)
+                {
+                    TogliPrima();
+                    return new ClicMano(null, MotivoRifiuto.Nessuno, true, id, true);
+                }
+
+                Azione incontro = ElencoAzioni.Incontro(Prima.Value, id);
+                MotivoRifiuto m = partita.PuoFare(incontro);
+                if (m != MotivoRifiuto.Nessuno) return new ClicMano(null, m, true, id, false);
+                Prima = null;
+                Versione++;
+                _ultimoId = id;
+                _ultimoClic = secondi;
+                return new ClicMano(incontro, MotivoRifiuto.Nessuno, true, id, false);
+            }
+
+            Azione azione = ElencoAzioni.AzioneSu(partita, tipo, id);
             MotivoRifiuto motivo = partita.PuoFare(azione);
             if (motivo != MotivoRifiuto.Nessuno) return new ClicMano(null, motivo, !suIsolato, id, false);
 

@@ -23,7 +23,7 @@ namespace Taito.Simulazione
             try
             {
                 Fazione fazione = Fazione(azione.Chi);
-                (int tempo, int denaro) = Costo(azione.Tipo);
+                (int tempo, int denaro) = Costo(azione);
                 fazione.Tempo -= tempo;
                 fazione.Denaro -= denaro;
                 Applica(azione, esito);
@@ -40,11 +40,16 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Tempo (mezze giornate) e denaro di un'azione: lo stesso costo che <see cref="Esegui"/> scala.</summary>
-        public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(tipo);
+        /// <remarks>Il costo della versione intera, senza bersaglio: per i pulsanti e i suggerimenti.</remarks>
+        public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(new Azione(IdFazione.Giocatore, tipo));
 
-        private (int tempo, int denaro) Costo(TipoAzione tipo)
+        /// <summary>Fermento 1.0: il costo dipende dall'azione (il piccolo costa la meta', demolire un'attivita' dal suo livello).</summary>
+        public (int Tempo, int Denaro) CostoDi(Azione azione) => Costo(azione);
+
+        private (int tempo, int denaro) Costo(Azione azione)
         {
             ParametriSimulazione p = Parametri;
+            TipoAzione tipo = azione.Tipo;
             switch (tipo)
             {
                 case TipoAzione.Assemblea: return (p.TempoAssemblea, 0);
@@ -56,8 +61,9 @@ namespace Taito.Simulazione
                 case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
                 case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
-                case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
-                case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
+                case TipoAzione.ParcoConIVicini:
+                case TipoAzione.ParcoAPagamento:
+                case TipoAzione.Ampliare:
                 case TipoAzione.AmbulatorioConIVicini:
                 case TipoAzione.AmbulatorioAPagamento:
                 case TipoAzione.ClinicaConIVicini:
@@ -65,13 +71,36 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
                 case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire:
                 case TipoAzione.CambiareQuota:
                 case TipoAzione.Promettere:
-                    return CostoEdificio(tipo);
-                default: return (p.TempoAzione, 0);
+                    return CostoEdificio(azione);
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita:
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                case TipoAzione.Licenziare:
+                case TipoAzione.RisolvereSciopero:
+                case TipoAzione.Copertura:
+                case TipoAzione.ChiedereUnPrestito:
+                    return CostoAttivita(azione);
+                default:
+                    return AzioneDeiLavori(tipo) ? CostoLavori(azione)
+                        : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
+                        : (p.TempoAzione, 0);
             }
         }
 
@@ -87,7 +116,7 @@ namespace Taito.Simulazione
             MotivoRifiuto requisito = Requisiti(azione);
             if (requisito != MotivoRifiuto.Nessuno) return requisito;
 
-            (int tempo, int denaro) = Costo(azione.Tipo);
+            (int tempo, int denaro) = Costo(azione);
             if (fazione.Tempo < tempo) return MotivoRifiuto.TempoInsufficiente;
             if (fazione.Denaro < denaro) return MotivoRifiuto.DenaroInsufficiente;
             return MotivoRifiuto.Nessuno;
@@ -132,13 +161,16 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Denunciare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
+                    // Fermento 4, correzione 6: il negoziante tenuto come testimone vale anche se hai denunciato da poco.
+                    if (chi == IdFazione.Giocatore && TestimoneTenuto == abitante.Id && Fazione(altra).InScena) return MotivoRifiuto.Nessuno;
                     int ultima = Fazione(chi).UltimaDenuncia; // 0: mai denunciato
                     if (ultima > 0 && settimana < ultima + Parametri.SettimaneTraDenunce) return MotivoRifiuto.GiaDenunciatoDiRecente;
                     bool valido = Fazione(altra).InScena && PosizioneDi(abitante).Segue(chi)
                         && abitante.Paura(altra) < Parametri.SogliaPauraTestimone;
                     return valido ? MotivoRifiuto.Nessuno : MotivoRifiuto.TestimoneNonValido;
 
-                case TipoAzione.Reclutare:
+                case TipoAzione.Reclutare: // fermento 5a: il limite degli uomini
+                    return OltreIlLimite(chi, 1) ? MotivoRifiuto.TroppiUomini : MotivoRifiuto.Nessuno;
                 case TipoAzione.ComprareIlSilenzio:
                     return MotivoRifiuto.Nessuno;
 
@@ -160,6 +192,13 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
                 case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
                     return RequisitiEdificio(azione, isolato);
 
                 case TipoAzione.ChiudereEdificio:
@@ -173,6 +212,23 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere:
                     return RequisitiPromessa(azione);
 
+                case TipoAzione.Ampliare:
+                    return RequisitiAmpliare(azione, isolato);
+
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita:
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                case TipoAzione.Licenziare:
+                case TipoAzione.RisolvereSciopero:
+                case TipoAzione.Copertura:
+                case TipoAzione.ChiedereUnPrestito:
+                    return RequisitiAttivita(azione);
+
                 case TipoAzione.Intimidire:
                 case TipoAzione.PunizioneEsemplare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
@@ -183,7 +239,9 @@ namespace Taito.Simulazione
                     return dove.DifesoDa(altra, settimana) ? MotivoRifiuto.IsolatoDifeso : MotivoRifiuto.Nessuno;
 
                 default:
-                    return MotivoRifiuto.BersaglioNonValido;
+                    return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione)
+                        : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
+                        : MotivoRifiuto.BersaglioNonValido;
             }
         }
 
@@ -236,19 +294,30 @@ namespace Taito.Simulazione
                 case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
                 case TipoAzione.ParcoConIVicini:
-                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi, LottoDi(azione, isolato)); break;
+                case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi, LottoDi(azione, isolato), azione.EPiccolo && Parametri.CaselleEPiccoli); break;
                 case TipoAzione.AmbulatorioConIVicini:
                 case TipoAzione.AmbulatorioAPagamento:
                 case TipoAzione.ClinicaConIVicini:
                 case TipoAzione.ClinicaAPagamento:
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento:
-                case TipoAzione.PostoDiPolizia: Costruisci(isolato, azione); break;
+                case TipoAzione.PostoDiPolizia:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo: Costruisci(isolato, azione); break;
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;
                 case TipoAzione.CambiareQuota: CambiaQuota(isolato, (Quota)azione.Quanti, chi); break;
                 case TipoAzione.Promettere: Promette(chi); break;
+                case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
+                default:
+                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione)) ApplicaAttivita(azione, esito);
+                    break;
             }
         }
 
@@ -263,7 +332,7 @@ namespace Taito.Simulazione
 
             bool schierato = Fazione(altra).InScena
                 && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
-            double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1);
+            double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1) * FattoreParlare(abitante); // 3a
             Convince(abitante, chi, sostegno, Causa.Parlare);
         }
 
@@ -283,33 +352,38 @@ namespace Taito.Simulazione
 
         /// <summary>V60: l'assemblea dell'attivista rivale in un isolato tuo apre un evento.</summary>
         private bool ConDilemma(IdFazione chi, Isolato isolato) =>
-            chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore;
+            chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore
+            && !(Parametri.EventiPiuFitti && _settimanaUltimoEvento == SettimanaInCorso); // fermento 4: un evento a settimana
 
         private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1)
         {
             List<Abitante> partecipanti = Partecipanti(isolato, chi);
-            double sostegno = quota * Math.Min(Parametri.SostegnoAssembleaMassimo,
+            double sostegno = quota * QuotaCampagna * Math.Min(Parametri.SostegnoAssembleaMassimo, // fermento 4: elezioni
                 Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
 
             var ids = new List<int>();
             foreach (Abitante abitante in partecipanti)
             {
                 ids.Add(abitante.Id);
-                Convince(abitante, chi, sostegno, Causa.Assemblea);
+                Convince(abitante, chi, (sostegno + BonusAssembleaCentro(isolato)) * FattoreRiunioni(abitante), Causa.Assemblea); // fermento 2a, 3a
             }
 
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
+            Sindacato(isolato, chi, partecipanti); // fermento 5c
             esito.ListaCoinvolti.AddRange(ids);
             _assemblee.Add(new Assemblea(chi, isolato.Id, SettimanaInCorso, ids));
         }
 
-        /// <summary>A3.</summary>
-        private void Aiuta(Abitante abitante, IdFazione chi)
+        /// <summary>A3. Fermento 3a: a meta' all'orgoglioso, doppio all'altruista che lo conosce; <paramref name="quota"/> per il collaboratore.</summary>
+        private void Aiuta(Abitante abitante, IdFazione chi, double quota = 1)
         {
             abitante.Incontra(chi);
-            Spinge(abitante, chi, Parametri.SostegnoAiuto, Causa.Aiutare);
+            Spinge(abitante, chi, Parametri.SostegnoAiuto * quota * FattoreAiuto(abitante), Causa.Aiutare);
             foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
-                Spinge(Quartiere.Abitanti[id], chi, Parametri.SostegnoAiutoConoscenti, Causa.Aiutare, abitante.Id);
+            {
+                Abitante conoscente = Quartiere.Abitanti[id];
+                Spinge(conoscente, chi, Parametri.SostegnoAiutoConoscenti * quota * FattoreConoscente(conoscente), Causa.Aiutare, abitante.Id);
+            }
         }
 
         /// <summary>V29: i conoscenti che non seguono, dal sostegno piu' alto.</summary>
@@ -382,13 +456,14 @@ namespace Taito.Simulazione
         }
 
         /// <summary>A6, V33, V34.</summary>
-        private void Denuncia(Abitante testimone, IdFazione chi, EsitoAzione esito)
+        private void Denuncia(Abitante testimone, IdFazione chi, EsitoAzione esito, IRng dado = null)
         {
             Fazione denunciata = Fazione(Altra(chi));
             Fazione(chi).UltimaDenuncia = SettimanaInCorso;
-            AggiungiSospetto(denunciata, Parametri.SospettoDenuncia);
+            ChiudiLaCopertura(denunciata.Id); // fermento 1f
+            AggiungiSospetto(denunciata, Parametri.SospettoDenuncia + SospettoDelCovo(denunciata.Id)); // fermento 2a
 
-            if (_rng.ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
+            if ((dado ?? _rng).ProssimoDouble() >= Parametri.ProbabilitaDenunciaScoperta) return;
             esito.Scoperta = true;
             denunciata.Scopre(testimone.Id);
         }
@@ -471,14 +546,16 @@ namespace Taito.Simulazione
 
             double moltiplicatore = MoltiplicatoreNotorieta(chi, bersaglio.Isolato); // la notorieta' di prima dell'azione
             bool seguiva = PosizioneDi(bersaglio).Segue(chi);
+            double q = QuotaIntimidazione(bersaglio.Isolato, chi); // fermento 2e: un collaboratore che difende, meta'
             bersaglio.Incontra(chi);
-            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione, Causa.Intimidire);
-            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione, Causa.Intimidire);
+            bool orgoglioso = bersaglio.Carattere == Carattere.Orgoglioso; // fermento 3a
+            Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione * q * (orgoglioso ? Parametri.PauraIntimidazioneOrgoglioso : 1), Causa.Intimidire);
+            Varia(bersaglio, chi, Grandezza.Rancore, Parametri.RancoreIntimidazione * q * (orgoglioso ? Parametri.RancoreIntimidazioneOrgoglioso : 1), Causa.Intimidire);
             foreach (int id in Quartiere.Rete.Conoscenti(bersaglio.Id))
             {
                 Abitante conoscente = Quartiere.Abitanti[id];
-                Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
-                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Paura, Parametri.PauraIntimidazioneConoscenti * q, Causa.Intimidire, bersaglio.Id);
+                Varia(conoscente, chi, Grandezza.Rancore, Parametri.RancoreIntimidazioneConoscenti * q * FattoreConoscente(conoscente), Causa.Intimidire, bersaglio.Id);
             }
 
             if (seguiva)
@@ -516,7 +593,14 @@ namespace Taito.Simulazione
         {
             abitante.Incontra(chi);
             Varia(abitante, chi, Grandezza.Rancore, -Parametri.CaloRancoreFavore, Causa.FareUnFavore);
-            Spinge(abitante, chi, Parametri.SostegnoFavore, Causa.FareUnFavore);
+            Spinge(abitante, chi, Parametri.SostegnoFavore * FattoreAiuto(abitante), Causa.FareUnFavore);
+            // Fermento 3a: l'altruista che lo conosce lo sente come un aiuto a un conoscente, doppio.
+            foreach (int id in Quartiere.Rete.Conoscenti(abitante.Id))
+            {
+                Abitante conoscente = Quartiere.Abitanti[id];
+                if (conoscente.Carattere == Carattere.Altruista)
+                    Spinge(conoscente, chi, Parametri.SostegnoAiutoConoscenti * Parametri.AltruistaConoscenti, Causa.FareUnFavore, abitante.Id);
+            }
         }
 
         private Abitante AbitanteValido(int id) =>

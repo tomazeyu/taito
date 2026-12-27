@@ -19,7 +19,13 @@ namespace Taito.Simulazione
         IsolatoDiNessuno,
 
         /// <summary>La banda rivale non paga i servizi che conquista.</summary>
-        BandaRivale
+        BandaRivale,
+
+        /// <summary>Fermento 4: bruciato, finche' non si ripara.</summary>
+        Incendiato,
+
+        /// <summary>Fermento 4: blackout.</summary>
+        AlBuio
     }
 
     /// <summary>
@@ -54,36 +60,27 @@ namespace Taito.Simulazione
         /// <summary>La settimana in cui si e' chiusa l'ultima richiesta della fazione (0: mai).</summary>
         public int UltimaRichiestaChiusa(IdFazione fazione) => _ultimaRichiestaChiusa[(int)fazione];
 
-        public int LottiLiberi(Isolato isolato) => Parametri.LottiPerIsolato - isolato.LottiOccupati;
+        /// <summary>Le caselle (spento CaselleEPiccoli, i lotti) libere nell'isolato.</summary>
+        public int LottiLiberi(Isolato isolato) => CaselleLibere(isolato);
 
-        /// <summary>Il lotto (da 0) e' occupato da un parco, un edificio o un cantiere.</summary>
-        public static bool LottoOccupato(Isolato isolato, int lotto)
-        {
-            if (isolato.ParcoProntoDa != 0 && isolato.LottoParco == lotto) return true;
-            foreach (Edificio e in isolato.Edifici)
-                if (e.Lotto == lotto) return true;
-            return false;
-        }
+        /// <summary>La casella (lotto) e' occupata da un parco, un edificio, un'attivita' o un cantiere.</summary>
+        public bool LottoOccupato(Isolato isolato, int lotto) => CasellaOccupata(isolato, lotto);
 
-        /// <summary>Il primo lotto libero (da 0); -1 se sono tutti occupati.</summary>
+        /// <summary>La prima casella (lotto) libera, da 0; -1 se sono tutte occupate.</summary>
         public int PrimoLottoLibero(Isolato isolato)
         {
-            for (int lotto = 0; lotto < Parametri.LottiPerIsolato; lotto++)
-                if (!LottoOccupato(isolato, lotto)) return lotto;
+            bool[] o = Occupate(isolato);
+            for (int c = 0; c < o.Length; c++)
+                if (!o[c]) return c;
             return -1;
         }
 
-        /// <summary>Il lotto chiesto dall'azione (Quanti = lotto + 1) e' valido e libero; 0 vuol dire il primo libero.</summary>
-        private MotivoRifiuto LottoChiesto(Azione azione, Isolato isolato)
-        {
-            if (azione.Quanti <= 0) return MotivoRifiuto.Nessuno;
-            if (azione.Quanti > Parametri.LottiPerIsolato) return MotivoRifiuto.BersaglioNonValido;
-            return LottoOccupato(isolato, azione.Quanti - 1) ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
-        }
+        /// <summary>La casella chiesta dall'azione (Quanti = casella + 1, 0 la prima adatta): valida e libera.</summary>
+        private MotivoRifiuto LottoChiesto(Azione azione, Isolato isolato) =>
+            azione.Quanti <= 0 ? MotivoRifiuto.Nessuno : CasellaChiesta(azione.Quanti, isolato, LarghezzaAzione(azione));
 
-        /// <summary>Dove va il parco o l'edificio dell'azione: il lotto chiesto o il primo libero.</summary>
-        private int LottoDi(Azione azione, Isolato isolato) =>
-            azione.Quanti > 0 ? azione.Quanti - 1 : Math.Max(0, PrimoLottoLibero(isolato));
+        /// <summary>Dove va il parco o l'edificio dell'azione: la casella chiesta (la sua meta' per un intero) o la prima adatta.</summary>
+        private int LottoDi(Azione azione, Isolato isolato) => CasellaDi(azione.Quanti, isolato, LarghezzaAzione(azione));
 
         /// <summary>Il posto di polizia del quartiere (anche in cantiere); null se non c'e'.</summary>
         public Edificio PostoDiPolizia(out int isolato)
@@ -108,16 +105,26 @@ namespace Taito.Simulazione
             return tipo != TipoEdificio.Clinica || e.Tipo(SettimanaInCorso) == TipoEdificio.Clinica;
         }
 
-        /// <summary>Il mantenimento a settimana dell'edificio in quella settimana (la clinica in tutto, non in piu').</summary>
+        /// <summary>
+        /// Il mantenimento a settimana dell'edificio in quella settimana (la clinica in tutto, non in piu'). Fermento 1.0:
+        /// il piccolo la meta', per eccesso.
+        /// </summary>
         public int Mantenimento(Edificio edificio, int settimana)
         {
+            int costo;
             switch (edificio.Tipo(settimana))
             {
-                case TipoEdificio.Ambulatorio: return Parametri.MantenimentoAmbulatorio;
-                case TipoEdificio.Clinica: return Parametri.MantenimentoClinica;
-                case TipoEdificio.Scuola: return Parametri.MantenimentoScuola;
-                default: return Parametri.MantenimentoPolizia;
+                case TipoEdificio.Ambulatorio: costo = Parametri.MantenimentoAmbulatorio; break;
+                case TipoEdificio.Clinica: costo = Parametri.MantenimentoClinica; break;
+                case TipoEdificio.Scuola: costo = Parametri.MantenimentoScuola; break;
+                case TipoEdificio.CentroSociale: costo = Parametri.MantenimentoCentro; break;
+                case TipoEdificio.CampoSportivo: costo = Parametri.MantenimentoCampo; break;
+                case TipoEdificio.Mensa: costo = Parametri.MantenimentoMensa; break;
+                case TipoEdificio.Covo: costo = Parametri.MantenimentoCovo; break;
+                default: costo = Parametri.MantenimentoPolizia; break;
             }
+
+            return edificio.Piccolo(settimana) ? Dimezza(costo) : costo;
         }
 
         // ------------------------------------------------------------------ azioni
@@ -125,7 +132,13 @@ namespace Taito.Simulazione
         internal static bool Costruisce(TipoAzione tipo) =>
             tipo == TipoAzione.AmbulatorioConIVicini || tipo == TipoAzione.AmbulatorioAPagamento
             || tipo == TipoAzione.ClinicaConIVicini || tipo == TipoAzione.ClinicaAPagamento
-            || tipo == TipoAzione.ScuolaConIVicini || tipo == TipoAzione.ScuolaAPagamento || tipo == TipoAzione.PostoDiPolizia;
+            || tipo == TipoAzione.ScuolaConIVicini || tipo == TipoAzione.ScuolaAPagamento || tipo == TipoAzione.PostoDiPolizia
+            || tipo == TipoAzione.CentroSocialeConIVicini || tipo == TipoAzione.CentroSocialeAPagamento
+            || tipo == TipoAzione.CampoSportivoConIVicini || tipo == TipoAzione.CampoSportivoAPagamento
+            || tipo == TipoAzione.MensaConIVicini || tipo == TipoAzione.MensaAPagamento || tipo == TipoAzione.Covo;
+
+        /// <summary>Fermento 2a: l'ultimo tipo di edificio (per i controlli di Quanti).</summary>
+        internal const TipoEdificio UltimoEdificio = TipoEdificio.Covo;
 
         /// <summary>Che cosa costruisce l'azione.</summary>
         public static TipoEdificio EdificioDi(TipoAzione tipo)
@@ -139,13 +152,21 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaConIVicini:
                 case TipoAzione.ScuolaAPagamento: return TipoEdificio.Scuola;
                 case TipoAzione.PostoDiPolizia: return TipoEdificio.Polizia;
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento: return TipoEdificio.CentroSociale;
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento: return TipoEdificio.CampoSportivo;
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento: return TipoEdificio.Mensa;
+                case TipoAzione.Covo: return TipoEdificio.Covo;
                 default: return TipoEdificio.Parco;
             }
         }
 
         public static bool ConIVicini(TipoAzione tipo) =>
             tipo == TipoAzione.AmbulatorioConIVicini || tipo == TipoAzione.ClinicaConIVicini || tipo == TipoAzione.ScuolaConIVicini
-            || tipo == TipoAzione.ParcoConIVicini;
+            || tipo == TipoAzione.ParcoConIVicini || tipo == TipoAzione.CentroSocialeConIVicini || tipo == TipoAzione.CampoSportivoConIVicini
+            || tipo == TipoAzione.MensaConIVicini;
 
         /// <summary>La regola dell'edificio e' accesa.</summary>
         public bool Possibile(TipoEdificio tipo)
@@ -156,11 +177,50 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return Parametri.AmbulatorioPossibile;
                 case TipoEdificio.Clinica: return Parametri.AmbulatorioPossibile && Parametri.ClinicaPossibile;
                 case TipoEdificio.Scuola: return Parametri.ScuolaPossibile;
+                case TipoEdificio.CentroSociale: return Parametri.CentroSocialePossibile;
+                case TipoEdificio.CampoSportivo: return Parametri.CampoSportivoPossibile;
+                case TipoEdificio.Mensa: return Parametri.MensaPossibile;
+                case TipoEdificio.Covo: return Parametri.CovoPossibile;
                 default: return Parametri.PoliziaPossibile;
             }
         }
 
-        private (int Tempo, int Denaro) CostoEdificio(TipoAzione tipo)
+        /// <summary>Il costo dell'azione di costruire o gestire: fermento 1.0, il piccolo la meta' per eccesso; 1.0b, demolire costa.</summary>
+        private (int Tempo, int Denaro) CostoEdificio(Azione azione)
+        {
+            (int tempo, int denaro) = CostoEdificioSenzaElezioni(azione);
+            // Fermento 4: chi ha vinto le elezioni costruisce a meta' prezzo per 8 settimane.
+            if (CostruisceQualcosa(azione.Tipo) && EdificiAMeta(azione.Chi)) denaro = (int)Math.Round(denaro * Parametri.QuotaEdificiElezioni, MidpointRounding.AwayFromZero);
+            return (tempo, denaro);
+        }
+
+        private (int Tempo, int Denaro) CostoEdificioSenzaElezioni(Azione azione)
+        {
+            if (azione.Tipo == TipoAzione.Ampliare) return CostoAmpliare(azione);
+            (int tempo, int denaro) = CostoIntero(azione.Tipo);
+            if (azione.EPiccolo && Parametri.CaselleEPiccoli) return (Dimezza(tempo), Dimezza(denaro));
+            if (azione.Tipo == TipoAzione.Demolire && Parametri.DemolireConMacerie)
+            {
+                bool piccolo = EdificioDaDemolirePiccolo(azione);
+                return (tempo, piccolo ? Dimezza(Parametri.CostoDemolire) : Parametri.CostoDemolire);
+            }
+
+            return (tempo, denaro);
+        }
+
+        /// <summary>L'edificio (o il parco) che l'azione demolirebbe e' piccolo adesso.</summary>
+        private bool EdificioDaDemolirePiccolo(Azione azione)
+        {
+            Isolato isolato = IsolatoValido(azione.Bersaglio);
+            if (isolato == null || azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio) return false;
+            var tipo = (TipoEdificio)azione.Quanti;
+            if (tipo == TipoEdificio.Parco) return isolato.ParcoProntoDa != 0 && isolato.ParcoPiccolo(SettimanaInCorso);
+            Edificio e = isolato.Edificio(tipo);
+            return e != null && e.Piccolo(SettimanaInCorso);
+        }
+
+        /// <summary>Il costo dell'edificio intero (o della gestione), senza le regole del fermento.</summary>
+        private (int Tempo, int Denaro) CostoIntero(TipoAzione tipo)
         {
             ParametriSimulazione p = Parametri;
             switch (tipo)
@@ -173,6 +233,15 @@ namespace Taito.Simulazione
                 case TipoAzione.ScuolaAPagamento: return (p.TempoScuolaPagata, p.CostoScuolaPagata);
                 case TipoAzione.PostoDiPolizia: return (p.TempoPolizia, p.CostoPolizia);
                 case TipoAzione.Demolire: return (p.TempoDemolire, 0);
+                case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
+                case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
+                case TipoAzione.CentroSocialeConIVicini: return (p.TempoCentroVicini, p.CostoCentroVicini);
+                case TipoAzione.CentroSocialeAPagamento: return (p.TempoCentroPagato, p.CostoCentroPagato);
+                case TipoAzione.CampoSportivoConIVicini: return (p.TempoCampoVicini, p.CostoCampoVicini);
+                case TipoAzione.CampoSportivoAPagamento: return (p.TempoCampoPagato, p.CostoCampoPagato);
+                case TipoAzione.MensaConIVicini: return (p.TempoMensaVicini, p.CostoMensaVicini);
+                case TipoAzione.MensaAPagamento: return (p.TempoMensaPagata, p.CostoMensaPagata);
+                case TipoAzione.Covo: return (p.TempoCovo, p.CostoCovo);
                 default: return (0, 0);
             }
         }
@@ -184,6 +253,10 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return Parametri.SettimaneAmbulatorio;
                 case TipoEdificio.Clinica: return Parametri.SettimaneClinica;
                 case TipoEdificio.Scuola: return Parametri.SettimaneScuola;
+                case TipoEdificio.CentroSociale: return Parametri.SettimaneCentro;
+                case TipoEdificio.CampoSportivo: return Parametri.SettimaneCampo;
+                case TipoEdificio.Mensa: return Parametri.SettimaneMensa;
+                case TipoEdificio.Covo: return Parametri.SettimaneCovo;
                 default: return Parametri.SettimanePolizia;
             }
         }
@@ -193,6 +266,7 @@ namespace Taito.Simulazione
             TipoEdificio tipo = EdificioDi(azione.Tipo);
             if (!Possibile(tipo) || isolato == null) return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
+            if (azione.EPiccolo && (!Parametri.CaselleEPiccoli || !HaVersionePiccola(tipo))) return MotivoRifiuto.SenzaVersionePiccola;
             int settimana = SettimanaInCorso;
 
             if (tipo == TipoEdificio.Clinica)
@@ -200,13 +274,20 @@ namespace Taito.Simulazione
                 Edificio ambulatorio = isolato.Edificio(TipoEdificio.Ambulatorio);
                 if (ambulatorio == null || !ambulatorio.Pronto(settimana)) return MotivoRifiuto.AmbulatorioMancante;
                 if (ambulatorio.ClinicaProntaDa != 0) return MotivoRifiuto.EdificioGiaPresente;
+                if (ambulatorio.Piccolo(settimana) || ambulatorio.AmpliamentoInCantiere(settimana)) return MotivoRifiuto.AmbulatorioPiccolo;
                 if (ambulatorio.SettimaneAperto < Parametri.SettimaneAmbulatorioPerClinica) return MotivoRifiuto.AmbulatorioTroppoGiovane;
             }
             else
             {
                 if (isolato.Edificio(tipo) != null) return MotivoRifiuto.EdificioGiaPresente;
                 if (tipo == TipoEdificio.Polizia && PostoDiPolizia(out _) != null) return MotivoRifiuto.PoliziaGiaPresente;
-                if (LottiLiberi(isolato) <= 0) return MotivoRifiuto.LottiPieni;
+                // Fermento 2a: la mensa dove si e' poveri; il covo con 2 uomini li' e mai con la polizia.
+                if (tipo == TipoEdificio.Mensa && isolato.Ricchezza >= Parametri.RicchezzaMensa) return MotivoRifiuto.IsolatoTroppoRicco;
+                if (tipo == TipoEdificio.Covo && isolato.Uomini(azione.Chi) < Parametri.UominiCovo) return MotivoRifiuto.UominiPerIlCovo;
+                if ((tipo == TipoEdificio.Covo && isolato.Edificio(TipoEdificio.Polizia) != null)
+                    || (tipo == TipoEdificio.Polizia && Parametri.CovoPossibile && isolato.Edificio(TipoEdificio.Covo) != null))
+                    return MotivoRifiuto.CovoEPolizia;
+                if (!CePosto(isolato, LarghezzaAzione(azione))) return MotivoRifiuto.LottiPieni;
                 MotivoRifiuto lotto = LottoChiesto(azione, isolato);
                 if (lotto != MotivoRifiuto.Nessuno) return lotto;
             }
@@ -219,7 +300,7 @@ namespace Taito.Simulazione
         /// <summary>Chiudere, riaprire, demolire: <see cref="Azione.Quanti"/> e' il <see cref="TipoEdificio"/>.</summary>
         private MotivoRifiuto RequisitiGestione(Azione azione, Isolato isolato)
         {
-            if (!Parametri.Costruire || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)TipoEdificio.Polizia)
+            if (!Parametri.Costruire || isolato == null || azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio)
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             var tipo = (TipoEdificio)azione.Quanti;
@@ -252,6 +333,7 @@ namespace Taito.Simulazione
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             if ((Quota)azione.Quanti == isolato.QuotaScelta) return MotivoRifiuto.QuotaGiaScelta;
+            if ((Quota)azione.Quanti == Quota.Alta && isolato.QuotaAltaBloccataFinoA >= SettimanaInCorso) return MotivoRifiuto.QuotaAltaBloccata;
             return QuotaFermaFinoA(isolato) >= SettimanaInCorso ? MotivoRifiuto.QuotaFerma : MotivoRifiuto.Nessuno;
         }
 
@@ -283,15 +365,21 @@ namespace Taito.Simulazione
                 return;
             }
 
-            var nuovo = new Edificio(_prossimoEdificio++, edificio, chi, settimana, settimana + SettimaneDi(edificio))
+            bool piccolo = azione.EPiccolo && Parametri.CaselleEPiccoli;
+            int settimane = piccolo ? Dimezza(SettimaneDi(edificio)) : SettimaneDi(edificio);
+            var nuovo = new Edificio(_prossimoEdificio++, edificio, chi, settimana, settimana + settimane)
             {
-                Lotto = LottoDi(azione, isolato)
+                Lotto = LottoDi(azione, isolato),
+                NatoPiccolo = piccolo
             };
             isolato.Aggiungi(nuovo);
-            Esaudisci(chi, isolato, VoceDi(edificio), nuovo.Id);
+            SgomberaSotto(isolato);
+            VoceRichiesta? voce = VoceDi(edificio);
+            if (voce.HasValue) Esaudisci(chi, isolato, voce.Value, nuovo.Id, piccolo);
         }
 
-        private static VoceRichiesta VoceDi(TipoEdificio tipo)
+        /// <summary>La richiesta che l'edificio esaudisce; null per gli edifici del fermento 2a, che nessuno chiede.</summary>
+        private static VoceRichiesta? VoceDi(TipoEdificio tipo)
         {
             switch (tipo)
             {
@@ -299,7 +387,8 @@ namespace Taito.Simulazione
                 case TipoEdificio.Ambulatorio: return VoceRichiesta.Ambulatorio;
                 case TipoEdificio.Clinica: return VoceRichiesta.Clinica;
                 case TipoEdificio.Scuola: return VoceRichiesta.Scuola;
-                default: return VoceRichiesta.Polizia;
+                case TipoEdificio.Polizia: return VoceRichiesta.Polizia;
+                default: return null;
             }
         }
 
@@ -319,13 +408,17 @@ namespace Taito.Simulazione
         {
             int settimana = SettimanaInCorso;
             bool finito;
-            int cantiere;
+            int cantiere, da, quante;
             if (tipo == TipoEdificio.Parco)
             {
                 finito = isolato.Parco(settimana) == StatoParco.Pronto;
                 cantiere = -1;
+                da = isolato.LottoParco;
+                quante = LarghezzaParco(isolato);
                 isolato.ParcoProntoDa = 0;
                 isolato.ParcoDi = null;
+                isolato.ParcoNatoPiccolo = false;
+                isolato.ParcoAmpliatoDa = 0;
                 AggiornaAmbienti();
             }
             else
@@ -333,8 +426,12 @@ namespace Taito.Simulazione
                 Edificio e = isolato.Edificio(tipo);
                 finito = e.Pronto(settimana) && !e.ClinicaInCantiere(settimana);
                 cantiere = e.Id;
+                da = e.Lotto;
+                quante = Larghezza(e);
                 isolato.Togli(e);
             }
+
+            LasciaMacerie(isolato, da, quante); // fermento 1.0b
 
             foreach (Abitante abitante in isolato.Abitanti)
                 Varia(abitante, chi, Grandezza.Sostegno, -Parametri.CaloSostegnoDemolire, Causa.Demolire);
@@ -354,7 +451,17 @@ namespace Taito.Simulazione
             Quota prima = isolato.QuotaScelta;
             isolato.QuotaScelta = quota;
             isolato.QuotaCambiataIn = SettimanaInCorso;
-            if (quota < prima) Esaudisci(chi, isolato, VoceRichiesta.QuotaPiuBassa, null);
+            if (quota >= prima) return;
+            Richiesta r = Parametri.RichiestePossibili ? RichiestaAperta(chi) : null;
+            if (Parametri.QuotaSuRichiestaSenzaPremio && r != null && r.Isolato == isolato.Id && r.Voce == VoceRichiesta.QuotaPiuBassa)
+            {
+                // Fermento 0.1: si evita la penalita', niente sostegno; poi la quota alta resta bloccata.
+                Chiudi(r, EsitoRichiesta.Esaudita);
+                isolato.QuotaAltaBloccataFinoA = SettimanaInCorso + Parametri.SettimaneQuotaAltaBloccata - 1;
+                return;
+            }
+
+            Esaudisci(chi, isolato, VoceRichiesta.QuotaPiuBassa, null);
         }
 
         private void Promette(IdFazione chi)
@@ -379,18 +486,28 @@ namespace Taito.Simulazione
             bool richiesta = Parametri.RichiestePossibili && b.LimiteFinoA(fazione) >= SettimanaInCorso;
             if (!alta && !richiesta) return null;
             bool merito = Parametri.QualitaEMerito && b.TenutoDa == fazione && b.Merito >= Parametri.MeritoPerLimiteAlto;
-            return merito ? Parametri.LimiteSostegnoConMerito : Parametri.LimiteSostegno;
+            double limite = merito ? Parametri.LimiteSostegnoConMerito : Parametri.LimiteSostegno;
+            if (!alta) return limite;
+            // Fermento 0.1: la quota alta puo' avere un limite suo; i limiti non si sommano, vale il piu' basso.
+            double limiteQuota = merito ? Parametri.LimiteSostegnoQuotaAltaConMerito : Parametri.LimiteSostegnoQuotaAlta;
+            return richiesta ? Math.Min(limite, limiteQuota) : limiteQuota;
         }
 
-        /// <summary>Con la scuola aperta all'assemblea viene anche chi e' un po' meno socievole.</summary>
-        internal int SocievolezzaPerAssemblea(int isolato) =>
-            Parametri.ScuolaPossibile && Aperto(Quartiere.Isolati[isolato], TipoEdificio.Scuola)
-                ? Math.Min(Parametri.SocievolezzaAlta, Parametri.SocievolezzaAssembleaScuola)
-                : Parametri.SocievolezzaAlta;
+        /// <summary>Con la scuola aperta all'assemblea viene anche chi e' un po' meno socievole (fermento 1.0: la piccola, meno).</summary>
+        internal int SocievolezzaPerAssemblea(int isolato)
+        {
+            Isolato b = Quartiere.Isolati[isolato];
+            if (!Parametri.ScuolaPossibile || !Aperto(b, TipoEdificio.Scuola)) return Parametri.SocievolezzaAlta;
+            int soglia = b.Edificio(TipoEdificio.Scuola).Piccolo(SettimanaInCorso)
+                ? Parametri.SocievolezzaAssembleaScuolaPiccola
+                : Parametri.SocievolezzaAssembleaScuola;
+            return Math.Min(Parametri.SocievolezzaAlta, soglia);
+        }
 
         /// <summary>Con la polizia aperta nell'isolato, le azioni violente valgono come un pallino di notorieta' in piu'.</summary>
-        private int PalliniInPiu(int isolato) =>
-            Parametri.PoliziaPossibile && Aperto(Quartiere.Isolati[isolato], TipoEdificio.Polizia) ? Parametri.PalliniPolizia : 0;
+        private int PalliniInPiu(int isolato, IdFazione fazione) =>
+            Parametri.PoliziaPossibile && Aperto(Quartiere.Isolati[isolato], TipoEdificio.Polizia) && PoliziaControDi(fazione) // fermento 4
+                ? Parametri.PalliniPolizia : 0;
 
         /// <summary>L'aiuto dei servizi al fondo della salute: ambulatorio o clinica li' o accanto, conta il piu' alto.</summary>
         public double AiutoSalute(int isolato)
@@ -408,10 +525,11 @@ namespace Taito.Simulazione
                 double questo = qui
                     ? clinica ? Parametri.SaluteClinica : Parametri.SaluteAmbulatorio
                     : clinica ? Parametri.SaluteClinicaVicino : Parametri.SaluteAmbulatorioVicino;
+                if (e.Piccolo(settimana)) questo = EffettoPiccolo(questo); // fermento 1.0
                 aiuto = Math.Max(aiuto, questo);
             }
 
-            return aiuto;
+            return aiuto + AiutoMensa(isolato); // fermento 2a: la mensa si somma
         }
 
         /// <summary>I crediti a settimana di un isolato che contribuisce, con quella quota.</summary>
@@ -443,8 +561,11 @@ namespace Taito.Simulazione
             {
                 if (!Aperto(isolato, TipoEdificio.Polizia)) continue;
                 foreach (Fazione fazione in _fazioni)
+                {
+                    if (!PoliziaControDi(fazione.Id)) continue; // fermento 4: corrotto, non fa effetto contro chi l'ha corrotto
                     foreach (Abitante abitante in isolato.Abitanti)
                         Varia(abitante, fazione.Id, Grandezza.Paura, -Parametri.CaloPauraPolizia, Causa.Polizia);
+                }
             }
         }
 
@@ -482,7 +603,12 @@ namespace Taito.Simulazione
             if (!Parametri.ScuolaPossibile) return;
             foreach (Isolato isolato in Quartiere.Isolati)
                 if (Aperto(isolato, TipoEdificio.Scuola) && isolato.Coesione < Parametri.CoesioneScuolaMassima)
-                    isolato.Coesione = Math.Min(Parametri.CoesioneScuolaMassima, isolato.Coesione + Parametri.CoesioneScuola);
+                {
+                    double piu = isolato.Edificio(TipoEdificio.Scuola).Piccolo(SettimanaInCorso)
+                        ? EffettoPiccolo(Parametri.CoesioneScuola)
+                        : Parametri.CoesioneScuola;
+                    isolato.Coesione = Math.Min(Parametri.CoesioneScuolaMassima, isolato.Coesione + piu);
+                }
         }
 
         /// <summary>Il fondo del rancore in piu' verso chi teneva l'isolato con la quota alta.</summary>
@@ -504,17 +630,22 @@ namespace Taito.Simulazione
         /// Il mantenimento, dopo gli stipendi, per la settimana dopo: paga chi tiene l'isolato, prima gli edifici piu'
         /// vecchi; dal primo che non si puo' pagare restano chiusi (chiude per primo l'ultimo costruito).
         /// </summary>
-        private void Mantenimento()
+        /// <returns>Fermento 1e: le fazioni con un edificio rimasto chiuso perche' i crediti non bastavano.</returns>
+        private bool[] Mantenimento()
         {
-            if (!Parametri.Costruire) return;
+            var nonPagati = new bool[2];
+            if (!Parametri.Costruire) return nonPagati;
             int prossima = SettimanaInCorso + 1;
             foreach (Fazione fazione in _fazioni)
                 foreach (PagamentoEdificio pagamento in Pagamenti(fazione.Id, fazione.Denaro, prossima))
                 {
+                    if (pagamento.Motivo == MotivoChiuso.CreditiInsufficienti) nonPagati[(int)fazione.Id] = true;
                     if (!pagamento.Pagato) continue;
                     fazione.Denaro -= pagamento.Costo;
                     EdificioConId(pagamento.Edificio).PagatoPer = prossima;
                 }
+
+            return nonPagati;
         }
 
         private Edificio EdificioConId(int id)
@@ -547,6 +678,8 @@ namespace Taito.Simulazione
                 MotivoChiuso motivo;
                 if (bandaRivale) motivo = MotivoChiuso.BandaRivale;
                 else if (e.ChiusoDaChiTiene) motivo = MotivoChiuso.ChiusoDaChiTiene;
+                else if (e.Incendiato) motivo = MotivoChiuso.Incendiato; // fermento 4
+                else if (settimana <= e.SpentoFinoA) motivo = MotivoChiuso.AlBuio;
                 else if (bloccato || denaro < costo)
                 {
                     bloccato = true;
@@ -630,19 +763,22 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Esaudita, se la richiesta aperta della fazione e' proprio questa: sostegno li' e nei confinanti non suoi.</summary>
-        private void Esaudisci(IdFazione chi, Isolato isolato, VoceRichiesta voce, int? cantiere)
+        /// <param name="piccolo">Fermento 1.0: un edificio piccolo esaudisce a meta' (+4 li', +2 accanto) e la chiude.</param>
+        private void Esaudisci(IdFazione chi, Isolato isolato, VoceRichiesta voce, int? cantiere, bool piccolo = false)
         {
             if (!Parametri.RichiestePossibili) return;
             Richiesta r = RichiestaAperta(chi);
             if (r == null || r.Isolato != isolato.Id || r.Voce != voce) return;
             Chiudi(r, EsitoRichiesta.Esaudita);
             r.Cantiere = cantiere;
+            double qui = piccolo ? Parametri.SostegnoRichiestaPiccolo : Parametri.SostegnoRichiestaEsaudita;
+            double accanto = piccolo ? Parametri.SostegnoRichiestaPiccoloVicini : Parametri.SostegnoRichiestaEsauditaVicini;
             foreach (Abitante abitante in isolato.Abitanti)
-                AumentaSostegno(abitante, chi, Parametri.SostegnoRichiestaEsaudita, Causa.Richiesta);
+                AumentaSostegno(abitante, chi, qui * FattoreBrontolone(abitante), Causa.Richiesta); // fermento 3a
             foreach (Isolato vicino in Quartiere.Isolati)
                 if (Rete.Confinanti(isolato.Id, vicino.Id) && vicino.TenutoDa != chi)
                     foreach (Abitante abitante in vicino.Abitanti)
-                        AumentaSostegno(abitante, chi, Parametri.SostegnoRichiestaEsauditaVicini, Causa.Richiesta);
+                        AumentaSostegno(abitante, chi, accanto * FattoreBrontolone(abitante), Causa.Richiesta);
         }
 
         /// <summary>Ignorata (o promessa mancata): sostegno e coesione in meno, e per un po' il limite del sostegno.</summary>
@@ -653,7 +789,7 @@ namespace Taito.Simulazione
             Isolato isolato = Quartiere.Isolati[r.Isolato];
             double calo = promessa ? Parametri.CaloPromessaMancata : Parametri.CaloRichiestaIgnorata;
             foreach (Abitante abitante in isolato.Abitanti)
-                Varia(abitante, r.Fazione, Grandezza.Sostegno, -calo, Causa.Richiesta);
+                Varia(abitante, r.Fazione, Grandezza.Sostegno, -calo * FattoreBrontolone(abitante), Causa.Richiesta); // fermento 3a
             isolato.Coesione = Math.Max(0, isolato.Coesione - (promessa ? Parametri.CoesionePromessaMancata : Parametri.CoesioneRichiestaIgnorata));
             isolato.Limita(r.Fazione, SettimanaInCorso + (promessa ? Parametri.SettimaneLimitePromessaMancata : Parametri.SettimaneLimiteIgnorata));
         }
@@ -706,24 +842,25 @@ namespace Taito.Simulazione
             {
                 case VoceRichiesta.Ambulatorio:
                     if (!Possibile(TipoEdificio.Ambulatorio) || isolato.Salute >= p.SogliaRichiesta) return null;
-                    if (isolato.Edificio(TipoEdificio.Ambulatorio) != null || LottiLiberi(isolato) <= 0) return null;
+                    if (isolato.Edificio(TipoEdificio.Ambulatorio) != null || !CePosto(isolato, LarghezzaMinima(TipoEdificio.Ambulatorio))) return null;
                     return p.SogliaRichiesta - isolato.Salute;
                 case VoceRichiesta.Clinica:
                     if (!Possibile(TipoEdificio.Clinica) || isolato.Salute >= p.SogliaRichiesta) return null;
                     Edificio e = isolato.Edificio(TipoEdificio.Ambulatorio);
-                    if (e == null || !e.Pronto(settimana) || e.ClinicaProntaDa != 0 || e.SettimaneAperto < p.SettimaneAmbulatorioPerClinica)
+                    if (e == null || !e.Pronto(settimana) || e.ClinicaProntaDa != 0 || e.SettimaneAperto < p.SettimaneAmbulatorioPerClinica
+                        || e.Piccolo(settimana) || e.AmpliamentoInCantiere(settimana))
                         return null;
                     return p.SogliaRichiesta - isolato.Salute;
                 case VoceRichiesta.Parco:
                     if (!p.ParcoPossibile || (f == IdFazione.Rivale && !p.ParcoDelRivale) || isolato.Ambiente >= p.SogliaRichiesta) return null;
-                    if (isolato.ParcoProntoDa != 0 || LottiLiberi(isolato) <= 0) return null;
+                    if (isolato.ParcoProntoDa != 0 || !CePosto(isolato, LarghezzaMinima(TipoEdificio.Parco))) return null;
                     return p.SogliaRichiesta - isolato.Ambiente;
                 case VoceRichiesta.Scuola:
                     if (!Possibile(TipoEdificio.Scuola) || isolato.Coesione >= p.SogliaRichiesta) return null;
-                    if (isolato.Edificio(TipoEdificio.Scuola) != null || LottiLiberi(isolato) <= 0) return null;
+                    if (isolato.Edificio(TipoEdificio.Scuola) != null || !CePosto(isolato, LarghezzaMinima(TipoEdificio.Scuola))) return null;
                     return p.SogliaRichiesta - isolato.Coesione;
                 case VoceRichiesta.Polizia:
-                    if (!Possibile(TipoEdificio.Polizia) || PostoDiPolizia(out _) != null || LottiLiberi(isolato) <= 0) return null;
+                    if (!Possibile(TipoEdificio.Polizia) || PostoDiPolizia(out _) != null || !CePosto(isolato, LarghezzaIntero)) return null;
                     double paura = PauraMedia(isolato, Altra(f));
                     return paura >= p.PauraRichiestaPolizia ? paura - p.PauraRichiestaPolizia : (double?)null;
                 default:
@@ -732,6 +869,9 @@ namespace Taito.Simulazione
                     return da >= p.SettimaneQuotaAltaPerRichiesta ? da - p.SettimaneQuotaAltaPerRichiesta : (double?)null;
             }
         }
+
+        /// <summary>Fermento 1.0: lo spazio minimo per l'edificio (il piccolo, se ce l'ha).</summary>
+        private int LarghezzaMinima(TipoEdificio tipo) => Parametri.CaselleEPiccoli && HaVersionePiccola(tipo) ? 1 : LarghezzaIntero;
 
         /// <summary>La paura media degli abitanti dell'isolato verso la fazione.</summary>
         public double PauraMedia(Isolato isolato, IdFazione verso)

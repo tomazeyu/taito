@@ -43,17 +43,89 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.QuotaPossibile), nameof(ParametriSimulazione.RichiestePossibili)
         };
 
+        /// <summary>Fermento, parte 4: le situazioni, le elezioni e le storie.</summary>
+        internal static readonly string[] NovitaDellaParte4 =
+        {
+            nameof(ParametriSimulazione.EventiPiuFitti),
+            nameof(ParametriSimulazione.InfluenzaPossibile),
+            nameof(ParametriSimulazione.LottoContesoPossibile),
+            nameof(ParametriSimulazione.NegoziantiPossibile),
+            nameof(ParametriSimulazione.IncendioPossibile),
+            nameof(ParametriSimulazione.BlackoutPossibile),
+            nameof(ParametriSimulazione.PoliziottoPossibile),
+            nameof(ParametriSimulazione.CorromperePossibile),
+            nameof(ParametriSimulazione.ElezioniPossibili),
+            nameof(ParametriSimulazione.StoriePossibili)
+        };
+
+        /// <summary>Fermento, parte 5: uomini legati agli isolati, reazione piu' forte, il rivale usa le novita'.</summary>
+        internal static readonly string[] NovitaDellaParte5 =
+        {
+            nameof(ParametriSimulazione.UominiLegatiAgliIsolati),
+            nameof(ParametriSimulazione.ReazioneForte),
+            nameof(ParametriSimulazione.RivaleUsaLeNovita)
+        };
+
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 4 spente.</summary>
+        internal static ParametriSimulazione SenzaParte4(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDellaParte4)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
+
+        /// <summary>
+        /// Passo "Quartiere in fermento": gli interruttori delle novita'. Spenti, la partita e' quella di a0bb494
+        /// (test <c>ImprontaFermentoTests</c>). Ogni parte del passo aggiunge qui i suoi.
+        /// </summary>
+        internal static readonly string[] NovitaDelFermento = new[]
+        {
+            nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio),
+            nameof(ParametriSimulazione.CaselleEPiccoli),
+            nameof(ParametriSimulazione.DemolireConMacerie),
+            nameof(ParametriSimulazione.NegoziIndipendenti),
+            nameof(ParametriSimulazione.AttivitaPossibili),
+            nameof(ParametriSimulazione.LavoraPerTe),
+            nameof(ParametriSimulazione.SupermercatoSoffoca),
+            nameof(ParametriSimulazione.Scioperi),
+            nameof(ParametriSimulazione.Bancarotta),
+            nameof(ParametriSimulazione.CoperturaPossibile),
+            nameof(ParametriSimulazione.PrestitiPossibili),
+            nameof(ParametriSimulazione.CentroSocialePossibile),
+            nameof(ParametriSimulazione.CampoSportivoPossibile),
+            nameof(ParametriSimulazione.MensaPossibile),
+            nameof(ParametriSimulazione.CovoPossibile),
+            nameof(ParametriSimulazione.IlluminarePossibile),
+            nameof(ParametriSimulazione.FestaPossibile),
+            nameof(ParametriSimulazione.VolantiniPossibili),
+            nameof(ParametriSimulazione.CollaboratoriPossibili),
+            nameof(ParametriSimulazione.FarIncontrarePossibile),
+            nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
+            nameof(ParametriSimulazione.CaratteriPossibili),
+            nameof(ParametriSimulazione.IncertiPossibili)
+        }.Concat(NovitaDellaParte4).Concat(NovitaDellaParte5).ToArray();
+
         internal static readonly string[] Spente = new[]
         {
             nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
             nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
             nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu)
-        }.Concat(NovitaDellaParte3).ToArray();
+        }.Concat(NovitaDellaParte3).Concat(NovitaDelFermento).ToArray();
 
-        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente.</summary>
-        internal static ParametriSimulazione SenzaParte3(ParametriSimulazione parametri = null)
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' del passo "fermento" spente.</summary>
+        internal static ParametriSimulazione SenzaFermento(ParametriSimulazione parametri = null)
         {
             parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDelFermento)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
+
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente, e quelle venute dopo.</summary>
+        internal static ParametriSimulazione SenzaParte3(ParametriSimulazione parametri = null)
+        {
+            parametri = SenzaFermento(parametri);
             foreach (string nome in NovitaDellaParte3)
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

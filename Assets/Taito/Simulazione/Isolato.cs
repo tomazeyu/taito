@@ -19,6 +19,11 @@ namespace Taito.Simulazione
         private readonly int[] _ritiratoInSettimana = new int[2];
         private readonly int[] _limiteFinoA = new int[2];
         private readonly List<Edificio> _edifici = new List<Edificio>();
+        private readonly List<Attivita> _attivita = new List<Attivita>();
+        private readonly bool[] _macerie = new bool[CaselleMassime];
+
+        /// <summary>Quante caselle (o lotti) puo' avere al massimo un isolato.</summary>
+        internal const int CaselleMassime = 16;
 
         internal Isolato(int id, int coesione, int ricchezza, Abitante[] abitanti)
         {
@@ -106,6 +111,46 @@ namespace Taito.Simulazione
         /// <summary>Parte 3: il lotto del parco (0 o 1), se c'e' un parco o un cantiere.</summary>
         public int LottoParco { get; internal set; }
 
+        /// <summary>Fermento 1.0: il parco e' nato piccolo; ampliato da questa settimana (0: mai).</summary>
+        public bool ParcoNatoPiccolo { get; internal set; }
+
+        public int ParcoAmpliatoDa { get; internal set; }
+
+        public bool ParcoPiccolo(int settimana) => ParcoNatoPiccolo && (ParcoAmpliatoDa == 0 || settimana < ParcoAmpliatoDa);
+
+        // --- Fermento 1.0b e 1a, 1b: macerie e attivita' ---
+
+        /// <summary>Le macerie nella casella (da 0): tolgono ambiente finche' ci si costruisce o si ripulisce.</summary>
+        public bool Macerie(int casella) => casella >= 0 && casella < _macerie.Length && _macerie[casella];
+
+        public int CaselleConMacerie
+        {
+            get
+            {
+                int quante = 0;
+                foreach (bool m in _macerie)
+                    if (m) quante++;
+                return quante;
+            }
+        }
+
+        internal void ImpostaMacerie(int casella, bool macerie)
+        {
+            if (casella >= 0 && casella < _macerie.Length) _macerie[casella] = macerie;
+        }
+
+        /// <summary>Le attivita' nell'isolato (anche indipendenti), in ordine di apertura.</summary>
+        public IReadOnlyList<Attivita> Attivita => _attivita;
+
+        internal void Aggiungi(Attivita attivita) => _attivita.Add(attivita);
+
+        internal void Togli(Attivita attivita) => _attivita.Remove(attivita);
+
+        /// <summary>Fermento 1a: settimane di fila con la qualita' buona (per aprire) e cattiva (per chiudere).</summary>
+        public int SettimaneQualitaBuona { get; internal set; }
+
+        public int SettimaneQualitaCattiva { get; internal set; }
+
         public StatoParco Parco(int settimana) =>
             ParcoProntoDa == 0 ? StatoParco.Nessuno : settimana >= ParcoProntoDa ? StatoParco.Pronto : StatoParco.Cantiere;
 
@@ -140,6 +185,9 @@ namespace Taito.Simulazione
         /// <summary>La settimana dell'ultimo cambio di quota (0: mai).</summary>
         public int QuotaCambiataIn { get; internal set; }
 
+        /// <summary>Fermento 0.1: fino a questa settimana la quota alta non si puo' scegliere (0: mai bloccata).</summary>
+        public int QuotaAltaBloccataFinoA { get; internal set; }
+
         /// <summary>Da quale settimana la quota alta e' in vigore (0: non e' alta).</summary>
         public int QuotaAltaDa { get; internal set; }
 
@@ -149,6 +197,12 @@ namespace Taito.Simulazione
         internal void Limita(IdFazione fazione, int finoA) => _limiteFinoA[(int)fazione] = System.Math.Max(_limiteFinoA[(int)fazione], finoA);
 
         /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>
+        /// <summary>Fermento 4: blackout fino a questa settimana compresa (0: mai).</summary>
+        public int BuioFinoA { get; internal set; }
+
+        /// <summary>Fermento 4: influenza non curata: dalla settimana del contagio i confinanti deboli si ammalano (0: niente).</summary>
+        public int ContagioIn { get; internal set; }
+
         internal Isolato Copia(Abitante[] abitanti)
         {
             var copia = new Isolato(Id, 0, 0, abitanti)
@@ -170,9 +224,18 @@ namespace Taito.Simulazione
                 Quota = Quota,
                 QuotaScelta = QuotaScelta,
                 QuotaCambiataIn = QuotaCambiataIn,
-                QuotaAltaDa = QuotaAltaDa
+                QuotaAltaDa = QuotaAltaDa,
+                QuotaAltaBloccataFinoA = QuotaAltaBloccataFinoA,
+                ParcoNatoPiccolo = ParcoNatoPiccolo,
+                ParcoAmpliatoDa = ParcoAmpliatoDa,
+                SettimaneQualitaBuona = SettimaneQualitaBuona,
+                SettimaneQualitaCattiva = SettimaneQualitaCattiva,
+                BuioFinoA = BuioFinoA,
+                ContagioIn = ContagioIn
             };
             foreach (Edificio e in _edifici) copia._edifici.Add(e.Copia());
+            foreach (Attivita a in _attivita) copia._attivita.Add(a.Copia());
+            System.Array.Copy(_macerie, copia._macerie, _macerie.Length);
             System.Array.Copy(_limiteFinoA, copia._limiteFinoA, 2);
             System.Array.Copy(_uomini, copia._uomini, 2);
             System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);
@@ -194,6 +257,7 @@ namespace Taito.Simulazione
             QuotaScelta = Quota.Normale;
             QuotaCambiataIn = 0;
             QuotaAltaDa = 0;
+            QuotaAltaBloccataFinoA = 0;
             foreach (Edificio e in _edifici) e.ChiusoDaChiTiene = false;
         }
     }

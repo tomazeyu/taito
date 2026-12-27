@@ -454,6 +454,21 @@ namespace Taito.Simulazione
         /// <summary>Dopo un cambio la quota resta ferma tante settimane.</summary>
         public int SettimaneQuotaFerma { get; init; } = 4;
 
+        // --- Passo "Quartiere in fermento", parte 0 ---
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco] (fermento 0.1, V102): abbassare la quota quando gli abitanti lo chiedono
+        /// chiude la richiesta senza sostegno (si evita solo la penalita'); poi li' la quota alta resta bloccata.
+        /// </summary>
+        public bool QuotaSuRichiestaSenzaPremio { get; init; } = true;
+
+        /// <summary>Dopo aver abbassato la quota su richiesta, la quota alta non si rimette per tante settimane.</summary>
+        public int SettimaneQuotaAltaBloccata { get; init; } = 8;
+
+        /// <summary>Il limite del sostegno con la sola quota alta (quello delle richieste ignorate resta LimiteSostegno).</summary>
+        public double LimiteSostegnoQuotaAlta { get; init; } = 80;
+        public double LimiteSostegnoQuotaAltaConMerito { get; init; } = 90;
+
         /// <summary>Richieste: isolato tenuto da almeno tante settimane; tante settimane tra la chiusura di una e la successiva.</summary>
         public int SettimaneTenutoPerRichiesta { get; init; } = 4;
         public int SettimaneTraRichieste { get; init; } = 4;
@@ -484,7 +499,471 @@ namespace Taito.Simulazione
         /// <summary>L'attivista rivale fa il posto di polizia dove la tua paura media e' almeno questa.</summary>
         public double PauraPoliziaRivale { get; init; } = 30;
 
+        // --- Passo "Quartiere in fermento", parte 1: caselle, demolizioni, negozi e attivita' ---
+
+        /// <summary>
+        /// Interruttore [ispirata a: SimCity, le zone di taglia diversa] (1.0): il fondo dell'isolato ha 4 caselle in fila;
+        /// un edificio intero ne prende 2 (una meta'), uno piccolo 1, a meta' prezzo e meta' effetto. Spento: 2 lotti.
+        /// </summary>
+        public bool CaselleEPiccoli { get; init; } = true;
+        public int CasellePerIsolato { get; init; } = 4;
+
+        /// <summary>Il piccolo: costi, tempo, settimane e mantenimento per questo (arrotondati per eccesso), effetti per questo.</summary>
+        public double QuotaPiccolo { get; init; } = 0.5;
+
+        /// <summary>Scuola piccola: all'assemblea viene chi ha almeno questa socievolezza (invece di SocievolezzaAssembleaScuola).</summary>
+        public int SocievolezzaAssembleaScuolaPiccola { get; init; } = 57;
+
+        /// <summary>Richiesta esaudita con un edificio piccolo: sostegno li' e nei confinanti non tuoi.</summary>
+        public double SostegnoRichiestaPiccolo { get; init; } = 4;
+        public double SostegnoRichiestaPiccoloVicini { get; init; } = 2;
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco] (1.0b): demolire costa crediti (meta' per un piccolo) e lascia macerie, che
+        /// tolgono ambiente all'isolato finche' non ci si costruisce o non si ripulisce.
+        /// </summary>
+        public bool DemolireConMacerie { get; init; } = true;
+        public int CostoDemolire { get; init; } = 10;
+
+        /// <summary>Ambiente in meno per ogni casella con le macerie (un intero ne lascia 2, un piccolo 1; spenta CaselleEPiccoli, un lotto vale 2).</summary>
+        public double AmbienteMaceriePerCasella { get; init; } = 2;
+
+        /// <summary>Interruttore [ispirata a: SimCity] (1a): negozi indipendenti che nascono e chiudono da soli.</summary>
+        public bool NegoziIndipendenti { get; init; } = true;
+        public int NegoziIniziali { get; init; } = 3;
+
+        /// <summary>Qualita' almeno questa per tante settimane: apre una bancarella; altre tante: diventa negozio.</summary>
+        public double QualitaPerAprire { get; init; } = 67; // misura 1a: 60 ne faceva nascere 10-14 a partita
+        public int SettimaneQualitaBuona { get; init; } = 4;
+
+        /// <summary>Qualita' sotto questa per tante settimane: chiude un negozio (o la bancarella) indipendente.</summary>
+        public double QualitaPerChiudere { get; init; } = 40;
+        public int SettimaneQualitaCattiva { get; init; } = 4;
+
+        /// <summary>Un negozio indipendente rende tanto a settimana a chi tiene l'isolato; con il pizzo l'altro numero.</summary>
+        public int CreditiNegozioIndipendente { get; init; } = 3;
+        public int CreditiNegozioIndipendenteConPizzo { get; init; } = 6;
+
+        /// <summary>Interruttore [inventata per il gioco] (1b): le attivita' tue, commercio e artigianato a tre livelli.</summary>
+        public bool AttivitaPossibili { get; init; } = true;
+        public int AttivitaPerIsolato { get; init; } = 2;
+
+        // Commercio: bancarella, negozio, supermercato. Artigianato: bottega, laboratorio, officina. Rende: gia' tolti gli
+        // stipendi; il commercio per (0,5 + ricchezza/100).
+        public int CostoBancarella { get; init; } = 25;
+        public int TempoBancarella { get; init; } = 1;
+        public int SettimaneBancarella { get; init; } = 1;
+        public int PostiBancarella { get; init; } = 1;
+        public double RendeBancarella { get; init; } = 3;
+        public int CostoNegozio { get; init; } = 50;
+        public int TempoNegozio { get; init; } = 2;
+        public int SettimaneNegozio { get; init; } = 2;
+        public int PostiNegozio { get; init; } = 2;
+        public double RendeNegozio { get; init; } = 8;
+        public int CostoSupermercato { get; init; } = 150;
+        public int TempoSupermercato { get; init; } = 2;
+        public int SettimaneSupermercato { get; init; } = 3;
+        /// <summary>Fermento 5d: da 5 a 9, il supermercato prende tutte le caselle (l'officina la meta': due per isolato).</summary>
+        public int PostiSupermercato { get; init; } = 9;
+        public double RendeSupermercato { get; init; } = 22;
+        public int CostoBottega { get; init; } = 25;
+        public int TempoBottega { get; init; } = 1;
+        public int SettimaneBottega { get; init; } = 1;
+        public int PostiBottega { get; init; } = 1;
+        public double RendeBottega { get; init; } = 3;
+        public int CostoLaboratorio { get; init; } = 50;
+        public int TempoLaboratorio { get; init; } = 2;
+        public int SettimaneLaboratorio { get; init; } = 2;
+        public int PostiLaboratorio { get; init; } = 2;
+        public double RendeLaboratorio { get; init; } = 7;
+        public int CostoOfficina { get; init; } = 100;
+        public int TempoOfficina { get; init; } = 2;
+        public int SettimaneOfficina { get; init; } = 3;
+        /// <summary>Fermento 5d: da 4 a 3 (con due officine per isolato l'artigianato vinceva sempre piu' del commercio).</summary>
+        public int PostiOfficina { get; init; } = 3;
+        public double RendeOfficina { get; init; } = 17;
+
+        /// <summary>Si ingrandisce al secondo livello dopo tante settimane aperta, al terzo dopo le altre.</summary>
+        public int SettimanePerIlSecondo { get; init; } = 4;
+        public int SettimanePerIlTerzo { get; init; } = 5;
+
+        public int CostoComprareNegozio { get; init; } = 60;
+        public int TempoComprareNegozio { get; init; } = 2;
+        public int TempoVendere { get; init; } = 1;
+        public double AmbienteOfficina { get; init; } = 10;
+
+        /// <summary>Crisi: il commercio con la ricchezza sotto questa; tutte le attivita' negli isolati della fabbrica per tante settimane.</summary>
+        public double RicchezzaCrisiCommercio { get; init; } = 30;
+        public int PerditaCrisiNegozio { get; init; } = 2;
+        public int PerditaCrisiSupermercato { get; init; } = 8;
+        public int PerditaCrisiLaboratorio { get; init; } = 2;
+        public int PerditaCrisiOfficina { get; init; } = 6;
+
+        /// <summary>Con la banda rivale che tiene l'isolato, questa parte della resa va a lei (pizzo sull'attivita').</summary>
+        public double QuotaPizzoAttivita { get; init; } = 1.0 / 3;
+
+        /// <summary>Interruttore [inventata per il gioco] (1c): "lavora per te", la terza posizione; assumere, clienti, licenziare.</summary>
+        public bool LavoraPerTe { get; init; } = true;
+        public int TempoAssumere { get; init; } = 1;
+        public int TempoCliente { get; init; } = 1;
+        public int CreditiCliente { get; init; } = 3;
+        public int ClientiPerAttivita { get; init; } = 4;
+        public double RancorePostoPerso { get; init; } = 10;
+
+        /// <summary>Interruttore [ispirata a: Jia 2008] (1d): il supermercato soffoca bancarelle e negozi li' e accanto.</summary>
+        public bool SupermercatoSoffoca { get; init; } = true;
+        public double QuotaSoffocati { get; init; } = 0.5;
+        public int SettimaneSoffocati { get; init; } = 4;
+        public double QualitaSoffocati { get; init; } = 60;
+        public double CoesioneSoffocati { get; init; } = 5;
+        public double SostegnoSoffocati { get; init; } = 5;
+
+        /// <summary>Interruttore [ispirata a: Granovetter 1978] (1e): lo sciopero dei dipendenti.</summary>
+        public bool Scioperi { get; init; } = true;
+        public int DipendentiPerSciopero { get; init; } = 2;
+        public int CostoScioperoATesta { get; init; } = 10;
+        public double RancoreAscolto { get; init; } = 10;
+        public double PauraUomoSciopero { get; init; } = 15;
+        public double RancoreUomoSciopero { get; init; } = 20;
+        public double SospettoUomoSciopero { get; init; } = 10;
+        public double FondoRancoreOfficina { get; init; } = 10;
+        public double FondoRancoreSupermercato { get; init; } = 15;
+        public double RancoreCrisi { get; init; } = 5;
+
+        /// <summary>Scelta mia: dopo uno sciopero risolto, settimane senza uno nuovo (se no ripartirebbe subito).</summary>
+        public int SettimaneTreguaSciopero { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1e): la bancarotta, sconfitta nuova.</summary>
+        public bool Bancarotta { get; init; } = true;
+        public int SettimaneBancarotta { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1f): attivita' di copertura e sospetto dalle attivita' con il pizzo.</summary>
+        public bool CoperturaPossibile { get; init; } = true;
+        public double SospettoAttivitaConPizzo { get; init; } = 1;
+        public int CreditiCopertura { get; init; } = 4;
+        public double SospettoCopertura { get; init; } = 1;
+        public int SettimaneCoperturaChiusa { get; init; } = 4;
+
+        /// <summary>Interruttore [inventata per il gioco] (1g): prestiti dalla banca o dallo strozzino.</summary>
+        public bool PrestitiPossibili { get; init; } = true;
+        public int SettimaneFinaliSenzaPrestito { get; init; } = 12;
+        public int CreditiPrestito { get; init; } = 100;
+        public int RateBanca { get; init; } = 12;
+        public int RataBanca { get; init; } = 10;
+        public int RateSaltateBanca { get; init; } = 2;
+        public double CaloSostegnoBanca { get; init; } = 5;
+        public int RateStrozzino { get; init; } = 10;
+        public int RataStrozzino { get; init; } = 15;
+        public int RincaroRataStrozzino { get; init; } = 5;
+        public double CaloSostegnoStrozzino { get; init; } = 5;
+        public double PauraStrozzino { get; init; } = 10;
+
+        // ------------------------------------------------------------------ fermento parte 2: edifici, lavori e azioni
+
+        /// <summary>2a: centro sociale (legami nuovi, assemblee piu' forti).</summary>
+        public bool CentroSocialePossibile { get; init; } = true;
+        public int CostoCentroVicini { get; init; } = 40;
+        public int TempoCentroVicini { get; init; } = 4;
+        public int CostoCentroPagato { get; init; } = 120;
+        public int TempoCentroPagato { get; init; } = 1;
+        public int SettimaneCentro { get; init; } = 4;
+        public int MantenimentoCentro { get; init; } = 5;
+        /// <summary>Ogni quante settimane nasce un legame (il piccolo: il doppio).</summary>
+        public int SettimaneLegameCentro { get; init; } = 2;
+        public int SettimaneLegameCentroPiccolo { get; init; } = 4;
+        /// <summary>Quanti legami fa in tutto (il piccolo: 3).</summary>
+        public int LegamiCentro { get; init; } = 6;
+        public int LegamiCentroPiccolo { get; init; } = 3;
+        /// <summary>Punti in piu' a chi viene all'assemblea (il piccolo: meta').</summary>
+        public double AssembleaCentro { get; init; } = 3;
+
+        /// <summary>2a: campo sportivo (legami coi confinanti, sostegno ai socievoli).</summary>
+        public bool CampoSportivoPossibile { get; init; } = true;
+        public int CostoCampoVicini { get; init; } = 30;
+        public int TempoCampoVicini { get; init; } = 4;
+        public int CostoCampoPagato { get; init; } = 100;
+        public int TempoCampoPagato { get; init; } = 1;
+        public int SettimaneCampo { get; init; } = 3;
+        public int MantenimentoCampo { get; init; } = 3;
+        public double SostegnoCampo { get; init; } = 1;
+        public int SocievolezzaCampo { get; init; } = 50;
+        /// <summary>Il piccolo fa legami con al massimo 2 isolati confinanti.</summary>
+        public int IsolatiCampoPiccolo { get; init; } = 2;
+
+        /// <summary>2a: mensa popolare (salute e meno rancore, dove si e' poveri).</summary>
+        public bool MensaPossibile { get; init; } = true;
+        public int CostoMensaVicini { get; init; } = 20;
+        public int TempoMensaVicini { get; init; } = 4;
+        public int CostoMensaPagata { get; init; } = 80;
+        public int TempoMensaPagata { get; init; } = 1;
+        public int SettimaneMensa { get; init; } = 2;
+        public int MantenimentoMensa { get; init; } = 6;
+        public double RicchezzaMensa { get; init; } = 45;
+        public double SaluteMensa { get; init; } = 10;
+        public double FondoRancoreMensa { get; init; } = 10;
+
+        /// <summary>2a: covo (solo a pagamento, con 2 uomini li').</summary>
+        public bool CovoPossibile { get; init; } = true;
+        public int CostoCovo { get; init; } = 60;
+        public int TempoCovo { get; init; } = 1;
+        public int SettimaneCovo { get; init; } = 2;
+        public int MantenimentoCovo { get; init; } = 4;
+        public int UominiCovo { get; init; } = 2;
+        public double PauraCovo { get; init; } = 1;
+        public double SospettoCovo { get; init; } = 1;
+        public double SospettoDenunciaCovo { get; init; } = 10;
+
+        /// <summary>2b: illuminare e ripulire un isolato tuo.</summary>
+        public bool IlluminarePossibile { get; init; } = true;
+        public int CostoIlluminare { get; init; } = 15;
+        public int TempoIlluminare { get; init; } = 1;
+        public double AmbienteIlluminare { get; init; } = 10;
+        public int SettimaneIlluminare { get; init; } = 6;
+        public double PauraIlluminare { get; init; } = 5;
+
+        /// <summary>2c: festa di quartiere.</summary>
+        public bool FestaPossibile { get; init; } = true;
+        public int CostoFesta { get; init; } = 40;
+        public int TempoFesta { get; init; } = 3;
+        public int PersoneFesta { get; init; } = 3;
+        public int SettimaneTraFeste { get; init; } = 6;
+        public int SocievolezzaFesta { get; init; } = 50;
+        public double SostegnoFesta { get; init; } = 6;
+        public double CoesioneFesta { get; init; } = 5;
+        public int LegamiFesta { get; init; } = 2;
+        public double ProbabilitaFestaRovinata { get; init; } = 0.5;
+        public double PauraFestaRovinata { get; init; } = 5;
+        public double SostegnoFestaAttivistaRivale { get; init; } = 2;
+
+        /// <summary>2d: volantini.</summary>
+        public bool VolantiniPossibili { get; init; } = true;
+        public int CostoVolantini { get; init; } = 10;
+        public int TempoVolantini { get; init; } = 1;
+        public int SettimaneTraVolantini { get; init; } = 3;
+        public double SostegnoVolantini { get; init; } = 2;
+        public double LimiteVolantini { get; init; } = 40;
+        public int SocievolezzaVolantini { get; init; } = 50;
+
+        /// <summary>2e: collaboratori.</summary>
+        public bool CollaboratoriPossibili { get; init; } = true;
+        public int TempoCollaboratore { get; init; } = 1;
+        public int CreditiCollaboratore { get; init; } = 5;
+        public int CollaboratoriMassimi { get; init; } = 3;
+        public int PersoneConvinceCollaboratore { get; init; } = 2;
+        public double QuotaConvinceCollaboratore { get; init; } = 0.5;
+        public double PauraDifendereCollaboratore { get; init; } = 3;
+        public double QuotaIntimidireDifeso { get; init; } = 0.5;
+        public int SettimaneAiutoCollaboratore { get; init; } = 2;
+        public int CreditiRestantiAiutoCollaboratore { get; init; } = 40;
+
+        /// <summary>2f: far incontrare due persone; il limite dei conoscenti vale per tutti i legami nuovi.</summary>
+        public bool FarIncontrarePossibile { get; init; } = true;
+        public int ConoscentiMassimiNuovi { get; init; } = 8;
+
+        /// <summary>2g: portare via un uomo alla banda rivale.</summary>
+        public bool PortareViaUnUomoPossibile { get; init; } = true;
+        public int CostoPortareVia { get; init; } = 30;
+        public int TempoPortareVia { get; init; } = 2;
+        public int SettimaneTraPortareVia { get; init; } = 4;
+        public double ProbabilitaPortareVia { get; init; } = 0.6;
+        public double PauraImboscata { get; init; } = 15;
+
+        // ------------------------------------------------------------------ fermento parte 3: le persone
+
+        /// <summary>3a: ogni persona ha al massimo un carattere; il 28% nessuno, gli altri sei al 12% ciascuno.</summary>
+        public bool CaratteriPossibili { get; init; } = true;
+        public int PercentualeSenzaCarattere { get; init; } = 28;
+
+        /// <summary>3a: quanto vale Parlare secondo il carattere.</summary>
+        public double ParlareAmbizioso { get; init; } = 0.75;
+        public double ParlareBrontolone { get; init; } = 0.5;
+        public double ParlareOrgoglioso { get; init; } = 1.25;
+        public double ParlareFestaiolo { get; init; } = 0.75;
+        public double ParlareRiservato { get; init; } = 1.5;
+
+        /// <summary>3a: assemblee, feste e volantini per il festaiolo e il riservato.</summary>
+        public double RiunioniFestaiolo { get; init; } = 1.5;
+        public double RiunioniRiservato { get; init; } = 0.5;
+
+        /// <summary>3a: aiutare e favori all'orgoglioso; l'intimidazione all'orgoglioso (paura e rancore).</summary>
+        public double AiutoOrgoglioso { get; init; } = 0.5;
+        public double PauraIntimidazioneOrgoglioso { get; init; } = 0.5;
+        public double RancoreIntimidazioneOrgoglioso { get; init; } = 2;
+
+        /// <summary>3a: l'altruista sente doppio l'aiuto, il favore e l'intimidazione a un suo conoscente.</summary>
+        public double AltruistaConoscenti { get; init; } = 2;
+
+        /// <summary>3a: l'ambizioso assunto (sostegno verso chi lo assume) e da collaboratore (quanto rende).</summary>
+        public double SostegnoAssuntoAmbizioso { get; init; } = 10;
+        public double CollaboratoreAmbizioso { get; init; } = 1.5;
+
+        /// <summary>3a: il brontolone sente doppio il merito e le richieste, nel bene e nel male.</summary>
+        public double Brontolone { get; init; } = 2;
+
+        /// <summary>
+        /// 3c: chi teme il rivale almeno 50 non dice che cosa pensa. Solo quello che vede il giocatore: le regole usano il
+        /// valore vero. Intervallo largo 30; il numero esatto per 4 settimane dopo una conversazione o un aiuto.
+        /// </summary>
+        public bool IncertiPossibili { get; init; } = true;
+        public double SogliaPauraIncerto { get; init; } = 50;
+        public int LarghezzaIncerto { get; init; } = 30;
+        public int SettimaneVistoDaVicino { get; init; } = 4;
+
+        // --- Fermento parte 4: situazioni (tutto [inventata per il gioco]) ---
+
+        /// <summary>4: un evento a caso ogni 4-6 settimane (invece di 6-8), uno solo a settimana, nessuno nelle ultime 3.</summary>
+        public bool EventiPiuFitti { get; init; } = true;
+        public int IntervalloEventiMinimoFitti { get; init; } = 4;
+        public int IntervalloEventiMassimoFitti { get; init; } = 6;
+        public int SettimaneFinaliSenzaEventi { get; init; } = 3;
+
+        /// <summary>Influenza: un isolato con salute sotto 35, senza clinica li' o accanto.</summary>
+        public bool InfluenzaPossibile { get; init; } = true;
+        public double SaluteInfluenza { get; init; } = 35;
+        public int CostoCurare { get; init; } = 40;
+        public int CostoCurareConAmbulatorio { get; init; } = 20;
+        public double SaluteCurare { get; init; } = 15;
+        public int TempoViciniInfluenza { get; init; } = 3;
+        public double SaluteVicini { get; init; } = 8;
+        public double CoesioneViciniInfluenza { get; init; } = 3;
+        public double CaloSaluteInfluenza { get; init; } = 10;
+        public int SettimaneContagio { get; init; } = 2;
+        public double SaluteContagio { get; init; } = 45;
+
+        /// <summary>Il lotto conteso: un tuo isolato con una bancarella indipendente e una meta' libera, senza parco.</summary>
+        public bool LottoContesoPossibile { get; init; } = true;
+        public double QuotaParcoConteso { get; init; } = 0.5;
+        public double SostegnoGestoreConteso { get; init; } = 10;
+        public double SostegnoAltriConteso { get; init; } = 3;
+        public double CoesioneConteso { get; init; } = 5;
+
+        /// <summary>I negozianti contro il supermercato: quando ne inizi uno con negozi indipendenti li' o accanto.</summary>
+        public bool NegoziantiPossibile { get; init; } = true;
+        public double QuotaAccordo { get; init; } = 0.75;
+        public int CostoNegozioDeiNegozianti { get; init; } = 60;
+
+        /// <summary>Incendio: un edificio o un'attivita' tua in un tuo isolato resta chiuso finche' non lo ripari.</summary>
+        public bool IncendioPossibile { get; init; } = true;
+        public double QuotaRiparare { get; init; } = 0.4;
+        public int TempoRiparareConIVicini { get; init; } = 3;
+        public int PersoneRiparareConIVicini { get; init; } = 3;
+        public int TempoRiparare { get; init; } = 1;
+
+        /// <summary>Blackout: un tuo isolato e un confinante, 2 settimane: tutto chiuso, ambiente -10.</summary>
+        public bool BlackoutPossibile { get; init; } = true;
+        public int SettimaneBlackout { get; init; } = 2;
+        public double AmbienteBlackout { get; init; } = 10;
+        public int CostoSquadraPrivata { get; init; } = 30;
+        public int TempoViciniBlackout { get; init; } = 2;
+        public double CoesioneBlackout { get; init; } = 5;
+        public double SostegnoBlackout { get; init; } = 3;
+
+        /// <summary>Il poliziotto chiude un occhio: 2 settimane dopo che la banda rivale ha corrotto il posto.</summary>
+        public bool PoliziottoPossibile { get; init; } = true;
+        public int SettimanePoliziotto { get; init; } = 2;
+        public double SospettoPoliziotto { get; init; } = 20;
+        public int CostoPagareDiPiu { get; init; } = 60;
+
+        /// <summary>Corrompere il posto di polizia: per 8 settimane non fa effetto contro chi corrompe; ogni settimana il 10% di essere scoperto.</summary>
+        public bool CorromperePossibile { get; init; } = true;
+        public int UominiCorrompere { get; init; } = 2;
+        public int CostoCorrompere { get; init; } = 80;
+        public int TempoCorrompere { get; init; } = 1;
+        public int SettimaneCorrotto { get; init; } = 8;
+        public double ProbabilitaCorruzioneScoperta { get; init; } = 0.10;
+        public double SospettoCorruzioneScoperta { get; init; } = 20;
+
+        /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
+        public bool ElezioniPossibili { get; init; } = true;
+        public int SettimaneCampagna { get; init; } = 4;
+        public double QuotaCampagna { get; init; } = 1.5;
+        public double SostegnoVotoLibero { get; init; } = 30;
+        public int PremioElezioni { get; init; } = 100;
+        public int SettimaneEdificiAMeta { get; init; } = 8;
+        public double QuotaEdificiElezioni { get; init; } = 0.5;
+
+        /// <summary>Storie delle persone: una per volta, 3 momenti a 3-5 settimane l'uno dall'altro.</summary>
+        public bool StoriePossibili { get; init; } = true;
+        public int SettimaneTraMomentiMinimo { get; init; } = 3;
+        public int SettimaneTraMomentiMassimo { get; init; } = 5;
+        /// <summary>Una storia comincia solo se restano almeno tante settimane prima di quelle senza eventi.</summary>
+        public int SettimanePerUnaStoria { get; init; } = 10;
+        public int SettimaneTestimone { get; init; } = 8;
+        public int SettimaneVetrinaRotta { get; init; } = 2;
+        public int TempoStoriaPiccolo { get; init; } = 1;
+        public int TempoStoriaGrande { get; init; } = 2;
+        public int CostoStoriaBasso { get; init; } = 20;
+        public int CostoStoriaMedio { get; init; } = 30;
+        public int CostoStoriaAlto { get; init; } = 40;
+        public double SostegnoStoriaPiccolo { get; init; } = 5;
+        public double SostegnoStoria { get; init; } = 10;
+        public double SostegnoStoriaMedio { get; init; } = 15;
+        /// <summary>Correzione 6: "farne una militante" e "prenderla come uomo" danno +15, non portano di colpo a 85.</summary>
+        public double SostegnoStoriaGrande { get; init; } = 15;
+        public double SostegnoStoriaConoscenti { get; init; } = 3;
+        public double CaloStoria { get; init; } = 5;
+        public double PauraStoriaPiccola { get; init; } = 5;
+        public double PauraStoria { get; init; } = 10;
+        public double CoesioneStoriaPiccola { get; init; } = 3;
+        public double CoesioneStoria { get; init; } = 5;
+        public double SospettoStoria { get; init; } = 5;
+
+        // --- Fermento, parte 5: rivali ed equilibrio. Tutto [inventata per il gioco]. ---
+
+        /// <summary>
+        /// 5a: al massimo <see cref="UominiBase"/> uomini, piu' <see cref="UominiPerIsolato"/> per ogni isolato tenuto
+        /// (<see cref="UominiPerIsolatoConCampo"/> dove c'e' un campo sportivo aperto, <see cref="UominiInPiuConCovo"/> in piu'
+        /// con il proprio covo aperto). Oltre il limite si perde un uomo a settimana, prima tra quelli liberi. Per tutti e due.
+        /// Sostituisce, per la banda rivale, la soglia di crediti di V55 e V63.
+        /// </summary>
+        public bool UominiLegatiAgliIsolati { get; init; } = true;
+        public int UominiBase { get; init; } = 3;
+        public int UominiPerIsolato { get; init; } = 3;
+        public int UominiPerIsolatoConCampo { get; init; } = 2;
+        public int UominiInPiuConCovo { get; init; } = 3;
+
+        /// <summary>5a: la banda rivale recluta se, dopo, le restano gli stipendi di queste settimane (per difficolta').</summary>
+        public int SettimaneStipendiReclutare { get; init; } = 4;
+        public int SettimaneStipendiReclutareFacile { get; init; } = 8;
+        public int SettimaneStipendiReclutareDifficile { get; init; } = 2;
+
+        /// <summary>
+        /// 5b: da <see cref="IsolatiPerAnnuncio"/> tuoi isolati il rivale annuncia il tuo isolato piu' debole; da
+        /// <see cref="IsolatiPerVittoria"/> ci mette tutto il suo tempo e i suoi crediti, prima di ogni altra priorita'
+        /// tranne nascondersi e spegnere una rivolta.
+        /// </summary>
+        public bool ReazioneForte { get; init; } = true;
+        public int IsolatiPerAnnuncio { get; init; } = 4;
+
+        /// <summary>5c: il rivale usa le novita' accese (edifici nuovi, lavori, attivita' della banda, corruzione).</summary>
+        public bool RivaleUsaLeNovita { get; init; } = true;
+
+        /// <summary>5c: l'assemblea dell'attivista rivale dove hai dipendenti: rancore verso di te a chi partecipa.</summary>
+        public double RancoreSindacato { get; init; } = 10;
+
+        /// <summary>5c: il rivale fa feste e corrompe solo se dopo gli restano questi crediti.</summary>
+        public int CreditiRestantiNovitaRivale { get; init; } = 60;
+
+        /// <summary>5c: l'attivista rivale nomina un collaboratore da questi isolati in su.</summary>
+        public int IsolatiCollaboratoreRivale { get; init; } = 3;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
-        internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile;
+        internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
+
+        /// <summary>Fermento 2a: almeno uno degli edifici nuovi.</summary>
+        internal bool EdificiNuovi => CentroSocialePossibile || CampoSportivoPossibile || MensaPossibile || CovoPossibile;
+
+        /// <summary>Fermento 2: almeno una delle regole della parte 2.</summary>
+        internal bool Lavori => EdificiNuovi || IlluminarePossibile || FestaPossibile || VolantiniPossibili || CollaboratoriPossibili
+                                || FarIncontrarePossibile || PortareViaUnUomoPossibile;
+
+        /// <summary>Fermento 1.0: quante caselle ha il fondo di un isolato (spento CaselleEPiccoli, i lotti).</summary>
+        internal int Caselle => CaselleEPiccoli ? CasellePerIsolato : LottiPerIsolato;
+
+        /// <summary>Fermento 1: ci sono le caselle per le attivita'.</summary>
+        internal bool Attivita => NegoziIndipendenti || AttivitaPossibili;
+
+        /// <summary>Fermento 4: un evento nuovo, o le storie, entrano tra quelli a caso (con il loro generatore).</summary>
+        internal bool EventiNuovi => InfluenzaPossibile || LottoContesoPossibile || IncendioPossibile || BlackoutPossibile || StoriePossibili;
     }
 }

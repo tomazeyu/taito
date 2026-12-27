@@ -82,6 +82,9 @@ namespace Taito.Gioco
         /// <summary>Un clic non valido con l'azione in mano: l'interfaccia mostra il motivo sopra il bersaglio.</summary>
         public event Action<ClicMano> Rifiutato;
 
+        /// <summary>Fermento 2f: scelta la prima persona di Far incontrare.</summary>
+        public event Action<int> PrimaPersonaScelta;
+
         private void Awake()
         {
             _avvio = GetComponent<Avvio>();
@@ -123,6 +126,16 @@ namespace Taito.Gioco
             Mano.Prendi(p, tipo);
         }
 
+        /// <summary>Fermento 2f: Far incontrare dalla scheda della persona: resta da scegliere la seconda.</summary>
+        public void IniziaIncontro(int prima)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null || _avvio.Fase != FaseGioco.InPartita) return;
+            if (!Mano.PrendiConPrima(p, prima)) return;
+            SelezionaAbitante(prima);
+            PrimaPersonaScelta?.Invoke(prima);
+        }
+
         private void Update()
         {
             if (_avvio.Fase == FaseGioco.Menu)
@@ -144,6 +157,7 @@ namespace Taito.Gioco
                 {
                     if (EscPrima?.Invoke() == true) { }
                     else if (guidaAperta) Guida.Chiudi();
+                    else if (Mano.Prima.HasValue) Mano.TogliPrima();
                     else if (Mano.Tipo.HasValue) Mano.Posa();
                     else Togli();
                 }
@@ -197,6 +211,12 @@ namespace Taito.Gioco
             if (!SottoAbitante.HasValue && !SottoIsolato.HasValue) return;
             ClicMano clic = Mano.Clic(p, SottoAbitante, SottoAbitante.HasValue ? null : SottoIsolato, Time.unscaledTimeAsDouble);
             if (clic == null || clic.Ignorato) return;
+            if (clic.PrimaScelta)
+            {
+                SelezionaAbitante(clic.Id);
+                PrimaPersonaScelta?.Invoke(clic.Id);
+                return;
+            }
 
             if (clic.Azione != null)
             {

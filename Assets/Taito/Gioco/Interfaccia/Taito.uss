@@ -73,7 +73,7 @@
 .icona-persona { width: 20px; height: 24px; margin-right: 8px; flex-shrink: 0; }
 .riga-legenda > Label { flex-shrink: 1; white-space: normal; }
 .quadratino-legenda { width: 14px; height: 14px; margin-right: 8px; border-radius: 3px; flex-shrink: 0; }
-.riga-legenda { align-items: center; margin-bottom: 3px; }
+.riga-legenda { align-items: center; margin-bottom: 3px; flex-shrink: 0; }
 .riga-fazione { align-items: center; margin-bottom: 4px; }
 .riga-fazione-nome { flex-grow: 1; }
 .riga-fazione-valore { -unity-font-style: bold; }
@@ -160,9 +160,9 @@
 /* Barra delle azioni in basso, sempre visibile */
 .barra-azioni { height: 132px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 0 14px 10px 14px;
     background-color: rgb(18, 48, 46); border-top-width: 1px; border-top-color: rgb(47, 86, 82); }
-.gruppo-azioni { margin: 0 14px; }
+.gruppo-azioni { margin: 0 6px; }
 .gruppo-azioni-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(222, 213, 194); margin-bottom: 4px; }
-.unity-button.azione-barra { width: 100px; height: 92px; margin: 0 3px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
+.unity-button.azione-barra { width: 92px; height: 92px; margin: 0 2px; padding: 4px 2px 3px 2px; flex-direction: column; align-items: center; justify-content: flex-end;
     color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 6px; }
 .unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); }
 .unity-button.azione-barra.azione-barra-larga { width: 114px; }
@@ -171,7 +171,19 @@
 .unity-button.azione-barra.spento { opacity: 0.4; }
 .tasto { position: absolute; left: 6px; top: 3px; font-size: 16px; -unity-font-style: bold; }
 .icona { width: 28px; height: 28px; margin-bottom: 2px; }
-.azione-barra-nome { font-size: 16px; -unity-text-align: middle-center; }
+.azione-barra-nome { font-size: 14px; -unity-text-align: middle-center; white-space: normal; }
+/* Fermento 1: il pulsante "altro" di ogni gruppo e il suo pannello, sopra il gruppo */
+.unity-button.azione-barra.azione-altro { width: 52px; }
+.azione-altro-punti { font-size: 22px; -unity-font-style: bold; margin-bottom: 8px; }
+.altro-pannello { position: absolute; bottom: 100%; left: 0; width: 400px; margin-bottom: 8px; padding: 8px; border-radius: 6px;
+    background-color: rgb(18, 48, 46); border-width: 1px; border-color: rgb(64, 105, 100); }
+.unity-button.altro-riga { margin: 2px 0; }
+.altro-riga .icona { width: 20px; height: 20px; margin: 0 6px 0 0; }
+.altro-riga .motivo-breve { max-width: 140px; }
+.coppia-versioni { align-items: stretch; }
+.titolo-coppia { font-size: 14px; color: rgb(222, 213, 194); margin: 4px 0 0 6px; }
+.coppia-versioni > .unity-button.azione { flex-grow: 1; flex-basis: 0; margin-right: 4px; }
+.tasto-riga { font-size: 14px; -unity-font-style: bold; margin-right: 6px; color: rgb(222, 213, 194); }
 .costo-breve { flex-direction: row; align-items: center; justify-content: center; }
 .costo-breve > .unity-label { font-size: 16px; }
 .quadratino-costo { width: 7px; height: 12px; margin: 0 4px 0 2px; border-radius: 1px; }
@@ -190,6 +202,8 @@
 .avviso-conto.tuo .avviso-conto-casella { border-color: rgb(96, 165, 250); }
 .avviso-conto.tuo .avviso-conto-casella.piena { background-color: rgb(96, 165, 250); }
 .avviso-conto-riga { font-size: 16px; color: rgb(226, 232, 228); }
+.avviso-elezioni { margin-top: 6px; padding: 5px 12px; border-radius: 8px; border-width: 2px; border-color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.94); font-size: 16px; color: rgb(226, 232, 228); white-space: normal; max-width: 720px; -unity-text-align: middle-center; }
+.targa-voti { -unity-font-style: bold; color: rgb(250, 204, 21); margin-left: 4px; }
 /* T27: la storia nella finestra di fine partita. */
 .finestra.fine-con-storia { width: 780px; }
 .fine-storia { flex-direction: row; margin-top: 8px; margin-bottom: 6px; }
@@ -253,6 +267,7 @@
 .targa-parte { position: absolute; top: 0; bottom: 0; }
 .targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(250, 244, 230); }
 .targa-piccolo { font-size: 16px; color: rgb(243, 234, 215); margin-right: 4px; }
+.targa-incerti { -unity-font-style: bold; color: rgb(214, 205, 186); }
 .targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }
@@ -362,9 +377,20 @@
 .riga-bilancio-nota { font-size: 14px; color: rgb(170, 189, 180); white-space: normal; }
 .riga-bilancio.spenta .riga-bilancio-voce { color: rgb(170, 189, 180); }
 .avviso-bilancio { color: rgb(252, 165, 165); -unity-font-style: bold; }
-.finestra-lotto { position: absolute; width: 400px; padding: 8px 10px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.97); }
-.titolo-lotto { font-size: 18px; -unity-font-style: bold; white-space: normal; margin: 0 30px 4px 0; }
-.unity-button.chiudi-lotto { position: absolute; right: 4px; top: 4px; min-width: 28px; height: 26px; }
+/* Fermento 0.4: totali fissi, dettaglio a gruppi che scorre con un'altezza massima (l'obiettivo resta visibile). */
+.totali-bilancio { margin-bottom: 4px; }
+.bilancio-scorre { max-height: 240px; flex-shrink: 1; }
+.riga-bilancio.gruppo-bilancio .riga-bilancio-voce { -unity-font-style: bold; }
+.riga-bilancio.rientro { margin-left: 16px; }
+/* Fermento 0.2: il menu del lotto nella colonna di destra. Una riga breve per edificio, le versioni sotto. */
+.unity-button.torna-scheda { justify-content: flex-start; height: 30px; margin-bottom: 6px; }
+.unity-button.gruppo-lotto { justify-content: flex-start; height: 34px; }
+.unity-button.gruppo-lotto.aperto { border-color: rgb(250, 204, 21); }
+.unity-button.gruppo-lotto.spento { opacity: 0.6; }
+.segno-edificio { width: 14px; height: 14px; border-radius: 2px; border-width: 1px; border-color: rgb(43, 38, 34); margin-right: 8px; flex-shrink: 0; }
+.gruppo-lotto-nome { -unity-font-style: bold; flex-grow: 1; -unity-text-align: middle-left; }
+.gruppo-lotto-costo { font-size: 13px; color: rgb(222, 213, 194); flex-shrink: 1; -unity-text-align: middle-right; }
+.unity-button.voce-lotto.versione-lotto { margin-left: 16px; }
 .unity-button.voce-lotto.spento { opacity: 0.55; }
 .unity-button.voce-lotto.conferma { border-color: rgb(248, 113, 113); border-width: 2px; }
 .riquadro-richiesta { margin-top: 6px; padding: 4px 8px 6px 8px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(27, 63, 60); }
@@ -373,3 +399,37 @@
 .unity-button.pulsante-quota.spento, .unity-button.pulsante-richiesta.spento { opacity: 0.45; }
 .unity-button.riga-lotto { height: 30px; }
 .targa-richiesta { font-size: 14px; -unity-font-style: bold; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-radius: 9px; padding: 0 6px; margin-left: 4px; }
+
+/* Fermento 3a: il carattere nella scheda della persona */
+.icona-carattere { width: 22px; height: 22px; min-width: 22px; margin-right: 6px; color: rgb(242, 194, 48); }
+.frase-carattere { flex-shrink: 1; white-space: normal; }
+.perche-non-segue .tabella-voce { width: 130px; }
+
+/* Fermento 6a: obiettivo guidato, in basso a sinistra sulla mappa. */
+.obiettivo-guidato { position: absolute; left: 12px; bottom: 12px; width: 340px; padding: 8px 12px; border-radius: 8px; border-width: 2px;
+    border-color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.94); }
+.obiettivo-guidato-titolo { font-size: 15px; -unity-font-style: bold; color: rgb(250, 204, 21); margin-right: 8px; }
+.obiettivo-guidato-testo { font-size: 17px; -unity-font-style: bold; white-space: normal; margin: 2px 0 2px 0; }
+.obiettivo-guidato-riga { font-size: 14px; white-space: normal; margin-bottom: 2px; }
+.obiettivo-guidato-dove { color: rgb(170, 189, 180); }
+.azione-barra.indicata { border-color: rgb(250, 204, 21); border-width: 2px; }
+
+/* Fermento 6b: avvisi in cima alla colonna di sinistra. */
+.avvisi { margin-bottom: 10px; padding: 6px 8px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(27, 63, 60); }
+.avviso-riga { padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; }
+.avviso-riga:hover { background-color: rgb(27, 63, 60); }
+.avviso-testo { font-size: 14px; white-space: normal; flex-grow: 1; flex-shrink: 1; }
+.avviso-crediti .avviso-testo, .avviso-isolatoinpericolo .avviso-testo { color: rgb(253, 186, 116); }
+.avviso-chiudi { font-size: 14px; padding: 0 6px; margin: 0 0 0 4px; background-color: rgba(0, 0, 0, 0); border-width: 0; color: rgb(170, 189, 180); }
+
+/* Fermento 6c: grafici. */
+.grafici { width: 1000px; }
+.grafici-griglia { flex-direction: row; flex-wrap: wrap; }
+.grafici-cella { width: 455px; margin: 0 8px 10px 0; }
+.grafico-due-linee { height: 150px; }
+.grafico-segno { font-size: 11px; color: rgb(250, 204, 21); }
+.grafico-nome-piccolo { font-size: 13px; color: rgb(226, 232, 228); -unity-font-style: bold; }
+
+/* Fermento 6e: volumi nel menu. */
+.cursore-suoni { width: 200px; margin-right: 12px; }
+.cursore-suoni > Label { min-width: 70px; font-size: 15px; }

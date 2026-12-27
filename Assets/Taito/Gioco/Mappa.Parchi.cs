@@ -23,7 +23,7 @@ namespace Taito.Gioco
         /// <summary>Il punto sopra il centro del parco, nel mondo: per il cartellino del cantiere e il segno della voce.</summary>
         /// <param name="lotto">Parte 4: il lotto del parco (0 a sinistra, 1 a destra).</param>
         public static Vector3 CentroParco(int isolato, float sopra = 0f, int lotto = 0) =>
-            CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX + EdificiSullaMappa.SpostamentoLotto(lotto), AltezzaBlocco + sopra,
+            CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX + EdificiSullaMappa.SpostamentoLotto(EdificiSullaMappa.MetaDi(lotto)), AltezzaBlocco + sopra,
                 ParcoSullaMappa.CentroZ);
 
         // Il cartellino del cantiere si aggancia al bordo in fondo del lotto: guardando dal davanti sta sopra quel punto,
@@ -48,13 +48,16 @@ namespace Taito.Gioco
 
                 Attiva(parco.Pronto, stato == StatoParco.Pronto);
                 Attiva(parco.Cantiere, stato == StatoParco.Cantiere);
-                // Parte 4: nel suo lotto.
+                // Parte 4: nel suo lotto. Fermento 1.0: nella sua casella, largo la meta' se e' piccolo.
+                bool piccolo = EdificiSullaMappa.Caselle > 2 && isolato.ParcoPiccolo(_partita.SettimanaInCorso);
+                float scala = piccolo ? EdificiSullaMappa.ScalaPiccolo : 1f;
+                float centro = EdificiSullaMappa.CentroDi(isolato.LottoParco, piccolo ? 1 : _partita.LarghezzaIntero);
                 Vector3 posto = CentroIsolato(isolato.Id) + Vector3.up * AltezzaBlocco
-                                + Vector3.right * EdificiSullaMappa.SpostamentoLotto(isolato.LottoParco);
+                                + Vector3.right * (centro - EdificiSullaMappa.CentroLotto(0) * scala);
                 parco.Pronto.transform.localPosition = posto;
                 parco.Cantiere.transform.localPosition = posto;
                 // Parte 1: nella vista Legami i parchi si abbassano, per non coprire le linee.
-                var alto = new Vector3(1f, Vista == Vista.Legami ? AltezzaNeiLegami : 1f, 1f);
+                var alto = new Vector3(scala, Vista == Vista.Legami ? AltezzaNeiLegami : 1f, 1f);
                 parco.Pronto.transform.localScale = alto;
                 parco.Cantiere.transform.localScale = alto;
             }

@@ -27,6 +27,12 @@ namespace Taito.Gioco
             string forza = uomini > 0 ? $" · {uomini} uomini" : "";
             _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}{forza}", "piccolo"));
             if (!rivale.InScena) _contenuto.Add(Testo(Frasi.RivaleFuoriScena, "piccolo", "attenuato"));
+            if (rivale.InScena && Frasi.ReazioneNelPannello(p) is (string testo, int bersaglio)) // fermento 5b
+            {
+                Label reazione = Testo(testo, "piccolo", "voce", "voce-nuova", "cliccabile");
+                reazione.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(bersaglio));
+                _contenuto.Add(reazione);
+            }
 
             Voce ultima = null;
             foreach (Voce v in p.Voci)

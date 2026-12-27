@@ -166,7 +166,8 @@ namespace Taito.Gioco.Tests
                 Assert.That(fattiCominciati.Select(f => (f.Settimana, f.Fazione, f.Isolato.Value)),
                     Is.EquivalentTo(parchi.Select(a => (a.Settimana, a.Azione.Chi, a.Azione.Bersaglio))), dove);
                 foreach (FattoCronaca f in fattiCominciati)
-                    StringAssert.Contains(Frasi.TraSettimane(p.Parametri.SettimaneParco), f.Testo);
+                    Assert.That(f.Testo, Does.Contain(Frasi.TraSettimane(p.Parametri.SettimaneParco))
+                        .Or.Contain(Frasi.TraSettimane((p.Parametri.SettimaneParco + 1) / 2)), "intero o piccolo");
                 Assert.That(c.Fatti.Where(f => f.Genere == GenereFatto.AzioneDelRivale && ElencoAzioni.Parchi.Contains(f.Azione ?? TipoAzione.Parlare)),
                     Is.Empty, "il parco del rivale una volta sola");
 
@@ -214,7 +215,9 @@ namespace Taito.Gioco.Tests
                             else spente++;
                         }
 
-                    if (p.SettimanaInCorso != settimana) prima = ora;
+                    // Fermento 4: una scelta (blackout, influenza) puo' cambiare la qualita' a meta' settimana: si confronta
+                    // con l'ultima osservazione, come fa la cronaca.
+                    prima = ora;
                     settimana = p.SettimanaInCorso;
                 });
             }
@@ -386,8 +389,12 @@ namespace Taito.Gioco.Tests
             StringAssert.Contains("Accanto a un isolato che vuoi prendere", vicini.Conviene);
             StringAssert.Contains("70 crediti", Frasi.Guida(TipoAzione.ParcoAPagamento, par).Fa);
             Assert.That(Frasi.GuidaBasi(par).Any(r => r.StartsWith("Merito di chi tiene l'isolato")), Is.True);
-            Assert.That(ElencoAzioni.DellaBarra(par), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)));
-            Assert.That(ElencoAzioni.DellaBarra(Prova.RegoleDiPrima()), Is.EqualTo(ElencoAzioni.Tutte));
+            Assert.That(ElencoAzioni.DellaBarra(Prova.SenzaFermento(par)), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)));
+            Assert.That(ElencoAzioni.DellaBarra(Prova.SenzaFermento(Prova.RegoleDiPrima())), Is.EqualTo(ElencoAzioni.Tutte));
+            // Fermento 1: lavoro, affari e prestito si aggiungono con la loro regola.
+            Assert.That(ElencoAzioni.DellaBarra(new ParametriSimulazione()), Is.EqualTo(ElencoAzioni.Tutte.Concat(ElencoAzioni.Parchi)
+                .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori)
+                .Append(TipoAzione.CorrompereLaPolizia)));
             Assert.That(Frasi.GuidaBasi(Prova.RegoleDiPrima()).Any(r => r.Contains("Merito")), Is.False);
         }
 

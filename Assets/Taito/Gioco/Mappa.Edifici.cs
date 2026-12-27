@@ -35,31 +35,33 @@ namespace Taito.Gioco
             isolato = lotto = -1;
             if (_partita == null || collider == null || !_lottoDi.TryGetValue(collider, out var dove)) return false;
             isolato = dove.Isolato;
-            lotto = dove.Lotto >= 0 ? dove.Lotto : _partita.Quartiere.Isolati[isolato].LottoParco;
+            lotto = dove.Lotto != -1 ? dove.Lotto : _partita.Quartiere.Isolati[isolato].LottoParco;
             return true;
         }
 
-        /// <summary>Il centro del lotto sopra il blocco, nel mondo: per il menu e il cartellino del cantiere.</summary>
+        /// <summary>Il centro della casella sopra il blocco, nel mondo: per il menu e il cartellino del cantiere.</summary>
         public static Vector3 CentroLotto(int isolato, int lotto, float sopra = 0f)
         {
-            (float minX, float maxX, float minZ, float maxZ) = EdificiSullaMappa.ZonaLotto(lotto);
+            (float minX, float maxX, float minZ, float maxZ) = EdificiSullaMappa.ZonaCasella(lotto);
             return CentroIsolato(isolato) + new Vector3((minX + maxX) / 2f, AltezzaBlocco + sopra, (minZ + maxZ) / 2f);
         }
 
         /// <summary>Il cartellino di un cantiere nel lotto: al bordo in fondo, come quello del parco (T35).</summary>
         public static Vector3 PostoCartellino(int isolato, int lotto) =>
-            CentroIsolato(isolato) + new Vector3(EdificiSullaMappa.CentroLotto(lotto), AltezzaBlocco, ParcoSullaMappa.Dietro);
+            CentroIsolato(isolato) + new Vector3(EdificiSullaMappa.CentroLotto(EdificiSullaMappa.MetaDi(lotto)), AltezzaBlocco,
+                ParcoSullaMappa.Dietro);
 
         /// <summary>Le lastre dei lotti, una volta, se la partita ha i lotti.</summary>
         private void CostruisciLotti(Material materiale)
         {
+            EdificiSullaMappa.Caselle = _partita.NumeroCaselle;
             if (!MenuDelLotto.ConLotti(_partita.Parametri)) return;
-            int lotti = Mathf.Min(2, _partita.Parametri.LottiPerIsolato);
+            int lotti = EdificiSullaMappa.CaselleDisegnate(_partita.NumeroCaselle);
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
                 for (int lotto = 0; lotto < lotti; lotto++)
                 {
-                    (float minX, float maxX, float minZ, float maxZ) = EdificiSullaMappa.ZonaLotto(lotto);
-                    Renderer lastra = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}: lotto {lotto + 1}", materiale, transform, true);
+                    (float minX, float maxX, float minZ, float maxZ) = EdificiSullaMappa.ZonaCasella(lotto);
+                    Renderer lastra = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}: casella {lotto + 1}", materiale, transform, true);
                     lastra.transform.localPosition = CentroIsolato(isolato.Id)
                                                      + new Vector3((minX + maxX) / 2f, AltezzaBlocco + 0.004f, (minZ + maxZ) / 2f);
                     lastra.transform.localScale = new Vector3(maxX - minX, 0.008f, maxZ - minZ);
@@ -76,7 +78,8 @@ namespace Taito.Gioco
             int settimana = _partita.SettimanaInCorso;
             foreach (GameObject oggetto in _edifici.Values) Attiva(oggetto, false);
             foreach (GameObject oggetto in _lavoriClinica.Values) Attiva(oggetto, false);
-            var alto = new Vector3(1f, Vista == Vista.Legami ? AltezzaNeiLegami : 1f, 1f);
+            float altezza = Vista == Vista.Legami ? AltezzaNeiLegami : 1f;
+            bool caselle = EdificiSullaMappa.Caselle > 2;
 
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
                 foreach (Edificio e in isolato.Edifici)
@@ -93,7 +96,21 @@ namespace Taito.Gioco
                     }
 
                     Attiva(oggetto, true);
-                    oggetto.transform.localScale = alto;
+                    // Fermento 1.0: il piccolo e' largo la meta', nella sua casella; ampliato prende la sua meta'.
+                    bool piccolo = caselle && e.Piccolo(settimana);
+                    Metti(oggetto, isolato.Id, e.Lotto, piccolo ? 1 : _partita.LarghezzaIntero, piccolo, altezza);
+                    if (caselle && e.AmpliamentoInCantiere(settimana))
+                    {
+                        // I lavori dell'ampliamento: pali sulla meta' intera, il piccolo intanto funziona.
+                        if (!_lavoriClinica.TryGetValue(-1000 - e.Id, out GameObject amplia))
+                        {
+                            amplia = CreaEdificio(isolato.Id, e.Lotto, "lavori dell'ampliamento", EdificiSullaMappa.LavoriAmpliamento(tipo));
+                            _lavoriClinica[-1000 - e.Id] = amplia;
+                        }
+
+                        Attiva(amplia, true);
+                        Metti(amplia, isolato.Id, e.Lotto, 2, false, altezza);
+                    }
 
                     if (!e.ClinicaInCantiere(settimana)) continue;
                     if (!_lavoriClinica.TryGetValue(e.Id, out GameObject lavori))
@@ -103,15 +120,26 @@ namespace Taito.Gioco
                     }
 
                     Attiva(lavori, true);
-                    lavori.transform.localScale = alto;
+                    Metti(lavori, isolato.Id, e.Lotto, _partita.LarghezzaIntero, false, altezza);
                 }
+
+            AggiornaMacerieEAttivita(altezza);
+        }
+
+        /// <summary>Mette un oggetto disegnato al centro del lotto nella sua casella, largo la meta' se e' piccolo.</summary>
+        private void Metti(GameObject oggetto, int isolato, int casella, int larghezza, bool piccolo, float altezza)
+        {
+            oggetto.transform.localPosition = CentroIsolato(isolato)
+                                              + new Vector3(EdificiSullaMappa.CentroDi(casella, larghezza), AltezzaBlocco, 0f);
+            oggetto.transform.localScale = new Vector3(piccolo ? EdificiSullaMappa.ScalaPiccolo : 1f, altezza, 1f);
         }
 
         private GameObject CreaEdificio(int isolato, int lotto, string nome, List<EdificiSullaMappa.Pezzo> pezzi)
         {
             var radice = new GameObject($"Isolato {isolato}: {nome}").transform;
             radice.SetParent(transform, false);
-            radice.localPosition = CentroIsolato(isolato) + new Vector3(EdificiSullaMappa.CentroLotto(lotto), AltezzaBlocco, 0f);
+            radice.localPosition = CentroIsolato(isolato)
+                                   + new Vector3(EdificiSullaMappa.CentroLotto(EdificiSullaMappa.MetaDi(lotto)), AltezzaBlocco, 0f);
             foreach (EdificiSullaMappa.Pezzo pezzo in pezzi)
             {
                 Renderer r = Crea(pezzo.Tondo ? PrimitiveType.Cylinder : PrimitiveType.Cube, "pezzo", _materialeParchi, radice, true);
@@ -146,6 +174,11 @@ namespace Taito.Gioco
             _lavoriClinica.Clear();
             _lampeggianti.Clear();
             _lottoDi.Clear();
+            SvuotaAttivita();
+            _segniLavoro.Clear();
+            _lampioni.Clear();
+            _bandierine.Clear();
+            _incerti.Clear();
         }
     }
 }

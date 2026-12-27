@@ -28,6 +28,7 @@ namespace Taito.Gioco
         [SerializeField] private Material _bloccoMateriale;
         [SerializeField] private Material _pedinaMateriale;
         [SerializeField] private Material _piattoMateriale;
+        [SerializeField] private Material _fantasmaMateriale; // fermento 0.2: l'edificio in trasparenza
 
         private Mappa _mappa;
         private Telecamera _telecamera;
@@ -35,6 +36,15 @@ namespace Taito.Gioco
         /// <summary>Il registro della partita in corso (T18); null se spento: nessun lavoro in piu'.</summary>
         private RegistroPartita _registro;
         private double _inizioReale;
+
+        /// <summary>Fermento 6d: il salvataggio automatico della partita in corso; null se non si puo' scrivere.</summary>
+        private Salvataggio _salvataggio;
+
+        /// <summary>Fermento 6d: dove sta il salvataggio, nei dati dell'utente, separato da Partite/ (anche nell'Editor).</summary>
+        public static string CartellaSalvataggio =>
+            ArgomentiDiAvvio.CartellaSalvataggio(Environment.GetCommandLineArgs()) ?? Path.Combine(Application.persistentDataPath, "Salvataggio");
+
+        public static string PercorsoSalvataggio => Path.Combine(CartellaSalvataggio, Salvataggio.NomeFile);
 
         public const string ChiaveRegistro = "Taito.RegistraPartita";
 
@@ -65,6 +75,35 @@ namespace Taito.Gioco
                 PlayerPrefs.Save();
                 if (Orologio != null) Orologio.PausaOgniSettimana = value;
                 Versione++;
+            }
+        }
+
+        public const string ChiaveIncerti = "Taito.IncertiNascosti";
+
+        /// <summary>
+        /// Fermento 3c: "Chi ha paura non dice che cosa pensa", acceso all'inizio e ricordato tra le sessioni. Vale dalla
+        /// partita che comincia; cambia solo quello che vedi, non le regole.
+        /// </summary>
+        public static bool IncertiNascosti
+        {
+            get => PlayerPrefs.GetInt(ChiaveIncerti, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ChiaveIncerti, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public const string ChiaveObiettivi = "Taito.ObiettiviGuidati";
+
+        /// <summary>Fermento 6a: gli obiettivi guidati, accesi all'inizio e ricordati tra le sessioni ("Basta obiettivi" o il menu).</summary>
+        public static bool ObiettiviAccesi
+        {
+            get => PlayerPrefs.GetInt(ChiaveObiettivi, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(ChiaveObiettivi, value ? 1 : 0);
+                PlayerPrefs.Save();
             }
         }
 
@@ -152,8 +191,12 @@ namespace Taito.Gioco
         public int TempoRivale { get; set; } = 10;
         public int Seme { get; set; }
 
+        /// <summary>Fermento 6e: effetti e sottofondo, generati dal codice.</summary>
+        public Suoni Suoni { get; private set; }
+
         private void Awake()
         {
+            Suoni = new Suoni(gameObject, new SintesiSuoni());
             _mappa = GetComponent<Mappa>();
             _telecamera = FindFirstObjectByType<Telecamera>();
             Seme = (int)(DateTime.Now.Ticks % 1000000);
@@ -163,10 +206,103 @@ namespace Taito.Gioco
         public void Inizia()
         {
             // "A caso" lo risolve il nucleo con il seme: lo stesso seme da' sempre lo stesso rivale.
-            Partita = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale));
+            Partita p = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale)) { IncertiNascosti = IncertiNascosti };
+            Osserva(p);
+            _salvataggio = Salvataggio.Nuovo(CartellaSalvataggio, p, p.IncertiNascosti, Application.version, Debug.LogWarning);
+            Mostra();
+        }
+
+        /// <summary>
+        /// Fermento 6d: riprende la partita salvata rigiocandone le mosse (con cronaca, storia, crediti e registro come
+        /// se si fossero giocate adesso). Restituisce il messaggio per il menu se non si puo', e allora non cambia niente.
+        /// </summary>
+        public string Riprendi()
+        {
+            SalvataggioLetto letto = Salvataggio.Leggi(PercorsoSalvataggio);
+            if (letto.Errore != null) return letto.Errore;
+            if (letto.Finita) return Frasi.SalvataggioFinito;
+            Partita p = Salvataggio.Crea(letto);
+            if (p == null) return letto.Errore;
+
+            Seme = letto.Impostazioni.Seme;
+            Rivale = letto.Impostazioni.Rivale;
+            Durata = letto.Impostazioni.Durata;
+            TempoRivale = letto.Impostazioni.TempoRivale;
+            Osserva(p);
+            foreach (Mossa m in letto.Mosse)
+            {
+                var prima = new Risorse(p);
+                Evento evento = p.EventoInAttesa;
+                if (!Salvataggio.Rigioca(p, m, out EsitoAzione esito))
+                {
+                    ChiudiRegistro();
+                    Svuota();
+                    return Frasi.SalvataggioAltraVersione(letto.App);
+                }
+
+                Registra(m, evento, esito, prima, 0);
+            }
+
+            // Gli archi e le reazioni partono da qui: la storia rigiocata non si anima di nuovo.
+            Archi = new ArchiDaCause(p);
+            _registro?.Ripresa(p, letto.Mosse.Count, Adesso, Orologio.Velocita);
+            _salvataggio = Salvataggio.Nuovo(CartellaSalvataggio, p, p.IncertiNascosti, Application.version, Debug.LogWarning);
+            foreach (Mossa m in letto.Mosse) _salvataggio?.Mossa(m);
+            Orologio.DopoLAzione(); // un evento aperto ferma l'orologio come prima
+            Mostra();
+            return null;
+        }
+
+        /// <summary>Fermento 6d: il menu propone "Riprendi" se c'e' una partita salvata e non finita; il testo del pulsante.</summary>
+        public static string VoceRiprendi()
+        {
+            SalvataggioLetto letto = Salvataggio.Leggi(PercorsoSalvataggio);
+            if (letto.Errore == Frasi.SalvataggioAssente || letto.Finita) return null;
+            return letto.Errore != null ? Frasi.RiprendiNonSiPuo : Frasi.VoceRiprendi(letto);
+        }
+
+        /// <summary>Fermento 6d: la partita e' gia' salvata a ogni mossa; si chiude e si torna al menu.</summary>
+        public void SalvaEdEsci()
+        {
+            _salvataggio?.Dispose();
+            _salvataggio = null;
+            NuovaPartita();
+        }
+
+        /// <summary>Le mosse rigiocate passano dagli stessi osservatori di una mossa giocata (non dalla mappa).</summary>
+        private void Registra(Mossa m, Evento evento, EsitoAzione esito, Risorse prima, double t)
+        {
+            switch (m.Tipo)
+            {
+                case TipoMossa.Azione:
+                    _registro?.Azione(Partita, m.Azione, esito, prima, t, Orologio.Velocita);
+                    Cronaca.Osserva(Partita);
+                    Storia.Azione(Partita, m.Azione, esito);
+                    Storia.Osserva(Partita);
+                    Crediti.Dopo(Partita, Frasi.NomeBreve(m.Azione.Tipo));
+                    break;
+                case TipoMossa.Scelta:
+                    _registro?.Scelta(Partita, evento, m.Scelta, esito, prima, t, Orologio.Velocita);
+                    Cronaca.Osserva(Partita);
+                    Storia.Osserva(Partita);
+                    Crediti.Dopo(Partita, Frasi.Scelta(m.Scelta));
+                    break;
+                default:
+                    _registro?.Scatto(Partita, t, Orologio.Velocita);
+                    Cronaca.Osserva(Partita);
+                    Storia.Osserva(Partita);
+                    Crediti.DopoLoScatto(Partita);
+                    break;
+            }
+        }
+
+        /// <summary>La partita nuova o ripresa: orologio, nomi, cronaca, storia, crediti, archi, registro (senza la mappa).</summary>
+        private void Osserva(Partita p)
+        {
+            Partita = p;
             Orologio = new Orologio(new PartitaInCorso(Partita)) { PausaOgniSettimana = PausaOgniSettimana };
             NomiAbitanti = Nomi.Assegna(Seme, Partita.Quartiere.Abitanti.Count);
-            Cronaca = new Cronaca();
+            Cronaca = new Cronaca { Nomi = NomiAbitanti };
             Cronaca.Osserva(Partita);
             Storia = new StoriaDellaPartita();
             Storia.Osserva(Partita);
@@ -179,8 +315,13 @@ namespace Taito.Gioco
                 _registro = RegistroPartita.Apri(CartellaPartite, adesso, Seme, Debug.LogWarning);
                 _registro?.Inizio(Partita, NomiAbitanti, Application.version, adesso, 0, Orologio.Velocita);
             }
+        }
 
+        /// <summary>La mappa e la telecamera, sulla partita com'e' adesso.</summary>
+        private void Mostra()
+        {
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale, _piattoMateriale);
+            _mappa.MaterialeFantasma = _fantasmaMateriale;
             if (_telecamera != null)
             {
                 _telecamera.MezzaMappa = Mappa.MezzaMappa;
@@ -197,6 +338,8 @@ namespace Taito.Gioco
         {
             var prima = new Risorse(Partita);
             EsitoAzione esito = Partita.Esegui(azione);
+            _salvataggio?.Azione(azione, esito.Fatta);
+            Suoni?.Suona(esito.Fatta ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
             _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
             Cronaca.Osserva(Partita);
             Storia.Azione(Partita, azione, esito);
@@ -206,10 +349,19 @@ namespace Taito.Gioco
             if (esito.Fatta) DopoUnaMossa?.Invoke(prima, ElencoReazioni.DopoLAzione(Partita, azione, esito));
             MostraDifesaRespinta(esito);
             Orologio.DopoLAzione();
-            if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
+            if (Orologio.Motivo == MotivoPausa.FinePartita) Finisci();
             _mappa.Aggiorna(DurataSfumatura());
             Versione++;
             return esito;
+        }
+
+        /// <summary>Fermento 6d: a fine partita il salvataggio lo dice, e il menu non propone piu' di riprenderla.</summary>
+        private void Finisci()
+        {
+            Fase = FaseGioco.Fine;
+            _salvataggio?.Fine();
+            _salvataggio?.Dispose();
+            _salvataggio = null;
         }
 
         /// <summary>La scelta per l'evento in attesa. Restituisce il rifiuto del nucleo, se c'e'.</summary>
@@ -218,6 +370,8 @@ namespace Taito.Gioco
             var prima = new Risorse(Partita);
             Evento evento = Partita.EventoInAttesa;
             EsitoAzione esito = Partita.Scegli(scelta);
+            _salvataggio?.Scelta(scelta, esito.Fatta);
+            Suoni?.Suona(esito.Fatta ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
             _registro?.Scelta(Partita, evento, scelta, esito, prima, Adesso, Orologio.Velocita);
             Cronaca.Osserva(Partita);
             Storia.Osserva(Partita);
@@ -246,6 +400,13 @@ namespace Taito.Gioco
         public void NuovaPartita()
         {
             ChiudiRegistro();
+            _salvataggio?.Dispose();
+            _salvataggio = null;
+            Svuota();
+        }
+
+        private void Svuota()
+        {
             _mappa.Svuota();
             Partita = null;
             Orologio = null;
@@ -275,6 +436,7 @@ namespace Taito.Gioco
 
             if (Orologio.Avanza(Time.deltaTime))
             {
+                _salvataggio?.Scatto();
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 Cronaca.Osserva(Partita);
                 Storia.Osserva(Partita);
@@ -286,13 +448,21 @@ namespace Taito.Gioco
             _mappa.Cammina = !Orologio.InPausa && Animazioni;
             _mappa.Animazioni = Animazioni;
 
-            if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
+            if (Orologio.Motivo == MotivoPausa.FinePartita) Finisci();
         }
 
         // Uscita da Play o dal gioco: "interrotta" se la partita non era finita. Il registro scrive una volta sola.
-        private void OnApplicationQuit() => ChiudiRegistro();
+        private void OnApplicationQuit()
+        {
+            ChiudiRegistro();
+            _salvataggio?.Dispose();
+        }
 
-        private void OnDestroy() => ChiudiRegistro();
+        private void OnDestroy()
+        {
+            ChiudiRegistro();
+            _salvataggio?.Dispose();
+        }
 
         private void ChiudiRegistro()
         {

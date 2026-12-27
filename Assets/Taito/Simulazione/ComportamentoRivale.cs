@@ -32,6 +32,9 @@ namespace Taito.Simulazione
         private int _settimanaAnnuncio;
         private int? _reazione;
 
+        /// <summary>Fermento 5b: il tuo isolato annunciato (da 4 tuoi) e quello della reazione forte (da 5).</summary>
+        private int? _annuncioForte, _forte;
+
         private Partita _p;
         private int _settimana;
 
@@ -52,6 +55,7 @@ namespace Taito.Simulazione
                 if (tuoiOra[isolato.Id] && primaNo && ConfinaConUnoMio(isolato.Id)) presiDaTe.Add(isolato.Id);
             }
 
+            if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
             if (_p.Rivale == TipoRivale.BandaDelMercato) Banda(presiDaTe);
             else Attivista(presiDaTe);
 
@@ -73,8 +77,10 @@ namespace Taito.Simulazione
             var calmi = new List<int>();
             if (!Arrestato) SiNasconde();
             if (!Arrestato) SpegneLeRivolte(calmi);
+            bool forte = !Arrestato && ReazioneForteBanda(calmi); // fermento 5b
             if (!Arrestato) RispondeBanda(presiDaTe, calmi);
-            if (!Arrestato && !ReagisceBanda()) SiAllargaBanda();
+            if (!Arrestato && !forte && !ReagisceBanda()) SiAllargaBanda();
+            if (!Arrestato && Par.RivaleUsaLeNovita) NovitaBanda(); // fermento 5c
             IncassaECresce();
         }
 
@@ -253,7 +259,16 @@ namespace Taito.Simulazione
             foreach (Isolato isolato in _p.Quartiere.Isolati)
                 if (isolato.TenutoDa == Lui && !isolato.PizzoAttivo)
                     Prova(Azione.ChiedereIlPizzo(Lui, isolato.Id));
-            if (Io.Denaro > CreditiPerReclutare) Prova(Azione.Reclutare(Lui));
+            if (Par.UominiLegatiAgliIsolati)
+            {
+                // Fermento 5a: sotto il limite, se dopo gli restano gli stipendi delle settimane della difficolta'.
+                int settimane = _p.Impostazioni.TempoRivale < 10 ? Par.SettimaneStipendiReclutareFacile
+                    : _p.Impostazioni.TempoRivale > 10 ? Par.SettimaneStipendiReclutareDifficile
+                    : Par.SettimaneStipendiReclutare;
+                if (Io.Denaro - Par.CostoUomo >= (_p.UominiTotali(Lui) + 1) * Par.StipendioUomo * settimane)
+                    Prova(Azione.Reclutare(Lui));
+            }
+            else if (Io.Denaro > CreditiPerReclutare) Prova(Azione.Reclutare(Lui));
         }
 
         private int CreditiPerReclutare =>
@@ -294,13 +309,15 @@ namespace Taito.Simulazione
 
         private void Attivista(List<int> presiDaTe)
         {
+            bool forte = !Arrestato && ReazioneForteAttivista(); // fermento 5b
             if (!Arrestato) SiDifende();
             if (!Arrestato) TiDenuncia();
-            if (!Arrestato) ReagisceAttivista();
+            if (!Arrestato && !forte) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
             if (!Arrestato) FaIlParco();
             if (!Arrestato) Costruisce();
             if (!Arrestato) SiAllargaAttivista();
+            if (!Arrestato && Par.RivaleUsaLeNovita) NovitaAttivista(); // fermento 5c
             Cresce();
         }
 
@@ -404,14 +421,24 @@ namespace Taito.Simulazione
             if (ProvaACostruire(TipoAzione.ClinicaConIVicini, miei)) return;
 
             miei.Sort((a, b) => a.Coesione != b.Coesione ? a.Coesione.CompareTo(b.Coesione) : a.Id.CompareTo(b.Id));
-            ProvaACostruire(TipoAzione.ScuolaConIVicini, miei);
+            if (ProvaACostruire(TipoAzione.ScuolaConIVicini, miei) || !Par.RivaleUsaLeNovita) return;
+
+            // Fermento 5c: poi il centro sociale (coesione piu' bassa) e la mensa (salute piu' bassa).
+            if (ProvaACostruire(TipoAzione.CentroSocialeConIVicini, miei)) return;
+            miei.Sort((a, b) => a.Salute != b.Salute ? a.Salute.CompareTo(b.Salute) : a.Id.CompareTo(b.Id));
+            ProvaACostruire(TipoAzione.MensaConIVicini, miei);
         }
 
         private bool ProvaACostruire(TipoAzione tipo, List<Isolato> dove)
         {
-            if (Io.Denaro - _p.CostoDi(tipo).Denaro < Par.CreditiRestantiEdificioRivale) return false;
+            bool intero = Io.Denaro - _p.CostoDi(tipo).Denaro >= Par.CreditiRestantiEdificioRivale;
+            // Fermento 1.0: se l'intero non se lo puo' permettere, il piccolo.
+            bool piccolo = !intero && Par.CaselleEPiccoli && Partita.HaVersionePiccola(Partita.EdificioDi(tipo))
+                           && Io.Denaro - _p.CostoDi(Azione.Costruisci(Lui, tipo, 0, piccolo: true)).Denaro
+                           >= Par.CreditiRestantiEdificioRivale;
+            if (!intero && !piccolo) return false;
             foreach (Isolato isolato in dove)
-                if (Prova(Azione.Costruisci(Lui, tipo, isolato.Id))) return true;
+                if (Prova(Azione.Costruisci(Lui, tipo, isolato.Id, piccolo: piccolo))) return true;
             return false;
         }
 
@@ -453,6 +480,7 @@ namespace Taito.Simulazione
 
             if (bersaglio.TenutoDa != Tu && Partecipanti(bersaglio) >= Par.PartecipantiMinimiRivale)
                 Prova(Azione.Assemblea(Lui, bersaglio.Id));
+            if (Par.RivaleUsaLeNovita) Prova(new Azione(Lui, TipoAzione.Volantini, bersaglio.Id)); // fermento 5c
 
             List<Abitante> indecisi = Indecisi(bersaglio);
             indecisi.Sort((a, b) => a.Socievolezza != b.Socievolezza ? b.Socievolezza.CompareTo(a.Socievolezza) : a.Id.CompareTo(b.Id));
@@ -523,6 +551,221 @@ namespace Taito.Simulazione
                                               || abitante.Socievolezza >= _p.SocievolezzaPerAssemblea(isolato.Id)))
                     partecipanti++;
             return partecipanti;
+        }
+
+        // --- Fermento 5b: la reazione piu' forte ---
+
+        /// <summary>
+        /// Da <see cref="ParametriSimulazione.IsolatiPerAnnuncio"/> tuoi isolati annuncia il piu' debole; da
+        /// <see cref="ParametriSimulazione.IsolatiPerVittoria"/> e' quello della reazione. Lo stesso finche' e' tuo.
+        /// </summary>
+        private void AggiornaLaReazione()
+        {
+            int tuoi = _p.IsolatiTenuti(Tu);
+            int? prima = _forte ?? _annuncioForte;
+            if (tuoi >= Par.IsolatiPerVittoria)
+            {
+                _forte = PiuDebole(_forte ?? _annuncioForte);
+                _annuncioForte = null;
+            }
+            else if (tuoi >= Par.IsolatiPerAnnuncio)
+            {
+                _annuncioForte = PiuDebole(_annuncioForte ?? _forte);
+                _forte = null;
+            }
+            else
+            {
+                _annuncioForte = null;
+                _forte = null;
+            }
+
+            int? ora = _forte ?? _annuncioForte;
+            if (ora.HasValue && ora != prima) _p.Annuncia(new Voce(Lui, ora.Value, _settimana, _settimana + 1));
+            _p.SegnaLaReazione(_annuncioForte, _forte);
+        }
+
+        /// <summary>Il tuo isolato con la quota piu' bassa di chi sta con te (a parita' l'id piu' basso); resta se e' ancora tuo.</summary>
+        private int? PiuDebole(int? attuale)
+        {
+            if (attuale.HasValue && _p.Quartiere.Isolati[attuale.Value].TenutoDa == Tu) return attuale;
+            Isolato debole = null;
+            double quotaMinima = double.MaxValue;
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
+                if (isolato.TenutoDa != Tu) continue;
+                int conTe = 0;
+                foreach (Abitante abitante in isolato.Abitanti)
+                    if (_p.PosizioneDi(abitante).StaCon(Tu)) conTe++;
+                double quota = (double)conTe / isolato.Abitanti.Count;
+                if (quota < quotaMinima)
+                {
+                    quotaMinima = quota;
+                    debole = isolato;
+                }
+            }
+
+            return debole?.Id;
+        }
+
+        /// <summary>
+        /// La banda, da 5 tuoi isolati: i crediti in uomini (finche' il limite e lo stipendio della settimana lo permettono),
+        /// tutti gli uomini liberi sul tuo isolato piu' debole, una punizione, poi intimidazioni finche' ha tempo.
+        /// </summary>
+        private bool ReazioneForteBanda(List<int> calmi)
+        {
+            if (!_forte.HasValue) return false;
+            Isolato debole = _p.Quartiere.Isolati[_forte.Value];
+            while (!_p.OltreIlLimite(Lui, 1) && Io.Denaro - Par.CostoUomo >= (_p.UominiTotali(Lui) + 1) * Par.StipendioUomo
+                   && Io.Tempo >= Par.TempoAzione && Prova(Azione.Reclutare(Lui))) { }
+            Ammassa(debole, 0);
+            if (PuoColpire(debole.Id, calmi) && ChiTiSegueDiPiu(debole) is Abitante bersaglio) Punisce(bersaglio);
+            Ammassa(debole, int.MaxValue);
+            return true;
+        }
+
+        /// <summary>L'attivista, da 5 tuoi isolati: assemblea, poi festa o volantini, poi parla finche' ha tempo.</summary>
+        private bool ReazioneForteAttivista()
+        {
+            if (!_forte.HasValue) return false;
+            Isolato debole = _p.Quartiere.Isolati[_forte.Value];
+            Prova(Azione.Assemblea(Lui, debole.Id));
+            if (!Prova(new Azione(Lui, TipoAzione.FestaDiQuartiere, debole.Id))) Prova(new Azione(Lui, TipoAzione.Volantini, debole.Id));
+
+            var daConvincere = new List<Abitante>();
+            foreach (Abitante abitante in debole.Abitanti)
+                if (!_p.PosizioneDi(abitante).Segue(Lui)) daConvincere.Add(abitante);
+            daConvincere.Sort((a, b) =>
+            {
+                double va = a.Sostegno(Lui) - a.Sostegno(Tu), vb = b.Sostegno(Lui) - b.Sostegno(Tu);
+                return va != vb ? vb.CompareTo(va) : a.Id.CompareTo(b.Id);
+            });
+            foreach (Abitante abitante in daConvincere)
+            {
+                if (Io.Tempo < Par.TempoAzione) break;
+                Prova(Azione.Parlare(Lui, abitante.Id));
+            }
+
+            return true;
+        }
+
+        // --- Fermento 5c: il rivale usa le novita' (con gli stessi costi, un cantiere alla volta) ---
+
+        /// <summary>
+        /// L'attivista: ti porta via un uomo se ne hai dove lo seguono, festa quando ha i crediti (nel suo isolato con meno
+        /// gente con lui), un collaboratore da 3 isolati, ripara cio' che e' bruciato. Centro sociale, mensa e volantini stanno in
+        /// <see cref="Costruisce"/> e <see cref="SiAllargaAttivista"/>; il sindacato nell'assemblea.
+        /// </summary>
+        private void NovitaAttivista()
+        {
+            // Prima la difesa: un tuo uomo dove lo seguono.
+            if (_p.UominiTotali(Tu) > 0 && Io.Denaro - Par.CostoPortareVia >= Par.CreditiRestantiNovitaRivale)
+                foreach (Isolato isolato in _p.Quartiere.Isolati)
+                    if (isolato.Uomini(Tu) > 0 && Prova(new Azione(Lui, TipoAzione.PortareViaUnUomo, isolato.Id))) break;
+
+            var miei = new List<Isolato>();
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (isolato.TenutoDa == Lui) miei.Add(isolato);
+
+            if (Io.Denaro - Par.CostoFesta >= Par.CreditiRestantiNovitaRivale)
+            {
+                miei.Sort((a, b) =>
+                {
+                    double qa = ConLui(a), qb = ConLui(b);
+                    return qa != qb ? qa.CompareTo(qb) : a.Id.CompareTo(b.Id);
+                });
+                foreach (Isolato isolato in miei)
+                    if (Prova(new Azione(Lui, TipoAzione.FestaDiQuartiere, isolato.Id))) break;
+            }
+
+            if (miei.Count >= Par.IsolatiCollaboratoreRivale)
+            {
+                bool nominato = false;
+                foreach (Isolato isolato in miei)
+                {
+                    foreach (Abitante abitante in isolato.Abitanti)
+                        if (_p.EMilitante(abitante, Lui)
+                            && Prova(new Azione(Lui, TipoAzione.NominareCollaboratore, abitante.Id, Quanti: (int)OrdineCollaboratore.Convincere)))
+                        {
+                            nominato = true;
+                            break;
+                        }
+
+                    if (nominato) break;
+                }
+            }
+
+            Ripara();
+        }
+
+        /// <summary>
+        /// La banda: un covo; una bancarella (o una bottega) in un suo isolato, poi segnata come copertura; un uomo dove hai
+        /// fatto festa la settimana scorsa, se confina con lei (la prossima festa rischia di essere rovinata); corrompe il
+        /// posto di polizia se ce n'e' uno aperto nei suoi isolati o accanto. Il pizzo sulle tue attivita' nei suoi isolati
+        /// viene gia' con il pizzo dell'isolato.
+        /// </summary>
+        private void NovitaBanda()
+        {
+            bool covo = false;
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                covo |= isolato.Edificio(TipoEdificio.Covo)?.Di == Lui;
+            if (!covo && !CantiereAperto() && Io.Denaro - _p.CostoDi(TipoAzione.Covo).Denaro >= Par.CreditiRestantiEdificioRivale)
+                foreach (Isolato isolato in _p.Quartiere.Isolati)
+                    if (isolato.TenutoDa == Lui && Prova(Azione.Costruisci(Lui, TipoAzione.Covo, isolato.Id))) break;
+
+            if (Par.CoperturaPossibile)
+            {
+                Attivita sua = null;
+                foreach (Attivita a in _p.TutteLeAttivita())
+                    if (a.Di == Lui && sua == null) sua = a;
+                if (sua == null && Io.Denaro - _p.CostoDi(TipoAzione.ApriBancarella).Denaro >= Par.CreditiRestantiNovitaRivale)
+                {
+                    foreach (Isolato isolato in _p.Quartiere.Isolati)
+                        if (isolato.TenutoDa == Lui
+                            && (Prova(Azione.ApriBancarella(Lui, isolato.Id)) || Prova(Azione.ApriBottega(Lui, isolato.Id))))
+                            break;
+                }
+                else if (sua != null && !sua.Copertura && sua.Pronta(_settimana))
+                    Prova(Azione.Copertura(Lui, sua.Isolato, sua.Id));
+            }
+
+            foreach (FattoLavori fatto in new List<FattoLavori>(_p.FattiLavori))
+            {
+                if (fatto.Tipo != TipoFattoLavori.Festa || fatto.Fazione != Tu || fatto.Settimana != _settimana - 1) continue;
+                Isolato isolato = _p.Quartiere.Isolati[fatto.Isolato];
+                if (isolato.TenutoDa != Lui && isolato.Uomini(Lui) == 0 && ConfinaConUnoMio(isolato.Id)) Porta(isolato, 1);
+            }
+
+            if (_p.PoliziaCorrottaDa != Lui && PoliziaCheDaFastidio()
+                && Io.Denaro - Par.CostoCorrompere >= Par.CreditiRestantiNovitaRivale)
+                Prova(Azione.Corrompere(Lui));
+            Ripara();
+        }
+
+        private bool PoliziaCheDaFastidio()
+        {
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (_p.Aperto(isolato, TipoEdificio.Polizia) && (isolato.TenutoDa == Lui || ConfinaConUnoMio(isolato.Id))) return true;
+            return false;
+        }
+
+        /// <summary>Ripara gli edifici e le attivita' sue bruciate.</summary>
+        private void Ripara()
+        {
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
+                foreach (Edificio e in isolato.Edifici)
+                    if (e.Di == Lui && e.Incendiato) Prova(Azione.RiparaEdificio(Lui, isolato.Id, e.Base));
+                foreach (Attivita a in isolato.Attivita)
+                    if (a.Di == Lui && a.Incendiata) Prova(Azione.RiparaAttivita(Lui, isolato.Id, a.Id));
+            }
+        }
+
+        private double ConLui(Isolato isolato)
+        {
+            int con = 0;
+            foreach (Abitante abitante in isolato.Abitanti)
+                if (_p.PosizioneDi(abitante).StaCon(Lui)) con++;
+            return (double)con / isolato.Abitanti.Count;
         }
 
         // --- Comune ---
@@ -627,7 +870,28 @@ namespace Taito.Simulazione
             a.Sostegno(Tu) != b.Sostegno(Tu) ? b.Sostegno(Tu).CompareTo(a.Sostegno(Tu)) : a.Id.CompareTo(b.Id);
 
         /// <summary>Solo azioni permesse: prima PuoFare, poi Esegui.</summary>
-        private bool Prova(Azione azione) =>
-            _p.PuoFare(azione) == MotivoRifiuto.Nessuno && _p.Esegui(azione).Fatta;
+        private bool Prova(Azione azione)
+        {
+            MotivoRifiuto motivo = _p.PuoFare(azione);
+            if (motivo == MotivoRifiuto.Nessuno) return _p.Esegui(azione).Fatta;
+            return ProvaIlPiccolo(azione, motivo);
+        }
+
+        /// <summary>
+        /// Fermento 1.0: l'intero non si puo' (crediti, tempo o spazio)? Il piccolo, se l'edificio ce l'ha. Senza
+        /// CaselleEPiccoli non si prova niente in piu'.
+        /// </summary>
+        private bool ProvaIlPiccolo(Azione intera, MotivoRifiuto motivo)
+        {
+            if (!Par.CaselleEPiccoli || intera.Da == Azione.Piccolo) return false;
+            if (motivo != MotivoRifiuto.DenaroInsufficiente && motivo != MotivoRifiuto.TempoInsufficiente
+                && motivo != MotivoRifiuto.LottiPieni && motivo != MotivoRifiuto.MetaOccupata)
+                return false;
+            bool haPiccolo = intera.Tipo == TipoAzione.ParcoConIVicini || intera.Tipo == TipoAzione.ParcoAPagamento
+                || Partita.Costruisce(intera.Tipo) && Partita.HaVersionePiccola(Partita.EdificioDi(intera.Tipo));
+            if (!haPiccolo) return false;
+            Azione piccola = intera with { Da = Azione.Piccolo };
+            return _p.PuoFare(piccola) == MotivoRifiuto.Nessuno && _p.Esegui(piccola).Fatta;
+        }
     }
 }

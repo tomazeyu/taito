@@ -18,7 +18,11 @@ namespace Taito.Gioco
         private readonly TextField _seme;
         private readonly Label _errore;
         private readonly Button _inizia;
-        private readonly Button _registro;
+
+        /// <summary>Fermento 6d: "Riprendi" e il messaggio se non si puo'.</summary>
+        private readonly Button _riprendi;
+        private readonly Label _messaggioRiprendi;
+        private readonly Button _registro, _incerti, _obiettivi, _muto;
         private readonly Button _voceSchermo;
         private bool? _tuttoSchermo;
 
@@ -72,6 +76,25 @@ namespace Taito.Gioco
             _errore = Testo("Il seme deve essere un numero intero.", "piccolo", "errore");
             scatola.Add(_errore);
 
+            // Fermento 3c: si puo' giocare vedendo tutto.
+            scatola.Add(Testo("Incerti", "sezione"));
+            _incerti = Pulsante("", () => { Avvio.IncertiNascosti = !Avvio.IncertiNascosti; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_incerti);
+
+            // Fermento 6e: volume di effetti e musica, e muto; valgono subito e si ricordano.
+            scatola.Add(Testo("Suoni", "sezione"));
+            VisualElement suoni = Blocco("riga", "riga-centrata", "scelte-menu");
+            suoni.Add(Cursore(Frasi.VoceEffetti, Suoni.VolumeEffetti, v => Suoni.VolumeEffetti = v));
+            suoni.Add(Cursore(Frasi.VoceMusica, Suoni.VolumeMusica, v => Suoni.VolumeMusica = v));
+            _muto = Pulsante("", () => { Suoni.Muto = !Suoni.Muto; _avvio.Suoni?.Applica(); Aggiorna(); }, "scelta-menu");
+            suoni.Add(_muto);
+            scatola.Add(suoni);
+
+            // Fermento 6a: gli obiettivi guidati si riaccendono da qui.
+            scatola.Add(Testo("Obiettivi", "sezione"));
+            _obiettivi = Pulsante("", () => { Avvio.ObiettiviAccesi = !Avvio.ObiettiviAccesi; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_obiettivi);
+
             scatola.Add(Testo("Registro", "sezione"));
             _registro = Pulsante("", () => { Avvio.RegistroAcceso = !Avvio.RegistroAcceso; Aggiorna(); }, "scelta-menu");
             scatola.Add(_registro);
@@ -86,6 +109,10 @@ namespace Taito.Gioco
 
             _inizia = Pulsante("Inizia", Inizia, "principale");
             scatola.Add(_inizia);
+            _riprendi = Pulsante("", Riprendi, "scelta-menu", "riprendi");
+            scatola.Add(_riprendi);
+            _messaggioRiprendi = Testo("", "piccolo", "errore");
+            scatola.Add(_messaggioRiprendi);
 #if !UNITY_EDITOR
             // Solo nel gioco compilato (T24): nell'Editor si esce da Play.
             scatola.Add(Pulsante("Esci", UnityEngine.Application.Quit, "scelta-menu", "esci"));
@@ -95,6 +122,11 @@ namespace Taito.Gioco
         /// <summary>Si apre con le scelte dell'ultima partita: lo stesso seme si rigioca subito.</summary>
         public void Apri()
         {
+            string riprendi = Avvio.VoceRiprendi();
+            _riprendi.text = riprendi ?? "";
+            Elementi.Mostra(_riprendi, riprendi != null);
+            _messaggioRiprendi.text = "";
+            Elementi.Mostra(_messaggioRiprendi, false);
             _seme.SetValueWithoutNotify(_avvio.Seme.ToString());
             Aggiorna();
         }
@@ -116,12 +148,38 @@ namespace Taito.Gioco
             for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", (int)_avvio.Rivale == i);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
+            bool incerti = Avvio.IncertiNascosti;
+            _incerti.text = Frasi.VoceIncerti(incerti);
+            _incerti.EnableInClassList("scelto", incerti);
+            _muto.text = Frasi.VoceMuto(Suoni.Muto);
+            _muto.EnableInClassList("scelto", Suoni.Muto);
+            _obiettivi.text = Frasi.VoceObiettivi(Avvio.ObiettiviAccesi);
+            _obiettivi.EnableInClassList("scelto", Avvio.ObiettiviAccesi);
             bool registro = Avvio.RegistroAcceso;
             _registro.text = registro ? "Registra la partita: sì" : "Registra la partita: no";
             _registro.EnableInClassList("scelto", registro);
             bool valido = int.TryParse(_seme.value, out _);
             Elementi.Mostra(_errore, !valido);
             _inizia.SetEnabled(valido);
+        }
+
+        private Slider Cursore(string nome, float valore, System.Action<float> cambia)
+        {
+            var cursore = new Slider(nome, 0f, 1f) { value = valore };
+            cursore.AddToClassList("cursore-suoni");
+            cursore.RegisterValueChangedCallback(e =>
+            {
+                cambia(e.newValue);
+                _avvio.Suoni?.Applica();
+            });
+            return cursore;
+        }
+
+        private void Riprendi()
+        {
+            string errore = _avvio.Riprendi();
+            _messaggioRiprendi.text = errore ?? "";
+            Elementi.Mostra(_messaggioRiprendi, errore != null);
         }
 
         private void Inizia()

@@ -79,7 +79,111 @@ namespace Taito.Simulazione
         QuotaFerma,
         NessunaRichiesta,
         GiaPromesso,
-        LottoOccupato
+        LottoOccupato,
+
+        /// <summary>Fermento 0.1: dopo aver abbassato la quota su richiesta, la quota alta resta bloccata.</summary>
+        QuotaAltaBloccata,
+
+        // Fermento parte 1
+        /// <summary>1.0: la meta' scelta per un intero non e' libera.</summary>
+        MetaOccupata,
+        /// <summary>1.0: questo edificio non ha la versione piccola (clinica, polizia).</summary>
+        SenzaVersionePiccola,
+        /// <summary>1.0: ampliare: non c'e' un piccolo da ampliare, o e' gia' in cantiere.</summary>
+        NienteDaAmpliare,
+        /// <summary>1.0: ampliare: la casella accanto non e' libera.</summary>
+        CasellaAccantoOccupata,
+        /// <summary>1.0: la clinica nasce solo da un ambulatorio intero.</summary>
+        AmbulatorioPiccolo,
+        /// <summary>1b: attivita' solo in isolati non del rivale.</summary>
+        IsolatoDelRivale,
+        /// <summary>1b: gia' due attivita' tue nell'isolato.</summary>
+        TroppeAttivita,
+        /// <summary>1b: una bancarella (o bottega) c'e' gia' qui.</summary>
+        AttivitaGiaPresente,
+        /// <summary>1b: l'attivita' non c'e', non e' tua o non si puo' fare con lei.</summary>
+        AttivitaNonValida,
+        /// <summary>1b: per crescere deve essere aperta da piu' settimane.</summary>
+        AttivitaTroppoGiovane,
+        /// <summary>1b: e' gia' al livello piu' alto o in cantiere.</summary>
+        AttivitaAlMassimo,
+        /// <summary>1b: con il rivale che tiene l'isolato non cresce.</summary>
+        AttivitaBloccata,
+        /// <summary>1c: nessun posto libero (o troppi clienti).</summary>
+        NessunPosto,
+        /// <summary>1c: lavora gia' (o e' gia' cliente) da qualche parte.</summary>
+        LavoraGia,
+        /// <summary>1c: non lavora per te.</summary>
+        NonLavoraPerTe,
+        /// <summary>1c: l'abitante non vive in quell'isolato.</summary>
+        AltroIsolato,
+        /// <summary>1e: nessuno sciopero li'.</summary>
+        NessunoSciopero,
+        /// <summary>1f: serve il pizzo da qualche parte per la copertura.</summary>
+        SenzaPizzo,
+        /// <summary>1g: c'e' gia' un prestito, siamo alla fine o la banca non presta piu'.</summary>
+        PrestitoNonPossibile,
+        /// <summary>1g: la banca vuole almeno un isolato tuo.</summary>
+        NessunIsolatoTuo,
+
+        // Fermento parte 2.
+        /// <summary>2a: la mensa solo dove la ricchezza e' bassa.</summary>
+        IsolatoTroppoRicco,
+        /// <summary>2a: il covo vuole 2 tuoi uomini li'.</summary>
+        UominiPerIlCovo,
+        /// <summary>2a: covo e posto di polizia non stanno nello stesso isolato.</summary>
+        CovoEPolizia,
+        /// <summary>2b: l'isolato e' gia' illuminato.</summary>
+        GiaIlluminato,
+        /// <summary>2c-2d, 2g: c'e' stata da poco (festa, volantini, un uomo portato via).</summary>
+        TroppoPresto,
+        /// <summary>2c: servono almeno 3 persone che stanno con te li'.</summary>
+        PocheConTe,
+        /// <summary>2e: deve essere un tuo militante o lavorare per te.</summary>
+        NonPuoCollaborare,
+        /// <summary>2e: hai gia' tutti i collaboratori che puoi avere.</summary>
+        TroppiCollaboratori,
+        /// <summary>2e: l'isolato ha gia' un collaboratore, o lui lo e' gia'.</summary>
+        GiaCollaboratore,
+        /// <summary>2e: non e' un tuo collaboratore.</summary>
+        NonECollaboratore,
+        /// <summary>2e: fa gia' quello.</summary>
+        OrdineGiaDato,
+        /// <summary>2f: una volta a settimana.</summary>
+        GiaFattoIncontrare,
+        /// <summary>2f: tutte e due devono conoscerti.</summary>
+        NonTiConoscono,
+        /// <summary>2f: almeno una deve stare con te.</summary>
+        NessunaStaConTe,
+        /// <summary>2f: stesso isolato o confinanti.</summary>
+        TroppoLontani,
+        /// <summary>2f: si conoscono gia'.</summary>
+        SiConosconoGia,
+        /// <summary>2f: una delle due ha gia' 8 conoscenti.</summary>
+        TroppiConoscenti,
+        /// <summary>2g: la banda rivale non ha uomini li'.</summary>
+        NessunUomoDelRivale,
+        /// <summary>2g: nessuno ti segue li'.</summary>
+        NessunoTiSegue,
+        /// <summary>2g: solo contro la banda.</summary>
+        SoloControLaBanda,
+
+        // Fermento parte 4.
+        /// <summary>4: non c'e' un posto di polizia aperto.</summary>
+        NessunaPolizia,
+        /// <summary>4: il posto e' gia' corrotto.</summary>
+        PoliziaGiaCorrotta,
+        /// <summary>4: niente di bruciato da riparare.</summary>
+        NienteDaRiparare,
+        /// <summary>4: per prendere un uomo bisogna averne gia' avuti.</summary>
+        MaiAvutoUomini,
+        /// <summary>4: deve gia' seguirti.</summary>
+        NonTiSegue,
+        /// <summary>4: la scelta non si puo' fare in questo momento della storia.</summary>
+        SceltaNonPossibile,
+
+        /// <summary>Fermento 5a: hai gia' tutti gli uomini che i tuoi isolati reggono.</summary>
+        TroppiUomini
     }
 
     /// <summary>
@@ -125,6 +229,9 @@ namespace Taito.Simulazione
 
         /// <summary>A6: l'altra fazione ha scoperto il testimone. Evento dell'assemblea: sei stato scoperto a screditarlo.</summary>
         public bool Scoperta { get; internal set; }
+
+        /// <summary>Fermento 2c, 2g: il tiro dell'azione (festa rovinata, uomo portato via), con la sua probabilita'.</summary>
+        public Tiro Tiro { get; internal set; }
 
         internal List<Variazione> ListaVariazioni => _variazioni;
 

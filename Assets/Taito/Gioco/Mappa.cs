@@ -330,7 +330,7 @@ namespace Taito.Gioco
 
             _previsioneSoldi = null;
             for (int i = 0; i < _blocchi.Count; i++)
-                _blocchi[i].Verso(ColoreBlocco(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
+                _blocchi[i].Verso(ColoreConBuio(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
             foreach (Pedina pedina in _pedine) pedina.Verso(AspettoNellaVista(pedina.Abitante));
 
@@ -341,6 +341,9 @@ namespace Taito.Gioco
             AggiornaParchi();
             AggiornaEdifici();
             AggiornaAspetti();
+            AggiornaLavoro();
+            AggiornaLavori();
+            AggiornaSituazioni();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
@@ -390,6 +393,7 @@ namespace Taito.Gioco
                 }
             }
 
+            AggiornaIncerti(); // fermento 3c
             _puntato = Targhe.IsolatoPuntato(_partita);
             if (_tratteggio == null)
             {
@@ -453,6 +457,8 @@ namespace Taito.Gioco
                 stella.Value.Bordo.transform.localPosition = sopra + dietro;
                 stella.Value.Bordo.transform.localRotation = verso;
             }
+
+            MettiIncerti(camera); // fermento 3c
         }
 
         /// <summary>In quanti passi si divide il giro dell'arco: la quota si arrotonda a 1/20.</summary>
@@ -548,6 +554,7 @@ namespace Taito.Gioco
             _tentativi.Clear();
             _parchi.Clear();
             SvuotaEdifici();
+            SvuotaFantasma();
             _aspetti.Clear();
             System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;

@@ -77,9 +77,11 @@ namespace Taito.Gioco
             dove.Add(Testo(Frasi.NomeVista(Vista.Paura).ToUpperInvariant(), "sezione"));
             dove.Add(Testo(Frasi.TitoloPauraScheda(DatiViste.Media(p, id, IdFazione.Rivale, Grandezza.Paura), p.Rivale), "piccolo"));
             IReadOnlyList<Abitante> abitanti = p.Quartiere.Isolati[id].Abitanti;
-            int piegati = abitanti.Count(a => p.PosizioneDi(a).Tipo == TipoPosizione.SiPiega);
-            int divisi = abitanti.Count(a => p.PosizioneDi(a).Tipo == TipoPosizione.Diviso && DatiViste.PerPaura(p, a));
-            dove.Add(Testo($"Si piegano {piegati}, divisi per paura {divisi}, su {abitanti.Count}.", "piccolo", "attenuato"));
+            int piegati = abitanti.Count(a => !p.Incerto(a) && p.PosizioneDi(a).Tipo == TipoPosizione.SiPiega);
+            int divisi = abitanti.Count(a => !p.Incerto(a) && p.PosizioneDi(a).Tipo == TipoPosizione.Diviso && DatiViste.PerPaura(p, a));
+            int incerti = Visti.Incerti(p, id); // fermento 3c
+            string altri = incerti > 0 ? $", {Frasi.IncertiQui(incerti)}" : "";
+            dove.Add(Testo($"Si piegano {piegati}, divisi per paura {divisi}{altri}, su {abitanti.Count}.", "piccolo", "attenuato"));
             // Parte 4: il posto di polizia aperto qui.
             if (p.Parametri.PoliziaPossibile && p.Aperto(p.Quartiere.Isolati[id], TipoEdificio.Polizia))
                 dove.Add(Testo($"Qui c'è il posto di polizia: la paura cala di {Frasi.Numero(p.Parametri.CaloPauraPolizia)} in più a settimana, verso tutti.", "piccolo"));
@@ -111,7 +113,7 @@ namespace Taito.Gioco
         {
             dove.Add(Testo(Frasi.NomeVista(Vista.Legami).ToUpperInvariant(), "sezione"));
             int cerchi = p.Quartiere.Isolati[id].Abitanti.Count(a => DatiViste.PassaparolaGiaArriva(p, a.Id));
-            bool tutti = p.Quartiere.Isolati[id].Abitanti.All(a => p.PosizioneDi(a).Segue(Tu));
+            bool tutti = p.Quartiere.Isolati[id].Abitanti.All(a => p.PosizioneVista(a).Segue(Tu));
             dove.Add(Testo(tutti ? "Qui ti seguono tutti." : cerchi == 0 ? "Qui il passaparola verso di te non arriva ancora a nessuno."
                 : $"Qui il passaparola verso di te arriva già a {cerchi} {(cerchi == 1 ? "persona" : "persone")} che non ti {(cerchi == 1 ? "segue" : "seguono")}.", "piccolo"));
             (int Abitante, int Altri)? stella = DatiViste.Stella(p, id);

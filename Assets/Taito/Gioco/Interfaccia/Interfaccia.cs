@@ -29,6 +29,7 @@ namespace Taito.Gioco
         private VisualElement _gioco, _destra, _evento, _fine;
         private Label _rigaMano;
         private AvvisoDelConto _conto;
+        private AvvisoElezioni _elezioni;
         private AnteprimaSullaMappa _anteprima;
         private Label _stipendi;
         private BarraInAlto _barra;
@@ -52,7 +53,13 @@ namespace Taito.Gioco
         private PrimaVoce _primaVoce;
 
         /// <summary>Parte 4: il menu dei lotti e il pannello Bilancio.</summary>
-        private FinestraLotto _menuLotto;
+        private SchedaLotto _menuLotto;
+
+        /// <summary>Fermento 6a-6c: obiettivo guidato, avvisi, grafici.</summary>
+        private RiquadroObiettivo _obiettivo;
+        private PannelloAvvisi _avvisi;
+        private PannelloGrafici _grafici;
+        private readonly UditoDellaPartita _udito = new UditoDellaPartita();
         private PannelloBilancio _bilancio;
         private int? _isolatoMenu;
 
@@ -105,6 +112,7 @@ namespace Taito.Gioco
             _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
+            _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
             _stipendi = Testo("", "avviso-stipendi");
             radice.Q("riga-mano-contenitore").Add(_stipendi);
             Mostra(_stipendi, false);
@@ -112,6 +120,7 @@ namespace Taito.Gioco
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
             _azioni.ApriGuida = tipo => _guida.Apri(tipo);
+            _azioni.Fai = Fai;
             // Parte 1: la striscia delle viste sopra la mappa (al posto del pulsante Qualita'), domanda e legenda.
             _viste = new StrisciaViste(radice.Q("riga-mano-contenitore"), _rigaMano, radice.Q("centro"), _suggerimento,
                 () => _avvio.Partita, ScegliVista);
@@ -121,18 +130,22 @@ namespace Taito.Gioco
             _primaVoce = new PrimaVoce(radice.Q("centro"));
             // Parte 4: bilancio in cima alla colonna di sinistra, menu dei lotti sopra la mappa.
             _bilancio = new PannelloBilancio(sinistra, SelezionaIsolato);
-            _barra.ApriBilancio = () =>
-            {
-                _bilancio.ApriOChiudi();
-                _versione = -1;
-            };
-            _menuLotto = new FinestraLotto(sopra, () => _avvio.Partita, Fai, _suggerimento);
+            _barra.ApriBilancio = ApriBilancio;
+            // Fermento 6: avvisi sopra il bilancio, obiettivo sulla mappa, grafici sopra tutto.
+            _avvisi = new PannelloAvvisi(sinistra, SelezionaIsolato, () => { if (!_bilancio.Aperto) ApriBilancio(); });
+            _obiettivo = new RiquadroObiettivo(radice.Q("centro"));
+            _grafici = new PannelloGrafici(sopra, _avvio);
+            // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.
+            _menuLotto = new SchedaLotto(Fai, RidisegnaOra, _suggerimento, () => _avvio.NomiAbitanti);
             _selezione.LottoCliccato += ApriMenuLotto;
             _schedaIsolato.ApriLotto = ApriMenuLottoSullaMappa;
             _selezione.EscPrima = () =>
             {
+                if (_grafici.Chiudi()) return true;
+                if (_azioni.ChiudiAltro()) return true;
                 if (!_menuLotto.Aperta) return false;
                 _menuLotto.Chiudi();
+                RidisegnaOra();
                 return true;
             };
             // T33: tutto schermo o finestra, accanto alla guida.
@@ -140,10 +153,17 @@ namespace Taito.Gioco
             schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
             _suggerimento.Collega(schermo, () => Frasi.PulsanteSchermo(_avvio.Schermo.TuttoSchermo, Schermo.Attivo));
             radice.Q("barra").Add(schermo);
+            Button esci = Pulsante(Frasi.PulsanteSalvaEdEsci, () => _avvio.SalvaEdEsci(), "velocita", "pulsante-esci"); // fermento 6d
+            _suggerimento.Collega(esci, () => Frasi.SpiegaSalvaEdEsci);
+            radice.Q("barra").Add(esci);
+            Button grafici = Pulsante(Frasi.PulsanteGrafici, _grafici.ApriOChiudi, "velocita", "pulsante-grafici");
+            _suggerimento.Collega(grafici, () => Frasi.SpiegaGrafici);
+            radice.Q("barra").Add(grafici);
             Button guida = Pulsante("?", _guida.ApriOChiudi, "velocita", "pulsante-guida");
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
             _selezione.Rifiutato += Rifiuto;
+            _selezione.PrimaPersonaScelta += PrimaPersona;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
             _anteprima = new AnteprimaSullaMappa(radice.Q("reazioni"), _mappa);
@@ -177,6 +197,7 @@ namespace Taito.Gioco
         {
             if (_avvio.Partita == null) return;
             if (vista == Vista.Qualita && !_avvio.Partita.Parametri.QualitaEMerito) return;
+            _obiettivo.Contesto.VisteUsate.Add(vista);
             _mappa.MostraVista(vista);
             RidisegnaOra();
         }
@@ -203,34 +224,37 @@ namespace Taito.Gioco
             if (_avvio != null) _avvio.DopoUnaMossa -= Reagisci;
             if (_avvio != null) _avvio.NuoviArchi -= NuoviArchi;
             if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
+            if (_selezione != null) _selezione.PrimaPersonaScelta -= PrimaPersona;
             if (_selezione != null) _selezione.LottoCliccato -= ApriMenuLotto;
         }
 
-        /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta: il menu accanto al lotto sulla mappa.</summary>
-        private void ApriMenuLottoSullaMappa(int isolato, int lotto)
-        {
-            IPanel pannello = _documento.rootVisualElement.panel;
-            if (pannello == null || _camera == null || _avvio.Partita == null) return;
-            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroLotto(isolato, lotto), _camera));
-            _isolatoMenu = isolato;
-        }
+        /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta. Fermento 0.2: il menu nella colonna di destra.</summary>
+        private void ApriMenuLottoSullaMappa(int isolato, int lotto) => ApriMenuLotto(isolato, lotto);
 
-        /// <summary>Parte 4: clic su un lotto: il menu accanto al punto del clic.</summary>
+        /// <summary>Clic su un lotto: il menu nella colonna di destra, che lascia libera la mappa.</summary>
         private void ApriMenuLotto(int isolato, int lotto)
         {
-            IPanel pannello = _documento.rootVisualElement.panel;
-            if (pannello == null || _avvio.Partita == null) return;
-            Vector2 schermo = _selezione.PuntoMouse;
-            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(schermo.x, Screen.height - schermo.y)));
+            if (_avvio.Partita == null) return;
+            _menuLotto.Apri(isolato, lotto);
             _isolatoMenu = isolato;
+            RidisegnaOra();
         }
 
         /// <summary>Un clic non valido con l'azione in mano: il motivo sopra il bersaglio, come le reazioni.</summary>
+        /// <summary>Fermento 2f: scelta la prima persona, si apre la vista Legami e si dice che cosa fare.</summary>
+        private void PrimaPersona(int id)
+        {
+            if (_avvio.Partita == null) return;
+            ScegliVista(Vista.Legami);
+            MostraReazione(new Reazione(true, id, Frasi.SceglieLaSeconda));
+        }
+
         private void Rifiuto(ClicMano clic)
         {
             Partita p = _avvio.Partita;
             if (p == null || !_selezione.Mano.Tipo.HasValue) return;
             MostraReazione(new Reazione(clic.SuAbitante, clic.Id, Frasi.RifiutoAzione(_selezione.Mano.Tipo.Value, clic.Motivo, p)));
+            _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
         }
 
         private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
@@ -279,6 +303,7 @@ namespace Taito.Gioco
                 if (inMenu)
                 {
                     _guida.Chiudi();
+                    _grafici.Chiudi();
                     _menu.Apri();
                     _reazioni.Svuota();
                     _archi.Svuota();
@@ -290,7 +315,10 @@ namespace Taito.Gioco
                 _versione = -1;
             }
 
+            _obiettivo.Aggiorna(_avvio.Partita, _avvio.Versione, _avvio.Fase == FaseGioco.InPartita);
             if (_avvio.Fase == FaseGioco.Menu || _avvio.Partita == null) return;
+            _obiettivo.Contesto.GraficiAperti = _grafici.MaiAperto;
+            _azioni.Indicata = _obiettivo.Indica;
 
             _barra.TempoPrevisto = _selezione.StatoMano == StatoMano.Attiva && _selezione.Mano.Tipo.HasValue ? _avvio.Partita.CostoDi(_selezione.Mano.Tipo.Value).Tempo : 0;
             _barra.Aggiorna();
@@ -306,8 +334,19 @@ namespace Taito.Gioco
                 _documento.rootVisualElement.panel);
             _primaVoce.Aggiorna(_avvio.Partita);
             // Parte 4: il menu del lotto si chiude se si seleziona altro o durante un evento.
-            if (_menuLotto.Aperta && (_selezione.Isolato != _isolatoMenu || _avvio.Orologio.Motivo == MotivoPausa.Evento)) _menuLotto.Chiudi();
-            _menuLotto.Aggiorna(_avvio.Versione, _centro.worldBound);
+            if (_menuLotto.Aperta && (_selezione.Isolato != _isolatoMenu || _selezione.Abitante.HasValue
+                                      || _avvio.Orologio.Motivo == MotivoPausa.Evento))
+            {
+                _menuLotto.Chiudi();
+                RidisegnaOra();
+            }
+
+            VoceLotto puntata = _menuLotto.Aperta ? _menuLotto.Puntata : null;
+            bool costruisce = puntata != null && (System.Array.IndexOf(MenuDelLotto.DaCostruire, puntata.Voce.Tipo) >= 0
+                                                  || puntata.Voce.Tipo == TipoAzione.ClinicaConIVicini
+                                                  || puntata.Voce.Tipo == TipoAzione.ClinicaAPagamento);
+            _mappa.Fantasma(_menuLotto.Isolato, _menuLotto.Lotto, costruisce ? Partita.EdificioDi(puntata.Voce.Tipo) : null,
+                costruisce && puntata.Voce.Azione.EPiccolo);
             if (_bilancio.DaRifare) _bilancio.Ridisegna(_avvio.Partita, _avvio.Crediti);
             if (_partitaArchi != _avvio.Partita)
             {
@@ -343,7 +382,15 @@ namespace Taito.Gioco
             };
             Vista? vista = StrisciaViste.DaiTasti(i => tastiera[tasti[i]].wasPressedThisFrame);
             if (vista.HasValue) ScegliVista(vista.Value);
-            if (tastiera.f9Key.wasPressedThisFrame) _bilancio.ApriOChiudi();
+            if (tastiera.f9Key.wasPressedThisFrame) ApriBilancio();
+            if (tastiera.f10Key.wasPressedThisFrame) _grafici.ApriOChiudi(); // fermento 6c
+        }
+
+        private void ApriBilancio()
+        {
+            _bilancio.ApriOChiudi();
+            if (_bilancio.Aperto) _obiettivo.Contesto.BilancioAperto = true;
+            _versione = -1;
         }
 
         /// <summary>Per gli strumenti: ridisegna subito, senza aspettare il fotogramma dopo.</summary>
@@ -363,8 +410,12 @@ namespace Taito.Gioco
             FinestraEvento.Ridisegna(_evento, _avvio, _avvio.NomiAbitanti);
             _cronaca.Ridisegna(_avvio.Cronaca, _evento.style.display.value == DisplayStyle.None ? null : _evento);
             _mappa.Evidenzia(_avvio.Orologio.Motivo == MotivoPausa.Evento ? p.EventoInAttesa?.Isolati : null);
-            FineDellaPartita.Ridisegna(_fine, _avvio);
+            FineDellaPartita.Ridisegna(_fine, _avvio, _grafici.Apri);
+            _avvisi.Ridisegna(p, _avvio.Crediti?.Previsione, _avvio.Fase == FaseGioco.InPartita);
+            // Fermento 6e: i suoni di quello che e' cambiato (isolati, cantieri, eventi, avvisi, crediti).
+            foreach (Suono suono in _udito.Osserva(p, _avvisi.Ultimi.Count)) _avvio.Suoni?.Suona(suono);
             _conto.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
+            _elezioni.Ridisegna(_avvio.Fase == FaseGioco.InPartita ? p : null);
             // T28: prima dello scatto, se gli stipendi non bastano.
             string stipendi = _avvio.Fase == FaseGioco.InPartita && _avvio.Crediti != null
                 ? Frasi.StipendiNonPagabili(_avvio.Crediti.Previsione, _avvio.Partita.Fazione(IdFazione.Giocatore).UominiNonAssegnati) : null;
@@ -374,7 +425,11 @@ namespace Taito.Gioco
 
         private void Scheda(Partita p)
         {
-            if (_selezione.Abitante.HasValue)
+            if (_menuLotto.Aperta)
+            {
+                _menuLotto.Ridisegna(_destra, p);
+            }
+            else if (_selezione.Abitante.HasValue)
             {
                 SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
             }
@@ -403,7 +458,7 @@ namespace Taito.Gioco
             Mostra(_rigaMano, tipo.HasValue);
             if (!tipo.HasValue) return;
             bool attesa = _selezione.StatoMano == StatoMano.InAttesa;
-            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa, _avvio.Partita) : Frasi.ComeUsare(tipo.Value);
+            _rigaMano.text = attesa ? Frasi.InAttesa(tipo.Value, _selezione.MotivoAttesa, _avvio.Partita) : Frasi.ComeUsare(tipo.Value, _selezione.Mano.Prima.HasValue);
             _rigaMano.EnableInClassList("attesa", attesa);
         }
 
@@ -432,7 +487,8 @@ namespace Taito.Gioco
                 _versioneRiquadro = _avvio.Versione;
                 _versioneManoRiquadro = _selezione.Mano.Versione;
                 // T29: l'anteprima si calcola qui, solo quando cambiano bersaglio, mano o partita.
-                _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
+                _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo,
+                    _selezione.Mano.Prima);
                 _anteprima.Mostra(_ultimaDescrizione?.Anteprima, _avvio.Partita);
                 _mappa.MostraDoveArrivaLaVoce(DoveArrivaLaVoce(_avvio.Partita, isolato, _selezione.Mano.Tipo));
             }
@@ -505,7 +561,12 @@ namespace Taito.Gioco
             return e.ClinicaInCantiere(settimana) ? Frasi.CartellinoEdificio(TipoEdificio.Clinica, e.ClinicaProntaDa - settimana) : null;
         }
 
-        private void Fai(Azione azione) => _avvio.Esegui(azione);
+        private void Fai(Azione azione)
+        {
+            // Fermento 2f: dalla scheda si sceglie solo la prima persona; la seconda sulla mappa.
+            if (azione.Tipo == TipoAzione.FarIncontrare && azione.Da < 0) _selezione.IniziaIncontro(azione.Bersaglio);
+            else _avvio.Esegui(azione);
+        }
 
         /// <summary>
         /// Di quanto la targa scende verso il davanti dell'isolato (-z) dallo spigolo del blocco verso la telecamera (T22).

@@ -9,7 +9,13 @@ namespace Taito.Simulazione
         DenunciaScoperta,
 
         /// <summary>§3.4: scontro tra uomini. La probabilita' e' quella che vinca chi agisce.</summary>
-        Scontro
+        Scontro,
+
+        /// <summary>Fermento 2c: la banda rovina la festa. La probabilita' e' quella che succeda.</summary>
+        FestaRovinata,
+
+        /// <summary>Fermento 2g: l'uomo lascia la banda. La probabilita' e' quella che riesca.</summary>
+        PortareViaUnUomo
     }
 
     /// <summary>Una parte dell'azione che dipende da un tiro: che cosa e con che probabilita', mai come andra'.</summary>
@@ -79,7 +85,7 @@ namespace Taito.Simulazione
         public Anteprima Anteprima(Azione azione)
         {
             MotivoRifiuto motivo = PuoFare(azione ?? throw new ArgumentNullException(nameof(azione)));
-            (int tempo, int denaro) = Costo(azione.Tipo);
+            (int tempo, int denaro) = Costo(azione);
             if (motivo != MotivoRifiuto.Nessuno)
                 return new Anteprima(motivo, tempo, denaro, new List<Variazione>(), new List<int>(), new List<CambioDiPosizione>(),
                     new List<DifesaNuova>(), null);
@@ -107,6 +113,14 @@ namespace Taito.Simulazione
                 int miei = scontro.Vincitore == azione.Chi ? scontro.UominiVincitore : scontro.UominiPerdente;
                 int suoi = scontro.Vincitore == azione.Chi ? scontro.UominiPerdente : scontro.UominiVincitore;
                 tiro = new Tiro(TipoTiro.Scontro, ProbabilitaDiVincereLoScontro(miei, suoi), scontro.Isolato);
+            }
+            else if ((esitoBasso.Tiro ?? esitoAlto.Tiro) != null)
+            {
+                tiro = esitoBasso.Tiro ?? esitoAlto.Tiro; // fermento 2c, 2g
+            }
+            else if (azione.Tipo == TipoAzione.FestaDiQuartiere)
+            {
+                tiro = null; // fermento 2c: a caso solo chi fa conoscenza, non come va la festa
             }
             else
             {
@@ -193,7 +207,8 @@ namespace Taito.Simulazione
                 isolati[i] = o.Quartiere.Isolati[i].Copia(nuovi);
             }
 
-            Quartiere = new Quartiere(isolati, abitanti, o.Quartiere.Rete);
+            // Fermento 2: la rete puo' cambiare (legami nuovi): con le regole della parte 2 la copia ha la sua.
+            Quartiere = new Quartiere(isolati, abitanti, o.Parametri.Lavori || o.Parametri.StoriePossibili ? o.Quartiere.Rete.Copia() : o.Quartiere.Rete);
             _fazioni = new Fazione[o._fazioni.Length];
             for (int i = 0; i < _fazioni.Length; i++) _fazioni[i] = o._fazioni[i].Copia();
             Cause = o.Cause.Copia();
@@ -202,6 +217,11 @@ namespace Taito.Simulazione
             _voci.AddRange(o._voci);
             _vociDelParco.AddRange(o._vociDelParco);
             CopiaLaParte3(o);
+            CopiaIlFermento(o, dado);
+            CopiaLaParte2(o, dado);
+            CopiaLaParte4(o, dado);
+            CopiaLaParte5(o);
+            IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

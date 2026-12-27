@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Taito.Simulazione;
 
@@ -41,7 +42,7 @@ namespace Taito.Gioco
             if (tipo == TipoAzione.OrganizzareLaDifesa && a.Difesa != null && a.Difesa.Respinta)
             {
                 testo.Add(LoStessoDellaRespinta(a, azione, partita));
-                testo.AddRange(CambiDiPosizione(a, rivale));
+                testo.AddRange(CambiDiPosizione(a, partita));
                 return string.Join(" ", testo);
             }
 
@@ -90,7 +91,7 @@ namespace Taito.Gioco
                 else if (parti.Count > 0) testo.Add($"{Persone(persone.Count)}, {string.Join(", ", parti)}, {costo}.");
                 else
                 {
-                    bool alMassimo = persone.TrueForAll(id => partita.Quartiere.Abitanti[id].Sostegno(IdFazione.Giocatore) >= 99.95);
+                    bool alMassimo = persone.TrueForAll(id => Visti.Valore(partita, partita.Quartiere.Abitanti[id], Simulazione.Grandezza.Sostegno, IdFazione.Giocatore) >= 99.95);
                     testo.Add($"{Persone(persone.Count)}, ma nessuno cambia{(alMassimo ? ": hanno già il sostegno al massimo" : "")}. {Maiuscola(costo)}.");
                 }
             }
@@ -101,9 +102,13 @@ namespace Taito.Gioco
             }
 
             if (tipo == TipoAzione.OrganizzareLaDifesa) testo.Add(Protezione(a, azione.Bersaglio, partita));
-            testo.AddRange(CambiDiPosizione(a, rivale));
+            testo.AddRange(CambiDiPosizione(a, partita));
             if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.Scontro)
                 testo.Add($"Scontro tra uomini: vinci con probabilità {Percento(a.Tiro.Probabilita)}. Il resto dipende da come va.");
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.FestaRovinata)
+                testo.Add($"{Percento(a.Tiro.Probabilita)} che la banda la rovini: allora metà effetto e paura della banda +{Numero(partita.Parametri.PauraFestaRovinata)}; il conto sopra è quello sicuro.");
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
+                testo.Add(EsitiPortareVia(a.Tiro.Probabilita, azione.Bersaglio, partita));
             return string.Join(" ", testo);
         }
 
@@ -122,8 +127,10 @@ namespace Taito.Gioco
         private static string DelRivale(TipoRivale rivale) => rivale == TipoRivale.BandaDelMercato ? "della banda" : "dell'attivista rivale";
 
         /// <summary>"Una persona comincia a seguirti.", "3 persone passano con la banda."</summary>
-        private static List<string> CambiDiPosizione(Anteprima a, TipoRivale rivale)
+        /// Fermento 3c: degli incerti non si dice se cambiano, solo che non si sa.
+        private static List<string> CambiDiPosizione(Anteprima a, Partita partita)
         {
+            TipoRivale rivale = partita.Rivale;
             const IdFazione tu = IdFazione.Giocatore, lui = IdFazione.Rivale;
             string ilRivale = IlRivale(rivale);
             var gruppi = new List<(string Uno, string Tanti, int Quanti)>();
@@ -136,6 +143,7 @@ namespace Taito.Gioco
 
             foreach (CambioDiPosizione c in a.Cambi)
             {
+                if (partita.Incerto(partita.Quartiere.Abitanti[c.IdAbitante])) continue;
                 if (c.Dopo.Segue(tu) && !c.Prima.Segue(tu)) Conta("comincia a seguirti", "cominciano a seguirti");
                 else if (c.Dopo.SiPiega(tu) && !c.Prima.SiPiega(tu)) Conta("comincia a piegarsi a te", "cominciano a piegarsi a te");
                 else if (c.Prima.StaCon(tu) && !c.Dopo.StaCon(tu)) Conta("smette di stare con te", "smettono di stare con te");
@@ -147,6 +155,8 @@ namespace Taito.Gioco
             var frasi = new List<string>();
             foreach ((string uno, string tanti, int quanti) in gruppi)
                 frasi.Add(quanti == 1 ? $"Una persona {uno}." : $"{quanti} persone {tanti}.");
+            int incerti = PersoneDellAnteprima(a).Count(id => partita.Incerto(partita.Quartiere.Abitanti[id]));
+            if (incerti > 0) frasi.Add(incerti == 1 ? "Di 1 incerto non si sa se cambia posizione." : $"Di {incerti} incerti non si sa se cambiano posizione.");
             return frasi;
         }
 

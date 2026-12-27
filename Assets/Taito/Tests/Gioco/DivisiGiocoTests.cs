@@ -70,6 +70,7 @@ namespace Taito.Gioco.Tests
         public void ControLaBanda_LeFrasiDiPrima()
         {
             var g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), null, new ParametriSimulazione());
+            g.P.IncertiNascosti = false; // fermento 3c: le frasi dei divisi si vedono senza incerti
             int divisi = 0;
             g.DopoOgniPasso = p =>
             {

@@ -78,7 +78,36 @@ namespace Taito.Simulazione.Tests
         BandaQuotaNessuna,
 
         /// <summary>Parte 3: BandaCostruttrice che cambia la quota come AttivistaQuotaVariabile.</summary>
-        BandaQuotaVariabile
+        BandaQuotaVariabile,
+
+        /// <summary>
+        /// Fermento 5d: AttivistaCostruttore con le novita': centro sociale e mensa, una festa, volantini nel primo
+        /// bersaglio, un collaboratore, gli scioperi.
+        /// </summary>
+        AttivistaFermento,
+
+        /// <summary>Fermento 5d: la banda che costruisce davvero, con covo, copertura e corruzione.</summary>
+        BandaFermento,
+
+        /// <summary>Fermento 5d: l'imprenditore (attivita' di tutti e due i rami, assunzioni, clienti, aiuti).</summary>
+        Imprenditore,
+
+        /// <summary>Fermento 5d, il misto: AttivistaFermento che apre attivita' nei suoi isolati e assume.</summary>
+        AttivistaImprenditore,
+
+        /// <summary>Fermento 5d, varianti: nessuna deve essere sempre la migliore.</summary>
+        AttivistaFermentoQuotaAlta,
+        AttivistaVolantiniOvunque,
+        AttivistaCollaboratoriOvunque,
+        AttivistaStessoEdificio,
+        AttivistaSoloPiccoli,
+        AttivistaSoloInteri,
+        ImprenditoreCommercio,
+        ImprenditoreArtigianato,
+
+        /// <summary>Fermento 5d: AttivistaFermento e BandaFermento che non costruiscono edifici (per il vantaggio di chi costruisce).</summary>
+        AttivistaNonCostruisce,
+        BandaNonCostruisce
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -91,7 +120,7 @@ namespace Taito.Simulazione.Tests
     /// Il giocatore segue un copione; il rivale agisce con le sue priorita' (§4), o resta fermo se richiesto.
     /// Agli eventi si risponde con la scelta gratuita.
     /// </summary>
-    internal static class Copioni
+    internal static partial class Copioni
     {
         private const IdFazione Io = IdFazione.Giocatore;
         private const IdFazione Lui = IdFazione.Rivale;
@@ -214,6 +243,7 @@ namespace Taito.Simulazione.Tests
         internal static void GiocaLaSettimana(Partita p, Copione copione)
         {
             List<Isolato> bersagli = Bersagli(p);
+            if (GiocaFermento(p, copione, bersagli)) return;
             switch (copione)
             {
                 case Copione.SoloA1:
@@ -338,8 +368,8 @@ namespace Taito.Simulazione.Tests
         {
             Fazione io = p.Fazione(Io);
             if (io.Sospetto >= 50) p.Esegui(Azione.ComprareIlSilenzio(Io));
-            while (io.Tempo > 0 && io.Denaro >= p.Parametri.CostoUomo + 2 * p.Parametri.StipendioUomo * (p.UominiTotali(Io) + 1))
-                p.Esegui(Azione.Reclutare(Io));
+            while (io.Tempo > 0 && io.Denaro >= p.Parametri.CostoUomo + 2 * p.Parametri.StipendioUomo * (p.UominiTotali(Io) + 1)
+                   && p.Esegui(Azione.Reclutare(Io)).Fatta) { } // fermento 5a: si ferma al limite degli uomini
 
             Mantieni(p, soloDovePiegati: false);
 
@@ -388,8 +418,8 @@ namespace Taito.Simulazione.Tests
 
             // La prudente tiene da parte una B6 e due settimane di stipendi, la furba una settimana sola.
             int settimaneStipendi = furba ? 1 : 2;
-            while (io.Tempo > 0 && io.Denaro >= par.CostoUomo + par.CostoSilenzio + settimaneStipendi * par.StipendioUomo * (p.UominiTotali(Io) + 1))
-                p.Esegui(Azione.Reclutare(Io));
+            while (io.Tempo > 0 && io.Denaro >= par.CostoUomo + par.CostoSilenzio + settimaneStipendi * par.StipendioUomo * (p.UominiTotali(Io) + 1)
+                   && p.Esegui(Azione.Reclutare(Io)).Fatta) { } // fermento 5a
 
             // La furba entra dove c'e' l'altro solo con piu' uomini di lui.
             bool Entra(Isolato b) => !furba || b.Uomini(Lui) == 0 || b.Uomini(Io) + io.UominiNonAssegnati > b.Uomini(Lui);
@@ -470,6 +500,7 @@ namespace Taito.Simulazione.Tests
 
             bool Prova(Azione azione)
             {
+                if (Escluso(azione)) return false; // fermento 5d: per le misure
                 if (p.PuoFare(azione) != MotivoRifiuto.Nessuno || io.Denaro - p.CostoDi(azione.Tipo).Denaro < tiene) return false;
                 return p.Esegui(azione).Fatta;
             }

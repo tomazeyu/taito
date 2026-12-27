@@ -12,16 +12,24 @@ namespace Taito.Gioco
     {
         public const string Partite = "-partite";
 
+        /// <summary>Fermento 6d: <c>-salvataggio &lt;cartella&gt;</c>, dove sta il salvataggio (per le prove: non toccano quello vero).</summary>
+        public const string CartellaDelSalvataggio = "-salvataggio";
+
         /// <summary>
         /// La cartella data con <c>-partite</c>, come percorso completo; null se l'argomento manca o non ha valore
         /// (allora vale il percorso di sempre). Il percorso puo' avere spazi: arriva gia' intero dalla riga di comando.
         /// </summary>
-        public static string CartellaPartite(IReadOnlyList<string> argomenti)
+        public static string CartellaPartite(IReadOnlyList<string> argomenti) => Cartella(argomenti, Partite);
+
+        /// <summary>Fermento 6d: la cartella data con <c>-salvataggio</c>, o null.</summary>
+        public static string CartellaSalvataggio(IReadOnlyList<string> argomenti) => Cartella(argomenti, CartellaDelSalvataggio);
+
+        private static string Cartella(IReadOnlyList<string> argomenti, string nome)
         {
             if (argomenti == null) return null;
             for (int i = 0; i < argomenti.Count; i++)
             {
-                if (!string.Equals(argomenti[i], Partite, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(argomenti[i], nome, StringComparison.OrdinalIgnoreCase)) continue;
                 if (i + 1 >= argomenti.Count) return null;
                 string cartella = argomenti[i + 1]?.Trim().Trim('"');
                 if (string.IsNullOrEmpty(cartella) || cartella.StartsWith("-", StringComparison.Ordinal)) return null;

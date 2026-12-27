@@ -188,6 +188,16 @@ namespace Taito.Gioco
         }
 
         /// <summary>
+        /// Fermento 6d: la partita e' stata ripresa da un salvataggio. Le righe prima di questa sono le mosse rigiocate
+        /// (tutte con t = 0); da qui in poi si gioca di nuovo. Il file si rigioca come sempre.
+        /// </summary>
+        public void Ripresa(Partita p, int mosse, double t, int vel)
+        {
+            if (!Attivo || Chiuso) return;
+            Scrivi(Riga("ripresa", p, t, vel).Campo("mosse", mosse));
+        }
+
+        /// <summary>
         /// Chiude il registro: la situazione vera e poi "fine" (partita finita) o "interrotta".
         /// Una volta sola, anche se lo chiedono sia l'uscita dal gioco sia la distruzione dell'oggetto.
         /// </summary>
@@ -316,6 +326,7 @@ namespace Taito.Gioco
                     .Campo("lottoParco", isolato.LottoParco)
                     .Campo("quota", isolato.Quota.ToString())
                     .Campo("quotaScelta", isolato.QuotaScelta.ToString())
+                    .Campo("quotaAltaBloccataFino", isolato.QuotaAltaBloccataFinoA)
                     .Campo("edifici", DegliEdifici(isolato, p.SettimanaInCorso)));
             }
 

@@ -17,7 +17,7 @@ namespace Taito.Gioco
         private readonly Avvio _avvio;
         private readonly VisualElement _fondo, _corpo;
         private readonly ScrollView _scorre;
-        private readonly Button[] _schede = new Button[4];
+        private readonly Button[] _schede = new Button[Frasi.SchedeGuida.Length];
         private readonly Dictionary<TipoAzione, VisualElement> _voci = new Dictionary<TipoAzione, VisualElement>();
         private int _scheda;
 
@@ -112,12 +112,29 @@ namespace Taito.Gioco
                         _corpo.Add(Testo("DAL MENU DEI LOTTI E DALLA SCHEDA", "sezione"));
                         foreach (TipoAzione tipo in ElencoAzioni.Costruire)
                             if (AccesaNellaGuida(p, tipo)) Azione(p, tipo, null);
+                        // Fermento 1: dal menu delle caselle e dalla scheda dell'attivita'.
+                        foreach (TipoAzione tipo in ElencoAzioni.NelMenuDelleCaselle)
+                            if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
+                        // Fermento 2: gli edifici nuovi e gli ordini al collaboratore.
+                        foreach (TipoAzione tipo in ElencoAzioni.EdificiNuovi.Concat(ElencoAzioni.DelCollaboratore))
+                            if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
                     }
 
                     break;
                 case 2:
                     int n = 1;
                     foreach (string riga in Frasi.GuidaCombinazioni(par)) _corpo.Add(Testo($"{n++}. {riga}", "guida-riga"));
+                    break;
+                case 4:
+                case 5:
+                case 6:
+                    // Fermento 6: una pagina per ognuno dei tre modi di giocare.
+                    foreach ((string titolo, string[] righe) in Frasi.GuidaModo(scheda - 4, p))
+                    {
+                        _corpo.Add(Testo(titolo.ToUpperInvariant(), "sezione"));
+                        foreach (string riga in righe) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    }
+
                     break;
                 default:
                     _corpo.Add(Testo(Frasi.ColoriDellePedine.ToUpperInvariant(), "sezione"));
@@ -126,6 +143,25 @@ namespace Taito.Gioco
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
                     foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par)).Concat(Frasi.GuidaSimboliCostruire(par)))
                         _corpo.Add(Testo("· " + riga, "guida-riga"));
+
+                    // Fermento 3: caratteri, la scheda di chi non ti segue, gli incerti.
+                    if (par.CaratteriPossibili || par.IncertiPossibili) _corpo.Add(Testo("LE PERSONE", "sezione"));
+                    if (par.CaratteriPossibili)
+                    {
+                        _corpo.Add(Testo("· " + Frasi.GuidaCaratteri(par), "guida-riga"));
+                        foreach (Carattere c in Frasi.Caratteri)
+                        {
+                            VisualElement riga = Blocco("riga", "riga-centrata");
+                            var icona = new Icona(c);
+                            icona.AddToClassList("icona-carattere");
+                            riga.Add(icona);
+                            riga.Add(Testo(Frasi.FraseCarattere(c, par), "guida-riga", "frase-carattere"));
+                            _corpo.Add(riga);
+                        }
+                    }
+
+                    _corpo.Add(Testo("· " + Frasi.GuidaPercheNonTiSegue, "guida-riga"));
+                    if (par.IncertiPossibili && p.IncertiNascosti) _corpo.Add(Testo("· " + Frasi.GuidaIncerti, "guida-riga"));
                     break;
             }
         }

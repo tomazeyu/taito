@@ -5,7 +5,10 @@ namespace Taito.Simulazione
         Nessuno,
         Segue,
         SiPiega,
-        Diviso
+        Diviso,
+
+        /// <summary>Fermento 1c: lavora per la fazione (dipendente o cliente) senza seguirla.</summary>
+        LavoraPer
     }
 
     /// <summary>Da che parte sta un abitante (§1.4).</summary>
@@ -21,15 +24,25 @@ namespace Taito.Simulazione
 
         public TipoPosizione Tipo { get; }
 
+        /// <summary>Fermento 3c: come appare un incerto, piegato al rivale (solo per quello che vede il giocatore).</summary>
+        internal static Posizione Piegata(IdFazione fazione) => new Posizione(TipoPosizione.SiPiega, fazione);
+
         /// <summary>Fazione con cui sta; null se e' diviso o con nessuno.</summary>
         public IdFazione? Fazione =>
-            Tipo == TipoPosizione.Segue || Tipo == TipoPosizione.SiPiega ? _fazione : (IdFazione?)null;
+            Tipo == TipoPosizione.Segue || Tipo == TipoPosizione.SiPiega || Tipo == TipoPosizione.LavoraPer ? _fazione : (IdFazione?)null;
 
         public bool Segue(IdFazione fazione) => Tipo == TipoPosizione.Segue && _fazione == fazione;
 
         public bool SiPiega(IdFazione fazione) => Tipo == TipoPosizione.SiPiega && _fazione == fazione;
 
-        public bool StaCon(IdFazione fazione) => Segue(fazione) || SiPiega(fazione);
+        /// <summary>Fermento 1c: lavora per la fazione senza seguirla (chi lavora e si piega vale come chi lavora).</summary>
+        public bool LavoraPer(IdFazione fazione) => Tipo == TipoPosizione.LavoraPer && _fazione == fazione;
+
+        /// <summary>Sta con la fazione: la segue, si piega o lavora per lei (conta per il 60%, il 40% e la vittoria).</summary>
+        public bool StaCon(IdFazione fazione) => Segue(fazione) || SiPiega(fazione) || LavoraPer(fazione);
+
+        /// <summary>La segue o si piega, non chi ci lavora soltanto: il passaparola resta com'era.</summary>
+        public bool SegueOSiPiega(IdFazione fazione) => Segue(fazione) || SiPiega(fazione);
 
         /// <param name="dueAttivisti">Il rivale e' l'attivista rivale: solo allora vale T36.</param>
         internal static Posizione Calcola(Abitante abitante, Fazione[] fazioni, ParametriSimulazione p, bool dueAttivisti)
@@ -40,14 +53,16 @@ namespace Taito.Simulazione
                 if (!fazione.InScena) continue; // V18
 
                 bool segue = abitante.Sostegno(fazione.Id) >= p.SogliaSegue;
-                if (!segue && abitante.Paura(fazione.Id) < p.SogliaSiPiega) continue;
+                bool lavora = p.LavoraPerTe && abitante.LavoraPer == fazione.Id; // fermento 1c
+                if (!segue && !lavora && abitante.Paura(fazione.Id) < p.SogliaSiPiega) continue;
 
                 if (risultato.Tipo != TipoPosizione.Nessuno)
                     return segue && risultato.Tipo == TipoPosizione.Segue && dueAttivisti && p.SiSegueChiConvinceDiPiu
                         ? ChiConvinceDiPiu(abitante, risultato._fazione, fazione.Id, p)
                         : new Posizione(TipoPosizione.Diviso, default);
 
-                risultato = new Posizione(segue ? TipoPosizione.Segue : TipoPosizione.SiPiega, fazione.Id);
+                risultato = new Posizione(
+                    segue ? TipoPosizione.Segue : lavora ? TipoPosizione.LavoraPer : TipoPosizione.SiPiega, fazione.Id);
             }
 
             return risultato;

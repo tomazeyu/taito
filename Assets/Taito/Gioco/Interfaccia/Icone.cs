@@ -11,6 +11,13 @@ namespace Taito.Gioco
     public sealed class Icona : VisualElement
     {
         private readonly TipoAzione _tipo;
+        private readonly Carattere? _carattere;
+
+        /// <summary>Fermento 3a: l'icona piccola del carattere di una persona.</summary>
+        public Icona(Carattere carattere) : this(TipoAzione.Parlare)
+        {
+            _carattere = carattere;
+        }
 
         public Icona(TipoAzione tipo)
         {
@@ -32,7 +39,8 @@ namespace Taito.Gioco
             p.lineWidth = 2f * s;
             p.lineJoin = LineJoin.Round;
             p.lineCap = LineCap.Round;
-            new Pennello(p, o, s).Disegna(_tipo);
+            if (_carattere.HasValue) new Pennello(p, o, s).Disegna(_carattere.Value);
+            else new Pennello(p, o, s).Disegna(_tipo);
         }
 
         /// <summary>Coordinate nel quadrato 24x24.</summary>
@@ -90,6 +98,43 @@ namespace Taito.Gioco
                 Cerchio(9, 9, 5.5f);
                 Linea(9, 14.5f, 9, 21);
                 Linea(3, 21, 15, 21);
+            }
+
+            /// <summary>Fermento 3a: cuore con la mano (altruista), scala (ambizioso), nuvola (brontolone), corona (orgoglioso),
+            /// nota musicale (festaiolo), porta chiusa (riservato).</summary>
+            public void Disegna(Carattere carattere)
+            {
+                switch (carattere)
+                {
+                    case Carattere.Altruista: // due mani aperte sotto un cuore
+                        Linea(12, 12, 7, 7, 8, 4, 12, 6, 16, 4, 17, 7, 12, 12);
+                        Linea(3, 16, 8, 20, 16, 20, 21, 16);
+                        break;
+                    case Carattere.Ambizioso: // scala che sale con la freccia
+                        Linea(3, 21, 9, 21, 9, 15, 15, 15, 15, 9, 21, 9);
+                        Linea(17, 3, 21, 3, 21, 7);
+                        Linea(13, 11, 21, 3);
+                        break;
+                    case Carattere.Brontolone: // nuvola con la pioggia
+                        Linea(6, 14, 4, 11, 6, 8, 10, 8, 12, 5, 16, 6, 18, 9, 20, 11, 18, 14, 6, 14);
+                        Linea(8, 17, 7, 20);
+                        Linea(12, 17, 11, 20);
+                        Linea(16, 17, 15, 20);
+                        break;
+                    case Carattere.Orgoglioso: // corona
+                        Chiusa(4, 18, 4, 8, 9, 13, 12, 6, 15, 13, 20, 8, 20, 18);
+                        Linea(4, 21, 20, 21);
+                        break;
+                    case Carattere.Festaiolo: // nota musicale
+                        Cerchio(8, 18, 3, true);
+                        Linea(11, 18, 11, 4, 19, 6, 19, 10, 11, 8);
+                        break;
+                    case Carattere.Riservato: // porta chiusa
+                        Chiusa(6, 3, 18, 3, 18, 21, 6, 21);
+                        Cerchio(15, 12, 1, true);
+                        Linea(3, 21, 21, 21);
+                        break;
+                }
             }
 
             public void Disegna(TipoAzione tipo)
@@ -191,6 +236,108 @@ namespace Taito.Gioco
                         _p.BezierCurveTo(P(8, 2), P(5, 6), P(12, 7));
                         _p.BezierCurveTo(P(19, 6), P(16, 2), P(12, 7));
                         _p.Stroke();
+                        break;
+                    // Fermento 1: le azioni degli affari e del lavoro.
+                    case TipoAzione.ApriBancarella: // tenda e banco
+                        Linea(3, 9, 21, 9, 19, 5, 5, 5, 3, 9);
+                        Linea(9, 5, 8, 9);
+                        Linea(15, 5, 16, 9);
+                        Linea(5, 9, 5, 20);
+                        Linea(19, 9, 19, 20);
+                        Linea(4, 14, 20, 14);
+                        break;
+                    case TipoAzione.ApriBottega: // martello
+                        Chiusa(5, 4, 15, 4, 15, 9, 5, 9);
+                        Linea(10, 9, 10, 21);
+                        break;
+                    case TipoAzione.ComprareNegozio: // cartellino del prezzo
+                        Chiusa(4, 12, 12, 4, 20, 4, 20, 12, 12, 20);
+                        Cerchio(16, 8, 1.5f, true);
+                        break;
+                    case TipoAzione.Assumere: // valigetta
+                        Chiusa(3, 8, 21, 8, 21, 20, 3, 20);
+                        Linea(9, 8, 9, 5, 15, 5, 15, 8);
+                        Linea(3, 13, 21, 13);
+                        break;
+                    case TipoAzione.PrendereCliente: // borsa della spesa
+                        Chiusa(5, 9, 19, 9, 18, 21, 6, 21);
+                        ArcoAlto(12, 9, 4f);
+                        break;
+                    case TipoAzione.Licenziare: // valigetta e freccia in fuori
+                        Chiusa(3, 9, 15, 9, 15, 20, 3, 20);
+                        Linea(7, 9, 7, 6, 11, 6, 11, 9);
+                        Linea(15, 14, 22, 14);
+                        Linea(19, 11, 22, 14, 19, 17);
+                        break;
+                    case TipoAzione.Copertura: // maschera
+                        Chiusa(3, 8, 21, 8, 20, 14, 14, 15, 12, 12, 10, 15, 4, 14);
+                        Cerchio(8, 11, 1.2f, true);
+                        Cerchio(16, 11, 1.2f, true);
+                        break;
+                    case TipoAzione.ChiedereUnPrestito: // moneta e freccia verso di te
+                        Cerchio(9, 12, 6f);
+                        Linea(9, 9, 9, 15);
+                        Linea(16, 12, 22, 12);
+                        Linea(19, 9, 16, 12, 19, 15);
+                        break;
+                    case TipoAzione.RisolvereSciopero: // pugno chiuso stilizzato: cartello
+                        Chiusa(5, 4, 19, 4, 19, 12, 5, 12);
+                        Linea(12, 12, 12, 21);
+                        break;
+                    // Fermento 2: incontri, isolato, uomini, collaboratori.
+                    case TipoAzione.FarIncontrare: // due teste unite da una linea
+                        Cerchio(6, 9, 3f);
+                        Cerchio(18, 9, 3f);
+                        Linea(3, 20, 3, 16, 9, 16, 9, 20);
+                        Linea(15, 20, 15, 16, 21, 16, 21, 20);
+                        Linea(9, 12, 15, 12);
+                        break;
+                    case TipoAzione.Volantini: // due fogli sovrapposti
+                        Chiusa(8, 3, 20, 3, 20, 17, 8, 17);
+                        Linea(5, 7, 5, 21, 16, 21);
+                        Linea(11, 8, 17, 8);
+                        Linea(11, 12, 17, 12);
+                        break;
+                    case TipoAzione.FestaDiQuartiere: // filo di bandierine
+                        Linea(2, 6, 22, 6);
+                        Chiusa(4, 6, 8, 6, 6, 11);
+                        Chiusa(10, 6, 14, 6, 12, 11);
+                        Chiusa(16, 6, 20, 6, 18, 11);
+                        Linea(4, 20, 20, 20);
+                        Linea(12, 14, 12, 20);
+                        break;
+                    case TipoAzione.IlluminareERipulire: // lampione
+                        Linea(8, 21, 16, 21);
+                        Linea(12, 21, 12, 6);
+                        Linea(12, 6, 17, 6);
+                        Chiusa(15, 6, 19, 6, 20, 10, 14, 10);
+                        Linea(17, 12, 17, 14);
+                        break;
+                    case TipoAzione.NominareCollaboratore:
+                    case TipoAzione.OrdineCollaboratore:
+                    case TipoAzione.RevocareCollaboratore: // persona con la fascia al braccio
+                        Cerchio(12, 6, 3f);
+                        Chiusa(7, 11, 17, 11, 17, 21, 7, 21);
+                        Linea(4, 14, 7, 14);
+                        Linea(4, 17, 7, 17);
+                        Linea(4, 14, 4, 17);
+                        break;
+                    case TipoAzione.PortareViaUnUomo: // persona e freccia verso di te
+                        Cerchio(7, 6, 3f);
+                        Chiusa(3, 11, 11, 11, 11, 21, 3, 21);
+                        Linea(13, 15, 22, 15);
+                        Linea(19, 12, 22, 15, 19, 18);
+                        break;
+                    case TipoAzione.CorrompereLaPolizia: // busta passata sotto un berretto
+                        Chiusa(5, 6, 19, 6, 17, 9, 7, 9);
+                        Linea(9, 4, 15, 4, 17, 6);
+                        Chiusa(4, 14, 20, 14, 20, 21, 4, 21);
+                        Linea(4, 14, 12, 18, 20, 14);
+                        break;
+                    case TipoAzione.Riparare: // martello
+                        Chiusa(4, 4, 14, 4, 14, 9, 4, 9);
+                        Linea(9, 9, 9, 21);
+                        Linea(14, 6, 19, 6);
                         break;
                 }
             }

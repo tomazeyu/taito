@@ -35,12 +35,54 @@ namespace Taito.Simulazione.Tests
                 case TipoAzione.ScuolaAPagamento:
                 case TipoAzione.PostoDiPolizia:
                 case TipoAzione.Promettere:
-                    candidati = p.Quartiere.Isolati.Select(i => new Azione(Io, tipo, i.Id)); break;
+                case TipoAzione.ApriBancarella:
+                case TipoAzione.ApriBottega:
+                case TipoAzione.CentroSocialeConIVicini:
+                case TipoAzione.CentroSocialeAPagamento:
+                case TipoAzione.CampoSportivoConIVicini:
+                case TipoAzione.CampoSportivoAPagamento:
+                case TipoAzione.MensaConIVicini:
+                case TipoAzione.MensaAPagamento:
+                case TipoAzione.Covo:
+                    // Negli isolati pari prima l'intero, nei dispari prima il piccolo: cosi' si prova anche ad ampliare.
+                    candidati = p.Quartiere.Isolati.SelectMany(i => i.Id % 2 == 0
+                        ? new[] { new Azione(Io, tipo, i.Id), new Azione(Io, tipo, i.Id, Azione.Piccolo) }
+                        : new[] { new Azione(Io, tipo, i.Id, Azione.Piccolo), new Azione(Io, tipo, i.Id) });
+                    break;
+                case TipoAzione.Ampliare:
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire:
                     candidati = p.Quartiere.Isolati.SelectMany(i => ((TipoEdificio[])Enum.GetValues(typeof(TipoEdificio)))
                         .Select(t => new Azione(Io, tipo, i.Id, Quanti: (int)t))); break;
+                case TipoAzione.IngrandireAttivita:
+                case TipoAzione.ComprareNegozio:
+                case TipoAzione.VendereAttivita:
+                case TipoAzione.DemolireAttivita:
+                case TipoAzione.Copertura:
+                    candidati = p.TutteLeAttivita().ToList().Select(a => new Azione(Io, tipo, a.Isolato, a.Id)); break;
+                case TipoAzione.RisolvereSciopero:
+                    candidati = p.TutteLeAttivita().ToList().SelectMany(a => Enumerable.Range(0, 3).Select(q => new Azione(Io, tipo, a.Isolato, a.Id, q)));
+                    break;
+                case TipoAzione.Assumere:
+                case TipoAzione.PrendereCliente:
+                    candidati = p.TutteLeAttivita().Where(a => a.Di == Io).ToList()
+                        .SelectMany(a => p.Quartiere.Abitanti.Select(b => new Azione(Io, tipo, b.Id, a.Id))); break;
+                case TipoAzione.ChiedereUnPrestito:
+                    candidati = new[] { Azione.Prestito(Io, TipoPrestito.Banca), Azione.Prestito(Io, TipoPrestito.Strozzino) }; break;
+                case TipoAzione.IlluminareERipulire:
+                case TipoAzione.FestaDiQuartiere:
+                case TipoAzione.Volantini:
+                case TipoAzione.PortareViaUnUomo:
+                    candidati = p.Quartiere.Isolati.Select(i => new Azione(Io, tipo, i.Id)); break;
+                case TipoAzione.NominareCollaboratore:
+                case TipoAzione.OrdineCollaboratore:
+                    candidati = p.Quartiere.Abitanti.SelectMany(a => Enumerable.Range(0, 3).Select(q => new Azione(Io, tipo, a.Id, Quanti: q)));
+                    break;
+                case TipoAzione.FarIncontrare:
+                    candidati = p.Quartiere.Abitanti.Where(a => a.Conosce(Io)).SelectMany(a => p.Quartiere.Abitanti
+                        .Where(b => b.Id > a.Id && b.Conosce(Io)).Select(b => new Azione(Io, tipo, a.Id, b.Id)));
+                    break;
                 case TipoAzione.CambiareQuota:
                     candidati = p.Quartiere.Isolati.SelectMany(i => ((Quota[])Enum.GetValues(typeof(Quota)))
                         .Select(q => new Azione(Io, tipo, i.Id, Quanti: (int)q))); break;
@@ -74,37 +116,164 @@ namespace Taito.Simulazione.Tests
                     Azione azione = PrimaPossibile(p, tipo, volta);
                     if (azione == null) continue;
 
-                    var prima = p.Quartiere.Abitanti.Select(p.PosizioneDi).ToArray();
-                    var difesePrima = p.Quartiere.Isolati.Select(i => i.DifesoFinoA(Io)).ToArray();
-                    Anteprima anteprima = controlla ? p.Anteprima(azione) : null;
-                    EsitoAzione esito = p.Esegui(azione);
-                    Assert.That(esito.Fatta, Is.True, $"{azione}");
-                    if (!controlla) continue;
-
-                    provati.Add(tipo);
-                    Assert.That(anteprima.Possibile, Is.True);
-                    Assert.That(anteprima.Tempo, Is.EqualTo(p.CostoDi(tipo).Tempo));
-                    var cambiVeri = p.Quartiere.Abitanti.Where(a => !p.PosizioneDi(a).Equals(prima[a.Id]))
-                        .Select(a => new CambioDiPosizione(a.Id, prima[a.Id], p.PosizioneDi(a))).ToList();
-                    if (anteprima.Tiro == null)
-                    {
-                        Assert.That(anteprima.Variazioni, Is.EqualTo(esito.Variazioni), $"variazioni di {azione}");
-                        Assert.That(anteprima.Coinvolti, Is.EqualTo(esito.Coinvolti), $"coinvolti di {azione}");
-                        Assert.That(anteprima.Cambi, Is.EqualTo(cambiVeri), $"cambi di {azione}");
-                        var difeseVere = p.Quartiere.Isolati.Where(i => i.DifesoFinoA(Io) != difesePrima[i.Id])
-                            .Select(i => new DifesaNuova(i.Id, Io, i.DifesoFinoA(Io))).ToList();
-                        Assert.That(anteprima.Difese.Where(d => d.Fazione == Io), Is.EqualTo(difeseVere), $"difese di {azione}");
-                    }
-                    else
-                    {
-                        var resto = esito.Variazioni.ToList();
-                        foreach (Variazione v in anteprima.Variazioni)
-                            Assert.That(resto.Remove(v), Is.True, $"variazione certa che non c'e' davvero: {v}");
-                        foreach (CambioDiPosizione c in anteprima.Cambi) Assert.That(cambiVeri, Does.Contain(c));
-                        Assert.That(anteprima.Tiro.Probabilita, Is.InRange(0.0, 1.0));
-                        Assert.That(tipo == TipoAzione.Denunciare ? esito.Scontro == null : esito.Scontro != null, $"tiro di {azione}");
-                    }
+                    Controlla(p, azione, provati, controlla);
                 }
+        }
+
+        /// <summary>Anteprima, poi Esegui sulla partita vera: con <paramref name="controlla"/> si confrontano.</summary>
+        private static void Controlla(Partita p, Azione azione, HashSet<TipoAzione> provati, bool controlla)
+        {
+            TipoAzione tipo = azione.Tipo;
+            var prima = p.Quartiere.Abitanti.Select(p.PosizioneDi).ToArray();
+            var difesePrima = p.Quartiere.Isolati.Select(i => i.DifesoFinoA(Io)).ToArray();
+            Anteprima anteprima = controlla ? p.Anteprima(azione) : null;
+            EsitoAzione esito = p.Esegui(azione);
+            Assert.That(esito.Fatta, Is.True, $"{azione}: {esito.Motivo}");
+            if (!controlla) return;
+
+            provati.Add(tipo);
+            Assert.That(anteprima.Possibile, Is.True);
+            Assert.That(anteprima.Tempo, Is.EqualTo(p.CostoDi(azione).Tempo));
+            var cambiVeri = p.Quartiere.Abitanti.Where(a => !p.PosizioneDi(a).Equals(prima[a.Id]))
+                .Select(a => new CambioDiPosizione(a.Id, prima[a.Id], p.PosizioneDi(a))).ToList();
+            if (anteprima.Tiro == null)
+            {
+                Assert.That(anteprima.Variazioni, Is.EqualTo(esito.Variazioni), $"variazioni di {azione}");
+                Assert.That(anteprima.Coinvolti, Is.EqualTo(esito.Coinvolti), $"coinvolti di {azione}");
+                Assert.That(anteprima.Cambi, Is.EqualTo(cambiVeri), $"cambi di {azione}");
+                var difeseVere = p.Quartiere.Isolati.Where(i => i.DifesoFinoA(Io) != difesePrima[i.Id])
+                    .Select(i => new DifesaNuova(i.Id, Io, i.DifesoFinoA(Io))).ToList();
+                Assert.That(anteprima.Difese.Where(d => d.Fazione == Io), Is.EqualTo(difeseVere), $"difese di {azione}");
+            }
+            else
+            {
+                var resto = esito.Variazioni.ToList();
+                foreach (Variazione v in anteprima.Variazioni)
+                    Assert.That(resto.Remove(v), Is.True, $"variazione certa che non c'e' davvero: {v}");
+                foreach (CambioDiPosizione c in anteprima.Cambi) Assert.That(cambiVeri, Does.Contain(c));
+                Assert.That(anteprima.Tiro.Probabilita, Is.InRange(0.0, 1.0));
+                Assert.That(anteprima.Tiro.Tipo == TipoTiro.Scontro ? esito.Scontro != null : esito.Scontro == null, $"tiro di {azione}");
+                if (anteprima.Tiro.Tipo == TipoTiro.FestaRovinata || anteprima.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
+                    Assert.That(esito.Tiro, Is.EqualTo(anteprima.Tiro), $"tiro di {azione}");
+            }
+        }
+
+        /// <summary>
+        /// Fermento, parte 1: un copione fisso per le azioni che il giro a caso non raggiunge (vende e demolisce prima che
+        /// crescano): scuola piccola e ampliata, bottega fino all'officina, dipendenti, cliente, sciopero.
+        /// </summary>
+        private static void CopioneDelFermento(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione
+            {
+                SettimanePerIlSecondo = 0, SettimanePerIlTerzo = 0, Bancarotta = false, SeguaciEdificioVicini = 0
+            };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            foreach (Abitante a in p.Quartiere.Isolati[0].Abitanti) a.Incontra(Io);
+            p.Fazione(Io).Denaro = 2000;
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            Fai(Azione.Costruisci(Io, TipoAzione.ScuolaAPagamento, 0, 0, piccolo: true));
+            Fai(Azione.Amplia(Io, 0, TipoEdificio.Scuola));
+            Fai(Azione.ApriBottega(Io, 0));
+            int bottega = p.TutteLeAttivita().Single(a => a.Di == Io).Id;
+            Avanza(p, 1);
+            Fai(Azione.Ingrandisci(Io, 0, bottega));
+            Avanza(p, 2);
+            Fai(Azione.Ingrandisci(Io, 0, bottega));
+            Avanza(p, 3);
+            Assert.AreEqual(3, p.AttivitaConId(bottega).LivelloPronto(p.SettimanaInCorso), "officina");
+            for (int i = 5; i < 5 + p.Parametri.PostiOfficina; i++) Fai(Azione.Assumi(Io, i, bottega));
+            Fai(Azione.Cliente(Io, 9, bottega));
+            foreach (int id in p.AttivitaConId(bottega).Dipendenti) p.Quartiere.Abitanti[id].Imposta(Grandezza.Rancore, Io, 90);
+            Avanza(p, 1);
+            Assert.That(p.AttivitaConId(bottega).InSciopero, Is.True, "sciopero");
+            Fai(Azione.Sciopero(Io, 0, bottega, 1));
+        }
+
+        /// <summary>
+        /// Fermento, parte 2: gli edifici nuovi, luci, festa (con la banda li': c'e' il tiro), volantini, collaboratore
+        /// con ordine e revoca, far incontrare, portare via un uomo.
+        /// </summary>
+        private static void CopioneDellaParte2(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SeguaciEdificioVicini = 0, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            foreach (Abitante a in p.Quartiere.Isolati[0].Abitanti) a.Incontra(Io);
+            p.Fazione(Io).Denaro = 2000;
+            p.Quartiere.Isolati[1].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 1, Io, PerIsolato, 70);
+            foreach (Isolato i in p.Quartiere.Isolati.Take(2)) i.Ricchezza = 30;
+            p.Quartiere.Isolati[0].Abitanti[0].Imposta(Grandezza.Sostegno, Io, 95); // militante: puo' collaborare
+            p.Quartiere.Isolati[0].ImpostaUomini(Io, 2);
+            p.Quartiere.Isolati[0].ImpostaUomini(Lui, 3);
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            foreach (TipoAzione tipo in new[]
+                     {
+                         TipoAzione.CentroSocialeConIVicini, TipoAzione.CampoSportivoConIVicini, TipoAzione.MensaConIVicini,
+                         TipoAzione.Covo
+                     })
+                Fai(Azione.Costruisci(Io, tipo, 0, piccolo: tipo != TipoAzione.Covo));
+            foreach (TipoAzione tipo in new[]
+                     {
+                         TipoAzione.CentroSocialeAPagamento, TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaAPagamento
+                     })
+                Fai(Azione.Costruisci(Io, tipo, 1, piccolo: true));
+            Fai(new Azione(Io, TipoAzione.IlluminareERipulire, 0));
+            Fai(new Azione(Io, TipoAzione.FestaDiQuartiere, 0));
+            Fai(new Azione(Io, TipoAzione.Volantini, 0));
+            Fai(new Azione(Io, TipoAzione.NominareCollaboratore, 0, Quanti: (int)OrdineCollaboratore.Convincere));
+            Fai(new Azione(Io, TipoAzione.OrdineCollaboratore, 0, Quanti: (int)OrdineCollaboratore.Difendere));
+            Fai(new Azione(Io, TipoAzione.RevocareCollaboratore, 0));
+            Fai(new Azione(Io, TipoAzione.FarIncontrare, 1, 2));
+            Fai(new Azione(Io, TipoAzione.PortareViaUnUomo, 0));
+        }
+
+        /// <summary>Fermento 4: corrompere il posto di polizia (con 2 uomini) e riparare un edificio e un'attivita' bruciati.</summary>
+        private static void CopioneDellaParte4(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SettimanePolizia = 1, SettimaneBancarella = 0, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            p.Fazione(Io).Denaro = 2000;
+            p.Fazione(Io).Tempo = 20;
+            Assert.That(p.Esegui(Azione.Costruisci(Io, TipoAzione.PostoDiPolizia, 0)).Fatta, Is.True);
+            Assert.That(p.Esegui(Azione.ApriBancarella(Io, 0)).Fatta, Is.True);
+            p.AvanzaScatto();
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[^1]);
+            p.Quartiere.Isolati[0].ImpostaUomini(Io, 2);
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            Fai(Azione.Corrompere(Io));
+            p.Quartiere.Isolati[0].Edificio(TipoEdificio.Polizia).Incendiato = true;
+            Fai(Azione.RiparaEdificio(Io, 0, TipoEdificio.Polizia));
+            Attivita bancarella = p.Quartiere.Isolati[0].Attivita.First(a => a.Di == Io);
+            bancarella.Incendiata = true;
+            Fai(Azione.RiparaAttivita(Io, 0, bancarella.Id));
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
@@ -125,7 +294,8 @@ namespace Taito.Simulazione.Tests
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 2; seme++)
                 {
-                    var p = new Partita(new ImpostazioniPartita(seme, rivale, 52), new ParametriSimulazione());
+                    // Senza bancarotta: chi prova ogni azione prende ogni prestito e finirebbe subito.
+                    var p = new Partita(new ImpostazioniPartita(seme, rivale, 52), new ParametriSimulazione { Bancarotta = false });
                     Gioca(p, provati, true, 60);
                     Assert.That(p.Esito, Is.Not.EqualTo(EsitoPartita.InCorso), "partita intera");
                     TestContext.Progress.WriteLine($"{rivale} seme {seme}: {p.Esito} alla settimana {p.SettimanaInCorso}, parchi {p.Quartiere.Isolati.Count(b => b.ParcoProntoDa != 0)}, voci {p.VociDelParco.Count}");
@@ -149,7 +319,8 @@ namespace Taito.Simulazione.Tests
             ParametriSimulazione Accese(int seguaci, int tempo, int costo) => new ParametriSimulazione
             {
                 QualitaEMerito = true, PizzoImpoverisce = true, ParcoPossibile = true, ParcoDelRivale = true, VoceDelParco = false,
-                TempoParcoVicini = 4, SeguaciParcoVicini = seguaci, TempoParcoPagato = tempo, CostoParcoPagato = costo
+                TempoParcoVicini = 4, SeguaciParcoVicini = seguaci, TempoParcoPagato = tempo, CostoParcoPagato = costo,
+                Bancarotta = false // chi prova ogni azione prende ogni prestito: finirebbe subito
             };
             foreach (ParametriSimulazione parametri in new[]
                      {
@@ -166,14 +337,34 @@ namespace Taito.Simulazione.Tests
             {
                 SettimaneAmbulatorio = 0, SettimaneScuola = 1, SettimanePolizia = 1, SettimaneAmbulatorioPerClinica = 0,
                 SettimaneTenutoPerRichiesta = 0, SettimaneTraRichieste = 0, SogliaRichiesta = 101, SettimaneQuotaFerma = 1,
-                LottiPerIsolato = 6, SeguaciEdificioVicini = 0,
+                LottiPerIsolato = 6, CasellePerIsolato = 12, SeguaciEdificioVicini = 0,
                 CostoAmbulatorioVicini = 0, CostoAmbulatorioPagato = 0, CostoClinicaVicini = 0, CostoClinicaPagata = 0,
                 CostoScuolaVicini = 0, CostoScuolaPagata = 0, CostoPolizia = 0,
-                TempoAmbulatorioVicini = 1, TempoClinicaVicini = 1, TempoScuolaVicini = 1
+                TempoAmbulatorioVicini = 1, TempoClinicaVicini = 1, TempoScuolaVicini = 1, Bancarotta = false,
+                TempoSettimanale = 60 // con i tipi del fermento il tempo finirebbe prima di arrivare agli edifici
             };
             foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                 for (int seme = 1; seme <= 4; seme++)
-                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), parte3), provati, true, 30);
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), SenzaParte4(parte3)), provati, true, 30);
+
+            // Fermento, parte 1: attivita', piccoli e prestiti con tempi e costi che fanno provare tutto (anche lo sciopero:
+            // il fondo del rancore al lavoro e' altissimo).
+            var fermento = new ParametriSimulazione
+            {
+                SettimanePerIlSecondo = 0, SettimanePerIlTerzo = 0, SettimaneBancarella = 0, SettimaneNegozio = 0,
+                SettimaneSupermercato = 0, SettimaneBottega = 0, SettimaneLaboratorio = 0, SettimaneOfficina = 0,
+                CostoNegozio = 0, CostoSupermercato = 0, CostoLaboratorio = 0, CostoOfficina = 0, CasellePerIsolato = 12,
+                FondoRancoreOfficina = 100, FondoRancoreSupermercato = 100, SeguaciEdificioVicini = 0, SeguaciParcoVicini = 0,
+                CostoAmbulatorioPagato = 0, CostoScuolaPagata = 0, CostoParcoPagato = 0, SettimaneScuola = 1, SettimaneParco = 1,
+                Bancarotta = false, CreditiLavoro = 1000, TempoSettimanale = 60
+            };
+            foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
+                for (int seme = 1; seme <= 4; seme++)
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), SenzaParte4(fermento)), provati, true, 30);
+
+            CopioneDelFermento(provati);
+            CopioneDellaParte2(provati);
+            CopioneDellaParte4(provati);
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -259,26 +450,43 @@ namespace Taito.Simulazione.Tests
 
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
-                + "<Impostazioni>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
-                + "<Settimana>k__BackingField,_assembleaDelRivale,_assemblee,_azioni,_fabbriche,_fazioni,_prossimoEdificio,_prossimoEvento,"
-                + "_raccolta,_retataPronta,_richieste,_rng,_settimanaUltimoEvento,_turnoDelRivale,_ultimaRichiestaChiusa,_ultimoEvento,"
-                + "_voci,_vociDelParco"));
+                + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
+                + "<Settimana>k__BackingField,"
+                + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
+                + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
+                + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
+                + "_richieste,_ricordi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
+                + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
+                + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
-                "<Id>k__BackingField,<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
+                "<Carattere>k__BackingField,<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
+                + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
-                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
-                + "<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
-                + "<Id>k__BackingField,<LottoParco>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
+                "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,<BuioFinoA>k__BackingField,"
+                + "<Coesione>k__BackingField,<ContagioIn>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
+                + "<Id>k__BackingField,<LottoParco>k__BackingField,<ParcoAmpliatoDa>k__BackingField,<ParcoDi>k__BackingField,"
+                + "<ParcoNatoPiccolo>k__BackingField,<ParcoProntoDa>k__BackingField,"
                 + "<PizzoAttivo>k__BackingField,<PresoIn>k__BackingField,<QualitaAllaPresa>k__BackingField,"
-                + "<Quota>k__BackingField,<QuotaAltaDa>k__BackingField,<QuotaCambiataIn>k__BackingField,<QuotaScelta>k__BackingField,"
-                + "<Ricchezza>k__BackingField,<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,"
-                + "_difesoFinoA,_edifici,_limiteFinoA,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
+                + "<Quota>k__BackingField,<QuotaAltaBloccataFinoA>k__BackingField,<QuotaAltaDa>k__BackingField,<QuotaCambiataIn>k__BackingField,<QuotaScelta>k__BackingField,"
+                + "<Ricchezza>k__BackingField,<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,"
+                + "<SettimaneQualitaBuona>k__BackingField,<SettimaneQualitaCattiva>k__BackingField,<TenutoDa>k__BackingField,"
+                + "_attivita,_difesoFinoA,_edifici,_limiteFinoA,_macerie,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
             Assert.That(Campi(typeof(Fazione)), Is.EqualTo(
-                "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"
-                + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<PresidiSospesiFinoA>k__BackingField,"
-                + "<SettimaneInVantaggio>k__BackingField,<SettimaneSenzaNessuno>k__BackingField,<Sospetto>k__BackingField,"
+                "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<BancaChiusa>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"
+                + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<PresidiSospesiFinoA>k__BackingField,<Prestito>k__BackingField,"
+                + "<SettimaneInVantaggio>k__BackingField,<SettimaneSenzaNessuno>k__BackingField,<SettimaneSenzaPagare>k__BackingField,<Sospetto>k__BackingField,"
                 + "<Tempo>k__BackingField,<UltimaDenuncia>k__BackingField,<UominiNonAssegnati>k__BackingField,_testimoniScoperti"));
+            // Fermento, parte 1 (Attivita.Copia, Prestito.Copia).
+            Assert.That(Campi(typeof(Attivita)), Is.EqualTo(
+                "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"
+                + "<CostoUltimoLivello>k__BackingField,<Di>k__BackingField,<Gestore>k__BackingField,<Id>k__BackingField,"
+                + "<InSciopero>k__BackingField,<Incendiata>k__BackingField,<Isolato>k__BackingField,<Larghezza>k__BackingField,<Livello>k__BackingField,"
+                + "<LivelloPrima>k__BackingField,<ProntaDa>k__BackingField,<Ramo>k__BackingField,<SettimaneSoffocata>k__BackingField,"
+                + "<SpentaFinoA>k__BackingField,<TreguaFinoA>k__BackingField,_clienti,_dipendenti"));
+            Assert.That(Campi(typeof(Prestito)), Is.EqualTo(
+                "<Di>k__BackingField,<PresoIn>k__BackingField,<Rata>k__BackingField,<RateRestanti>k__BackingField,"
+                + "<RateSaltate>k__BackingField,<Tipo>k__BackingField"));
         }
     }
 }

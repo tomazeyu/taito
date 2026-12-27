@@ -51,10 +51,12 @@ namespace Taito.Gioco
             fissa.Add(Testo(chi, "piccolo"));
 
             int abitanti = isolato.Abitanti.Count;
-            int conTe = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Tu));
-            int colRivale = isolato.Abitanti.Count(a => p.PosizioneDi(a).StaCon(IdFazione.Rivale));
+            int conTe = isolato.Abitanti.Count(a => Visti.StaCon(p, a, Tu));
+            int colRivale = isolato.Abitanti.Count(a => Visti.StaCon(p, a, IdFazione.Rivale));
+            int incerti = Visti.Incerti(p, id); // fermento 3c: il conto sicuro, gli incerti a parte
             fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci, unita: "%"));
             fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci, unita: "%"));
+            if (incerti > 0) fissa.Add(Testo(Frasi.IncertiNellIsolato(incerti), "piccolo", "frase-diviso"));
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
             SchedaVista.Isolato(fissa, p, id, Vista, Nomi);
 
@@ -67,6 +69,10 @@ namespace Taito.Gioco
                 Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
+            // Fermento 2: luci nuove e collaboratore.
+            if (p.Illuminato(id)) Dato(dati, "Luci", Frasi.Minuscola(Frasi.LuciAccese(p, id).Replace("Luci nuove: ", "")));
+            if (p.CollaboratoreDellIsolato(id, Tu) is Collaboratore c)
+                Dato(dati, "Collaboratore", $"{Frasi.Nome(Nomi, c.Abitante)} · {Frasi.Minuscola(Frasi.NomeOrdine(c.Ordine))}");
             fissa.Add(dati);
             SezioneRichiesta(fissa, p, id, fai, suggerimento);
             SezioneLotti(fissa, p, id);
@@ -110,7 +116,7 @@ namespace Taito.Gioco
             VisualElement riquadro = Blocco("riquadro-richiesta");
             riquadro.Add(Testo("RICHIESTA DEGLI ABITANTI", "sezione"));
             riquadro.Add(Testo(Frasi.TestoRichiesta(p, r), "piccolo"));
-            riquadro.Add(Testo(Frasi.EffettoRichiesta(p.Parametri), "piccolo", "attenuato"));
+            riquadro.Add(Testo(Frasi.EffettoRichiesta(p.Parametri, r), "piccolo", "attenuato"));
             VisualElement pulsanti = Blocco("riga", "pulsanti-richiesta");
             VoceAzione prometti = ElencoAzioni.Voce(p, Azione.Prometti(Tu, id));
             Button promettiPulsante = Pulsante("Prometti", () => { if (prometti.Possibile) fai(prometti.Azione); }, "velocita", "pulsante-richiesta");
@@ -145,11 +151,20 @@ namespace Taito.Gioco
         {
             if (!MenuDelLotto.ConLotti(p.Parametri) || ApriLotto == null) return;
             Isolato qui = p.Quartiere.Isolati[id];
-            dove.Add(Testo("LOTTI", "sezione"));
-            for (int lotto = 0; lotto < Math.Min(2, p.Parametri.LottiPerIsolato); lotto++)
+            dove.Add(Testo(p.Parametri.CaselleEPiccoli ? "CASELLE" : "LOTTI", "sezione"));
+            int caselle = p.Parametri.CaselleEPiccoli ? p.NumeroCaselle : Math.Min(2, p.Parametri.LottiPerIsolato);
+            for (int lotto = 0; lotto < caselle; lotto++)
             {
                 int l = lotto;
                 dove.Add(Pulsante(Frasi.LottoInBreve(p, qui, l), () => ApriLotto(id, l), "azione-riga", "riga-lotto"));
+            }
+
+            // Fermento 1b: bancarelle e botteghe sul marciapiede.
+            foreach (Attivita a in qui.Attivita)
+            {
+                if (a.Casella >= 0) continue;
+                int lotto = MenuDelLotto.LottoDellAttivita(a.Id);
+                dove.Add(Pulsante(Frasi.AttivitaInBreve(p, a), () => ApriLotto(id, lotto), "azione-riga", "riga-lotto"));
             }
         }
 

@@ -40,7 +40,11 @@ namespace Taito.Simulazione
             Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
+            PreparaICaratteri(); // fermento 3a, con un generatore suo
+            PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
+            PreparaINegozi();
+            PreparaLaParte4();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
@@ -58,7 +62,10 @@ namespace Taito.Simulazione
             _rng = new Rng(impostazioni.Seme);
             Cause = new RegistroCause(quartiere.Abitanti.Count);
             _prossimoEvento = int.MaxValue;
+            PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
+            _rngNegozi = new Rng(impostazioni.Seme ^ SemeDeiNegozi);
+            PreparaLaParte4();
         }
 
         public ImpostazioniPartita Impostazioni { get; }
@@ -211,7 +218,7 @@ namespace Taito.Simulazione
         /// nell'isolato, come con un pallino in piu'.
         /// </summary>
         private double MoltiplicatoreNotorieta(IdFazione fazione, int isolato) =>
-            1 + (double)(PalliniNotorieta(fazione) + PalliniInPiu(isolato)) / Parametri.PalliniNotorieta;
+            1 + (double)(PalliniNotorieta(fazione) + PalliniInPiu(isolato, fazione)) / Parametri.PalliniNotorieta;
 
         /// <summary>V41: il giocatore e' arrestato appena un'azione o una scelta porta il sospetto a 100; il rivale anche (V52).</summary>
         private void ControllaArresto()

@@ -63,6 +63,9 @@ namespace Taito.Gioco
         /// <summary>Falso nel menu, cosi' i tasti servono ai campi di testo.</summary>
         public bool Comandi { get; set; }
 
+        /// <summary>T48: vero se il punto dello schermo sta sopra l'interfaccia: li' la rotella fa scorrere, non zoom.</summary>
+        public System.Func<Vector2, bool> SopraInterfaccia { get; set; }
+
         private void Awake()
         {
             _camera = GetComponent<Camera>();
@@ -152,7 +155,7 @@ namespace Taito.Gioco
             if (mouse != null)
             {
                 float rotella = mouse.scroll.ReadValue().y;
-                if (rotella != 0f) Zoom(rotella > 0f ? -1 : 1);
+                if (rotella != 0f && !(SopraInterfaccia?.Invoke(mouse.position.ReadValue()) ?? false)) Zoom(rotella > 0f ? -1 : 1);
 
                 if (mouse.rightButton.isPressed)
                 {

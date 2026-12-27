@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
@@ -40,29 +41,29 @@ namespace Taito.Gioco.Tests
         }
 
         [Test]
-        public void Barra_AlPiuCinqueAVista_ComeLaTabella()
+        public void Barra_TutteAVista_ComeLaTabella()
         {
             Partita p = Nuova();
-            foreach (GruppoBarra g in System.Enum.GetValues(typeof(GruppoBarra)))
-                Assert.That(ElencoAzioni.DelGruppo(p, g).AVista.Count, Is.LessThanOrEqualTo(ElencoAzioni.VisibiliPerGruppo), g.ToString());
-
-            CollectionAssert.AreEqual(new[] { TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare },
-                ElencoAzioni.DelGruppo(p, GruppoBarra.Persone).AVista);
-            CollectionAssert.AreEqual(new[] { TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere },
-                ElencoAzioni.DelGruppo(p, GruppoBarra.Isolato).AVista);
-            CollectionAssert.IsSubsetOf(new[] { TipoAzione.IlluminareERipulire, TipoAzione.NominareCollaboratore },
-                ElencoAzioni.DelGruppo(p, GruppoBarra.Isolato).Altro);
-            var uomini = ElencoAzioni.DelGruppo(p, GruppoBarra.Uomini);
-            Assert.That(uomini.AVista.Concat(uomini.Altro), Has.Member(TipoAzione.PortareViaUnUomo));
-            Assert.That(uomini.AVista, Has.No.Member(TipoAzione.PortareViaUnUomo), "portare via un uomo sta in «altro»");
+            List<TipoAzione> Tipi(GruppoBarra g) => ElencoAzioni.DelGruppo(p.Parametri, g).Select(x => x.Tipo).ToList();
+            // T48: nessun «altro», ogni azione nel suo posto.
+            CollectionAssert.AreEqual(new[]
+            {
+                TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare, TipoAzione.Denunciare,
+                TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare
+            }, Tipi(GruppoBarra.Persone));
+            CollectionAssert.AreEqual(new[]
+            {
+                TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere,
+                TipoAzione.IlluminareERipulire, TipoAzione.NominareCollaboratore
+            }, Tipi(GruppoBarra.Isolato));
+            Assert.That(Tipi(GruppoBarra.Uomini), Has.Member(TipoAzione.PortareViaUnUomo));
         }
 
         [Test]
         public void Barra_ParteSpenta_NienteAzioniNuove()
         {
             var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), Prova.SenzaFermento(new ParametriSimulazione()));
-            var tutte = System.Enum.GetValues(typeof(GruppoBarra)).Cast<GruppoBarra>()
-                .SelectMany(g => ElencoAzioni.DelGruppo(p, g).AVista.Concat(ElencoAzioni.DelGruppo(p, g).Altro)).ToList();
+            var tutte = ElencoAzioni.PostiDellaBarra(p.Parametri).Select(x => x.Tipo).ToList();
             Assert.That(tutte.Intersect(ElencoAzioni.Lavori), Is.Empty);
             Assert.That(ElencoAzioni.DellaBarra(p.Parametri).Intersect(ElencoAzioni.Lavori), Is.Empty);
         }

@@ -17,8 +17,8 @@ namespace Taito.Gioco
         public const float Durata = 2f;
         public const float Salita = 0.2f;
 
-        /// <summary>Di quanto scende, in unita' del pannello, la differenza sotto la barra.</summary>
-        public const float DiscesaBarra = 16f;
+        /// <summary>T48: di quanto sale, in unita' del pannello, la differenza sopra il valore della barra.</summary>
+        public const float SalitaBarra = 4f;
 
         private sealed class Viva
         {
@@ -157,9 +157,13 @@ namespace Taito.Gioco
 
                 if (viva.Valore != null)
                 {
+                    // T48: sopra il valore, al posto del suo nome, e sale di poco: resta nella barra e non copre le
+                    // linguette delle viste sotto.
                     Rect sotto = viva.Valore.worldBound;
+                    float alta = viva.Elemento.layout.height;
+                    if (float.IsNaN(alta) || alta <= 0f) alta = 20f;
                     viva.Elemento.style.left = sotto.xMin;
-                    viva.Elemento.style.top = sotto.yMax + 2f + DiscesaBarra * t;
+                    viva.Elemento.style.top = Mathf.Max(1f, sotto.yMin - alta - SalitaBarra * t);
                     continue;
                 }
 

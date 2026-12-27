@@ -967,20 +967,26 @@ namespace Taito.Gioco
         public const string SceltaDaFare = "Il tempo è fermo finché non scegli. Intanto puoi guardare abitanti e isolati.";
 
         /// <summary>Che cosa fare quando non c'e' niente di selezionato: per chi gioca la prima volta.</summary>
-        public const string Istruzioni =
+        public const string ComeSiGiocaTesto =
             "Scegli un'azione in basso (o con il suo tasto), poi clicca le persone o gli isolati con il bordo giallo. " +
             "L'azione resta in mano finché non premi Esc o il tasto destro.\n" +
-            "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n\n" +
+            "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.";
+
+        /// <summary>T48: i comandi, in una sezione a parte del pannello di destra.</summary>
+        public const string Comandi =
             "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\n" +
             "Esc: posa l'azione, poi togli la selezione\nF2-F8: le viste della mappa (Potere, Qualità, Influenze, Legami, Consenso, Paura, Soldi)\n" +
-            "F9: il bilancio · F11 (o Alt+Invio): tutto schermo o finestra";
+            "F9: il bilancio · F10: i grafici · F11 (o Alt+Invio): tutto schermo o finestra\n" +
+            "L: apre o chiude questo pannello · F1: la guida";
+
+        public const string Istruzioni = ComeSiGiocaTesto + "\n\n" + Comandi;
 
         /// <summary>Parte 4: con i lotti, una riga in piu' su come si costruisce.</summary>
-        public static string IstruzioniPer(ParametriSimulazione p) =>
-            MenuDelLotto.ConLotti(p) ? Istruzioni.Replace("Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n",
+        public static string ComeSiGiocaPer(ParametriSimulazione p) =>
+            MenuDelLotto.ConLotti(p) ? ComeSiGiocaTesto.Replace("Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.",
                 p.CaselleEPiccoli
-                    ? "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca una casella in fondo a un isolato per costruire o aprire un'attività.\n"
-                    : "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca un lotto in fondo a un isolato tuo per costruire.\n") : Istruzioni;
+                    ? "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca una casella in fondo a un isolato per costruire o aprire un'attività."
+                    : "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito; clicca un lotto in fondo a un isolato tuo per costruire.") : ComeSiGiocaTesto;
 
         /// <summary>T33: la voce del menu di partenza.</summary>
         public static string VoceSchermo(bool tuttoSchermo) => tuttoSchermo ? "Tutto schermo: sì" : "Tutto schermo: no";
@@ -991,6 +997,10 @@ namespace Taito.Gioco
             : tuttoSchermo ? "Torna in finestra (F11)" : "Tutto schermo (F11)";
 
         public const string ComeSiGioca = "Come si gioca";
+        public const string TitoloComandi = "Comandi";
+        public const string TitoloLegenda = "Legenda";
+        public const string ApriLaGuida = "Apri la guida completa (F1)";
+        public static string PulsantePannello(bool aperto) => aperto ? "Chiudi il pannello (L): la mappa si allarga" : "Apri il pannello (L): come si gioca, comandi, legenda";
         public const string ColoriDellePedine = "Le persone";
         public const string FaiSubito = "Fai subito";
         public const string NonOra = "Non ora";

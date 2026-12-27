@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static Taito.Gioco.Elementi;
@@ -8,6 +9,7 @@ namespace Taito.Gioco
     /// <summary>
     /// Il testo al passaggio del mouse sui pulsanti (T19): il motivo di un'azione spenta, effetto e rischio di una possibile.
     /// Fatto qui perche' <c>tooltip</c> di UI Toolkit funziona solo nell'Editor, non nel gioco.
+    /// T48: anche a righe con la loro classe (il nome in evidenza in cima), centrato subito sopra il pulsante.
     /// </summary>
     public sealed class Suggerimento
     {
@@ -17,7 +19,7 @@ namespace Taito.Gioco
         private readonly VisualElement _strato;
         private readonly VisualElement _scatola;
         private VisualElement _sopra;
-        private Func<string> _testo;
+        private Func<IReadOnlyList<(string Testo, string Classe)>> _righe;
 
         public Suggerimento(VisualElement strato)
         {
@@ -29,45 +31,71 @@ namespace Taito.Gioco
         }
 
         /// <summary>Il testo si chiede quando il mouse entra: segue lo stato della partita.</summary>
-        public void Collega(VisualElement elemento, Func<string> testo)
+        public void Collega(VisualElement elemento, Func<string> testo) => Collega(elemento, () => Righe(testo?.Invoke()));
+
+        /// <summary>T48: righe con la loro classe; null o vuoto, niente suggerimento.</summary>
+        public void Collega(VisualElement elemento, Func<IReadOnlyList<(string Testo, string Classe)>> righe)
         {
-            elemento.RegisterCallback<PointerEnterEvent>(_ => Apri(elemento, testo));
+            elemento.RegisterCallback<PointerEnterEvent>(_ => Apri(elemento, righe));
             elemento.RegisterCallback<PointerLeaveEvent>(_ => { if (_sopra == elemento) Chiudi(); });
             elemento.RegisterCallback<DetachFromPanelEvent>(_ => { if (_sopra == elemento) Chiudi(); });
         }
 
-        private void Apri(VisualElement elemento, Func<string> testo)
+        private static IReadOnlyList<(string, string)> Righe(string contenuto)
         {
-            string contenuto = testo?.Invoke();
-            if (string.IsNullOrEmpty(contenuto))
+            if (string.IsNullOrEmpty(contenuto)) return null;
+            var righe = new List<(string, string)>();
+            foreach (string riga in contenuto.Split('\n')) righe.Add((riga, "piccolo"));
+            return righe;
+        }
+
+        private void Apri(VisualElement elemento, Func<IReadOnlyList<(string Testo, string Classe)>> righe)
+        {
+            IReadOnlyList<(string Testo, string Classe)> contenuto = righe?.Invoke();
+            if (contenuto == null || contenuto.Count == 0)
             {
                 Chiudi();
                 return;
             }
 
             _sopra = elemento;
-            _testo = testo;
+            _righe = righe;
             _scatola.Clear();
-            foreach (string riga in contenuto.Split('\n')) _scatola.Add(Testo(riga, "piccolo"));
+            foreach ((string testo, string classe) in contenuto)
+            {
+                Label riga = Testo(testo, "piccolo");
+                if (!string.IsNullOrEmpty(classe) && classe != "piccolo") riga.AddToClassList(classe);
+                _scatola.Add(riga);
+            }
+
             Mostra(_scatola, true);
             Posiziona();
         }
 
+        /// <summary>Il testo del suggerimento aperto, riga per riga (per i test e gli strumenti), o null.</summary>
+        public IReadOnlyList<(string Testo, string Classe)> Aperto => _sopra == null ? null : _righe?.Invoke();
+
         public void Chiudi()
         {
             _sopra = null;
-            _testo = null;
+            _righe = null;
             Mostra(_scatola, false);
         }
 
-        /// <summary>Sopra l'elemento; sotto se in alto non c'e' posto; mai fuori dallo schermo.</summary>
+        /// <summary>
+        /// Subito sopra l'elemento, centrato (T48); sotto se in alto non c'e' posto; mai fuori dallo schermo e mai sopra
+        /// la fila dell'elemento.
+        /// </summary>
         private void Posiziona()
         {
             if (_sopra == null) return;
             Rect e = _sopra.worldBound;
             float larghezzaSchermo = _strato.layout.width, altezzaSchermo = _strato.layout.height;
-            _scatola.style.left = Mathf.Clamp(e.xMin, 4f, Mathf.Max(4f, larghezzaSchermo - Larghezza - 4f));
-            if (e.yMin > 160f)
+            float larga = _scatola.resolvedStyle.width, alta = _scatola.resolvedStyle.height;
+            if (float.IsNaN(larga) || larga <= 0f) larga = Larghezza;
+            if (float.IsNaN(alta) || alta <= 0f) alta = 160f;
+            _scatola.style.left = Mathf.Clamp(e.center.x - larga / 2f, 4f, Mathf.Max(4f, larghezzaSchermo - larga - 4f));
+            if (e.yMin - Distanza - alta >= 4f)
             {
                 _scatola.style.top = StyleKeyword.Auto;
                 _scatola.style.bottom = altezzaSchermo - e.yMin + Distanza;

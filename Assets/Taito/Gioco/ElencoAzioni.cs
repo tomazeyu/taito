@@ -194,7 +194,7 @@ namespace Taito.Gioco
             TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaConIVicini, TipoAzione.MensaAPagamento, TipoAzione.Covo
         };
 
-        /// <summary>Fermento 1g: il prestito, nel gruppo Affari ("altro").</summary>
+        /// <summary>Fermento 1g: il prestito, nel gruppo Affari (T48: due pulsanti, banca e strozzino).</summary>
         public static readonly TipoAzione[] Prestiti = { TipoAzione.ChiedereUnPrestito };
 
         /// <summary>I due parchi (T35): nella barra in un gruppo a parte, senza tasto.</summary>
@@ -214,14 +214,41 @@ namespace Taito.Gioco
             return tutte;
         }
 
-        // ------------------------------------------------------------------ la barra a gruppi (fermento 1)
-
-        /// <summary>Al massimo tante azioni a vista per gruppo: a 1600x900 la barra sta su una fila.</summary>
-        public const int VisibiliPerGruppo = 5;
+        // ------------------------------------------------------------------ la barra a gruppi (fermento 1, T48)
 
         public enum GruppoBarra { Persone, Isolato, Affari, Uomini }
 
         public static readonly GruppoBarra[] Gruppi = { GruppoBarra.Persone, GruppoBarra.Isolato, GruppoBarra.Affari, GruppoBarra.Uomini };
+
+        /// <summary>T48: un posto della barra, un'azione o uno dei due prestiti (il prestito diventa due pulsanti).</summary>
+        public readonly struct PostoBarra
+        {
+            public readonly TipoAzione Tipo;
+            public readonly TipoPrestito? Prestito;
+
+            public PostoBarra(TipoAzione tipo, TipoPrestito? prestito = null)
+            {
+                Tipo = tipo;
+                Prestito = prestito;
+            }
+
+            public override string ToString() => Prestito.HasValue ? $"{Tipo}:{Prestito}" : Tipo.ToString();
+        }
+
+        private static readonly TipoAzione[] DellePersone =
+        {
+            TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare, TipoAzione.Denunciare,
+            TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare
+        };
+
+        private static readonly TipoAzione[] DellIsolato =
+        {
+            TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere,
+            TipoAzione.IlluminareERipulire, TipoAzione.NominareCollaboratore
+        };
+
+        private static readonly TipoAzione[] DegliAffari =
+            { TipoAzione.ApriBancarella, TipoAzione.ApriBottega, TipoAzione.ComprareNegozio, TipoAzione.Copertura };
 
         private static readonly TipoAzione[] DegliUomini =
         {
@@ -229,56 +256,56 @@ namespace Taito.Gioco
             TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia
         };
 
-        /// <summary>Hai uomini, o ne hai avuti: allora le azioni della banda stanno a vista.</summary>
-        public static bool HaUomini(Partita p)
-        {
-            if (p.Fazione(Tu).UominiNonAssegnati > 0) return true;
-            foreach (Isolato i in p.Quartiere.Isolati)
-                if (i.Uomini(Tu) > 0) return true;
-            foreach (AzioneFatta fatta in p.Azioni)
-                if (fatta.Fatta && fatta.Azione.Chi == Tu && fatta.Azione.Tipo == TipoAzione.Reclutare) return true;
-            return false;
-        }
-
         /// <summary>
-        /// Le azioni di un gruppo, in ordine: le prime <see cref="VisibiliPerGruppo"/> a vista, il resto in "altro".
-        /// Persone: parlare, aiutare, militante; altro: denunciare e il lavoro. Isolato: assemblea, difesa (i parchi in
-        /// altro solo senza il menu delle caselle). Affari: bancarella, bottega, comprare; altro: prestito, copertura.
-        /// Uomini: reclutare; chi ha uomini vede anche presidiare, intimidire, pizzo e silenzio.
+        /// T48: i pulsanti di un gruppo, tutti a vista e sempre nello stesso posto (solo le azioni con la regola accesa).
+        /// Persone: parlare, aiutare, militante, far incontrare, denunciare, assumere, cliente, licenziare. Isolato:
+        /// assemblea, difesa, volantini, festa, illuminare, collaboratore (i parchi qui solo senza il menu delle caselle).
+        /// Affari: bancarella, bottega, comprare, copertura, prestito della banca, prestito dello strozzino. Uomini: reclutare,
+        /// presidiare, intimidire, pizzo, silenzio, punizione, favore, portare via, corrompere.
         /// </summary>
-        public static (List<TipoAzione> AVista, List<TipoAzione> Altro) DelGruppo(Partita p, GruppoBarra gruppo)
+        public static List<PostoBarra> DelGruppo(ParametriSimulazione par, GruppoBarra gruppo)
         {
-            ParametriSimulazione par = p.Parametri;
-            var vista = new List<TipoAzione>();
-            var altro = new List<TipoAzione>();
+            var posti = new List<PostoBarra>();
             switch (gruppo)
             {
                 case GruppoBarra.Persone:
-                    vista.AddRange(new[] { TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare }
-                        .Where(t => Accesa(par, t)));
-                    altro.Add(TipoAzione.Denunciare);
-                    altro.AddRange(Lavoro.Where(t => Accesa(par, t)));
+                    posti.AddRange(DellePersone.Where(t => Accesa(par, t)).Select(t => new PostoBarra(t)));
                     break;
                 case GruppoBarra.Isolato:
-                    vista.AddRange(new[] { TipoAzione.Assemblea, TipoAzione.OrganizzareLaDifesa, TipoAzione.Volantini, TipoAzione.FestaDiQuartiere }
-                        .Where(t => Accesa(par, t)));
-                    altro.AddRange(new[] { TipoAzione.IlluminareERipulire, TipoAzione.NominareCollaboratore }.Where(t => Accesa(par, t)));
-                    if (!MenuDelLotto.ConLotti(par)) altro.AddRange(Parchi.Where(t => Accesa(par, t)));
+                    posti.AddRange(DellIsolato.Where(t => Accesa(par, t)).Select(t => new PostoBarra(t)));
+                    if (!MenuDelLotto.ConLotti(par)) posti.AddRange(Parchi.Where(t => Accesa(par, t)).Select(t => new PostoBarra(t)));
                     break;
                 case GruppoBarra.Affari:
-                    vista.AddRange(new[] { TipoAzione.ApriBancarella, TipoAzione.ApriBottega, TipoAzione.ComprareNegozio }.Where(t => Accesa(par, t)));
-                    altro.AddRange(new[] { TipoAzione.ChiedereUnPrestito, TipoAzione.Copertura }.Where(t => Accesa(par, t)));
+                    posti.AddRange(DegliAffari.Where(t => Accesa(par, t)).Select(t => new PostoBarra(t)));
+                    if (Accesa(par, TipoAzione.ChiedereUnPrestito))
+                    {
+                        posti.Add(new PostoBarra(TipoAzione.ChiedereUnPrestito, TipoPrestito.Banca));
+                        posti.Add(new PostoBarra(TipoAzione.ChiedereUnPrestito, TipoPrestito.Strozzino));
+                    }
+
                     break;
                 default:
-                    TipoAzione[] uomini = DegliUomini.Where(t => Accesa(par, t)).ToArray();
-                    int aVista = HaUomini(p) ? VisibiliPerGruppo : 1;
-                    vista.AddRange(uomini.Take(aVista));
-                    altro.AddRange(uomini.Skip(aVista));
+                    posti.AddRange(DegliUomini.Where(t => Accesa(par, t)).Select(t => new PostoBarra(t)));
                     break;
             }
 
-            return (vista, altro);
+            return posti;
         }
+
+        /// <summary>Tutti i pulsanti della barra, gruppo per gruppo.</summary>
+        public static List<PostoBarra> PostiDellaBarra(ParametriSimulazione par) => Gruppi.SelectMany(g => DelGruppo(par, g)).ToList();
+
+        /// <summary>
+        /// T48: le misure della fila in unita' del pannello (1920 di larghezza): lato del pulsante (56 in 16:9, 52 piu'
+        /// stretto), 2 di margine per lato (4 tra due pulsanti), 6 per lato tra i gruppi, 14 ai bordi della barra.
+        /// Il ripiego, se un giorno non ci stanno, e' una seconda fila, mai un menu nascosto.
+        /// </summary>
+        public const float LatoPulsante = 56f, LatoPulsanteStretto = 52f, MarginePulsante = 2f, MargineGruppo = 6f, BordoBarra = 14f;
+
+        public const float LarghezzaPannello = 1920f;
+
+        public static float LarghezzaFila(int pulsanti, int gruppi, float lato) =>
+            pulsanti * (lato + 2f * MarginePulsante) + gruppi * 2f * MargineGruppo + 2f * BordoBarra;
 
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) =>

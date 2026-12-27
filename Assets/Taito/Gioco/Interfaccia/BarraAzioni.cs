@@ -7,37 +7,32 @@ using static Taito.Gioco.Elementi;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// La barra delle azioni in basso (T19). Fermento 1: quattro gruppi, Persone, Isolato, Affari e Uomini
-    /// (<see cref="ElencoAzioni.DelGruppo"/>), al massimo 5 pulsanti a vista per gruppo, cosi' a 1600x900 sta su una fila;
-    /// il resto in "altro", un pannello che si apre sopra il gruppo e spiega ogni voce (e da li' si usa). Ogni pulsante ha
-    /// il tasto nell'angolo (anche dentro "altro"), l'icona, il nome breve e il costo breve. Spento se non c'e' nessun
-    /// bersaglio valido (il motivo al passaggio del mouse); giallo se e' in mano (T20); attenuato con bordo giallo se e' in
-    /// mano ma in attesa. Clic destro senza trascinare su un pulsante: la guida su quell'azione (T20).
-    /// Cio' che si costruisce sta nel menu delle caselle. I gruppi si rifanno quando cambia che cosa sta a vista.
+    /// La barra delle azioni in basso (T19). Fermento 1: quattro gruppi, Persone, Isolato, Affari e Uomini.
+    /// T48: tutte le azioni sempre a vista, ognuna nel suo posto fisso (<see cref="ElencoAzioni.DelGruppo"/>), su una fila:
+    /// solo l'icona, con la lettera del tasto nell'angolo; il prestito e' due pulsanti (banca e strozzino). Nome, tasto,
+    /// costo, effetto e rischio nel suggerimento subito sopra il pulsante; spenta, il motivo sotto il nome; in attesa, che
+    /// cosa manca. Stati che si vedono senza leggere: possibile, spenta (scura), in mano (gialla), in attesa (bordo giallo e
+    /// orologio), indicata dall'obiettivo (bordo che pulsa). Clic destro senza trascinare: la guida su quell'azione (T20).
+    /// Cio' che si costruisce sta nel menu delle caselle. Se un giorno non ci stanno, il ripiego e' una seconda fila.
     /// </summary>
     public sealed class BarraAzioni
     {
+        private const IdFazione Tu = IdFazione.Giocatore;
+
         private readonly Avvio _avvio;
         private readonly Selezione _selezione;
         private readonly Suggerimento _suggerimento;
         private readonly VisualElement _barra;
-        private readonly Dictionary<TipoAzione, Button> _pulsanti = new Dictionary<TipoAzione, Button>();
-        private readonly Dictionary<TipoAzione, MotivoRifiuto> _motivi = new Dictionary<TipoAzione, MotivoRifiuto>();
-        private readonly Dictionary<ElencoAzioni.GruppoBarra, VisualElement> _pannelli = new Dictionary<ElencoAzioni.GruppoBarra, VisualElement>();
-        private readonly Dictionary<ElencoAzioni.GruppoBarra, List<TipoAzione>> _altro = new Dictionary<ElencoAzioni.GruppoBarra, List<TipoAzione>>();
+        private readonly List<(ElencoAzioni.PostoBarra Posto, Button Pulsante)> _posti = new List<(ElencoAzioni.PostoBarra, Button)>();
         private int _versionePartita = -1, _versioneMano = -1;
         private StatoMano _statoDisegnato;
         private UnityEngine.Vector2? _destroPremuto;
         private string _composizione;
-        private ElencoAzioni.GruppoBarra? _aperto;
-
-        /// <summary>Scuro sul giallo del pulsante in mano.</summary>
-        private static readonly UnityEngine.Color ScuroSulGiallo = new UnityEngine.Color32(28, 25, 23, 255);
 
         /// <summary>Clic destro su un pulsante: apre la guida su quell'azione.</summary>
         public System.Action<TipoAzione> ApriGuida { get; set; }
 
-        /// <summary>Fa un'azione gia' pronta (il prestito della banca o dello strozzino, da "altro").</summary>
+        /// <summary>Fa un'azione gia' pronta (il prestito della banca o dello strozzino).</summary>
         public System.Action<Azione> Fai { get; set; }
 
         private TipoAzione? _indicata;
@@ -54,8 +49,8 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>Il pannello "altro" aperto, o null.</summary>
-        public ElencoAzioni.GruppoBarra? Aperto => _aperto;
+        /// <summary>I pulsanti nell'ordine della fila (per i test e gli strumenti).</summary>
+        public IReadOnlyList<(ElencoAzioni.PostoBarra Posto, Button Pulsante)> Posti => _posti;
 
         public BarraAzioni(VisualElement barra, Avvio avvio, Selezione selezione, Suggerimento suggerimento)
         {
@@ -63,6 +58,8 @@ namespace Taito.Gioco
             _selezione = selezione;
             _suggerimento = suggerimento;
             _barra = barra;
+            // Il bordo del pulsante indicato pulsa: la classe si accende e si spegne.
+            _barra.schedule.Execute(() => _barra.ToggleInClassList("pulsa")).Every(450);
         }
 
         public static string TitoloGruppo(ElencoAzioni.GruppoBarra gruppo)
@@ -76,59 +73,66 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>Rifa i gruppi se e' cambiato che cosa sta a vista e che cosa in "altro".</summary>
+        /// <summary>Il tasto di un posto (le 13 azioni di prima), o null.</summary>
+        public static string Tasto(ElencoAzioni.PostoBarra posto)
+        {
+            if (posto.Prestito.HasValue) return null;
+            int indice = System.Array.IndexOf(ElencoAzioni.Tutte, posto.Tipo);
+            return indice >= 0 && indice < Selezione.NomiTasti.Length ? Selezione.NomiTasti[indice] : null;
+        }
+
+        /// <summary>Rifa la fila se sono cambiate le regole accese (cioe' quali pulsanti ci sono).</summary>
         private void Costruisci(Partita p)
         {
-            var gruppi = ElencoAzioni.Gruppi.Select(g => (Gruppo: g, Azioni: ElencoAzioni.DelGruppo(p, g))).ToList();
-            string composizione = string.Join("|", gruppi.Select(g =>
-                $"{string.Join(",", g.Azioni.AVista)}/{string.Join(",", g.Azioni.Altro)}"));
+            var gruppi = ElencoAzioni.Gruppi.Select(g => (Gruppo: g, Posti: ElencoAzioni.DelGruppo(p.Parametri, g))).ToList();
+            string composizione = string.Join("|", gruppi.Select(g => string.Join(",", g.Posti)));
             if (composizione == _composizione) return;
             _composizione = composizione;
             _barra.Clear();
-            _pulsanti.Clear();
-            _pannelli.Clear();
-            _altro.Clear();
-            _aperto = null;
+            _posti.Clear();
 
-            foreach ((ElencoAzioni.GruppoBarra gruppo, (List<TipoAzione> aVista, List<TipoAzione> altro)) in gruppi)
+            foreach ((ElencoAzioni.GruppoBarra gruppo, List<ElencoAzioni.PostoBarra> posti) in gruppi)
             {
-                if (aVista.Count == 0 && altro.Count == 0) continue;
+                if (posti.Count == 0) continue;
                 VisualElement contenitore = Blocco("gruppo-azioni");
                 contenitore.Add(Testo(TitoloGruppo(gruppo).ToUpperInvariant(), "gruppo-azioni-titolo"));
                 VisualElement riga = Blocco("riga");
                 contenitore.Add(riga);
                 _barra.Add(contenitore);
-                foreach (TipoAzione tipo in aVista) riga.Add(PulsanteDi(tipo));
-                if (altro.Count == 0) continue;
-
-                ElencoAzioni.GruppoBarra questo = gruppo;
-                Button apri = Pulsante("", () => ApriOChiudi(questo), "azione-barra", "azione-altro");
-                apri.Add(Testo("···", "azione-altro-punti"));
-                apri.Add(Testo("altro", "azione-barra-nome"));
-                _suggerimento.Collega(apri, () => Frasi.SpiegaAltro(altro));
-                riga.Add(apri);
-                VisualElement pannello = Blocco("altro-pannello");
-                Mostra(pannello, false);
-                contenitore.Add(pannello);
-                _pannelli[gruppo] = pannello;
-                _altro[gruppo] = altro;
+                foreach (ElencoAzioni.PostoBarra posto in posti) riga.Add(PulsanteDi(posto));
             }
 
             _versionePartita = -1;
         }
 
-        private Button PulsanteDi(TipoAzione tipo)
+        private Button PulsanteDi(ElencoAzioni.PostoBarra posto)
         {
-            Button pulsante = Pulsante("", () => _selezione.Usa(tipo), "azione-barra");
-            int indice = System.Array.IndexOf(ElencoAzioni.Tutte, tipo);
-            if (indice >= 0 && indice < Selezione.NomiTasti.Length) pulsante.Add(Testo(Selezione.NomiTasti[indice], "tasto"));
-            pulsante.Add(new Icona(tipo));
-            pulsante.Add(Testo(Frasi.NomeBreve(tipo), "azione-barra-nome"));
-            pulsante.Add(Blocco("costo-breve"));
-            _suggerimento.Collega(pulsante, () => Spiega(tipo));
-            GuidaColClicDestro(pulsante, tipo);
-            _pulsanti[tipo] = pulsante;
+            Button pulsante = Pulsante("", () => Premi(posto), "azione-barra");
+            pulsante.Add(posto.Prestito.HasValue ? new Icona(posto.Prestito.Value) : new Icona(posto.Tipo));
+            string tasto = Tasto(posto);
+            if (tasto != null) pulsante.Add(Testo(tasto, "tasto"));
+            pulsante.Add(new IconaAttesa());
+            _suggerimento.Collega(pulsante, () => Spiega(posto));
+            GuidaColClicDestro(pulsante, posto.Tipo);
+            _posti.Add((posto, pulsante));
             return pulsante;
+        }
+
+        /// <summary>Il prestito si fa subito; le altre azioni vanno in mano.</summary>
+        private void Premi(ElencoAzioni.PostoBarra posto)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null) return;
+            if (!posto.Prestito.HasValue)
+            {
+                _selezione.Usa(posto.Tipo);
+                return;
+            }
+
+            VoceAzione voce = ElencoAzioni.Voce(p, Azione.Prestito(Tu, posto.Prestito.Value));
+            if (voce.Possibile) Fai?.Invoke(voce.Azione);
+            else _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+            _versionePartita = -1;
         }
 
         private void GuidaColClicDestro(VisualElement pulsante, TipoAzione tipo)
@@ -146,80 +150,46 @@ namespace Taito.Gioco
             });
         }
 
-        /// <summary>Apre o chiude il pannello "altro" di un gruppo (uno solo aperto per volta).</summary>
-        public void ApriOChiudi(ElencoAzioni.GruppoBarra gruppo)
-        {
-            _aperto = _aperto == gruppo ? (ElencoAzioni.GruppoBarra?)null : gruppo;
-            _versionePartita = -1;
-        }
+        private static MotivoRifiuto Motivo(Partita p, ElencoAzioni.PostoBarra posto) =>
+            posto.Prestito.HasValue
+                ? ElencoAzioni.Voce(p, Azione.Prestito(Tu, posto.Prestito.Value)).Motivo
+                : ElencoAzioni.MotivoDelPulsante(p, posto.Tipo);
 
-        /// <summary>Chiude il pannello "altro" (Esc, clic sulla mappa). Vero se era aperto.</summary>
-        public bool ChiudiAltro()
-        {
-            if (!_aperto.HasValue) return false;
-            _aperto = null;
-            _versionePartita = -1;
-            return true;
-        }
-
-        /// <summary>Il pannello: una riga per azione, con tasto, nome, costo o motivo e la spiegazione.</summary>
-        private void RiempiPannello(Partita p, ElencoAzioni.GruppoBarra gruppo)
-        {
-            VisualElement pannello = _pannelli[gruppo];
-            pannello.Clear();
-            pannello.Add(Testo($"{TitoloGruppo(gruppo)}: altro", "sezione"));
-            foreach (TipoAzione tipo in _altro[gruppo])
-            {
-                if (ElencoAzioni.PrestitoDa(tipo))
-                {
-                    foreach (TipoPrestito quale in new[] { TipoPrestito.Banca, TipoPrestito.Strozzino })
-                        pannello.Add(RigaAltro(p, tipo, ElencoAzioni.Voce(p, Azione.Prestito(IdFazione.Giocatore, quale)), Frasi.NomePrestito(quale)));
-                    continue;
-                }
-
-                pannello.Add(RigaAltro(p, tipo, null, Frasi.NomeAzione(tipo)));
-            }
-        }
-
-        private VisualElement RigaAltro(Partita p, TipoAzione tipo, VoceAzione pronta, string nome)
-        {
-            MotivoRifiuto motivo = pronta?.Motivo ?? ElencoAzioni.MotivoDelPulsante(p, tipo);
-            (int tempo, int denaro) = pronta != null ? (pronta.Tempo, pronta.Denaro) : p.CostoDi(tipo);
-            Button riga = Pulsante("", () =>
-            {
-                if (motivo != MotivoRifiuto.Nessuno) return;
-                _aperto = null;
-                if (pronta != null) Fai?.Invoke(pronta.Azione);
-                else _selezione.Usa(tipo);
-                _versionePartita = -1;
-            }, "azione", "altro-riga");
-            riga.EnableInClassList("spento", motivo != MotivoRifiuto.Nessuno);
-            VisualElement testa = Blocco("riga", "azione-testa");
-            int indice = System.Array.IndexOf(ElencoAzioni.Tutte, tipo);
-            if (indice >= 0 && indice < Selezione.NomiTasti.Length) testa.Add(Testo(Selezione.NomiTasti[indice], "tasto-riga"));
-            testa.Add(new Icona(tipo));
-            testa.Add(Testo(nome, "azione-nome"));
-            testa.Add(motivo == MotivoRifiuto.Nessuno ? CostoBreve(tempo, denaro) : Testo(Frasi.MotivoBreve(tipo, motivo, p), "motivo-breve"));
-            riga.Add(testa);
-            string effetto = tipo == TipoAzione.ChiedereUnPrestito && pronta != null
-                ? Frasi.EffettoPrestito((TipoPrestito)pronta.Azione.Quanti, p.Parametri)
-                : Frasi.Effetto(tipo, p.Parametri);
-            riga.Add(Testo(motivo == MotivoRifiuto.Nessuno ? effetto : Frasi.RifiutoAzione(tipo, motivo, p),
-                motivo == MotivoRifiuto.Nessuno ? "azione-effetto" : "azione-spenta"));
-            GuidaColClicDestro(riga, tipo);
-            return riga;
-        }
-
-        /// <summary>Il testo al passaggio del mouse: effetto e rischio, oppure perche' e' spento.</summary>
-        private string Spiega(TipoAzione tipo)
+        /// <summary>Il suggerimento del pulsante, con lo stato della mano di adesso.</summary>
+        public IReadOnlyList<(string Testo, string Classe)> Spiega(ElencoAzioni.PostoBarra posto)
         {
             Partita p = _avvio.Partita;
-            if (p == null) return null;
-            string testo = EffettoERischio(tipo, p);
-            MotivoRifiuto motivo = _motivi.TryGetValue(tipo, out MotivoRifiuto m) ? m : MotivoRifiuto.Nessuno;
-            if (_selezione.Mano.Tipo == tipo && _selezione.StatoMano == StatoMano.InAttesa)
-                return $"{Frasi.InAttesa(tipo, _selezione.MotivoAttesa, p)}\n{testo}";
-            return motivo == MotivoRifiuto.Nessuno ? testo : $"{Frasi.RifiutoAzione(tipo, motivo, p)}\n{testo}";
+            bool attesa = _selezione.Mano.Tipo == posto.Tipo && _selezione.StatoMano == StatoMano.InAttesa && !posto.Prestito.HasValue;
+            return p == null ? null : Righe(p, posto, attesa, _selezione.MotivoAttesa);
+        }
+
+        /// <summary>
+        /// T48: il suggerimento in quest'ordine: il nome in evidenza; se spenta il motivo e che cosa serve, se in attesa che
+        /// cosa manca; il tasto, il costo, l'effetto, il rischio.
+        /// </summary>
+        public static List<(string Testo, string Classe)> Righe(Partita p, ElencoAzioni.PostoBarra posto, bool inAttesa, MotivoRifiuto motivoAttesa)
+        {
+            TipoAzione tipo = posto.Tipo;
+            ParametriSimulazione par = p.Parametri;
+            VoceAzione prestito = posto.Prestito.HasValue ? ElencoAzioni.Voce(p, Azione.Prestito(Tu, posto.Prestito.Value)) : null;
+            var righe = new List<(string, string)>
+            {
+                (prestito != null ? Frasi.NomePrestito(posto.Prestito.Value) : Frasi.NomeAzione(tipo), "suggerimento-titolo")
+            };
+            MotivoRifiuto motivo = prestito?.Motivo ?? ElencoAzioni.MotivoDelPulsante(p, tipo);
+            if (inAttesa) righe.Add((Frasi.InAttesa(tipo, motivoAttesa, p), "suggerimento-attesa"));
+            else if (motivo != MotivoRifiuto.Nessuno) righe.Add((Frasi.RifiutoAzione(tipo, motivo, p), "suggerimento-motivo"));
+
+            string tasto = Tasto(posto);
+            righe.Add((tasto != null ? $"Tasto {tasto} · clic destro: la guida" : "Clic destro: la guida", "suggerimento-tasto"));
+            (int tempo, int denaro) = prestito != null ? (prestito.Tempo, prestito.Denaro) : p.CostoDi(tipo);
+            string costo = Frasi.Costo(tempo, denaro);
+            if (tipo == TipoAzione.Presidiare) costo = tempo > 0 || denaro > 0 ? $"1 uomo · {costo}" : "1 uomo";
+            righe.Add(("Costo: " + costo, "suggerimento-costo"));
+            righe.Add((prestito != null ? Frasi.EffettoPrestito(posto.Prestito.Value, par) : Frasi.Effetto(tipo, par), null));
+            string rischio = RischioDi(tipo, p);
+            if (rischio.Length > 0) righe.Add(("Rischio: " + rischio, "azione-rischio"));
+            return righe;
         }
 
         /// <summary>Ogni fotogramma; ricalcola solo quando cambiano la partita o la mano.</summary>
@@ -227,48 +197,26 @@ namespace Taito.Gioco
         {
             Partita p = _avvio.Partita;
             if (p == null) return;
+            // T48: 56 di lato in 16:9, 52 piu' stretto (16:10 e sotto).
+            _barra.EnableInClassList("barra-stretta", UnityEngine.Screen.height > 0 && (float)UnityEngine.Screen.width / UnityEngine.Screen.height < 1.7f);
             if (_versionePartita == _avvio.Versione && _versioneMano == _selezione.Mano.Versione && _statoDisegnato == _selezione.StatoMano) return;
             Costruisci(p);
             _versionePartita = _avvio.Versione;
             _versioneMano = _selezione.Mano.Versione;
             _statoDisegnato = _selezione.StatoMano;
 
-            foreach (KeyValuePair<ElencoAzioni.GruppoBarra, VisualElement> coppia in _pannelli)
+            foreach ((ElencoAzioni.PostoBarra posto, Button pulsante) in _posti)
             {
-                bool aperto = _aperto == coppia.Key;
-                Mostra(coppia.Value, aperto);
-                if (aperto) RiempiPannello(p, coppia.Key);
-                coppia.Value.parent?.Q(className: "azione-altro")?.EnableInClassList("in-mano", aperto);
-            }
-
-            foreach (KeyValuePair<TipoAzione, Button> coppia in _pulsanti)
-            {
-                TipoAzione tipo = coppia.Key;
-                Button pulsante = coppia.Value;
-                MotivoRifiuto motivo = ElencoAzioni.MotivoDelPulsante(p, tipo);
-                _motivi[tipo] = motivo;
-
-                bool inMano = _selezione.Mano.Tipo == tipo;
+                MotivoRifiuto motivo = Motivo(p, posto);
+                bool inMano = !posto.Prestito.HasValue && _selezione.Mano.Tipo == posto.Tipo;
                 bool attesa = inMano && _selezione.StatoMano == StatoMano.InAttesa;
                 pulsante.EnableInClassList("in-mano", inMano && !attesa);
                 pulsante.EnableInClassList("in-attesa", attesa);
-                pulsante.EnableInClassList("indicata", _indicata == tipo && !inMano);
+                pulsante.EnableInClassList("indicata", _indicata == posto.Tipo && !inMano && !posto.Prestito.HasValue);
                 pulsante.EnableInClassList("spento", !inMano && motivo != MotivoRifiuto.Nessuno);
-
-                (int tempo, int denaro) = p.CostoDi(tipo);
-                VisualElement vecchio = pulsante.Q(className: "costo-breve");
-                int indice = pulsante.IndexOf(vecchio);
-                pulsante.RemoveAt(indice);
-                // T28: spento, al posto del costo il motivo in poche parole; la spiegazione e il passo al passaggio del mouse.
-                bool spento = !inMano && motivo != MotivoRifiuto.Nessuno;
-                VisualElement costo = spento
-                    ? Testo(Frasi.MotivoBreve(tipo, motivo, p), "costo-breve", "motivo-breve")
-                    : CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0);
-                pulsante.Insert(indice, costo);
-
-                // Il quadratino ha il colore scritto nel codice: sul giallo diventa scuro. L'icona si ridisegna col colore nuovo.
-                if (inMano && !attesa) costo.Query(className: "quadratino-costo").ForEach(q => q.style.backgroundColor = ScuroSulGiallo);
+                // L'icona ha il colore del testo: sul giallo diventa scura e va ridisegnata.
                 pulsante.Q<Icona>()?.MarkDirtyRepaint();
+                pulsante.Q<IconaAttesa>()?.MarkDirtyRepaint();
             }
         }
     }

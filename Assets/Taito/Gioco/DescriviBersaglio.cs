@@ -152,6 +152,7 @@ namespace Taito.Gioco
                 string chi = i.TenutoDa == null ? "non lo tiene nessuno"
                     : i.TenutoDa == IdFazione.Giocatore ? "lo tieni tu" : $"lo tiene {Frasi.IlRivale(p.Rivale)}";
                 var righe = new List<string> { Frasi.ChiStaConChi(Targhe.Di(p, id, 0)) };
+                if (Frasi.AspettoBreve(p, id) is string aspetto) righe.Add(aspetto); // T49
                 foreach (IdFazione f in new[] { IdFazione.Giocatore, IdFazione.Rivale })
                 {
                     // La staccionata (T22): settimana in corso compresa.

@@ -55,10 +55,15 @@ namespace Taito.Gioco
                 velocita.Add(_velocita[v]);
             }
 
+            // T48: i due interruttori uno sopra l'altro, per lasciare posto a Sospetto e Notorieta' anche a 1280x720.
+            VisualElement interruttori = Blocco("interruttori-barra");
+            velocita.Add(interruttori);
             _settimanale = new Interruttore(Frasi.PausaSettimanale, () => avvio.PausaOgniSettimana = !avvio.PausaOgniSettimana);
-            velocita.Add(_settimanale.Pulsante);
+            _settimanale.Pulsante.AddToClassList("interruttore-barra");
+            interruttori.Add(_settimanale.Pulsante);
             _animazioni = new Interruttore(Frasi.Animazioni, () => avvio.Animazioni = !avvio.Animazioni);
-            velocita.Add(_animazioni.Pulsante);
+            _animazioni.Pulsante.AddToClassList("interruttore-barra");
+            interruttori.Add(_animazioni.Pulsante);
             _motivo = Testo("", "barra-motivo");
             velocita.Add(_motivo);
 

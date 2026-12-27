@@ -362,7 +362,7 @@ namespace Taito.Gioco
             if (p.CentroSocialePossibile || p.CampoSportivoPossibile || p.MensaPossibile || p.CovoPossibile)
                 righe.Add("Edifici nuovi nel menu delle caselle: centro sociale e campo sportivo fanno conoscere la gente, la mensa cura e calma, il covo allarga la paura della banda.");
             if (p.CollaboratoriPossibili)
-                righe.Add($"Collaboratori (Isolato, «···»): un tuo militante o chi lavora per te fa un lavoro ogni settimana nel suo isolato, per {Crediti(p.CreditiCollaboratore)}. Al massimo {p.CollaboratoriMassimi}, uno ogni due isolati tuoi. Gli ordini si cambiano dalla sua scheda.");
+                righe.Add($"Collaboratori (Isolato): un tuo militante o chi lavora per te fa un lavoro ogni settimana nel suo isolato, per {Crediti(p.CreditiCollaboratore)}. Al massimo {p.CollaboratoriMassimi}, uno ogni due isolati tuoi. Gli ordini si cambiano dalla sua scheda.");
             if (p.FarIncontrarePossibile)
                 righe.Add("Far incontrare: scegli la prima persona, poi la seconda sulla mappa (si apre la vista Legami).");
             return righe;

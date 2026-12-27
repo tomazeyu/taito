@@ -140,6 +140,9 @@ namespace Taito.Simulazione
         /// <summary>La settimana dell'ultimo cambio di quota (0: mai).</summary>
         public int QuotaCambiataIn { get; internal set; }
 
+        /// <summary>Fermento 0.1: fino a questa settimana la quota alta non si puo' scegliere (0: mai bloccata).</summary>
+        public int QuotaAltaBloccataFinoA { get; internal set; }
+
         /// <summary>Da quale settimana la quota alta e' in vigore (0: non e' alta).</summary>
         public int QuotaAltaDa { get; internal set; }
 
@@ -170,7 +173,8 @@ namespace Taito.Simulazione
                 Quota = Quota,
                 QuotaScelta = QuotaScelta,
                 QuotaCambiataIn = QuotaCambiataIn,
-                QuotaAltaDa = QuotaAltaDa
+                QuotaAltaDa = QuotaAltaDa,
+                QuotaAltaBloccataFinoA = QuotaAltaBloccataFinoA
             };
             foreach (Edificio e in _edifici) copia._edifici.Add(e.Copia());
             System.Array.Copy(_limiteFinoA, copia._limiteFinoA, 2);
@@ -194,6 +198,7 @@ namespace Taito.Simulazione
             QuotaScelta = Quota.Normale;
             QuotaCambiataIn = 0;
             QuotaAltaDa = 0;
+            QuotaAltaBloccataFinoA = 0;
             foreach (Edificio e in _edifici) e.ChiusoDaChiTiene = false;
         }
     }

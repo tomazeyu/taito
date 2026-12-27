@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -7,9 +8,47 @@ namespace Taito.Gioco
     /// <summary>Parte 4: una riga del bilancio. <see cref="Isolato"/>: il clic sulla riga lo seleziona (null: nessuno).</summary>
     public sealed record RigaBilancio(string Voce, int Quanto, int? Isolato = null, string Nota = null, bool Spenta = false);
 
+    /// <summary>
+    /// Fermento 0.4: un gruppo del bilancio, una riga che si apre. <see cref="Isolato"/> null: il gruppo generale (lavoro,
+    /// stipendi). <see cref="Totale"/> e' la somma delle righe, entrate meno uscite a settimana.
+    /// </summary>
+    public sealed record GruppoBilancio(int? Isolato, string Titolo, int Totale, IReadOnlyList<RigaBilancio> Righe);
+
     public sealed record ContenutoBilancio(
         IReadOnlyList<RigaBilancio> Entrate, IReadOnlyList<RigaBilancio> Uscite, int Saldo, int SaldoMese, int TraQuattro,
-        IReadOnlyList<RigaBilancio> UnaTantum, IReadOnlyList<string> Avvisi);
+        IReadOnlyList<RigaBilancio> UnaTantum, IReadOnlyList<string> Avvisi)
+    {
+        /// <summary>
+        /// Fermento 0.4: le stesse righe a gruppi, prima il generale poi un gruppo per isolato in ordine di id. La riga di
+        /// un isolato dentro il suo gruppo si chiama per che cosa e' ("Entrate", "Ambulatorio").
+        /// </summary>
+        public IReadOnlyList<GruppoBilancio> Gruppi
+        {
+            get
+            {
+                var generale = new List<RigaBilancio>();
+                var perIsolato = new SortedDictionary<int, List<RigaBilancio>>();
+                foreach (RigaBilancio r in Entrate.Concat(Uscite))
+                {
+                    if (!r.Isolato.HasValue)
+                    {
+                        generale.Add(r);
+                        continue;
+                    }
+
+                    if (!perIsolato.TryGetValue(r.Isolato.Value, out List<RigaBilancio> righe))
+                        perIsolato[r.Isolato.Value] = righe = new List<RigaBilancio>();
+                    righe.Add(r with { Voce = Frasi.VoceNelGruppo(r.Voce, r.Isolato.Value) });
+                }
+
+                var gruppi = new List<GruppoBilancio>();
+                if (generale.Count > 0) gruppi.Add(new GruppoBilancio(null, Frasi.GruppoGenerale, generale.Sum(r => r.Quanto), generale));
+                foreach (KeyValuePair<int, List<RigaBilancio>> g in perIsolato)
+                    gruppi.Add(new GruppoBilancio(g.Key, $"Isolato {g.Key}", g.Value.Sum(r => r.Quanto), g.Value));
+                return gruppi;
+            }
+        }
+    }
 
     /// <summary>
     /// Parte 4 (T40): il pannello Bilancio, solo C#. Tutti i numeri della settimana vengono da <see cref="PrevisioneCrediti"/>

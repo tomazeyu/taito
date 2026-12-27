@@ -79,7 +79,10 @@ namespace Taito.Simulazione
         QuotaFerma,
         NessunaRichiesta,
         GiaPromesso,
-        LottoOccupato
+        LottoOccupato,
+
+        /// <summary>Fermento 0.1: dopo aver abbassato la quota su richiesta, la quota alta resta bloccata.</summary>
+        QuotaAltaBloccata
     }
 
     /// <summary>

@@ -110,7 +110,7 @@ namespace Taito.Gioco
             VisualElement riquadro = Blocco("riquadro-richiesta");
             riquadro.Add(Testo("RICHIESTA DEGLI ABITANTI", "sezione"));
             riquadro.Add(Testo(Frasi.TestoRichiesta(p, r), "piccolo"));
-            riquadro.Add(Testo(Frasi.EffettoRichiesta(p.Parametri), "piccolo", "attenuato"));
+            riquadro.Add(Testo(Frasi.EffettoRichiesta(p.Parametri, r), "piccolo", "attenuato"));
             VisualElement pulsanti = Blocco("riga", "pulsanti-richiesta");
             VoceAzione prometti = ElencoAzioni.Voce(p, Azione.Prometti(Tu, id));
             Button promettiPulsante = Pulsante("Prometti", () => { if (prometti.Possibile) fai(prometti.Azione); }, "velocita", "pulsante-richiesta");

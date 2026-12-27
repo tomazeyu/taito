@@ -43,12 +43,30 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.QuotaPossibile), nameof(ParametriSimulazione.RichiestePossibili)
         };
 
+        /// <summary>
+        /// Passo "Quartiere in fermento": gli interruttori delle novita'. Spenti, la partita e' quella di a0bb494
+        /// (test <c>ImprontaFermentoTests</c>). Ogni parte del passo aggiunge qui i suoi.
+        /// </summary>
+        internal static readonly string[] NovitaDelFermento =
+        {
+            nameof(ParametriSimulazione.QuotaSuRichiestaSenzaPremio)
+        };
+
         internal static readonly string[] Spente = new[]
         {
             nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
             nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
             nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu)
-        }.Concat(NovitaDellaParte3).ToArray();
+        }.Concat(NovitaDellaParte3).Concat(NovitaDelFermento).ToArray();
+
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' del passo "fermento" spente.</summary>
+        internal static ParametriSimulazione SenzaFermento(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDelFermento)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
 
         /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente.</summary>
         internal static ParametriSimulazione SenzaParte3(ParametriSimulazione parametri = null)

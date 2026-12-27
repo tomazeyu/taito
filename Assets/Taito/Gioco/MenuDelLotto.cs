@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -9,8 +10,22 @@ namespace Taito.Gioco
     /// </summary>
     public sealed record VoceLotto(string Nome, VoceAzione Voce, int Settimane, int Mantenimento, string Effetto, bool Conferma = false);
 
-    /// <summary>Parte 4: che cosa mostra il menu di un lotto: titolo, righe di stato e voci.</summary>
-    public sealed record ContenutoLotto(string Titolo, IReadOnlyList<string> Righe, IReadOnlyList<VoceLotto> Voci);
+    /// <summary>
+    /// Fermento 0.2: una riga breve del menu per un edificio, con le sue versioni (con i vicini, a pagamento) che si aprono
+    /// sotto. <see cref="CostoMinimo"/> e' il costo in crediti piu' basso; <see cref="Motivo"/> dice perche' nessuna
+    /// versione si puo' fare (null se almeno una si puo').
+    /// </summary>
+    public sealed record GruppoLotto(TipoEdificio Edificio, string Nome, int CostoMinimo, string Motivo, IReadOnlyList<VoceLotto> Versioni);
+
+    /// <summary>
+    /// Che cosa mostra il menu di un lotto: titolo, righe di stato, gli edifici da costruire (a gruppi) e le altre voci
+    /// (chiudere, riaprire, demolire).
+    /// </summary>
+    public sealed record ContenutoLotto(string Titolo, IReadOnlyList<string> Righe, IReadOnlyList<GruppoLotto> Gruppi, IReadOnlyList<VoceLotto> Voci)
+    {
+        /// <summary>Tutte le voci, versioni dei gruppi comprese, nell'ordine del menu.</summary>
+        public IEnumerable<VoceLotto> Tutte => Gruppi.SelectMany(g => g.Versioni).Concat(Voci);
+    }
 
     /// <summary>
     /// Parte 4 (T40): il menu di un lotto, solo C#. Un lotto libero offre parco, ambulatorio, scuola e polizia; un lotto
@@ -83,12 +98,13 @@ namespace Taito.Gioco
             int settimana = p.SettimanaInCorso;
             var righe = new List<string>();
             var voci = new List<VoceLotto>();
+            var gruppi = new List<GruppoLotto>();
 
             if (ParcoNelLotto(qui, lotto))
             {
                 righe.Add(Frasi.StatoParcoNelLotto(p, qui));
                 voci.Add(Demolire(p, isolato, TipoEdificio.Parco));
-                return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, TipoEdificio.Parco, qui.ParcoDi), righe, voci);
+                return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, TipoEdificio.Parco, qui.ParcoDi), righe, gruppi, voci);
             }
 
             Edificio e = EdificioNelLotto(qui, lotto);
@@ -98,22 +114,31 @@ namespace Taito.Gioco
                 righe.AddRange(Frasi.StatoEdificio(p, qui, e));
                 if (e.Base == TipoEdificio.Ambulatorio && tipo == TipoEdificio.Ambulatorio && !e.ClinicaInCantiere(settimana)
                     && par.ClinicaPossibile)
-                {
-                    voci.Add(Costruire(p, isolato, TipoAzione.ClinicaConIVicini, null));
-                    voci.Add(Costruire(p, isolato, TipoAzione.ClinicaAPagamento, null));
-                }
+                    gruppi.Add(Gruppo(p, TipoEdificio.Clinica, new[]
+                    {
+                        Costruire(p, isolato, TipoAzione.ClinicaConIVicini, null), Costruire(p, isolato, TipoAzione.ClinicaAPagamento, null)
+                    }));
 
                 TipoAzione gestione = e.ChiusoDaChiTiene ? TipoAzione.RiaprireEdificio : TipoAzione.ChiudereEdificio;
                 Azione azione = gestione == TipoAzione.RiaprireEdificio ? Azione.Riapri(Tu, isolato, e.Base) : Azione.Chiudi(Tu, isolato, e.Base);
                 voci.Add(new VoceLotto(Frasi.NomeAzione(gestione), ElencoAzioni.Voce(p, azione), 0, 0, Frasi.Effetto(gestione, par)));
                 voci.Add(Demolire(p, isolato, e.Base));
-                return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, tipo, e.Di), righe, voci);
+                return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, tipo, e.Di), righe, gruppi, voci);
             }
 
             righe.Add(Frasi.LottoLibero(p, qui));
-            foreach (TipoAzione tipo in DaCostruire)
-                if (Acceso(p, tipo)) voci.Add(Costruire(p, isolato, tipo, lotto));
-            return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, null, null), righe, voci);
+            foreach (IGrouping<TipoEdificio, TipoAzione> stesso in DaCostruire.Where(t => Acceso(p, t)).GroupBy(Partita.EdificioDi))
+                gruppi.Add(Gruppo(p, stesso.Key, stesso.Select(t => Costruire(p, isolato, t, lotto)).ToList()));
+            return new ContenutoLotto(Frasi.TitoloLotto(p, isolato, lotto, null, null), righe, gruppi, voci);
+        }
+
+        /// <summary>La riga breve: costo piu' basso tra le versioni e, se nessuna si puo', il motivo della prima.</summary>
+        private static GruppoLotto Gruppo(Partita p, TipoEdificio edificio, IReadOnlyList<VoceLotto> versioni)
+        {
+            int costo = versioni.Min(v => v.Voce.Denaro);
+            VoceLotto prima = versioni[0];
+            string motivo = versioni.Any(v => v.Voce.Possibile) ? null : Frasi.MotivoBreve(prima.Voce.Tipo, prima.Voce.Motivo, p);
+            return new GruppoLotto(edificio, Frasi.NomeEdificio(edificio), costo, motivo, versioni);
         }
 
         private static VoceLotto Costruire(Partita p, int isolato, TipoAzione tipo, int? lotto)

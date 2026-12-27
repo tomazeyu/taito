@@ -48,7 +48,7 @@ namespace Taito.Gioco.Tests
             }
         }
 
-        private static VoceLotto Voce(ContenutoLotto menu, TipoAzione tipo) => menu.Voci.First(v => v.Voce.Tipo == tipo);
+        private static VoceLotto Voce(ContenutoLotto menu, TipoAzione tipo) => menu.Tutte.First(v => v.Voce.Tipo == tipo);
 
         [Test]
         public void LottoLibero_SetteVoci_ComeDicePuoFare_ConIlLotto()
@@ -56,8 +56,8 @@ namespace Taito.Gioco.Tests
             Partita p = Nuova();
             int mio = Mio(p);
             ContenutoLotto menu = MenuDelLotto.Di(p, mio, 1);
-            CollectionAssert.AreEqual(MenuDelLotto.DaCostruire, menu.Voci.Select(v => v.Voce.Tipo).ToArray());
-            foreach (VoceLotto v in menu.Voci)
+            CollectionAssert.AreEqual(MenuDelLotto.DaCostruire, menu.Tutte.Select(v => v.Voce.Tipo).ToArray());
+            foreach (VoceLotto v in menu.Tutte)
             {
                 Assert.AreEqual(p.PuoFare(v.Voce.Azione), v.Voce.Motivo, v.Nome);
                 Assert.AreEqual(2, v.Voce.Azione.Quanti, "lotto 2 (Quanti = lotto + 1)");
@@ -84,10 +84,10 @@ namespace Taito.Gioco.Tests
             Assert.AreEqual(MotivoRifiuto.EdificioInCantiere, Voce(menu, TipoAzione.ChiudereEdificio).Voce.Motivo);
             VoceLotto demolire = Voce(menu, TipoAzione.Demolire);
             Assert.That(demolire.Conferma && demolire.Voce.Possibile, Is.True);
-            Assert.That(menu.Voci.Any(v => v.Voce.Tipo == TipoAzione.ClinicaAPagamento && !v.Voce.Possibile), Is.True,
+            Assert.That(menu.Tutte.Any(v => v.Voce.Tipo == TipoAzione.ClinicaAPagamento && !v.Voce.Possibile), Is.True,
                 "la clinica c'e', spenta con il motivo");
 
-            Assert.That(MenuDelLotto.Di(p, mio, 0).Voci.Count, Is.EqualTo(7), "l'altro lotto e' ancora libero");
+            Assert.That(MenuDelLotto.Di(p, mio, 0).Tutte.Count(), Is.EqualTo(7), "l'altro lotto e' ancora libero");
         }
 
         [Test]
@@ -96,7 +96,7 @@ namespace Taito.Gioco.Tests
             var par = new ParametriSimulazione { AmbulatorioPossibile = false, ScuolaPossibile = false, PoliziaPossibile = false };
             Partita p = Nuova(par);
             CollectionAssert.AreEqual(new[] { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento },
-                MenuDelLotto.Di(p, Mio(p), 0).Voci.Select(v => v.Voce.Tipo).ToArray());
+                MenuDelLotto.Di(p, Mio(p), 0).Tutte.Select(v => v.Voce.Tipo).ToArray());
         }
 
         [TestCase(1)]

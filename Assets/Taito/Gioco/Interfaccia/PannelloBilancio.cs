@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Taito.Simulazione;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,6 +11,9 @@ namespace Taito.Gioco
     /// Parte 4 (T40): il pannello Bilancio, in cima alla colonna di sinistra (non copre la mappa). Si apre e si chiude
     /// con un clic sulla barretta del saldo o su Denaro, oppure con F9; resta aperto finche' non lo si chiude e il gioco
     /// lo ricorda tra le sessioni. Il clic su una riga con un isolato lo seleziona. Il contenuto viene da <see cref="Bilancio"/>.
+    /// Fermento 0.4: in cima, fissi, saldo, mese e crediti tra 4 settimane; sotto, una riga per gruppo (lavoro e uomini, poi
+    /// un isolato per riga) che si apre con un clic; la parte sotto scorre e ha un'altezza massima, cosi' l'obiettivo nella
+    /// colonna resta sempre visibile.
     /// </summary>
     public sealed class PannelloBilancio
     {
@@ -17,6 +21,9 @@ namespace Taito.Gioco
 
         private readonly VisualElement _pannello, _contenuto;
         private readonly Action<int> _selezionaIsolato;
+        private readonly HashSet<int> _aperti = new HashSet<int>(); // -1: il gruppo generale
+        private Partita _partita;
+        private MovimentiDeiCrediti _crediti;
 
         public PannelloBilancio(VisualElement sinistra, Action<int> selezionaIsolato)
         {
@@ -58,33 +65,62 @@ namespace Taito.Gioco
             Mostra(_pannello, Aperto && p != null && crediti != null);
             if (!Aperto || p == null || crediti == null) return;
 
+            _partita = p;
+            _crediti = crediti;
+            float scorreva = _scorre?.scrollOffset.y ?? 0f;
             _contenuto.Clear();
             ContenutoBilancio b = Bilancio.Di(crediti.Previsione, crediti.UnaTantum(p.SettimanaInCorso, Bilancio.SettimaneDelMese), p);
 
+            // Sempre visibili: i totali e gli avvisi.
             foreach (string avviso in b.Avvisi) _contenuto.Add(Testo(avviso, "piccolo", "avviso-bilancio"));
-
-            _contenuto.Add(Testo("ENTRATE A SETTIMANA", "sezione"));
-            if (b.Entrate.Count == 0) _contenuto.Add(Testo("Nessuna.", "piccolo", "attenuato"));
-            foreach (RigaBilancio r in b.Entrate) _contenuto.Add(Riga(r));
-
-            _contenuto.Add(Testo("USCITE A SETTIMANA", "sezione"));
-            if (b.Uscite.Count == 0) _contenuto.Add(Testo("Nessuna.", "piccolo", "attenuato"));
-            foreach (RigaBilancio r in b.Uscite) _contenuto.Add(Riga(r));
-
-            VisualElement saldo = Blocco("tabella");
+            VisualElement saldo = Blocco("tabella", "totali-bilancio");
             saldo.Add(Riga(new RigaBilancio("Saldo a settimana", b.Saldo)));
             saldo.Add(Riga(new RigaBilancio($"Al mese ({Bilancio.SettimaneDelMese} settimane)", b.SaldoMese)));
             saldo.Add(Riga(new RigaBilancio($"Crediti tra {Bilancio.SettimaneDelMese} settimane", 0,
                 Nota: $"circa {Frasi.Crediti(b.TraQuattro)}, se non cambia niente"), conSegno: false));
             _contenuto.Add(saldo);
 
-            _contenuto.Add(Testo("SPESE UNA TANTUM", "sezione"));
-            _contenuto.Add(Testo($"le ultime {Bilancio.SettimaneDelMese} settimane; non cambiano il saldo", "piccolo", "attenuato"));
-            if (b.UnaTantum.Count == 0) _contenuto.Add(Testo("Nessuna.", "piccolo", "attenuato"));
-            foreach (RigaBilancio r in b.UnaTantum) _contenuto.Add(Riga(r));
+            // Il dettaglio scorre: un gruppo per riga, che si apre.
+            _scorre = new ScrollView(ScrollViewMode.Vertical);
+            _scorre.AddToClassList("bilancio-scorre");
+            _contenuto.Add(_scorre);
+            _scorre.Add(Testo("A SETTIMANA, PER ISOLATO", "sezione"));
+            IReadOnlyList<GruppoBilancio> gruppi = b.Gruppi;
+            if (gruppi.Count == 0) _scorre.Add(Testo("Niente.", "piccolo", "attenuato"));
+            foreach (GruppoBilancio g in gruppi)
+            {
+                int chiave = g.Isolato ?? -1;
+                bool aperto = _aperti.Contains(chiave);
+                _scorre.Add(Gruppo(g, chiave, aperto));
+                if (aperto)
+                    foreach (RigaBilancio r in g.Righe) _scorre.Add(Riga(r, rientro: true));
+            }
+
+            _scorre.Add(Testo("SPESE UNA TANTUM", "sezione"));
+            _scorre.Add(Testo($"le ultime {Bilancio.SettimaneDelMese} settimane; non cambiano il saldo", "piccolo", "attenuato"));
+            if (b.UnaTantum.Count == 0) _scorre.Add(Testo("Nessuna.", "piccolo", "attenuato"));
+            foreach (RigaBilancio r in b.UnaTantum) _scorre.Add(Riga(r));
+            _scorre.schedule.Execute(() => _scorre.scrollOffset = new Vector2(0f, scorreva));
         }
 
-        private VisualElement Riga(RigaBilancio r, bool conSegno = true)
+        private ScrollView _scorre;
+
+        /// <summary>La riga di un gruppo: ▸ o ▾, il titolo e il totale. Il clic la apre o la chiude.</summary>
+        private VisualElement Gruppo(GruppoBilancio g, int chiave, bool aperto)
+        {
+            Button riga = Pulsante("", () =>
+            {
+                if (!_aperti.Remove(chiave)) _aperti.Add(chiave);
+                Ridisegna(_partita, _crediti);
+            }, "riga-bilancio", "cliccabile", "gruppo-bilancio");
+            VisualElement sopra = Blocco("riga", "riga-centrata");
+            sopra.Add(Testo($"{(aperto ? "▾" : "▸")} {g.Titolo}", "riga-bilancio-voce"));
+            sopra.Add(Testo(Frasi.Segno(g.Totale), "riga-bilancio-valore"));
+            riga.Add(sopra);
+            return riga;
+        }
+
+        private VisualElement Riga(RigaBilancio r, bool conSegno = true, bool rientro = false)
         {
             VisualElement riga;
             if (r.Isolato.HasValue)
@@ -100,6 +136,7 @@ namespace Taito.Gioco
             riga.Add(sopra);
             if (!string.IsNullOrEmpty(r.Nota)) riga.Add(Testo(r.Nota, "riga-bilancio-nota"));
             riga.EnableInClassList("spenta", r.Spenta);
+            riga.EnableInClassList("rientro", rientro);
             return riga;
         }
     }

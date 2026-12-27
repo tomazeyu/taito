@@ -548,6 +548,7 @@ namespace Taito.Gioco
             _tentativi.Clear();
             _parchi.Clear();
             SvuotaEdifici();
+            SvuotaFantasma();
             _aspetti.Clear();
             System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;

@@ -52,7 +52,7 @@ namespace Taito.Gioco
         private PrimaVoce _primaVoce;
 
         /// <summary>Parte 4: il menu dei lotti e il pannello Bilancio.</summary>
-        private FinestraLotto _menuLotto;
+        private SchedaLotto _menuLotto;
         private PannelloBilancio _bilancio;
         private int? _isolatoMenu;
 
@@ -126,13 +126,15 @@ namespace Taito.Gioco
                 _bilancio.ApriOChiudi();
                 _versione = -1;
             };
-            _menuLotto = new FinestraLotto(sopra, () => _avvio.Partita, Fai, _suggerimento);
+            // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.
+            _menuLotto = new SchedaLotto(Fai, RidisegnaOra, _suggerimento);
             _selezione.LottoCliccato += ApriMenuLotto;
             _schedaIsolato.ApriLotto = ApriMenuLottoSullaMappa;
             _selezione.EscPrima = () =>
             {
                 if (!_menuLotto.Aperta) return false;
                 _menuLotto.Chiudi();
+                RidisegnaOra();
                 return true;
             };
             // T33: tutto schermo o finestra, accanto alla guida.
@@ -206,23 +208,16 @@ namespace Taito.Gioco
             if (_selezione != null) _selezione.LottoCliccato -= ApriMenuLotto;
         }
 
-        /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta: il menu accanto al lotto sulla mappa.</summary>
-        private void ApriMenuLottoSullaMappa(int isolato, int lotto)
-        {
-            IPanel pannello = _documento.rootVisualElement.panel;
-            if (pannello == null || _camera == null || _avvio.Partita == null) return;
-            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroLotto(isolato, lotto), _camera));
-            _isolatoMenu = isolato;
-        }
+        /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta. Fermento 0.2: il menu nella colonna di destra.</summary>
+        private void ApriMenuLottoSullaMappa(int isolato, int lotto) => ApriMenuLotto(isolato, lotto);
 
-        /// <summary>Parte 4: clic su un lotto: il menu accanto al punto del clic.</summary>
+        /// <summary>Clic su un lotto: il menu nella colonna di destra, che lascia libera la mappa.</summary>
         private void ApriMenuLotto(int isolato, int lotto)
         {
-            IPanel pannello = _documento.rootVisualElement.panel;
-            if (pannello == null || _avvio.Partita == null) return;
-            Vector2 schermo = _selezione.PuntoMouse;
-            _menuLotto.Apri(isolato, lotto, RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(schermo.x, Screen.height - schermo.y)));
+            if (_avvio.Partita == null) return;
+            _menuLotto.Apri(isolato, lotto);
             _isolatoMenu = isolato;
+            RidisegnaOra();
         }
 
         /// <summary>Un clic non valido con l'azione in mano: il motivo sopra il bersaglio, come le reazioni.</summary>
@@ -306,8 +301,15 @@ namespace Taito.Gioco
                 _documento.rootVisualElement.panel);
             _primaVoce.Aggiorna(_avvio.Partita);
             // Parte 4: il menu del lotto si chiude se si seleziona altro o durante un evento.
-            if (_menuLotto.Aperta && (_selezione.Isolato != _isolatoMenu || _avvio.Orologio.Motivo == MotivoPausa.Evento)) _menuLotto.Chiudi();
-            _menuLotto.Aggiorna(_avvio.Versione, _centro.worldBound);
+            if (_menuLotto.Aperta && (_selezione.Isolato != _isolatoMenu || _selezione.Abitante.HasValue
+                                      || _avvio.Orologio.Motivo == MotivoPausa.Evento))
+            {
+                _menuLotto.Chiudi();
+                RidisegnaOra();
+            }
+
+            VoceLotto puntata = _menuLotto.Aperta ? _menuLotto.Puntata : null;
+            _mappa.Fantasma(_menuLotto.Isolato, _menuLotto.Lotto, puntata != null ? Partita.EdificioDi(puntata.Voce.Tipo) : null);
             if (_bilancio.DaRifare) _bilancio.Ridisegna(_avvio.Partita, _avvio.Crediti);
             if (_partitaArchi != _avvio.Partita)
             {
@@ -374,7 +376,11 @@ namespace Taito.Gioco
 
         private void Scheda(Partita p)
         {
-            if (_selezione.Abitante.HasValue)
+            if (_menuLotto.Aperta)
+            {
+                _menuLotto.Ridisegna(_destra, p);
+            }
+            else if (_selezione.Abitante.HasValue)
             {
                 SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
             }

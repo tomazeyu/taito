@@ -252,6 +252,7 @@ namespace Taito.Simulazione
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             if ((Quota)azione.Quanti == isolato.QuotaScelta) return MotivoRifiuto.QuotaGiaScelta;
+            if ((Quota)azione.Quanti == Quota.Alta && isolato.QuotaAltaBloccataFinoA >= SettimanaInCorso) return MotivoRifiuto.QuotaAltaBloccata;
             return QuotaFermaFinoA(isolato) >= SettimanaInCorso ? MotivoRifiuto.QuotaFerma : MotivoRifiuto.Nessuno;
         }
 
@@ -354,7 +355,17 @@ namespace Taito.Simulazione
             Quota prima = isolato.QuotaScelta;
             isolato.QuotaScelta = quota;
             isolato.QuotaCambiataIn = SettimanaInCorso;
-            if (quota < prima) Esaudisci(chi, isolato, VoceRichiesta.QuotaPiuBassa, null);
+            if (quota >= prima) return;
+            Richiesta r = Parametri.RichiestePossibili ? RichiestaAperta(chi) : null;
+            if (Parametri.QuotaSuRichiestaSenzaPremio && r != null && r.Isolato == isolato.Id && r.Voce == VoceRichiesta.QuotaPiuBassa)
+            {
+                // Fermento 0.1: si evita la penalita', niente sostegno; poi la quota alta resta bloccata.
+                Chiudi(r, EsitoRichiesta.Esaudita);
+                isolato.QuotaAltaBloccataFinoA = SettimanaInCorso + Parametri.SettimaneQuotaAltaBloccata - 1;
+                return;
+            }
+
+            Esaudisci(chi, isolato, VoceRichiesta.QuotaPiuBassa, null);
         }
 
         private void Promette(IdFazione chi)
@@ -379,7 +390,11 @@ namespace Taito.Simulazione
             bool richiesta = Parametri.RichiestePossibili && b.LimiteFinoA(fazione) >= SettimanaInCorso;
             if (!alta && !richiesta) return null;
             bool merito = Parametri.QualitaEMerito && b.TenutoDa == fazione && b.Merito >= Parametri.MeritoPerLimiteAlto;
-            return merito ? Parametri.LimiteSostegnoConMerito : Parametri.LimiteSostegno;
+            double limite = merito ? Parametri.LimiteSostegnoConMerito : Parametri.LimiteSostegno;
+            if (!alta) return limite;
+            // Fermento 0.1: la quota alta puo' avere un limite suo; i limiti non si sommano, vale il piu' basso.
+            double limiteQuota = merito ? Parametri.LimiteSostegnoQuotaAltaConMerito : Parametri.LimiteSostegnoQuotaAlta;
+            return richiesta ? Math.Min(limite, limiteQuota) : limiteQuota;
         }
 
         /// <summary>Con la scuola aperta all'assemblea viene anche chi e' un po' meno socievole.</summary>

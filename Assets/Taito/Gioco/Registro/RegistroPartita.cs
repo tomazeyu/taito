@@ -316,6 +316,7 @@ namespace Taito.Gioco
                     .Campo("lottoParco", isolato.LottoParco)
                     .Campo("quota", isolato.Quota.ToString())
                     .Campo("quotaScelta", isolato.QuotaScelta.ToString())
+                    .Campo("quotaAltaBloccataFino", isolato.QuotaAltaBloccataFinoA)
                     .Campo("edifici", DegliEdifici(isolato, p.SettimanaInCorso)));
             }
 

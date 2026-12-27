@@ -28,6 +28,7 @@ namespace Taito.Gioco
         [SerializeField] private Material _bloccoMateriale;
         [SerializeField] private Material _pedinaMateriale;
         [SerializeField] private Material _piattoMateriale;
+        [SerializeField] private Material _fantasmaMateriale; // fermento 0.2: l'edificio in trasparenza
 
         private Mappa _mappa;
         private Telecamera _telecamera;
@@ -181,6 +182,7 @@ namespace Taito.Gioco
             }
 
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale, _piattoMateriale);
+            _mappa.MaterialeFantasma = _fantasmaMateriale;
             if (_telecamera != null)
             {
                 _telecamera.MezzaMappa = Mappa.MezzaMappa;

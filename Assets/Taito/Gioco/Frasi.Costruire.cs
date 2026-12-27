@@ -39,7 +39,7 @@ namespace Taito.Gioco
             {
                 case Quota.Nessuna: return $"0 crediti; sostegno +{Numero(p.SostegnoQuotaNessuna)} a settimana a tutti.";
                 case Quota.Alta:
-                    return $"{Crediti(p.CreditiQuotaAlta)}; il sostegno non supera {Numero(p.LimiteSostegno)} ({Numero(p.LimiteSostegnoConMerito)} con merito almeno {Numero(p.MeritoPerLimiteAlto)}); più rancore.";
+                    return $"{Crediti(p.CreditiQuotaAlta)}; il sostegno non supera {Numero(p.LimiteSostegnoQuotaAlta)} ({Numero(p.LimiteSostegnoQuotaAltaConMerito)} con merito almeno {Numero(p.MeritoPerLimiteAlto)}); più rancore.";
                 default: return $"{Crediti(p.CreditiContributo)}.";
             }
         }
@@ -111,6 +111,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.NessunaRichiesta: return "Qui non c'è una richiesta a cui rispondere.";
                 case MotivoRifiuto.GiaPromesso: return "Hai già promesso: si promette una volta sola.";
                 case MotivoRifiuto.LottoOccupato: return "Questo lotto è occupato: scegline uno libero.";
+                case MotivoRifiuto.QuotaAltaBloccata:
+                    return $"Hai abbassato la quota perché te l'hanno chiesto: la quota alta qui non si rimette per {p.SettimaneQuotaAltaBloccata} settimane.";
                 default: return null;
             }
         }
@@ -133,6 +135,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.NessunaRichiesta: return "nessuna richiesta";
                 case MotivoRifiuto.GiaPromesso: return "già promesso";
                 case MotivoRifiuto.LottoOccupato: return "lotto occupato";
+                case MotivoRifiuto.QuotaAltaBloccata: return "alta bloccata";
                 default: return null;
             }
         }
@@ -319,9 +322,20 @@ namespace Taito.Gioco
             return $"Gli abitanti chiedono {CheCosaChiedono(r.Voce)}: {tempo}.{promessa}";
         }
 
-        public static string EffettoRichiesta(ParametriSimulazione p) =>
-            $"Se la fai: sostegno +{Numero(p.SostegnoRichiestaEsaudita)} qui e +{Numero(p.SostegnoRichiestaEsauditaVicini)} nei confinanti non tuoi. "
-            + $"Se la ignori: sostegno −{Numero(p.CaloRichiestaIgnorata)}, coesione −{Numero(p.CoesioneRichiestaIgnorata)} e per {p.SettimaneLimiteIgnorata} settimane il sostegno non supera {Numero(p.LimiteSostegno)}.";
+        /// <summary>
+        /// Che cosa succede se la fai o no. Dopo la promessa i numeri sono quelli della promessa mancata; con la quota
+        /// (fermento 0.1) abbassarla evita solo la penalita'.
+        /// </summary>
+        public static string EffettoRichiesta(ParametriSimulazione p, Richiesta r)
+        {
+            string fai = r.Voce == VoceRichiesta.QuotaPiuBassa && p.QuotaSuRichiestaSenzaPremio
+                ? $"Se abbassi la quota: nessun sostegno in più, eviti solo la penalità; poi qui la quota alta non si rimette per {p.SettimaneQuotaAltaBloccata} settimane. "
+                : $"Se la fai: sostegno +{Numero(p.SostegnoRichiestaEsaudita)} qui e +{Numero(p.SostegnoRichiestaEsauditaVicini)} nei confinanti non tuoi. ";
+            string non = r.Promessa
+                ? $"Se non la fai dopo la promessa: sostegno −{Numero(p.CaloPromessaMancata)}, coesione −{Numero(p.CoesionePromessaMancata)} e per {p.SettimaneLimitePromessaMancata} settimane il sostegno non supera {Numero(p.LimiteSostegno)}."
+                : $"Se la ignori: sostegno −{Numero(p.CaloRichiestaIgnorata)}, coesione −{Numero(p.CoesioneRichiestaIgnorata)} e per {p.SettimaneLimiteIgnorata} settimane il sostegno non supera {Numero(p.LimiteSostegno)}.";
+            return fai + non;
+        }
 
         /// <summary>Per la cronaca: una richiesta nuova o chiusa.</summary>
         public static string CronacaRichiesta(Richiesta r, Partita p)
@@ -330,7 +344,10 @@ namespace Taito.Gioco
             {
                 case EsitoRichiesta.InAttesa:
                     return $"Isolato {r.Isolato}: gli abitanti chiedono {CheCosaChiedono(r.Voce)} ({SettimanePerRispondere(p, r)} settimane per rispondere).";
-                case EsitoRichiesta.Esaudita: return $"Isolato {r.Isolato}: hai fatto quello che chiedevano ({CheCosaChiedono(r.Voce)}). Sostegno in più.";
+                case EsitoRichiesta.Esaudita:
+                    return r.Voce == VoceRichiesta.QuotaPiuBassa && p.Parametri.QuotaSuRichiestaSenzaPremio
+                        ? $"Isolato {r.Isolato}: hai abbassato la quota come chiedevano. Niente penalità; la quota alta resta bloccata {p.Parametri.SettimaneQuotaAltaBloccata} settimane."
+                        : $"Isolato {r.Isolato}: hai fatto quello che chiedevano ({CheCosaChiedono(r.Voce)}). Sostegno in più.";
                 case EsitoRichiesta.Ignorata: return $"Isolato {r.Isolato}: non hai risposto alla richiesta ({CheCosaChiedono(r.Voce)}). Sostegno e coesione in meno.";
                 case EsitoRichiesta.PromessaMancata: return $"Isolato {r.Isolato}: promessa mancata ({CheCosaChiedono(r.Voce)}). Sostegno e coesione in meno, il doppio.";
                 default: return $"Isolato {r.Isolato}: non è più tuo, la richiesta cade.";
@@ -369,6 +386,25 @@ namespace Taito.Gioco
 
         // ---------------------------------------------------------------- parte 4: guida
 
+        // ---------------------------------------------------------------- fermento 0.2: il menu nella colonna
+
+        public static string TornaAllaScheda(int isolato) => $"← Scheda dell'isolato {isolato}";
+        public const string CheCosaCostruire = "COSTRUIRE QUI";
+        public const string CheCosaFare = "GESTIRE";
+        public static string DaCrediti(int crediti) => crediti <= 0 ? "gratis" : $"da {crediti} cr";
+
+        // ---------------------------------------------------------------- fermento 0.4: il bilancio a gruppi
+
+        public const string GruppoGenerale = "Lavoro e uomini";
+
+        /// <summary>"Isolato 3" diventa "Entrate"; "Ambulatorio, isolato 3" diventa "Ambulatorio".</summary>
+        public static string VoceNelGruppo(string voce, int isolato)
+        {
+            if (voce == $"Isolato {isolato}") return "Entrate";
+            string coda = $", isolato {isolato}";
+            return voce.EndsWith(coda) ? voce.Substring(0, voce.Length - coda.Length) : voce;
+        }
+
         public const string LegendaEdifici = "edificio in fondo all'isolato (clic: il menu del lotto); grigio con le assi: chiuso";
 
         public static List<string> GuidaCostruireBasi(ParametriSimulazione p)
@@ -381,7 +417,7 @@ namespace Taito.Gioco
             }
 
             if (p.QuotaPossibile)
-                righe.Add($"Quota per la cassa comune, isolato per isolato, nella scheda: nessuna (sostegno +{Numero(p.SostegnoQuotaNessuna)} a settimana), normale ({Crediti(p.CreditiContributo)}), alta ({Crediti(p.CreditiQuotaAlta)}, ma il sostegno non supera {Numero(p.LimiteSostegno)}). Dopo un cambio resta ferma {p.SettimaneQuotaFerma} settimane.");
+                righe.Add($"Quota per la cassa comune, isolato per isolato, nella scheda: nessuna (sostegno +{Numero(p.SostegnoQuotaNessuna)} a settimana), normale ({Crediti(p.CreditiContributo)}), alta ({Crediti(p.CreditiQuotaAlta)}, ma il sostegno non supera {Numero(p.LimiteSostegnoQuotaAlta)}). Dopo un cambio resta ferma {p.SettimaneQuotaFerma} settimane.");
             if (p.RichiestePossibili)
                 righe.Add($"Richieste: in un isolato tuo da almeno {p.SettimaneTenutoPerRichiesta} settimane gli abitanti chiedono quello che manca. Hai {p.SettimaneRisposta} settimane per farlo; «Prometti» ne dà altre {p.SettimanePromessa}, ma mancare la promessa costa il doppio.");
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)

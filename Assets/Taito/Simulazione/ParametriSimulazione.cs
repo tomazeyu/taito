@@ -454,6 +454,21 @@ namespace Taito.Simulazione
         /// <summary>Dopo un cambio la quota resta ferma tante settimane.</summary>
         public int SettimaneQuotaFerma { get; init; } = 4;
 
+        // --- Passo "Quartiere in fermento", parte 0 ---
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco] (fermento 0.1, V102): abbassare la quota quando gli abitanti lo chiedono
+        /// chiude la richiesta senza sostegno (si evita solo la penalita'); poi li' la quota alta resta bloccata.
+        /// </summary>
+        public bool QuotaSuRichiestaSenzaPremio { get; init; } = true;
+
+        /// <summary>Dopo aver abbassato la quota su richiesta, la quota alta non si rimette per tante settimane.</summary>
+        public int SettimaneQuotaAltaBloccata { get; init; } = 8;
+
+        /// <summary>Il limite del sostegno con la sola quota alta (quello delle richieste ignorate resta LimiteSostegno).</summary>
+        public double LimiteSostegnoQuotaAlta { get; init; } = 80;
+        public double LimiteSostegnoQuotaAltaConMerito { get; init; } = 90;
+
         /// <summary>Richieste: isolato tenuto da almeno tante settimane; tante settimane tra la chiusura di una e la successiva.</summary>
         public int SettimaneTenutoPerRichiesta { get; init; } = 4;
         public int SettimaneTraRichieste { get; init; } = 4;

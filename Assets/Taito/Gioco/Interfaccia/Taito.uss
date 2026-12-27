@@ -362,9 +362,20 @@
 .riga-bilancio-nota { font-size: 14px; color: rgb(170, 189, 180); white-space: normal; }
 .riga-bilancio.spenta .riga-bilancio-voce { color: rgb(170, 189, 180); }
 .avviso-bilancio { color: rgb(252, 165, 165); -unity-font-style: bold; }
-.finestra-lotto { position: absolute; width: 400px; padding: 8px 10px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgba(18, 48, 46, 0.97); }
-.titolo-lotto { font-size: 18px; -unity-font-style: bold; white-space: normal; margin: 0 30px 4px 0; }
-.unity-button.chiudi-lotto { position: absolute; right: 4px; top: 4px; min-width: 28px; height: 26px; }
+/* Fermento 0.4: totali fissi, dettaglio a gruppi che scorre con un'altezza massima (l'obiettivo resta visibile). */
+.totali-bilancio { margin-bottom: 4px; }
+.bilancio-scorre { max-height: 240px; flex-shrink: 1; }
+.riga-bilancio.gruppo-bilancio .riga-bilancio-voce { -unity-font-style: bold; }
+.riga-bilancio.rientro { margin-left: 16px; }
+/* Fermento 0.2: il menu del lotto nella colonna di destra. Una riga breve per edificio, le versioni sotto. */
+.unity-button.torna-scheda { justify-content: flex-start; height: 30px; margin-bottom: 6px; }
+.unity-button.gruppo-lotto { justify-content: flex-start; height: 34px; }
+.unity-button.gruppo-lotto.aperto { border-color: rgb(250, 204, 21); }
+.unity-button.gruppo-lotto.spento { opacity: 0.6; }
+.segno-edificio { width: 14px; height: 14px; border-radius: 2px; border-width: 1px; border-color: rgb(43, 38, 34); margin-right: 8px; flex-shrink: 0; }
+.gruppo-lotto-nome { -unity-font-style: bold; flex-grow: 1; -unity-text-align: middle-left; }
+.gruppo-lotto-costo { font-size: 13px; color: rgb(222, 213, 194); flex-shrink: 1; -unity-text-align: middle-right; }
+.unity-button.voce-lotto.versione-lotto { margin-left: 16px; }
 .unity-button.voce-lotto.spento { opacity: 0.55; }
 .unity-button.voce-lotto.conferma { border-color: rgb(248, 113, 113); border-width: 2px; }
 .riquadro-richiesta { margin-top: 6px; padding: 4px 8px 6px 8px; border-width: 2px; border-radius: 6px; border-color: rgb(250, 204, 21); background-color: rgb(27, 63, 60); }

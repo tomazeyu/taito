@@ -8,7 +8,7 @@ namespace Taito.Gioco
     /// <summary>Fine partita: com'e' andata, come hai vinto (portavoce o padrone, §5.1) o perso, e "Nuova partita".</summary>
     public static class FineDellaPartita
     {
-        public static void Ridisegna(VisualElement finestra, Avvio avvio)
+        public static void Ridisegna(VisualElement finestra, Avvio avvio, System.Action apriGrafici = null)
         {
             finestra.Clear();
             Partita p = avvio.Partita;
@@ -26,7 +26,10 @@ namespace Taito.Gioco
             Storia(finestra, p, avvio.Storia);
             finestra.Add(Testo($"Settimana {System.Math.Min(p.SettimanaInCorso, p.Impostazioni.Durata)} di {p.Impostazioni.Durata} · "
                                + $"{Frasi.NomeRivale(p.Rivale)} · seme {p.Impostazioni.Seme}", "piccolo", "attenuato"));
-            finestra.Add(Pulsante("Nuova partita", avvio.NuovaPartita, "principale"));
+            VisualElement piede = Blocco("riga", "riga-centrata");
+            if (apriGrafici != null && avvio.Storia != null) piede.Add(Pulsante(Frasi.PulsanteGrafici, apriGrafici, "scelta-menu")); // fermento 6c
+            piede.Add(Pulsante("Nuova partita", avvio.NuovaPartita, "principale"));
+            finestra.Add(piede);
         }
 
         /// <summary>

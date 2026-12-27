@@ -17,7 +17,7 @@ namespace Taito.Gioco
         private readonly Avvio _avvio;
         private readonly VisualElement _fondo, _corpo;
         private readonly ScrollView _scorre;
-        private readonly Button[] _schede = new Button[4];
+        private readonly Button[] _schede = new Button[Frasi.SchedeGuida.Length];
         private readonly Dictionary<TipoAzione, VisualElement> _voci = new Dictionary<TipoAzione, VisualElement>();
         private int _scheda;
 
@@ -124,6 +124,17 @@ namespace Taito.Gioco
                 case 2:
                     int n = 1;
                     foreach (string riga in Frasi.GuidaCombinazioni(par)) _corpo.Add(Testo($"{n++}. {riga}", "guida-riga"));
+                    break;
+                case 4:
+                case 5:
+                case 6:
+                    // Fermento 6: una pagina per ognuno dei tre modi di giocare.
+                    foreach ((string titolo, string[] righe) in Frasi.GuidaModo(scheda - 4, p))
+                    {
+                        _corpo.Add(Testo(titolo.ToUpperInvariant(), "sezione"));
+                        foreach (string riga in righe) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    }
+
                     break;
                 default:
                     _corpo.Add(Testo(Frasi.ColoriDellePedine.ToUpperInvariant(), "sezione"));

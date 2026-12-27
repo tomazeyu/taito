@@ -484,7 +484,10 @@ namespace Taito.Gioco
 
         // --- Guida del giocatore (T20). I consigli seguono le regole di oggi del nucleo; numeri solo da Parametri. ---
 
-        public static readonly string[] SchedeGuida = { "Le basi", "Le azioni", "Come si combinano", "Colori e simboli" };
+        public static readonly string[] SchedeGuida =
+        {
+            "Le basi", "Le azioni", "Come si combinano", "Colori e simboli", "Da attivista", "Con gli uomini", "Da imprenditore" // fermento 6
+        };
 
         public const string TitoloGuida = "Guida";
         public const string ChiudiGuida = "Chiudi (Esc o ?)";
@@ -497,6 +500,7 @@ namespace Taito.Gioco
             List<string> basi = GuidaBasiDiPrima(p);
             basi.AddRange(GuidaQualita(p));
             basi.AddRange(GuidaCostruireBasi(p));
+            basi.AddRange(GuidaSeguire); // fermento 6
             return basi;
         }
 
@@ -852,6 +856,7 @@ namespace Taito.Gioco
                 if (m.FermaIlConto) frase += " Il conto si ferma.";
             }
 
+            if (m.Perche.HasValue) frase += $" Soprattutto: {Causa(m.Perche.Value)}."; // fermento 6c
             return $"Settimana {m.Settimana}. {frase}";
         }
 

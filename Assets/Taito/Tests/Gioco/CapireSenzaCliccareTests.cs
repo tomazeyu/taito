@@ -438,7 +438,7 @@ namespace Taito.Gioco.Tests
                 Assert.That(scheda.All(r => r.Length > 0 && !r.Contains("{")), Is.True);
             }
 
-            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(4));
+            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(7)); // fermento 6: piu' le tre pagine dei modi di giocare
         }
 
         [Test]

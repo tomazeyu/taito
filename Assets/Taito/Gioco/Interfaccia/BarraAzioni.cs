@@ -40,6 +40,20 @@ namespace Taito.Gioco
         /// <summary>Fa un'azione gia' pronta (il prestito della banca o dello strozzino, da "altro").</summary>
         public System.Action<Azione> Fai { get; set; }
 
+        private TipoAzione? _indicata;
+
+        /// <summary>Fermento 6a: il pulsante che l'obiettivo guidato indica (bordo che pulsa), o null.</summary>
+        public TipoAzione? Indicata
+        {
+            get => _indicata;
+            set
+            {
+                if (_indicata == value) return;
+                _indicata = value;
+                _versionePartita = -1;
+            }
+        }
+
         /// <summary>Il pannello "altro" aperto, o null.</summary>
         public ElencoAzioni.GruppoBarra? Aperto => _aperto;
 
@@ -238,6 +252,7 @@ namespace Taito.Gioco
                 bool attesa = inMano && _selezione.StatoMano == StatoMano.InAttesa;
                 pulsante.EnableInClassList("in-mano", inMano && !attesa);
                 pulsante.EnableInClassList("in-attesa", attesa);
+                pulsante.EnableInClassList("indicata", _indicata == tipo && !inMano);
                 pulsante.EnableInClassList("spento", !inMano && motivo != MotivoRifiuto.Nessuno);
 
                 (int tempo, int denaro) = p.CostoDi(tipo);

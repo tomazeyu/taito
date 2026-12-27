@@ -22,8 +22,20 @@ namespace Taito.Gioco
     /// <see cref="ParteIlConto"/> se con questo arriva a <c>IsolatiPerVittoria</c>, <see cref="FermaIlConto"/> se ne scende
     /// sotto. <see cref="VoceDalla"/> e' la settimana della prima voce su questo isolato da quando era passato di mano.
     /// </summary>
+    /// <param name="Perche">Fermento 6c: la causa che ha spostato di piu' il sostegno verso <paramref name="Chi"/> in quell'isolato
+    /// (in su se lo prende, in giu' se lo perde) nella settimana del passaggio e in quella prima; null se nessuna.</param>
     public sealed record PassaggioDiMano(
-        int Settimana, int Isolato, IdFazione Chi, bool Preso, int Dopo, bool ParteIlConto, bool FermaIlConto, int? VoceDalla);
+        int Settimana, int Isolato, IdFazione Chi, bool Preso, int Dopo, bool ParteIlConto, bool FermaIlConto, int? VoceDalla,
+        Causa? Perche = null);
+
+    /// <summary>
+    /// Fermento 6c: una settimana chiusa per i grafici, tua [0] e del rivale [1]: crediti, sostegno medio verso ciascuno su
+    /// tutto il quartiere, persone con ciascuno (come le vedi: gli incerti non contano).
+    /// </summary>
+    public sealed record MisureDellaSettimana(int Settimana, int[] Crediti, double[] Sostegno, int[] ConLui);
+
+    /// <summary>Fermento 6c: un fatto grosso da segnare sui grafici (evento, momento di una storia, elezioni).</summary>
+    public sealed record SegnoSulGrafico(int Settimana, string Nome);
 
     /// <summary>
     /// Parte 2: un isolato alla fine di una settimana (0: la partenza): qualita' intera (null con la regola spenta),
@@ -70,8 +82,18 @@ namespace Taito.Gioco
         private IdFazione?[] _tenuti;
         private int[] _ultimoPassaggio;
         private int _settimana = -1;
+        private readonly List<MisureDellaSettimana> _misure = new List<MisureDellaSettimana>();
+        private readonly List<SegnoSulGrafico> _segni = new List<SegnoSulGrafico>();
+        private Evento _ultimoEvento;
+        private bool _elezioniSegnate;
 
         public IReadOnlyList<IsolatiDellaSettimana> Settimane => _settimane;
+
+        /// <summary>Fermento 6c: le misure per i grafici, una per settimana chiusa (0: la partenza).</summary>
+        public IReadOnlyList<MisureDellaSettimana> Misure => _misure;
+
+        /// <summary>Fermento 6c: eventi, storie ed elezioni, nella settimana in cui sono arrivati.</summary>
+        public IReadOnlyList<SegnoSulGrafico> Segni => _segni;
         public IReadOnlyList<PassaggioDiMano> Passaggi => _passaggi;
 
         /// <summary>Parte 2: la storia di un isolato, una riga per settimana chiusa (vuota prima della prima osservazione).</summary>
@@ -88,6 +110,19 @@ namespace Taito.Gioco
 
         private void Fotografa(Partita p, int settimana)
         {
+            var sostegno = new double[2];
+            var conLui = new int[2];
+            foreach (Abitante a in p.Quartiere.Abitanti)
+                for (int f = 0; f < 2; f++)
+                {
+                    sostegno[f] += a.Sostegno((IdFazione)f);
+                    if (Visti.StaCon(p, a, (IdFazione)f)) conLui[f]++;
+                }
+
+            int n = System.Math.Max(1, p.Quartiere.Abitanti.Count);
+            _misure.Add(new MisureDellaSettimana(settimana, new[] { p.Fazione(Tu).Denaro, p.Fazione(Lui).Denaro },
+                new[] { sostegno[0] / n, sostegno[1] / n }, conLui));
+
             for (int i = 0; i < _isolati.Length; i++)
             {
                 Isolato b = p.Quartiere.Isolati[i];
@@ -108,6 +143,7 @@ namespace Taito.Gioco
 
         public void Osserva(Partita p)
         {
+            Segna(p);
             int isolati = p.Quartiere.Isolati.Count;
             if (_tenuti == null)
             {
@@ -142,14 +178,14 @@ namespace Taito.Gioco
                 {
                     int d = dopo[(int)era.Value];
                     _passaggi.Add(new PassaggioDiMano(chiusa, i, era.Value, false, d, false,
-                        prima[(int)era.Value] >= soglia && d < soglia, null));
+                        prima[(int)era.Value] >= soglia && d < soglia, null, Perche(p, i, era.Value, false, chiusa)));
                 }
 
                 if (ora.HasValue)
                 {
                     int d = dopo[(int)ora.Value];
                     _passaggi.Add(new PassaggioDiMano(chiusa, i, ora.Value, true, d,
-                        prima[(int)ora.Value] < soglia && d >= soglia, false, Voce(p, ora.Value, i, chiusa)));
+                        prima[(int)ora.Value] < soglia && d >= soglia, false, Voce(p, ora.Value, i, chiusa), Perche(p, i, ora.Value, true, chiusa)));
                 }
 
                 _tenuti[i] = ora;
@@ -161,6 +197,53 @@ namespace Taito.Gioco
                 _settimane.Add(new IsolatiDellaSettimana(chiusa, dopo[0], dopo[1]));
                 Fotografa(p, chiusa);
             }
+        }
+
+        /// <summary>Fermento 6c: un evento nuovo (o il momento di una storia) e le elezioni, una volta sola ciascuno.</summary>
+        private void Segna(Partita p)
+        {
+            Evento e = p.EventoInAttesa;
+            if (e != null && e != _ultimoEvento)
+            {
+                _ultimoEvento = e;
+                _segni.Add(new SegnoSulGrafico(p.SettimanaInCorso, Frasi.TitoloEvento(e.Tipo)));
+            }
+
+            if (!_elezioniSegnate && p.Elezioni != null)
+            {
+                _elezioniSegnate = true;
+                _segni.Add(new SegnoSulGrafico(p.Elezioni.Settimana, Frasi.TitoloElezioniSulGrafico));
+            }
+        }
+
+        /// <summary>
+        /// Fermento 6c: la causa che ha spostato di piu' il sostegno verso <paramref name="chi"/> tra chi abita nell'isolato,
+        /// nella settimana del passaggio e in quella prima: in su se lo prende, in giu' se lo perde.
+        /// </summary>
+        internal static Causa? Perche(Partita p, int isolato, IdFazione chi, bool preso, int settimana)
+        {
+            var somme = new Dictionary<Causa, double>();
+            foreach (Abitante a in p.Quartiere.Isolati[isolato].Abitanti)
+                foreach (Variazione v in p.Cause.Di(a.Id))
+                {
+                    if (v.Fazione != chi || v.Grandezza != Grandezza.Sostegno || v.Settimana < settimana - 1 || v.Settimana > settimana + 1) continue;
+                    somme.TryGetValue(v.Causa, out double s);
+                    somme[v.Causa] = s + v.Quantita;
+                }
+
+            Causa? migliore = null;
+            double valore = 0;
+            foreach (KeyValuePair<Causa, double> c in somme)
+            {
+                double verso = preso ? c.Value : -c.Value;
+                if (verso > valore || (verso == valore && migliore.HasValue && c.Key < migliore.Value))
+                {
+                    valore = verso;
+                    migliore = c.Key;
+                }
+            }
+
+            return migliore;
         }
 
         /// <summary>La prima voce su questo isolato da parte di chi lo prende, da quando era passato di mano l'ultima volta.</summary>

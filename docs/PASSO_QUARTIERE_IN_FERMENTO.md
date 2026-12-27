@@ -265,5 +265,5 @@ Storie (dal piano):
 | 3. Le persone | fatta (T44, V124–V127) | vedi git log |
 | 4. Situazioni (build 2) | fatta (T45, V128–V137); build 2: `Builds\Taito_2026-12-27_15-50-37_0ffec8b` | vedi git log |
 | 5. Rivali ed equilibrio | fatta (T46, V138–V142); tutti gli incontri tra 25 e 75; costruire ancora tra −5 e 0 | vedi git log |
-| 6. Capire, seguire, riprendere | da fare | — |
+| 6. Capire, seguire, riprendere | fatta (T47, V143–V148); salvataggio e suoni provvisori (workaround dichiarati) | vedi git log |
 | Chiusura (build 3, unione su main) | da fare | — |

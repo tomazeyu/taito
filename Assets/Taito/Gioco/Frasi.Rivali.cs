@@ -52,7 +52,7 @@ namespace Taito.Gioco
                 case TipoAzione.Copertura: return $"{chi} usa la sua attività{dove} come copertura.";
                 case TipoAzione.CorrompereLaPolizia: return $"{chi} ha corrotto il posto di polizia.";
                 case TipoAzione.Riparare: return $"{chi} ha riparato ciò che era bruciato{dove}.";
-                default: return null;
+                default: return AzioneDelRivaleMosseNuove(tipo, chi, dove); // rivale vivo 2
             }
         }
 

@@ -118,7 +118,10 @@ namespace Taito.Simulazione
         Storia,
 
         /// <summary>Fermento 5c: l'assemblea dell'attivista rivale dove hai dipendenti.</summary>
-        Sindacato
+        Sindacato,
+
+        /// <summary>Rivale vivo 2.1: un sabotaggio nell'isolato.</summary>
+        Sabotaggio
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -396,6 +396,7 @@ namespace Taito.Simulazione
                 {
                 }
 
+                ChiamaIRinforzi(); // rivale vivo 2.2
                 return;
             }
 

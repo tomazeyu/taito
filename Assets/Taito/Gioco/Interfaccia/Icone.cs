@@ -475,6 +475,19 @@ namespace Taito.Gioco
                         Linea(9, 9, 9, 21);
                         Linea(14, 6, 19, 6);
                         break;
+                    case TipoAzione.Sabotare: // rivale vivo 2.1: chiave inglese di traverso su un ingranaggio spezzato
+                        Cerchio(8, 8, 3.5f);
+                        Linea(10.5f, 10.5f, 20, 20);
+                        Linea(4, 20, 9, 15, 7, 13, 12, 18);
+                        break;
+                    case TipoAzione.Rinforzi: // rivale vivo 2.2: tre teste in fila con un piu'
+                        Cerchio(6, 11, 2.4f);
+                        Cerchio(12, 11, 2.4f);
+                        Cerchio(18, 11, 2.4f);
+                        Linea(3, 19, 21, 19);
+                        Linea(12, 2, 12, 7);
+                        Linea(9.5f, 4.5f, 14.5f, 4.5f);
+                        break;
                 }
             }
         }

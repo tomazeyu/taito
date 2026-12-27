@@ -31,6 +31,7 @@ namespace Taito.Gioco
         /// <summary>Parte 4: clic sulla barretta del saldo o su Denaro: apre o chiude il bilancio.</summary>
         public Action ApriBilancio { get; set; }
         private readonly Button _congeda;
+        private readonly Button _rinforzi; // rivale vivo 2.2
         private static Texture2D _righe;
 
         /// <summary>Il tempo che userebbe l'azione in mano: tanti quadratini tratteggiati, gli ultimi pieni.</summary>
@@ -116,6 +117,15 @@ namespace Taito.Gioco
             }, "velocita", "congeda");
             uomini.Add(_congeda);
             suggerimento.Collega(_congeda, () => avvio.Partita == null ? null : Frasi.Congedo(avvio.Partita));
+            // Rivale vivo 2.2: i rinforzi, accanto a «Congeda», con costo, effetto e rischio al passaggio del mouse.
+            _rinforzi = Pulsante(Frasi.NomeBreve(TipoAzione.Rinforzi), () =>
+            {
+                Partita p = avvio.Partita;
+                var azione = Azione.Rinforzi(IdFazione.Giocatore);
+                if (p != null && avvio.Fase == FaseGioco.InPartita && p.PuoFare(azione) == MotivoRifiuto.Nessuno) avvio.Esegui(azione);
+            }, "velocita", "congeda");
+            uomini.Add(_rinforzi);
+            suggerimento.Collega(_rinforzi, () => avvio.Partita == null ? null : Frasi.Rinforzi(avvio.Partita));
 
             VisualElement sospetto = Colonna(barra, "Sospetto");
             _sospetto = Testo("", "barra-valore");
@@ -203,6 +213,8 @@ namespace Taito.Gioco
             Saldo(previsione);
             _uomini.text = Frasi.UominiInAlto(p); // fermento 5a: con il limite
             _congeda.EnableInClassList("spento", p.PuoFare(Azione.Congedare(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
+            _rinforzi.style.display = p.Parametri.Rinforzi ? DisplayStyle.Flex : DisplayStyle.None;
+            _rinforzi.EnableInClassList("spento", p.PuoFare(Azione.Rinforzi(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
             Riempi(_sospettoPieno, tu.Sospetto / p.Parametri.SospettoArresto);
 

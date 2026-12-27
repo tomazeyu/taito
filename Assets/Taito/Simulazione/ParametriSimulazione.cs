@@ -915,6 +915,38 @@ namespace Taito.Simulazione
         /// <summary>1d: la voce nomina due isolati possibili, in ordine di id (uno solo, sicuro, se non ce n'e' un altro credibile).</summary>
         public bool VociDoppie { get; init; } = true;
 
+        // --- Un rivale vivo, parte 2: mosse nuove, per te e per il rivale. Tutto [inventata per il gioco].
+
+        /// <summary>2.1: Sabotare un edificio o un'attivita' dell'altro (resta chiuso finche' non si ripara).</summary>
+        public bool Sabotare { get; init; } = true;
+        public int TempoSabotare { get; init; } = 2;
+        public int UominiSabotare { get; init; } = 2;
+        public double SospettoSabotare { get; init; } = 15;
+        /// <summary>2.1: con un posto di polizia pulito nell'isolato o accanto.</summary>
+        public double SospettoSabotareConPolizia { get; init; } = 30;
+        public double PauraSabotare { get; init; } = 5;
+        public int SettimaneTraSabotaggi { get; init; } = 6;
+        /// <summary>2.1: la banda rivale sabota solo se il sospetto, dopo, resta sotto questo (l'arresto e' a 100).</summary>
+        public double SospettoMassimoSabotaggioRivale { get; init; } = 80;
+
+        /// <summary>2.2: i rinforzi, uomini in piu' per qualche settimana, oltre il limite.</summary>
+        public bool Rinforzi { get; init; } = true;
+        public int CostoRinforzi { get; init; } = 80;
+        public int TempoRinforzi { get; init; } = 1;
+        public int UominiRinforzi { get; init; } = 3;
+        public int SettimaneRinforzi { get; init; } = 4;
+        public double SospettoRinforzi { get; init; } = 10;
+        public int SettimaneTraRinforzi { get; init; } = 8;
+
+        /// <summary>2.3: Assumere chi lavora per l'altro nello stesso isolato.</summary>
+        public bool StrappareDipendenti { get; init; } = true;
+        public int CostoStrappare { get; init; } = 20;
+        /// <summary>2.3: con sostegno almeno questo per il padrone di oggi rifiuta.</summary>
+        public double SostegnoFedele { get; init; } = 60;
+
+        /// <summary>2.4: il sindacato vale per tutti e due; il rivale risolve gli scioperi delle sue attivita'.</summary>
+        public bool SindacatoPerTutti { get; init; } = true;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

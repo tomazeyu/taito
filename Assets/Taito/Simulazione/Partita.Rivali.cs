@@ -24,7 +24,7 @@ namespace Taito.Simulazione
         {
             ParametriSimulazione p = Parametri;
             if (!p.UominiLegatiAgliIsolati) return int.MaxValue;
-            int limite = p.UominiBase;
+            int limite = p.UominiBase + UominiDeiRinforzi(chi); // rivale vivo 2.2: i rinforzi stanno oltre il limite
             foreach (Isolato isolato in Quartiere.Isolati)
             {
                 if (isolato.TenutoDa != chi) continue;
@@ -57,12 +57,15 @@ namespace Taito.Simulazione
         /// </summary>
         private void Sindacato(Isolato isolato, IdFazione chi, System.Collections.Generic.List<Abitante> partecipanti)
         {
-            if (!Parametri.RivaleUsaLeNovita || chi != IdFazione.Rivale || Rivale != TipoRivale.AttivistaRivale) return;
+            // Rivale vivo 2.4: con SindacatoPerTutti vale per chiunque faccia l'assemblea, contro l'altro.
+            if (!Parametri.SindacatoPerTutti && (!Parametri.RivaleUsaLeNovita || chi != IdFazione.Rivale || Rivale != TipoRivale.AttivistaRivale))
+                return;
+            IdFazione padrone = Altra(chi);
             bool dipendenti = false;
-            foreach (Abitante a in isolato.Abitanti) dipendenti |= a.LavoraPer == IdFazione.Giocatore;
+            foreach (Abitante a in isolato.Abitanti) dipendenti |= a.LavoraPer == padrone;
             if (!dipendenti) return;
             foreach (Abitante a in partecipanti)
-                Varia(a, IdFazione.Giocatore, Grandezza.Rancore, Parametri.RancoreSindacato, Causa.Sindacato);
+                Varia(a, padrone, Grandezza.Rancore, Parametri.RancoreSindacato, Causa.Sindacato);
         }
 
         /// <summary>5b: il tuo isolato che il rivale ha annunciato (da 4 tuoi), finche' dura; null se nessuno.</summary>

@@ -27,8 +27,8 @@ namespace Taito.Gioco.Tests
                 Assert.That(posti.Count(x => x.Tipo == tipo), Is.EqualTo(tipo == TipoAzione.ChiedereUnPrestito ? 2 : 1), tipo.ToString());
             }
 
-            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(28), "28 azioni");
-            Assert.That(posti.Count, Is.EqualTo(29), "29 pulsanti: il prestito e' due");
+            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(29), "29 azioni (rivale vivo 2: piu' Sabotare)");
+            Assert.That(posti.Count, Is.EqualTo(30), "30 pulsanti: il prestito e' due");
             CollectionAssert.AreEqual(new TipoPrestito?[] { TipoPrestito.Banca, TipoPrestito.Strozzino },
                 posti.Where(x => x.Tipo == TipoAzione.ChiedereUnPrestito).Select(x => x.Prestito));
         }
@@ -56,7 +56,7 @@ namespace Taito.Gioco.Tests
             }
 
             // Gli uomini stanno a vista anche senza uomini (prima c'era solo Reclutare).
-            Assert.That(ElencoAzioni.DelGruppo(tutte, GruppoBarra.Uomini).Count, Is.EqualTo(9));
+            Assert.That(ElencoAzioni.DelGruppo(tutte, GruppoBarra.Uomini).Count, Is.EqualTo(10)); // rivale vivo 2: piu' Sabotare
         }
 
         [Test]

@@ -25,7 +25,10 @@ namespace Taito.Simulazione
         Incendiato,
 
         /// <summary>Fermento 4: blackout.</summary>
-        AlBuio
+        AlBuio,
+
+        /// <summary>Rivale vivo 2.1: sabotato, finche' non si ripara.</summary>
+        Sabotato
     }
 
     /// <summary>
@@ -679,6 +682,7 @@ namespace Taito.Simulazione
                 if (bandaRivale) motivo = MotivoChiuso.BandaRivale;
                 else if (e.ChiusoDaChiTiene) motivo = MotivoChiuso.ChiusoDaChiTiene;
                 else if (e.Incendiato) motivo = MotivoChiuso.Incendiato; // fermento 4
+                else if (e.Sabotato) motivo = MotivoChiuso.Sabotato; // rivale vivo 2.1
                 else if (settimana <= e.SpentoFinoA) motivo = MotivoChiuso.AlBuio;
                 else if (bloccato || denaro < costo)
                 {

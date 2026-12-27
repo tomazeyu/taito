@@ -26,7 +26,7 @@ namespace Taito.Gioco
                 case TipoAzione.RisolvereSciopero: return "Rispondere allo sciopero";
                 case TipoAzione.Copertura: return "Attività di copertura";
                 case TipoAzione.ChiedereUnPrestito: return "Chiedere un prestito";
-                default: return NomeLavori(tipo) ?? NomeSituazioni(tipo);
+                default: return NomeLavori(tipo) ?? NomeSituazioni(tipo) ?? NomeMosseNuove(tipo);
             }
         }
 
@@ -46,7 +46,7 @@ namespace Taito.Gioco
                 case TipoAzione.RisolvereSciopero: return "Sciopero";
                 case TipoAzione.Copertura: return "Copertura";
                 case TipoAzione.ChiedereUnPrestito: return "Prestito";
-                default: return NomeBreveLavori(tipo) ?? NomeBreveSituazioni(tipo);
+                default: return NomeBreveLavori(tipo) ?? NomeBreveSituazioni(tipo) ?? NomeBreveMosseNuove(tipo);
             }
         }
 
@@ -78,7 +78,8 @@ namespace Taito.Gioco
                 case TipoAzione.DemolireAttivita:
                     return $"La togli subito: {(p.DemolireConMacerie ? $"restano le macerie (ambiente -{Numero(p.AmbienteMaceriePerCasella)} a casella finché resta vuota)" : "il posto resta libero")}; sostegno -{Numero(p.CaloSostegnoDemolire)} a tutti nell'isolato. Chi ci lavora perde il posto.";
                 case TipoAzione.Assumere:
-                    return "Lavora per te: conta per tenere l'isolato, se non segue o teme il rivale. Se si piega a te, non paga più il pizzo. Se ti segue già, conta una volta sola.";
+                    return "Lavora per te: conta per tenere l'isolato, se non segue o teme il rivale. Se si piega a te, non paga più il pizzo. Se ti segue già, conta una volta sola."
+                           + StrappareInPiu(p); // rivale vivo 2.3
                 case TipoAzione.PrendereCliente:
                     return $"Con un'officina o un supermercato: {Crediti(p.CreditiCliente)} a settimana a testa, al massimo {p.ClientiPerAttivita} per attività. Conta come chi lavora per te finché lo paghi.";
                 case TipoAzione.Licenziare:
@@ -89,7 +90,7 @@ namespace Taito.Gioco
                     return $"Rende {Crediti(p.CreditiCopertura)} in più a settimana e dà un altro sospetto +{Numero(p.SospettoCopertura)}. Una sola per volta; un altro clic la toglie.";
                 case TipoAzione.ChiedereUnPrestito:
                     return $"{Crediti(p.CreditiPrestito)} subito. Banca: {p.RateBanca} rate da {p.RataBanca}. Strozzino: {p.RateStrozzino} rate da {p.RataStrozzino}. Uno per volta, non nelle ultime {p.SettimaneFinaliSenzaPrestito} settimane.";
-                default: return EffettoLavori(tipo, p) ?? EffettoSituazioni(tipo, p);
+                default: return EffettoLavori(tipo, p) ?? EffettoSituazioni(tipo, p) ?? EffettoMosseNuove(tipo, p);
             }
         }
 
@@ -112,7 +113,7 @@ namespace Taito.Gioco
                         ? $" Lo strozzino è un uomo della banda: le rate vanno a lei e ogni rata saltata dà anche paura della banda +{Numero(p.PauraStrozzino)}."
                         : "";
                     return $"Banca: dopo {p.RateSaltateBanca} rate saltate si prende la tua ultima attività. Strozzino: ogni rata saltata +{Crediti(p.RincaroRataStrozzino)} alle successive e sostegno -{Numero(p.CaloSostegnoStrozzino)} nel tuo isolato di casa.{strozzino}";
-                default: return RischioLavori(tipo, p, rivale) ?? RischioSituazioni(tipo, p);
+                default: return RischioLavori(tipo, p, rivale) ?? RischioSituazioni(tipo, p) ?? RischioMosseNuove(tipo, p);
             }
         }
 
@@ -142,7 +143,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.PrestitoNonPossibile:
                     return $"Un prestito per volta, non nelle ultime {p.SettimaneFinaliSenzaPrestito} settimane; la banca non presta più a chi ha perso un'attività per i debiti.";
                 case MotivoRifiuto.NessunIsolatoTuo: return "La banca presta solo a chi tiene almeno un isolato.";
-                default: return RifiutoLavori(motivo, p) ?? RifiutoSituazioni(motivo, p) ?? RifiutoRivali(motivo, p);
+                default: return RifiutoLavori(motivo, p) ?? RifiutoSituazioni(motivo, p) ?? RifiutoRivali(motivo, p) ?? RifiutoMosseNuove(motivo, p);
             }
         }
 
@@ -170,7 +171,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.SenzaPizzo: return "senza pizzo";
                 case MotivoRifiuto.PrestitoNonPossibile: return "niente prestito";
                 case MotivoRifiuto.NessunIsolatoTuo: return "serve un isolato tuo";
-                default: return MotivoBreveLavori(motivo) ?? MotivoBreveSituazioni(motivo) ?? MotivoBreveRivali(motivo);
+                default: return MotivoBreveLavori(motivo) ?? MotivoBreveSituazioni(motivo) ?? MotivoBreveRivali(motivo) ?? MotivoBreveMosseNuove(motivo);
             }
         }
 
@@ -181,7 +182,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.Lavoro: return "il lavoro";
                 case Simulazione.Causa.Supermercato: return "il supermercato che soffoca i piccoli";
                 case Simulazione.Causa.Prestito: return "un debito";
-                default: return CausaLavori(causa) ?? CausaSituazioni(causa) ?? CausaRivali(causa);
+                default: return CausaLavori(causa) ?? CausaSituazioni(causa) ?? CausaRivali(causa) ?? CausaMosseNuove(causa);
             }
         }
 
@@ -189,6 +190,7 @@ namespace Taito.Gioco
         {
             if (NomeLavori(tipo) != null) return GuidaLavori(tipo, p, rivale);
             if (NomeSituazioni(tipo) != null) return GuidaSituazioni(tipo, p);
+            if (NomeMosseNuove(tipo) != null) return GuidaMosseNuove(tipo, p); // rivale vivo 2
             string effetto = EffettoFermento(tipo, p);
             string rischio = RischioFermento(tipo, p, rivale) ?? "";
             switch (tipo)
@@ -372,6 +374,7 @@ namespace Taito.Gioco
             else
                 righe.Add($"{di}, {(f ? "aperta" : "aperto")} da {Settimane(a.SettimaneAperta(settimana))}.");
             if (a.Incendiata) righe.Add($"È {(f ? "bruciata" : "bruciato")}: non rende finché non {(f ? "la" : "lo")} ripari."); // fermento 4
+            else if (a.Sabotata) righe.Add($"È {(f ? "sabotata" : "sabotato")}: non rende finché non {(f ? "la" : "lo")} ripara chi {(f ? "la" : "lo")} possiede."); // rivale vivo 2.1
             else if (settimana <= a.SpentaFinoA) righe.Add($"Senza corrente fino alla settimana {a.SpentaFinoA}: non rende.");
             if (a.Accordo) righe.Add($"Accordo con i negozianti: rende il {Percento(1 - par.QuotaAccordo)} in meno e non soffoca nessuno.");
             if (a.Di != IdFazione.Giocatore) return righe;

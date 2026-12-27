@@ -21,7 +21,9 @@ namespace Taito.Simulazione
         /// <summary>Fermento 5b: il rivale annuncia il tuo isolato piu' debole (Isolato), da 4 isolati tuoi.</summary>
         ReazioneAnnunciata,
         /// <summary>Fermento 5b: il rivale mette tutto sul tuo isolato piu' debole (Isolato), da 5 isolati tuoi.</summary>
-        ReazioneForte
+        ReazioneForte,
+        /// <summary>Rivale vivo 2.2: i rinforzi se ne vanno (Quanti: quanti uomini).</summary>
+        RinforziSeNeVanno
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
@@ -115,6 +117,13 @@ namespace Taito.Simulazione
             Parametri.BlackoutPossibile && SettimanaInCorso <= isolato.BuioFinoA ? Parametri.AmbienteBlackout : 0;
 
         /// <summary>Quanto costa riparare l'edificio bruciato: il 40% del suo prezzo a pagamento (meta' se piccolo).</summary>
+        /// <summary>
+        /// Chi puo' riparare l'edificio. Rivale vivo, correzione 3 (con Sabotare acceso): chi tiene l'isolato, o chi l'ha
+        /// costruito se non lo tiene nessuno. Senza: solo chi l'ha costruito, come prima.
+        /// </summary>
+        public bool RiparaChi(Isolato isolato, Edificio e, IdFazione chi) =>
+            !Parametri.Sabotare ? e.Di == chi : (isolato.TenutoDa ?? e.Di) == chi;
+
         public int CostoRiparare(Edificio e)
         {
             int prezzo = CostoIntero(AzioneAPagamento(e.Tipo(SettimanaInCorso))).Denaro;
@@ -190,19 +199,19 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Riparare:
                 {
-                    if (!p.IncendioPossibile) return MotivoRifiuto.BersaglioNonValido;
+                    if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
                     if (azione.Da >= 0)
                     {
                         Attivita a = AttivitaConId(azione.Da);
-                        return a != null && a.Isolato == isolato.Id && a.Di == chi && a.Incendiata
+                        return a != null && a.Isolato == isolato.Id && a.Di == chi && a.DaRiparare
                             ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
                     }
 
                     if (azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio) return MotivoRifiuto.BersaglioNonValido;
                     Edificio e = isolato.Edificio((TipoEdificio)azione.Quanti);
-                    return e != null && e.Di == chi && e.Incendiato ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
+                    return e != null && e.DaRiparare && RiparaChi(isolato, e, chi) ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
                 }
 
                 default: return MotivoRifiuto.BersaglioNonValido;
@@ -227,8 +236,18 @@ namespace Taito.Simulazione
                 case TipoAzione.Riparare:
                 {
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
-                    if (azione.Da >= 0) AttivitaConId(azione.Da).Incendiata = false;
-                    else isolato.Edificio((TipoEdificio)azione.Quanti).Incendiato = false;
+                    if (azione.Da >= 0)
+                    {
+                        Attivita a = AttivitaConId(azione.Da);
+                        a.Incendiata = false;
+                        a.Sabotata = false; // rivale vivo 2.1
+                    }
+                    else
+                    {
+                        Edificio e = isolato.Edificio((TipoEdificio)azione.Quanti);
+                        e.Incendiato = false;
+                        e.Sabotato = false;
+                    }
                     break;
                 }
             }

@@ -133,7 +133,7 @@ Nell'ultima partita ne ho lasciati 603, in quella di ieri sera 415. Rinforzi, tr
 | Piano | confermato il 27 dicembre 2026, con le correzioni qui sotto | – |
 | 0. Correzioni piccole | fatta: 1 angoli in basso (`AngoliInBasso`); 2 variante T50 tolta dopo la misura della parte 1 | 3e9dc69 + parte 1 |
 | 1. Il rivale sceglie dove andare | fatta (V153–V158, T51); da tarare nella parte 7: attivista rivale +22 punti col solo piano | vedi git |
-| 2. Mosse nuove | da fare | – |
+| 2. Mosse nuove | fatta (V159–V163, T52): sabotare, rinforzi, strappare, sindacato per tutti, riparare ovunque | vedi git |
 | 3. Scoprire i piani | da fare | – |
 | 4. Trattare (build 1) | da fare | – |
 | 5. Il rivale imprenditore | da fare | – |

@@ -39,7 +39,9 @@ namespace Taito.Simulazione.Tests
         internal static readonly string[] NovitaDelRivaleVivo =
         {
             nameof(ParametriSimulazione.PianoDelRivale), nameof(ParametriSimulazione.Temperamento),
-            nameof(ParametriSimulazione.RivaleUsaICrediti), nameof(ParametriSimulazione.VociDoppie)
+            nameof(ParametriSimulazione.RivaleUsaICrediti), nameof(ParametriSimulazione.VociDoppie),
+            nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
+            nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti)
         };
 
         /// <summary>Parte 3: costruire, quota e richieste. Spente, la partita e' quella della parte 2.</summary>

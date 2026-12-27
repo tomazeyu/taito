@@ -276,6 +276,35 @@ namespace Taito.Simulazione.Tests
             Fai(Azione.RiparaAttivita(Io, 0, bancarella.Id));
         }
 
+        /// <summary>Rivale vivo, parte 2: sabotare la bancarella del rivale, poi i rinforzi.</summary>
+        private static void CopioneDelRivaleVivo(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SettimaneBancarella = 0, SettimanePolizia = 1, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par);
+            p.Comportamento = null;
+            IdFazione lui = IdFazione.Rivale;
+            p.Quartiere.Isolati[1].PassaA(lui, p.SettimanaInCorso);
+            Seguono(p, 1, lui, PerIsolato, 70);
+            p.Fazione(lui).Denaro = 2000;
+            p.Fazione(lui).Tempo = 20;
+            Assert.That(p.Esegui(Azione.ApriBancarella(lui, 1)).Fatta, Is.True);
+            Assert.That(p.Esegui(Azione.Costruisci(lui, TipoAzione.PostoDiPolizia, 1)).Fatta, Is.True);
+            p.AvanzaScatto();
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[^1]);
+            p.Quartiere.Isolati[1].ImpostaUomini(Io, 2);
+            p.Fazione(Io).Denaro = 2000;
+
+            void Fai(Azione azione)
+            {
+                p.Fazione(Io).Tempo = 20;
+                Controlla(p, azione, provati, true);
+            }
+
+            Attivita bancarella = p.Quartiere.Isolati[1].Attivita.First(a => a.Di == lui);
+            Fai(Azione.SabotaAttivita(Io, 1, bancarella.Id));
+            Fai(Azione.Rinforzi(Io));
+        }
+
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
         {
             for (int s = 0; s < settimane && p.Esito == EsitoPartita.InCorso; s++)
@@ -365,6 +394,7 @@ namespace Taito.Simulazione.Tests
             CopioneDelFermento(provati);
             CopioneDellaParte2(provati);
             CopioneDellaParte4(provati);
+            CopioneDelRivaleVivo(provati);
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -455,7 +485,7 @@ namespace Taito.Simulazione.Tests
                 + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
                 + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_piani,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_raccolta,_retataPronta,"
-                + "_richieste,_ricordi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
+                + "_richieste,_ricordi,_rinforzi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
@@ -482,7 +512,7 @@ namespace Taito.Simulazione.Tests
                 "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"
                 + "<CostoUltimoLivello>k__BackingField,<Di>k__BackingField,<Gestore>k__BackingField,<Id>k__BackingField,"
                 + "<InSciopero>k__BackingField,<Incendiata>k__BackingField,<Isolato>k__BackingField,<Larghezza>k__BackingField,<Livello>k__BackingField,"
-                + "<LivelloPrima>k__BackingField,<ProntaDa>k__BackingField,<Ramo>k__BackingField,<SettimaneSoffocata>k__BackingField,"
+                + "<LivelloPrima>k__BackingField,<ProntaDa>k__BackingField,<Ramo>k__BackingField,<Sabotata>k__BackingField,<SettimaneSoffocata>k__BackingField,"
                 + "<SpentaFinoA>k__BackingField,<TreguaFinoA>k__BackingField,_clienti,_dipendenti"));
             Assert.That(Campi(typeof(Prestito)), Is.EqualTo(
                 "<Di>k__BackingField,<PresoIn>k__BackingField,<Rata>k__BackingField,<RateRestanti>k__BackingField,"

@@ -229,7 +229,8 @@ namespace Taito.Gioco
             return $"Isolato {r.Isolato}: chiedono {CheCosaChiedono(r.Voce)}, " + (resta == 1 ? "ultima settimana per rispondere." : $"{resta} settimane per rispondere.");
         }
 
-        public static string AvvisoRotto(string nome, int isolato) => $"Isolato {isolato}: {nome} è bruciato. Si può riparare dalla scheda.";
+        public static string AvvisoRotto(string nome, int isolato, bool sabotato = false) =>
+            $"Isolato {isolato}: {nome} è {(sabotato ? "sabotato" : "bruciato")}. Si può riparare dalla scheda.";
 
         public static string AvvisoPosto(string nome, int isolato, int liberi) =>
             $"Isolato {isolato}: {nome} con {(liberi == 1 ? "un posto libero" : $"{liberi} posti liberi")}.";

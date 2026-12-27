@@ -42,6 +42,7 @@ namespace Taito.Simulazione
 
             bool rovesciato = Rivolte(Posizioni());
             AggiornaIsolati(Posizioni());
+            RinforziCheSeNeVanno(); // rivale vivo 2.2: prima degli stipendi, non pagano la settimana dopo
             bool[] nonPagati = Stipendi(contributi, conti);
             UominiOltreIlLimite(); // fermento 5a
             Ricarica();

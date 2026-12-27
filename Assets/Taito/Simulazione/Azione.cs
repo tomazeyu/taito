@@ -106,7 +106,13 @@ namespace Taito.Simulazione
         /// <summary>4: il posto di polizia; nessun bersaglio (ce n'e' uno solo).</summary>
         CorrompereLaPolizia,
         /// <summary>4: il bersaglio e' l'isolato; Quanti il tipo di edificio, oppure Da l'attivita' (Da &gt;= 0).</summary>
-        Riparare
+        Riparare,
+
+        // Un rivale vivo, parte 2
+        /// <summary>2.1: come Riparare: il bersaglio e' l'isolato; Quanti il tipo di edificio, oppure Da l'attivita' (Da &gt;= 0).</summary>
+        Sabotare,
+        /// <summary>2.2: tre uomini per qualche settimana; nessun bersaglio.</summary>
+        Rinforzi
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
@@ -204,6 +210,13 @@ namespace Taito.Simulazione
             new Azione(chi, TipoAzione.Riparare, isolato, Quanti: (int)edificio);
         public static Azione RiparaAttivita(IdFazione chi, int isolato, int attivita) =>
             new Azione(chi, TipoAzione.Riparare, isolato, attivita);
+
+        // Un rivale vivo, parte 2
+        public static Azione SabotaEdificio(IdFazione chi, int isolato, TipoEdificio edificio) =>
+            new Azione(chi, TipoAzione.Sabotare, isolato, Quanti: (int)edificio);
+        public static Azione SabotaAttivita(IdFazione chi, int isolato, int attivita) =>
+            new Azione(chi, TipoAzione.Sabotare, isolato, attivita);
+        public static Azione Rinforzi(IdFazione chi) => new Azione(chi, TipoAzione.Rinforzi);
 
         public static Azione ApriBottega(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ApriBottega, isolato);
 

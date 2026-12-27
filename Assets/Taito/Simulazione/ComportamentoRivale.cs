@@ -92,9 +92,11 @@ namespace Taito.Simulazione
         {
             var calmi = new List<int>();
             if (!Arrestato) SiNasconde();
+            if (!Arrestato) RisolveGliScioperi(); // rivale vivo 2.4: prima che gli uomini liberi vadano altrove
             if (!Arrestato) SpegneLeRivolte(calmi);
             bool forte = !Arrestato && ReazioneForteBanda(calmi); // fermento 5b
             if (!Arrestato) RispondeBanda(presiDaTe, calmi);
+            if (!Arrestato) Sabota(); // rivale vivo 2.1: prima che il piano sposti gli uomini
             if (!Arrestato && !forte && !ReagisceBanda())
             {
                 if (Par.PianoDelRivale) SeguiIlPiano(); // rivale vivo 1a
@@ -331,6 +333,7 @@ namespace Taito.Simulazione
 
         private void Attivista(List<int> presiDaTe)
         {
+            if (!Arrestato) RisolveGliScioperi(); // rivale vivo 2.4
             bool forte = !Arrestato && ReazioneForteAttivista(); // fermento 5b
             if (!Arrestato) SiDifende();
             if (!Arrestato) TiDenuncia();
@@ -776,15 +779,18 @@ namespace Taito.Simulazione
             return false;
         }
 
-        /// <summary>Ripara gli edifici e le attivita' sue bruciate.</summary>
+        /// <summary>
+        /// Ripara le attivita' sue e gli edifici che tocca a lui riparare, bruciati (o, rivale vivo 2.1, sabotati): senza
+        /// Sabotare gli edifici costruiti da lui, come prima; con Sabotare quelli dei suoi isolati, o suoi in un isolato di nessuno.
+        /// </summary>
         private void Ripara()
         {
             foreach (Isolato isolato in _p.Quartiere.Isolati)
             {
                 foreach (Edificio e in isolato.Edifici)
-                    if (e.Di == Lui && e.Incendiato) Prova(Azione.RiparaEdificio(Lui, isolato.Id, e.Base));
+                    if (e.DaRiparare && _p.RiparaChi(isolato, e, Lui)) Prova(Azione.RiparaEdificio(Lui, isolato.Id, e.Base));
                 foreach (Attivita a in isolato.Attivita)
-                    if (a.Di == Lui && a.Incendiata) Prova(Azione.RiparaAttivita(Lui, isolato.Id, a.Id));
+                    if (a.Di == Lui && a.DaRiparare) Prova(Azione.RiparaAttivita(Lui, isolato.Id, a.Id));
             }
         }
 

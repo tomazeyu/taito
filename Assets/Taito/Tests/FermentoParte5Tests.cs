@@ -162,7 +162,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Banda_AlLimite_NonRecluta()
         {
-            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false });
+            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false, Rinforzi = false }); // rinforzi: RivaleVivoTests
             p.Fazione(Lui).UominiNonAssegnati = 5; // 6 su 6
             p.Fazione(Lui).Denaro = 5000;
             new ComportamentoRivale().Agisci(p);
@@ -241,7 +241,7 @@ namespace Taito.Simulazione.Tests
         {
             double Rancore(bool acceso)
             {
-                Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = acceso });
+                Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = acceso, SindacatoPerTutti = acceso });
                 Abitante dipendente = I(p, 5).Abitanti[9];
                 dipendente.Impiego = Impiego.Dipendente;
                 dipendente.ImpiegoDi = Io;

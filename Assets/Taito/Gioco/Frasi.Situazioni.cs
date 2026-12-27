@@ -37,7 +37,9 @@ namespace Taito.Gioco
                            + "non ti dà pallini di notorietà in più, e alle elezioni chi si piega a te vota per te. "
                            + $"Devi avere almeno {Uomini(p.UominiCorrompere)} (restano tuoi).";
                 case TipoAzione.Riparare:
-                    return $"L'edificio o l'attività bruciata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo.";
+                    return p.Sabotare
+                        ? $"L'edificio o l'attività bruciata o sabotata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo. Un'attività la ripara chi la possiede; un edificio chi tiene l'isolato, o chi l'ha costruito se l'isolato non è di nessuno."
+                        : $"L'edificio o l'attività bruciata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo.";
                 default: return null;
             }
         }
@@ -61,7 +63,8 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NessunaPolizia: return "Nel quartiere non c'è un posto di polizia aperto.";
                 case MotivoRifiuto.PoliziaGiaCorrotta: return "Il posto di polizia è già corrotto.";
-                case MotivoRifiuto.NienteDaRiparare: return "Qui non c'è niente di tuo bruciato.";
+                case MotivoRifiuto.NienteDaRiparare:
+                    return p.Sabotare ? "Qui non c'è niente bruciato o sabotato che tocchi a te riparare." : "Qui non c'è niente di tuo bruciato.";
                 case MotivoRifiuto.MaiAvutoUomini: return "Non hai mai avuto uomini: non sapresti dove metterla.";
                 case MotivoRifiuto.NonTiSegue: return "Deve già seguirti.";
                 case MotivoRifiuto.SceltaNonPossibile: return "Adesso non si può.";
@@ -430,6 +433,7 @@ namespace Taito.Gioco
         public static string FattoSituazione(FattoSituazione f, Partita p, IReadOnlyList<string> nomi)
         {
             if (FattoRivali(f, p) is string rivali) return rivali; // fermento 5
+            if (FattoMosseNuove(f, p) is string mosse) return mosse; // rivale vivo 2
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

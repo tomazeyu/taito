@@ -345,7 +345,7 @@ namespace Taito.Simulazione
                     bool grande = a != null && a.Livello >= 3; // officina e supermercato come un intero
                     return (p.TempoDemolire, grande ? p.CostoDemolire : Dimezza(p.CostoDemolire));
                 }
-                case TipoAzione.Assumere: return (p.TempoAssumere, 0);
+                case TipoAzione.Assumere: return (p.TempoAssumere, StrappaUnDipendente(azione) ? p.CostoStrappare : 0); // rivale vivo 2.3
                 case TipoAzione.PrendereCliente: return (p.TempoCliente, 0);
                 case TipoAzione.Licenziare: return (0, 0);
                 case TipoAzione.RisolvereSciopero:
@@ -409,7 +409,11 @@ namespace Taito.Simulazione
                     if (cliente && livello < 3) return MotivoRifiuto.AttivitaNonValida;
                     bool vicino = abitante.Isolato == a.Isolato || cliente && Rete.Confinanti(abitante.Isolato, a.Isolato);
                     if (!vicino) return MotivoRifiuto.AltroIsolato;
-                    if (abitante.Impiego != Impiego.Nessuno || EGestore(abitante)) return MotivoRifiuto.LavoraGia;
+                    if (StrappaUnDipendente(azione)) // rivale vivo 2.3
+                    {
+                        if (abitante.Sostegno(abitante.ImpiegoDi) >= p.SostegnoFedele) return MotivoRifiuto.FedeleAlPadrone;
+                    }
+                    else if (abitante.Impiego != Impiego.Nessuno || EGestore(abitante)) return MotivoRifiuto.LavoraGia;
                     bool pieno = cliente ? a.Clienti.Count >= p.ClientiPerAttivita : a.Dipendenti.Count >= Posti(a.Ramo, livello);
                     return pieno ? MotivoRifiuto.NessunPosto : MotivoRifiuto.Nessuno;
                 }
@@ -561,6 +565,7 @@ namespace Taito.Simulazione
                     break;
 
                 case TipoAzione.Assumere:
+                    if (abitante.Impiego != Impiego.Nessuno) PerdeIlPosto(abitante, false); // rivale vivo 2.3: strappato all'altro
                     Impiega(abitante, a, Impiego.Dipendente);
                     if (abitante.Carattere == Carattere.Ambizioso) // fermento 3a
                         AumentaSostegno(abitante, azione.Chi, Parametri.SostegnoAssuntoAmbizioso, Causa.Lavoro);

@@ -243,6 +243,7 @@ namespace Taito.Gioco
         {
             if (e.ChiusoDaChiTiene) return "l'ha chiuso chi tiene l'isolato";
             if (e.Incendiato) return "è bruciato: resta chiuso finché non lo ripari"; // fermento 4
+            if (e.Sabotato) return "è sabotato: resta chiuso finché non lo ripara chi tiene l'isolato"; // rivale vivo 2.1
             if (p.SettimanaInCorso <= e.SpentoFinoA) return $"manca la corrente fino alla settimana {e.SpentoFinoA}";
             if (qui.TenutoDa == null) return "l'isolato non è di nessuno, e nessuno paga il mantenimento";
             if (qui.TenutoDa == IdFazione.Rivale && p.Rivale == TipoRivale.BandaDelMercato) return "la banda non paga i servizi";
@@ -259,6 +260,7 @@ namespace Taito.Gioco
                 case MotivoChiuso.IsolatoDiNessuno: return "isolato di nessuno";
                 case MotivoChiuso.BandaRivale: return "la banda non paga";
                 case MotivoChiuso.Incendiato: return "bruciato";
+                case MotivoChiuso.Sabotato: return "sabotato";
                 case MotivoChiuso.AlBuio: return "senza corrente";
                 default: return "aperto";
             }

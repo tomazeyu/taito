@@ -215,7 +215,7 @@ namespace Taito.Gioco
             if (motivo == MotivoRifiuto.DenaroInsufficiente) return CreditiMancanti(partita, partita.CostoDi(tipo).Denaro);
             string perche = tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
                 ? "Nessun uomo libero."
-                : Rifiuto(motivo, partita, tipo);
+                : RifiutoMosseNuove(tipo, motivo, partita) ?? Rifiuto(motivo, partita, tipo); // rivale vivo 2
             string passo = ComeSbloccare(tipo, motivo, partita);
             return passo.Length > 0 ? $"{perche} {passo}" : perche;
         }
@@ -517,6 +517,7 @@ namespace Taito.Gioco
             basi.AddRange(GuidaCostruireBasi(p));
             basi.AddRange(GuidaSeguire); // fermento 6
             basi.AddRange(GuidaRivaleVivo(p)); // rivale vivo
+            basi.AddRange(GuidaMosseNuove(p)); // rivale vivo 2
             return basi;
         }
 

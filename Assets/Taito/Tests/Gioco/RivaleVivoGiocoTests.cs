@@ -149,5 +149,125 @@ namespace Taito.Gioco.Tests
             var spente = new ParametriSimulazione { PianoDelRivale = false, VociDoppie = false, Temperamento = false, RivaleUsaICrediti = false };
             Assert.That(Frasi.GuidaRivaleVivo(spente), Is.Empty);
         }
+
+        // ------------------------------------------------------------------ parte 2: mosse nuove
+
+        private const IdFazione Tu = IdFazione.Giocatore;
+
+        [Test]
+        public void Barra_SabotareInFondoAgliUomini_RinforziNo_SoloConLaRegola()
+        {
+            var par = new ParametriSimulazione();
+            Assert.That(ElencoAzioni.DelGruppo(par, ElencoAzioni.GruppoBarra.Uomini).Last().Tipo, Is.EqualTo(TipoAzione.Sabotare));
+            Assert.That(ElencoAzioni.PostiDellaBarra(par).Any(x => x.Tipo == TipoAzione.Rinforzi), Is.False, "i rinforzi stanno accanto a «Congeda»");
+            Assert.That(ElencoAzioni.SuIsolatoDa(TipoAzione.Sabotare), Is.True);
+            var senza = new ParametriSimulazione { Sabotare = false };
+            Assert.That(ElencoAzioni.PostiDellaBarra(senza).Any(x => x.Tipo == TipoAzione.Sabotare), Is.False);
+            Assert.That(ElencoAzioni.Accesa(senza, TipoAzione.Riparare), Is.True, "riparare resta per l'incendio");
+        }
+
+        [Test]
+        public void Frasi_SabotareERinforzi_ConINumeriDeiParametri()
+        {
+            var par = new ParametriSimulazione
+            {
+                UominiSabotare = 3, SospettoSabotare = 12, SospettoSabotareConPolizia = 24, PauraSabotare = 4, SettimaneTraSabotaggi = 5,
+                CostoRinforzi = 70, UominiRinforzi = 2, SettimaneRinforzi = 3, SospettoRinforzi = 9, SettimaneTraRinforzi = 7
+            };
+            string sabotare = Frasi.Effetto(TipoAzione.Sabotare, par) + " " + Frasi.Rischio(TipoAzione.Sabotare, par, TipoRivale.BandaDelMercato);
+            foreach (string atteso in new[] { "3 uomini", "+12", "+24", "+4", "5 settimane", "difesa" })
+                StringAssert.Contains(atteso, sabotare);
+            string rinforzi = Frasi.Effetto(TipoAzione.Rinforzi, par) + " " + Frasi.Rischio(TipoAzione.Rinforzi, par, TipoRivale.BandaDelMercato);
+            foreach (string atteso in new[] { "2 uomini", "3 settimane", "+9", "7 settimane" })
+                StringAssert.Contains(atteso, rinforzi);
+            Assert.That(Frasi.GuidaMosseNuove(par).Any(r => r.Contains("70 crediti")), Is.True);
+            Assert.That(Frasi.Guida(TipoAzione.Sabotare, par).Conviene, Is.Not.Empty);
+        }
+
+        [Test]
+        public void Rinforzi_IlSuggerimento_PrimaIlPerche_PoiCostoESaldo()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione());
+            StringAssert.Contains("mai avuto uomini", Frasi.Rinforzi(p));
+            Assert.That(p.Esegui(Azione.Reclutare(Tu)).Fatta, Is.True);
+            string testo = Frasi.Rinforzi(p);
+            MotivoRifiuto motivo = p.PuoFare(Azione.Rinforzi(Tu));
+            if (motivo == MotivoRifiuto.Nessuno)
+            {
+                StringAssert.Contains("80 crediti", testo);
+                StringAssert.Contains("Il saldo passa da", testo);
+            }
+            else StringAssert.Contains(Frasi.RifiutoAzione(TipoAzione.Rinforzi, motivo, p), testo);
+        }
+
+        [Test]
+        public void Rifiuti_DelleMosseNuove_DiconoPercheEQuando()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione());
+            StringAssert.Contains("2 uomini", Frasi.RifiutoAzione(TipoAzione.Sabotare, MotivoRifiuto.UominiInsufficienti, p));
+            StringAssert.Contains("dalla settimana", Frasi.RifiutoAzione(TipoAzione.Sabotare, MotivoRifiuto.TroppoPresto, p));
+            StringAssert.Contains("dalla settimana", Frasi.RifiutoAzione(TipoAzione.Rinforzi, MotivoRifiuto.TroppoPresto, p));
+            StringAssert.Contains("60", Frasi.RifiutoAzione(TipoAzione.Assumere, MotivoRifiuto.FedeleAlPadrone, p));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Assumere, MotivoRifiuto.FedeleAlPadrone, p), Is.EqualTo("fedele al padrone"));
+            Assert.That(Frasi.MotivoBreve(TipoAzione.Sabotare, MotivoRifiuto.NienteDaSabotare, p), Is.EqualTo("niente da sabotare"));
+            StringAssert.Contains("20 crediti", Frasi.Effetto(TipoAzione.Assumere, p.Parametri));
+            StringAssert.DoesNotContain("rivale nello stesso isolato",
+                Frasi.Effetto(TipoAzione.Assumere, new ParametriSimulazione { StrappareDipendenti = false }));
+        }
+
+        [Test]
+        public void Cronaca_IlRivaleSabotaEChiamaRinforzi()
+        {
+            StringAssert.Contains("ha sabotato nell'isolato 4", Frasi.AzioneDelRivale(TipoAzione.Sabotare, 1, 4, TipoRivale.BandaDelMercato));
+            StringAssert.Contains("rinforzi", Frasi.AzioneDelRivale(TipoAzione.Rinforzi, 1, null, TipoRivale.BandaDelMercato));
+        }
+
+        [Test]
+        public void MenuDelLotto_LAttivitaDelRivale_HaSabotare_ColPerche()
+        {
+            int viste = 0;
+            for (int seme = 1; seme <= 12 && viste == 0; seme++)
+                foreach (bool regola in new[] { true, false })
+                {
+                    var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione { Sabotare = regola });
+                    for (int s = 0; s < 16 && p.Esito == EsitoPartita.InCorso; s++)
+                    {
+                        Attivita sua = p.TutteLeAttivita().FirstOrDefault(a => a.Di == IdFazione.Rivale && a.Pronta(p.SettimanaInCorso));
+                        if (sua != null)
+                        {
+                            List<VoceLotto> voci = MenuDelLotto.Di(p, sua.Isolato, MenuDelLotto.LottoDellAttivita(sua.Id)).Voci
+                                .Where(v => v.Voce.Tipo == TipoAzione.Sabotare).ToList();
+                            if (!regola)
+                            {
+                                Assert.That(voci, Is.Empty, $"seme {seme}: senza la regola niente Sabotare");
+                                break;
+                            }
+
+                            VoceLotto v = voci.Single();
+                            Assert.That(v.Voce.Azione.Da, Is.EqualTo(sua.Id));
+                            Assert.That(v.Voce.Motivo, Is.EqualTo(p.PuoFare(v.Voce.Azione)));
+                            StringAssert.Contains("finché non viene riparato", v.Effetto);
+                            Assert.That(v.Conferma, Is.True);
+                            viste++;
+                            break;
+                        }
+
+                        p.AvanzaScatto();
+                        while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[0]);
+                    }
+                }
+
+            Assert.That(viste, Is.GreaterThan(0), "in qualche partita la banda apre un'attivita'");
+        }
+
+        [Test]
+        public void Guida_RigheDelleMosseNuove_SoloConLeRegoleAccese()
+        {
+            var accese = new ParametriSimulazione();
+            Assert.That(Frasi.GuidaMosseNuove(accese).Count, Is.EqualTo(4));
+            Assert.That(Frasi.GuidaBasi(accese), Is.SupersetOf(Frasi.GuidaMosseNuove(accese)));
+            var spente = new ParametriSimulazione { Sabotare = false, Rinforzi = false, StrappareDipendenti = false, SindacatoPerTutti = false };
+            Assert.That(Frasi.GuidaMosseNuove(spente), Is.Empty);
+        }
     }
 }

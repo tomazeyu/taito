@@ -98,7 +98,9 @@ namespace Taito.Gioco
                 case TipoAzione.MensaAPagamento: return p.MensaPossibile;
                 case TipoAzione.Covo: return p.CovoPossibile;
                 case TipoAzione.CorrompereLaPolizia: return p.CorromperePossibile; // fermento 4
-                case TipoAzione.Riparare: return p.IncendioPossibile;
+                case TipoAzione.Riparare: return p.IncendioPossibile || p.Sabotare; // rivale vivo 2: si ripara anche il sabotato
+                case TipoAzione.Sabotare: return p.Sabotare;
+                case TipoAzione.Rinforzi: return p.Rinforzi;
                 default: return true;
             }
         }
@@ -209,7 +211,7 @@ namespace Taito.Gioco
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
             foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori)
-                         .Append(TipoAzione.CorrompereLaPolizia))
+                         .Append(TipoAzione.CorrompereLaPolizia).Append(TipoAzione.Sabotare))
                 if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
         }
@@ -253,7 +255,8 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DegliUomini =
         {
             TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo, TipoAzione.ComprareIlSilenzio,
-            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia
+            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia,
+            TipoAzione.Sabotare // rivale vivo 2.1
         };
 
         /// <summary>
@@ -317,7 +320,7 @@ namespace Taito.Gioco
             || System.Array.IndexOf(AffariSuIsolato, tipo) >= 0 || tipo == TipoAzione.Ampliare || tipo == TipoAzione.IngrandireAttivita
             || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero
             || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
-            || tipo == TipoAzione.PortareViaUnUomo || System.Array.IndexOf(EdificiNuovi, tipo) >= 0;
+            || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0;
 
         /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
         public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;
@@ -388,8 +391,30 @@ namespace Taito.Gioco
                 case TipoAzione.Copertura:
                     return Azione.Copertura(Tu, bersaglio,
                         Scegli(partita, a => a.Di == Tu && a.Isolato == bersaglio, id => Azione.Copertura(Tu, bersaglio, id)));
+                case TipoAzione.Sabotare: return DaSabotare(partita, bersaglio);
                 default: return AzioneSu(tipo, bersaglio);
             }
+        }
+
+        /// <summary>
+        /// Rivale vivo 2.1: dalla barra, sull'isolato, il sabotaggio di quello che rende di piu' al rivale: l'attivita' di
+        /// livello piu' alto (a parita' la prima), poi gli edifici in ordine; la prima che si puo' fare, se no la prima. Il
+        /// menu del lotto sceglie quella cliccata.
+        /// </summary>
+        public static Azione DaSabotare(Partita partita, int isolato)
+        {
+            var possibili = new List<Azione>();
+            if (isolato >= 0 && isolato < partita.Quartiere.Isolati.Count)
+            {
+                Isolato qui = partita.Quartiere.Isolati[isolato];
+                possibili.AddRange(qui.Attivita.Where(a => a.Di == IdFazione.Rivale).OrderByDescending(a => a.Livello).ThenBy(a => a.Id)
+                    .Select(a => Azione.SabotaAttivita(Tu, isolato, a.Id)));
+                possibili.AddRange(qui.Edifici.Where(e => e.Di == IdFazione.Rivale).OrderBy(e => e.Id)
+                    .Select(e => Azione.SabotaEdificio(Tu, isolato, e.Base)));
+            }
+
+            return possibili.FirstOrDefault(a => partita.PuoFare(a) == MotivoRifiuto.Nessuno) ?? possibili.FirstOrDefault()
+                   ?? new Azione(Tu, TipoAzione.Sabotare, isolato);
         }
 
         /// <summary>La prima attivita' adatta dove l'azione si puo' fare; se nessuna, la prima adatta; se nessuna, -1.</summary>

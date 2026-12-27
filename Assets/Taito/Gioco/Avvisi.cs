@@ -58,13 +58,16 @@ namespace Taito.Gioco
 
             foreach (Isolato b in p.Quartiere.Isolati)
             {
-                foreach (Edificio e in b.Edifici.Where(e => e.Di == Tu && e.Incendiato))
-                    tutti.Add(new Avviso(TipoAvviso.EdificioRotto, $"rotto:{b.Id}:{e.Base}", Frasi.AvvisoRotto(Frasi.NomeEdificio(e.Base), b.Id), b.Id));
-                foreach (Attivita a in b.Attivita.Where(a => a.Di == Tu && a.Incendiata))
-                    tutti.Add(new Avviso(TipoAvviso.EdificioRotto, $"rotta:{a.Id}", Frasi.AvvisoRotto(Frasi.NomeAttivita(a.Ramo, a.Livello), b.Id), b.Id));
+                // Rivale vivo 2: anche sabotato; l'edificio a chi tocca ripararlo (senza Sabotare: chi l'ha costruito, come prima).
+                foreach (Edificio e in b.Edifici.Where(e => e.DaRiparare && p.RiparaChi(b, e, Tu)))
+                    tutti.Add(new Avviso(TipoAvviso.EdificioRotto, $"rotto:{b.Id}:{e.Base}",
+                        Frasi.AvvisoRotto(Frasi.NomeEdificio(e.Base), b.Id, e.Sabotato), b.Id));
+                foreach (Attivita a in b.Attivita.Where(a => a.Di == Tu && a.DaRiparare))
+                    tutti.Add(new Avviso(TipoAvviso.EdificioRotto, $"rotta:{a.Id}",
+                        Frasi.AvvisoRotto(Frasi.NomeAttivita(a.Ramo, a.Livello), b.Id, a.Sabotata), b.Id));
             }
 
-            foreach (Attivita a in p.TutteLeAttivita().Where(a => a.Di == Tu && a.Pronta(settimana) && !a.Incendiata).OrderBy(a => a.Id))
+            foreach (Attivita a in p.TutteLeAttivita().Where(a => a.Di == Tu && a.Pronta(settimana) && !a.DaRiparare).OrderBy(a => a.Id))
             {
                 int liberi = p.Posti(a.Ramo, a.LivelloPronto(settimana)) - a.Dipendenti.Count;
                 if (liberi > 0)

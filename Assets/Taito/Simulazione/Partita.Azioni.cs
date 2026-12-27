@@ -100,6 +100,7 @@ namespace Taito.Simulazione
                 default:
                     return AzioneDeiLavori(tipo) ? CostoLavori(azione)
                         : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
+                        : AzioneDelleMosseNuove(tipo) ? CostoMosseNuove(azione)
                         : (p.TempoAzione, 0);
             }
         }
@@ -241,6 +242,7 @@ namespace Taito.Simulazione
                 default:
                     return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione)
                         : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
+                        : AzioneDelleMosseNuove(azione.Tipo) ? RequisitiMosseNuove(azione)
                         : MotivoRifiuto.BersaglioNonValido;
             }
         }
@@ -316,7 +318,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere: Promette(chi); break;
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
                 default:
-                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione)) ApplicaAttivita(azione, esito);
+                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione) && !ApplicaMosseNuove(azione)) ApplicaAttivita(azione, esito);
                     break;
             }
         }

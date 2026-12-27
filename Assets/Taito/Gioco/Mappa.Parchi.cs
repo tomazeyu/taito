@@ -20,22 +20,6 @@ namespace Taito.Gioco
         private readonly Dictionary<int, Parco> _parchi = new Dictionary<int, Parco>();
         private Material _materialeParchi;
 
-        /// <summary>La vista Qualita' (T35): i blocchi per qualita' della vita invece che per fazione.</summary>
-        public bool InVistaQualita { get; private set; }
-
-        public void MostraQualita(bool qualita)
-        {
-            if (InVistaQualita == qualita) return;
-            InVistaQualita = qualita;
-            Aggiorna(0.25f);
-        }
-
-        /// <summary>Il colore del blocco: della fazione, o della qualita' nella vista Qualita'.</summary>
-        private Color ColoreBlocco(Isolato isolato) =>
-            InVistaQualita && _partita.Parametri.QualitaEMerito
-                ? Esadecimale(VistaQualita.Gradini[VistaQualita.Gradino(isolato.Qualita)])
-                : Colori.DellIsolato(_partita, isolato);
-
         /// <summary>Il punto sopra il centro del parco, nel mondo: per il cartellino del cantiere e il segno della voce.</summary>
         public static Vector3 CentroParco(int isolato, float sopra = 0f) =>
             CentroIsolato(isolato) + new Vector3(ParcoSullaMappa.CentroX, AltezzaBlocco + sopra, ParcoSullaMappa.CentroZ);
@@ -66,6 +50,10 @@ namespace Taito.Gioco
 
                 Attiva(parco.Pronto, stato == StatoParco.Pronto);
                 Attiva(parco.Cantiere, stato == StatoParco.Cantiere);
+                // Parte 1: nella vista Legami i parchi si abbassano, per non coprire le linee.
+                var alto = new Vector3(1f, Vista == Vista.Legami ? AltezzaNeiLegami : 1f, 1f);
+                parco.Pronto.transform.localScale = alto;
+                parco.Cantiere.transform.localScale = alto;
             }
         }
 

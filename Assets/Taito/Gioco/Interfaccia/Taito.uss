@@ -310,3 +310,33 @@
 .radice .unity-scroller .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0, 0, 0, 0); }
 .radice .unity-scroller .unity-repeat-button { border-width: 0; background-color: rgb(18, 48, 46); -unity-background-image-tint-color: rgb(170, 189, 180); }
 .radice .unity-scroller .unity-repeat-button:hover { background-color: rgb(27, 63, 60); -unity-background-image-tint-color: rgb(250, 204, 21); }
+
+/* Parte 1: la striscia delle viste sopra la mappa, la domanda della vista, i segni delle viste. */
+.striscia-viste { margin-bottom: 6px; padding: 3px; border-radius: 9px; background-color: rgba(18, 48, 46, 0.88); }
+.unity-button.linguetta-vista { height: 30px; margin: 0 2px; padding: 0 12px; font-size: 16px; border-radius: 7px; border-width: 1px;
+    color: rgb(226, 232, 228); background-color: rgb(30, 66, 63); border-color: rgb(64, 105, 100); }
+.unity-button.linguetta-vista:hover { background-color: rgb(40, 84, 80); }
+.unity-button.linguetta-vista.accesa { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); -unity-font-style: bold; }
+.domanda-vista { max-width: 620px; padding: 5px 14px 6px 14px; border-radius: 8px; background-color: rgba(18, 48, 46, 0.9); align-items: center; }
+.domanda-vista-titolo { font-size: 17px; -unity-font-style: bold; color: rgb(250, 244, 230); }
+.domanda-vista-spiega { font-size: 14px; color: rgb(198, 214, 206); white-space: normal; -unity-text-align: upper-center; }
+.legenda-vista { max-width: 300px; }
+.targa-vista { margin: 0 2px 0 4px; padding: 0 5px; border-width: 1px; border-radius: 9px; border-color: rgb(196, 170, 224); }
+.targa-vista-numero { font-size: 15px; color: rgb(243, 234, 215); }
+.targa-vista-nota { font-size: 14px; color: rgb(243, 234, 215); margin-left: 2px; }
+.targa-vista .segno { width: 11px; height: 12px; margin: 0 0 0 3px; }
+.targa-allarme { font-size: 15px; -unity-font-style: bold; color: rgb(254, 226, 226); background-color: rgb(185, 28, 28); border-radius: 9px; padding: 0 6px; margin-left: 3px; }
+.segno.segno-albero { width: 15px; height: 16px; margin: 0 0 0 3px; }
+.etichetta-freccia { font-size: 14px; color: rgb(23, 48, 46); background-color: rgb(251, 245, 230); padding: 1px 7px; border-radius: 9px;
+    border-width: 1px; border-color: rgba(10, 24, 23, 0.6); }
+.numero-stella { font-size: 14px; -unity-font-style: bold; color: rgb(251, 245, 230); background-color: rgba(18, 48, 46, 0.9); padding: 0 5px; border-radius: 7px; }
+.prima-voce { position: absolute; right: 12px; top: 110px; width: 340px; padding: 10px 12px; border-radius: 8px; border-width: 2px;
+    border-color: rgb(96, 165, 250); background-color: rgba(18, 48, 46, 0.96); }
+.prima-voce-titolo { font-size: 17px; -unity-font-style: bold; color: rgb(147, 197, 253); margin-bottom: 4px; }
+.prima-voce-testo { font-size: 15px; white-space: normal; margin-bottom: 6px; }
+.unity-button.prima-voce-chiudi { align-self: flex-end; height: 28px; font-size: 15px; }
+.avviso-vista { color: rgb(252, 165, 165); -unity-font-style: bold; }
+.riga-vista { justify-content: space-between; margin-bottom: 2px; }
+.riga-vista-nome { flex-grow: 1; flex-shrink: 1; font-size: 16px; white-space: normal; color: rgb(198, 214, 206); }
+.riga-vista-valore { flex-shrink: 1; max-width: 62%; margin-left: 10px; font-size: 16px; white-space: normal; -unity-text-align: upper-right; }
+.legenda-vista .legenda-qualita-titolo { white-space: normal; }

@@ -44,10 +44,12 @@ namespace Taito.Gioco
         private Menu _menu;
         private Targa[] _targhe;
 
-        /// <summary>T35: la vista Qualita' (pulsante e legenda) e i cartellini dei cantieri.</summary>
-        private Interruttore _qualita;
-        private VisualElement _legendaQualita;
+        /// <summary>T35: i cartellini dei cantieri. Parte 1: la striscia delle viste e quello che disegnano sulla mappa.</summary>
         private Label[] _cartellini;
+        private StrisciaViste _viste;
+        private StratoViste _strato;
+        private Vista _vistaTarghe;
+        private PrimaVoce _primaVoce;
 
         /// <summary>Dove stanno le targhe in questo fotogramma: i fumetti cercano di non coprirle (T25).</summary>
         private readonly List<Rect> _riquadriTarghe = new List<Rect>();
@@ -105,13 +107,13 @@ namespace Taito.Gioco
             _guida = new GuidaGiocatore(sopra, _avvio);
             _selezione.Guida = _guida;
             _azioni.ApriGuida = tipo => _guida.Apri(tipo);
-            // T35: la vista Qualita', con la sua legenda in basso a sinistra sulla mappa.
-            _qualita = new Interruttore(Frasi.PulsanteQualita, () => _mappa.MostraQualita(!_mappa.InVistaQualita));
-            _qualita.Pulsante.AddToClassList("pulsante-qualita");
-            _suggerimento.Collega(_qualita.Pulsante, () => Frasi.SpiegaVistaQualita);
-            radice.Q("barra").Add(_qualita.Pulsante);
-            _legendaQualita = LegendaQualita();
-            radice.Q("centro").Add(_legendaQualita);
+            // Parte 1: la striscia delle viste sopra la mappa (al posto del pulsante Qualita'), domanda e legenda.
+            _viste = new StrisciaViste(radice.Q("riga-mano-contenitore"), _rigaMano, radice.Q("centro"), _suggerimento,
+                () => _avvio.Partita, ScegliVista);
+            _strato = new StratoViste(_suggerimento);
+            VisualElement numeri = radice.Q("numeri");
+            numeri.parent.Insert(numeri.parent.IndexOf(numeri), _strato); // sotto le targhe
+            _primaVoce = new PrimaVoce(radice.Q("centro"));
             // T33: tutto schermo o finestra, accanto alla guida.
             Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo");
             schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
@@ -149,27 +151,13 @@ namespace Taito.Gioco
             }
         }
 
-        /// <summary>T35: i 5 gradini della vista Qualita', dal piu' alto, con il prato del parco.</summary>
-        private static VisualElement LegendaQualita()
+        /// <summary>Parte 1: una linguetta o un tasto F2-F7; la vista scelta di nuovo resta (non si torna indietro).</summary>
+        private void ScegliVista(Vista vista)
         {
-            VisualElement legenda = Blocco("legenda-qualita");
-            legenda.pickingMode = PickingMode.Ignore;
-            legenda.Add(Testo(Frasi.TitoloLegendaQualita, "legenda-qualita-titolo"));
-            for (int g = VistaQualita.Gradini.Length - 1; g >= 0; g--)
-            {
-                VisualElement riga = Blocco("riga", "riga-legenda");
-                int c = VistaQualita.Gradini[g];
-                VisualElement quadratino = Blocco("quadratino-legenda");
-                quadratino.style.backgroundColor = new Color(((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f);
-                riga.Add(quadratino);
-                riga.Add(Testo(VistaQualita.Etichetta(g), "piccolo"));
-                legenda.Add(riga);
-            }
-
-            legenda.Add(Testo(Frasi.LegendaVistaQualita, "piccolo", "attenuato"));
-            legenda.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
-            Mostra(legenda, false);
-            return legenda;
+            if (_avvio.Partita == null) return;
+            if (vista == Vista.Qualita && !_avvio.Partita.Parametri.QualitaEMerito) return;
+            _mappa.MostraVista(vista);
+            RidisegnaOra();
         }
 
         /// <summary>Clic su una riga della cronaca, sulla voce del rivale: seleziona l'isolato.</summary>
@@ -244,7 +232,8 @@ namespace Taito.Gioco
                 Mostra(_gioco, !inMenu);
                 foreach (Targa targa in _targhe) Mostra(targa, !inMenu);
                 foreach (Label cartellino in _cartellini) Mostra(cartellino, false);
-                if (inMenu) _mappa.MostraQualita(false);
+                if (inMenu) _mappa.MostraVista(Vista.Potere);
+                if (inMenu) _primaVoce.Dimentica();
                 if (inMenu)
                 {
                     _guida.Chiudi();
@@ -265,10 +254,15 @@ namespace Taito.Gioco
             _barra.Aggiorna();
             _azioni.Aggiorna();
             _suggerimento.Aggiorna();
+            TastiDelleViste();
             RigaMano();
             Riquadro();
             MettiTarghe();
             Qualita();
+            _viste.Aggiorna(_avvio.Partita, _mappa.Vista, _selezione.Mano.Tipo.HasValue);
+            _strato.Aggiorna(_avvio.Partita, _avvio.Versione, _mappa.Vista, _selezione.Abitante, _selezione.Isolato, _mappa, _camera,
+                _documento.rootVisualElement.panel);
+            _primaVoce.Aggiorna(_avvio.Partita);
             if (_partitaArchi != _avvio.Partita)
             {
                 _partitaArchi = _avvio.Partita;
@@ -290,8 +284,26 @@ namespace Taito.Gioco
             Ridisegna();
         }
 
+        /// <summary>Parte 1: F2-F7 scelgono la vista, in partita e con la guida chiusa.</summary>
+        private void TastiDelleViste()
+        {
+            var tastiera = UnityEngine.InputSystem.Keyboard.current;
+            if (tastiera == null || _avvio.Fase != FaseGioco.InPartita || _guida.Aperta) return;
+            UnityEngine.InputSystem.Key[] tasti =
+            {
+                UnityEngine.InputSystem.Key.F2, UnityEngine.InputSystem.Key.F3, UnityEngine.InputSystem.Key.F4,
+                UnityEngine.InputSystem.Key.F5, UnityEngine.InputSystem.Key.F6, UnityEngine.InputSystem.Key.F7
+            };
+            Vista? vista = StrisciaViste.DaiTasti(i => tastiera[tasti[i]].wasPressedThisFrame);
+            if (vista.HasValue) ScegliVista(vista.Value);
+        }
+
         /// <summary>Per gli strumenti: ridisegna subito, senza aspettare il fotogramma dopo.</summary>
-        public void RidisegnaOra() => _versione = -1;
+        public void RidisegnaOra()
+        {
+            _versione = -1;
+            _versioneTarghe = -1;
+        }
 
         private void Ridisegna()
         {
@@ -315,16 +327,19 @@ namespace Taito.Gioco
         {
             if (_selezione.Abitante.HasValue)
             {
-                SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento);
+                SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
             }
             else if (_selezione.Isolato.HasValue)
             {
+                _schedaIsolato.Vista = _mappa.Vista;
+                _schedaIsolato.Nomi = _avvio.NomiAbitanti;
                 _schedaIsolato.Ridisegna(_destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra, _suggerimento);
             }
             else
             {
                 // Senza selezione: come si gioca e i colori delle pedine.
                 _destra.Clear();
+                SchedaVista.Quartiere(_destra, p, _mappa.Vista);
                 _destra.Add(Testo(Frasi.ComeSiGioca, "titolo"));
                 _destra.Add(Testo(Frasi.Istruzioni, "piccolo"));
                 PannelloQuartiere.Legenda(_destra);
@@ -351,6 +366,7 @@ namespace Taito.Gioco
             {
                 _riquadro.Nascondi();
                 _anteprima.Mostra(null, null);
+                if (_sottoAbitante.HasValue || _sottoIsolato.HasValue) _mappa.MostraDoveArrivaLaVoce(null);
                 _sottoAbitante = _sottoIsolato = null;
                 return;
             }
@@ -368,6 +384,7 @@ namespace Taito.Gioco
                 // T29: l'anteprima si calcola qui, solo quando cambiano bersaglio, mano o partita.
                 _ultimaDescrizione = DescriviBersaglio.Di(_avvio.Partita, abitante, isolato, _avvio.NomiAbitanti, _selezione.Mano.Tipo);
                 _anteprima.Mostra(_ultimaDescrizione?.Anteprima, _avvio.Partita);
+                _mappa.MostraDoveArrivaLaVoce(DoveArrivaLaVoce(_avvio.Partita, isolato, _selezione.Mano.Tipo));
             }
 
             if (_camera != null) _anteprima.Aggiorna(_camera, pannello);
@@ -378,6 +395,21 @@ namespace Taito.Gioco
         private Descrizione _ultimaDescrizione;
 
         /// <summary>
+        /// Parte 1: con un parco in mano sopra un isolato dove si puo' fare, i confinanti non tuoi: li' potra' arrivare la
+        /// voce (la stessa regola dell'anteprima del parco). Altrimenti null.
+        /// </summary>
+        private static List<int> DoveArrivaLaVoce(Partita p, int? isolato, TipoAzione? tipo)
+        {
+            if (p == null || !isolato.HasValue || !tipo.HasValue || System.Array.IndexOf(ElencoAzioni.Parchi, tipo.Value) < 0) return null;
+            if (!p.Parametri.VoceDelParco || !p.Parametri.QualitaEMerito) return null;
+            if (p.PuoFare(ElencoAzioni.AzioneSu(tipo.Value, isolato.Value)) != MotivoRifiuto.Nessuno) return null;
+            var vicini = new List<int>();
+            foreach (Isolato v in p.Quartiere.Isolati)
+                if (Rete.Confinanti(isolato.Value, v.Id) && v.TenutoDa != IdFazione.Giocatore) vicini.Add(v.Id);
+            return vicini;
+        }
+
+        /// <summary>
         /// T35: il pulsante Qualita' (solo con la regola accesa), la sua legenda e il cartellino di ogni cantiere,
         /// sopra il centro del parco, con le settimane che mancano.
         /// </summary>
@@ -385,10 +417,7 @@ namespace Taito.Gioco
         {
             Partita p = _avvio.Partita;
             bool regola = p.Parametri.QualitaEMerito;
-            Mostra(_qualita.Pulsante, regola);
-            if (!regola && _mappa.InVistaQualita) _mappa.MostraQualita(false);
-            _qualita.Acceso = _mappa.InVistaQualita;
-            Mostra(_legendaQualita, _mappa.InVistaQualita);
+            if (!regola && _mappa.InVistaQualita) _mappa.MostraVista(Vista.Potere);
 
             IPanel pannello = _documento.rootVisualElement.panel;
             if (_camera == null || pannello == null) return;
@@ -445,11 +474,16 @@ namespace Taito.Gioco
         private void MettiTarghe()
         {
             Partita p = _avvio.Partita;
-            if (_versioneTarghe != _avvio.Versione)
+            if (_versioneTarghe != _avvio.Versione || _vistaTarghe != _mappa.Vista)
             {
                 _versioneTarghe = _avvio.Versione;
+                _vistaTarghe = _mappa.Vista;
+                bool qualita = _vistaTarghe == Vista.Potere || _vistaTarghe == Vista.Qualita;
                 for (int id = 0; id < _targhe.Length; id++)
+                {
                     _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0, _avvio.Cronaca?.CambioQualita(id) ?? 0));
+                    _targhe[id].MostraVista(DatiViste.SullaTarga(p, id, _vistaTarghe), qualita);
+                }
             }
 
             int? sotto = _selezione.SottoIsolato

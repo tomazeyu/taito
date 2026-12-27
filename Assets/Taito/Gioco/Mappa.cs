@@ -330,7 +330,7 @@ namespace Taito.Gioco
             for (int i = 0; i < _blocchi.Count; i++)
                 _blocchi[i].Verso(ColoreBlocco(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
-            foreach (Pedina pedina in _pedine) pedina.Verso(AspettoPersona.Di(_partita, pedina.Abitante));
+            foreach (Pedina pedina in _pedine) pedina.Verso(AspettoNellaVista(pedina.Abitante));
 
             _tempo = 0f;
             _durata = durata;
@@ -397,15 +397,15 @@ namespace Taito.Gioco
                 }
             }
 
-            MettiTratteggio(_puntato);
+            MettiTratteggio(_tratteggio, _puntato);
             AggiornaStaccionate();
             MettiSegni();
         }
 
         /// <summary>Trattini arancio lungo i 4 lati, sul bordo del blocco.</summary>
-        private void MettiTratteggio(int? isolato)
+        private static void MettiTratteggio(Renderer[] tratteggio, int? isolato)
         {
-            foreach (Renderer t in _tratteggio) t.gameObject.SetActive(isolato.HasValue);
+            foreach (Renderer t in tratteggio) t.gameObject.SetActive(isolato.HasValue);
             if (!isolato.HasValue) return;
 
             Vector3 c = CentroIsolato(isolato.Value) + Vector3.up * (AltezzaBlocco + AltezzaTratteggio / 2f);
@@ -422,7 +422,7 @@ namespace Taito.Gioco
                     Vector3 scala = lato < 2
                         ? new Vector3(lungo, AltezzaTratteggio, LarghezzaTratteggio)
                         : new Vector3(LarghezzaTratteggio, AltezzaTratteggio, lungo);
-                    Metti(_tratteggio[k++], c + normale * fuori + lungoIl * x, scala);
+                    Metti(tratteggio[k++], c + normale * fuori + lungoIl * x, scala);
                 }
             }
         }
@@ -543,6 +543,7 @@ namespace Taito.Gioco
             _staccionate.Clear();
             _tentativi.Clear();
             _parchi.Clear();
+            System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;
             _stoffe[0] = _stoffe[1] = null;
             _partita = null;

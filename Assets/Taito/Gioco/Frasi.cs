@@ -630,7 +630,8 @@ namespace Taito.Gioco
             $"Arco ai piedi di chi non sta con nessuno: quanto è vicino alla soglia, azzurro verso di te, arancio verso il rivale. Sotto il {Percento(QuotaAnello.Minima)} non c'è.",
             $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
             "Anello o filo giallo: la selezione e i bersagli dell'azione in mano.",
-            "Bordo arancio tratteggiato: l'isolato dove il rivale ha detto che colpirà."
+            "Bordo arancio tratteggiato: l'isolato dove il rivale ha detto che colpirà. Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
+            "Viste (linguette sopra la mappa, F2-F7): ognuna risponde a una domanda e ha la sua legenda in basso a sinistra. Influenze: frecce tra gli isolati, alberello sulla targa dove è arrivata la voce di un parco. Legami: cerchio a chi ha già il passaparola verso di te, stella a chi lo porterebbe ad altri. Consenso e Paura: il terreno più scuro dove il valore medio è più alto."
         };
 
         // --- Eventi (§6) ---
@@ -952,7 +953,8 @@ namespace Taito.Gioco
             "L'azione resta in mano finché non premi Esc o il tasto destro.\n" +
             "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.\n\n" +
             "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\n" +
-            "Esc: posa l'azione, poi togli la selezione\nF11 (o Alt+Invio): tutto schermo o finestra";
+            "Esc: posa l'azione, poi togli la selezione\nF2-F7: le viste della mappa (Potere, Qualità, Influenze, Legami, Consenso, Paura)\n" +
+            "F11 (o Alt+Invio): tutto schermo o finestra";
 
         /// <summary>T33: la voce del menu di partenza.</summary>
         public static string VoceSchermo(bool tuttoSchermo) => tuttoSchermo ? "Tutto schermo: sì" : "Tutto schermo: no";

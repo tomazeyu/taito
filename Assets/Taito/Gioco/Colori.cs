@@ -77,9 +77,13 @@ namespace Taito.Gioco
                 case Tinta.TuPiegati: return TuPiegati;
                 case Tinta.RivaleSeguaci: return RivaleSeguaci;
                 case Tinta.RivalePiegati: return RivalePiegati;
+                case Tinta.Grigia: return PedinaGrigia;
                 default: return PedinaDiNessuno;
             }
         }
+
+        /// <summary>Parte 1, vista Paura: chi non c'entra con la paura, spento ma ancora visibile sui terreni.</summary>
+        public static readonly Color PedinaGrigia = Esadecimale(0x8F8A85);
 
         /// <summary>V13: tenuto con la paura se ha piu' piegati che seguaci della fazione che lo tiene.</summary>
         public static Color DellIsolato(Partita partita, Isolato isolato)

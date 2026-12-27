@@ -20,6 +20,10 @@ namespace Taito.Gioco
 
         private int _ultimoIsolato = -1;
 
+        /// <summary>Parte 1: la vista della mappa e i nomi, per la sezione della vista.</summary>
+        public Vista Vista { get; set; }
+        public IReadOnlyList<string> Nomi { get; set; }
+
         public void Ridisegna(VisualElement scheda, Partita p, int id, Action<Azione> fai, Action ridisegna, Suggerimento suggerimento)
         {
             if (id != _ultimoIsolato) _quanti = 1;
@@ -46,6 +50,7 @@ namespace Taito.Gioco
             fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci, unita: "%"));
             fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci, unita: "%"));
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
+            SchedaVista.Isolato(fissa, p, id, Vista, Nomi);
 
             VisualElement dati = Blocco("tabella");
             // T35: con la qualita' accesa la ricchezza sta nella sua sezione, con il perche'.
@@ -75,6 +80,12 @@ namespace Taito.Gioco
             if (parco != null) Dato(tabella, "Parco", parco);
             dove.Add(tabella);
             foreach (string riga in Frasi.VoceDaQui(p, id).Concat(Frasi.VoceVersoQui(p, id))) dove.Add(Testo(riga, "piccolo"));
+            // Parte 1: quanto ha portato finora la voce di questo parco.
+            foreach (IdFazione chi in new[] { Tu, IdFazione.Rivale })
+            {
+                (double finora, double settimana) = DatiViste.DalParco(p, id, chi);
+                if (finora >= 0.5) dove.Add(Testo(Frasi.DalParco(finora, settimana, chi, p.Rivale), "piccolo"));
+            }
         }
 
         private static double Percento(int quanti, int su) => su == 0 ? 0 : 100.0 * quanti / su;

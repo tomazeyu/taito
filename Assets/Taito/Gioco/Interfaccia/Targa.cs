@@ -30,6 +30,14 @@ namespace Taito.Gioco
         private readonly Label _qualita;
         private readonly Segno _frecciaQualita;
 
+        /// <summary>Parte 1: il valore della vista, la sua freccia e la nota; l'allarme; gli alberelli della voce.</summary>
+        private readonly VisualElement _vistaBlocco, _alberi;
+        private readonly Label _valoreVista, _notaVista, _allarme;
+        private readonly Segno _frecciaVista;
+        private readonly Segno[] _alberelli = new Segno[2];
+        private bool _qualitaNellaVista = true;
+        private DatiTarga _ultimi;
+
         public int Isolato { get; }
 
         public Targa(int isolato)
@@ -62,6 +70,29 @@ namespace Taito.Gioco
             _frecciaQualita.AddToClassList("segno-qualita");
             _qualitaBlocco.Add(_frecciaQualita);
             riga.Add(_qualitaBlocco);
+
+            _vistaBlocco = Blocco("riga", "riga-centrata", "targa-vista");
+            _valoreVista = Testo("", "targa-vista-numero");
+            _vistaBlocco.Add(_valoreVista);
+            _frecciaVista = new Segno { Forma = Segno.Tipo.Su };
+            _vistaBlocco.Add(_frecciaVista);
+            _notaVista = Testo("", "targa-vista-nota");
+            _vistaBlocco.Add(_notaVista);
+            riga.Add(_vistaBlocco);
+            _allarme = Testo("!", "targa-allarme");
+            riga.Add(_allarme);
+            _alberi = Blocco("riga", "riga-centrata");
+            for (int i = 0; i < _alberelli.Length; i++)
+            {
+                _alberelli[i] = new Segno { Forma = Segno.Tipo.Albero };
+                _alberelli[i].AddToClassList("segno-albero");
+                _alberi.Add(_alberelli[i]);
+            }
+
+            riga.Add(_alberi);
+            Elementi.Mostra(_vistaBlocco, false);
+            Elementi.Mostra(_allarme, false);
+            Elementi.Mostra(_alberi, false);
             Add(riga);
 
             // I simboli sulla stessa riga del numero: una targa bassa copre meno le persone dell'isolato dietro.
@@ -133,7 +164,8 @@ namespace Taito.Gioco
                 _differenza.text = d.Differenza > 0 ? $"+{d.Differenza}" : d.Differenza.ToString();
             }
 
-            Elementi.Mostra(_qualitaBlocco, d.Qualita.HasValue);
+            _ultimi = d;
+            Elementi.Mostra(_qualitaBlocco, d.Qualita.HasValue && _qualitaNellaVista);
             if (d.Qualita.HasValue)
             {
                 _qualita.text = d.Qualita.Value.ToString();
@@ -155,6 +187,39 @@ namespace Taito.Gioco
             _difesa.style.color = d.DifesaTua ? Colori.TuSeguaci : Colori.RivaleSeguaci;
             _difesa.MarkDirtyRepaint();
             Elementi.Mostra(_simboli, d.Divisi > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale);
+        }
+
+        /// <summary>
+        /// Parte 1: quello che la vista aggiunge. Il numero della qualita' resta solo nelle viste Potere e Qualita'; gli
+        /// alberelli, nel colore di chi ha portato la voce di un parco, in tutte.
+        /// </summary>
+        public void MostraVista(DatiVistaTarga v, bool qualita)
+        {
+            if (_qualitaNellaVista != qualita)
+            {
+                _qualitaNellaVista = qualita;
+                if (_ultimi != null) Elementi.Mostra(_qualitaBlocco, _ultimi.Qualita.HasValue && qualita);
+            }
+
+            bool valore = v.Valore.Length > 0 || v.Nota.Length > 0;
+            Elementi.Mostra(_vistaBlocco, valore);
+            Elementi.Mostra(_valoreVista, v.Valore.Length > 0);
+            _valoreVista.text = v.Valore;
+            Elementi.Mostra(_frecciaVista, v.Verso != 0);
+            _frecciaVista.Forma = v.Verso > 0 ? Segno.Tipo.Su : Segno.Tipo.Giu;
+            _frecciaVista.style.color = v.Verso > 0 ? Colori.TuSeguaci : Colori.Rancore;
+            _frecciaVista.MarkDirtyRepaint();
+            Elementi.Mostra(_notaVista, v.Nota.Length > 0);
+            _notaVista.text = v.Nota;
+            Elementi.Mostra(_allarme, v.Allarme);
+            Elementi.Mostra(_alberi, v.Voci.Count > 0);
+            for (int i = 0; i < _alberelli.Length; i++)
+            {
+                Elementi.Mostra(_alberelli[i], i < v.Voci.Count);
+                if (i >= v.Voci.Count) continue;
+                _alberelli[i].style.color = v.Voci[i] == IdFazione.Giocatore ? Colori.TuSeguaci : Colori.RivaleSeguaci;
+                _alberelli[i].MarkDirtyRepaint();
+            }
         }
 
         /// <param name="daDestra">La parte del rivale cresce da destra.</param>
@@ -180,7 +245,7 @@ namespace Taito.Gioco
     /// <summary>Piccoli segni disegnati dal codice per la targa: frecce, omino, pallino meta' e meta'.</summary>
     public sealed class Segno : VisualElement
     {
-        public enum Tipo { Su, Giu, Uomo, MezzoMezzo, ApertaSu, ApertaGiu }
+        public enum Tipo { Su, Giu, Uomo, MezzoMezzo, ApertaSu, ApertaGiu, Albero }
 
         public Tipo Forma { get; set; }
 
@@ -234,6 +299,28 @@ namespace Taito.Gioco
                     p.Arc(c + new Vector2(0, s * 0.42f), s * 0.34f, Angle.Degrees(180), Angle.Degrees(360));
                     p.ClosePath();
                     p.Fill();
+                    break;
+                case Tipo.Albero:
+                    // Parte 1: l'alberello della voce di un parco: un abete a due piani sul tronco chiaro.
+                    p.fillColor = new Color(0.98f, 0.96f, 0.9f);
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.09f, s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.09f, s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.09f, s * 0.5f));
+                    p.LineTo(c + new Vector2(-s * 0.09f, s * 0.5f));
+                    p.ClosePath();
+                    p.Fill();
+                    p.fillColor = resolvedStyle.color;
+                    foreach ((float cima, float fondo, float largo) in new[] { (-0.5f, 0.05f, 0.32f), (-0.2f, 0.34f, 0.46f) })
+                    {
+                        p.BeginPath();
+                        p.MoveTo(c + new Vector2(0, s * cima));
+                        p.LineTo(c + new Vector2(s * largo, s * fondo));
+                        p.LineTo(c + new Vector2(-s * largo, s * fondo));
+                        p.ClosePath();
+                        p.Fill();
+                    }
+
                     break;
                 case Tipo.MezzoMezzo:
                     p.fillColor = Colori.TuSeguaci;

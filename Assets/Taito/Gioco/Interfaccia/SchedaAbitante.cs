@@ -12,7 +12,8 @@ namespace Taito.Gioco
     /// </summary>
     public static class SchedaAbitante
     {
-        public static void Ridisegna(VisualElement scheda, Partita p, int id, IReadOnlyList<string> nomi, Action<Azione> fai, Suggerimento suggerimento)
+        public static void Ridisegna(VisualElement scheda, Partita p, int id, IReadOnlyList<string> nomi, Action<Azione> fai, Suggerimento suggerimento,
+            Vista vista = Vista.Potere)
         {
             scheda.Clear();
             Abitante a = p.Quartiere.Abitanti[id];
@@ -33,6 +34,8 @@ namespace Taito.Gioco
             // T32: come cala la sua paura del rivale, se e' quella che lo tiene diviso.
             if (diviso != null && a.Paura(IdFazione.Rivale) >= p.Parametri.SogliaSiPiega)
                 fissa.Add(Testo(Frasi.PauraDelDiviso(p, a.Isolato), "piccolo", "frase-diviso"));
+
+            SchedaVista.Abitante(fissa, p, id, vista, nomi); // parte 1: i legami nella vista Legami
 
             List<string> tratti = Frasi.Tratti(a, par);
             if (tratti.Count > 0)

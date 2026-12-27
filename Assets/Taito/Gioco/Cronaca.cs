@@ -195,8 +195,14 @@ namespace Taito.Gioco
                     Aggiungi(new FattoCronaca(settimana, GenereFatto.IsolatoPerso, prima.Value, i, 1, null,
                         prima == Tu ? $"Hai perso l'isolato {i}." : $"{rivale} ha perso l'isolato {i}."));
                 if (dopo.HasValue)
-                    Aggiungi(new FattoCronaca(settimana, GenereFatto.IsolatoPreso, dopo.Value, i, 1, null,
-                        dopo == Tu ? $"Hai preso l'isolato {i}." : $"{rivale} ha preso l'isolato {i}."));
+                {
+                    // Parte 1: quanta spinta veniva dalla voce di un parco (sotto un decimo niente).
+                    string testo = dopo == Tu ? $"Hai preso l'isolato {i}." : $"{rivale} ha preso l'isolato {i}.";
+                    (double Quota, int Parco)? parco = DatiViste.QuotaDelParco(p, i, dopo.Value);
+                    if (parco.HasValue && parco.Value.Quota >= Frasi.QuotaMinimaDelParco)
+                        testo += " " + Frasi.SpintaDalParco(parco.Value.Quota, parco.Value.Parco, dopo.Value, p.Rivale);
+                    Aggiungi(new FattoCronaca(settimana, GenereFatto.IsolatoPreso, dopo.Value, i, 1, null, testo));
+                }
             }
 
             foreach (IdFazione f in new[] { Tu, Lui })

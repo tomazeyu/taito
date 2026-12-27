@@ -9,7 +9,10 @@ namespace Taito.Gioco
         TuPiegati,
         RivaleSeguaci,
         RivalePiegati,
-        Nessuno
+        Nessuno,
+
+        /// <summary>Parte 1: nella vista Paura, chi non si piega e non e' diviso per paura.</summary>
+        Grigia
     }
 
     /// <summary>

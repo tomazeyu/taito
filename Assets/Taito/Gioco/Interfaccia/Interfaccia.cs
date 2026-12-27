@@ -333,6 +333,7 @@ namespace Taito.Gioco
             {
                 _schedaIsolato.Vista = _mappa.Vista;
                 _schedaIsolato.Nomi = _avvio.NomiAbitanti;
+                _schedaIsolato.Storia = _avvio.Storia;
                 _schedaIsolato.Ridisegna(_destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra, _suggerimento);
             }
             else

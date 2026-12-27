@@ -24,6 +24,9 @@ namespace Taito.Gioco
         public Vista Vista { get; set; }
         public IReadOnlyList<string> Nomi { get; set; }
 
+        /// <summary>Parte 2: la storia della partita, per il grafico dell'isolato (null: niente grafico).</summary>
+        public StoriaDellaPartita Storia { get; set; }
+
         public void Ridisegna(VisualElement scheda, Partita p, int id, Action<Azione> fai, Action ridisegna, Suggerimento suggerimento)
         {
             if (id != _ultimoIsolato) _quanti = 1;
@@ -66,6 +69,11 @@ namespace Taito.Gioco
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
             Presidio(fissa, p, id, fai, ridisegna, suggerimento);
+            if (Storia != null && Storia.DellIsolato(id).Count >= 2)
+            {
+                fissa.Add(Testo(Frasi.TitoloStoria, "sezione"));
+                fissa.Add(GraficoStoria.ConLegenda(Storia.DellIsolato(id)));
+            }
         }
 
         /// <summary>T35: qualita', le tre voci con il perche', merito ed effetto; il parco e la sua voce.</summary>

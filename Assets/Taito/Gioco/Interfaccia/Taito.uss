@@ -340,3 +340,7 @@
 .riga-vista-nome { flex-grow: 1; flex-shrink: 1; font-size: 16px; white-space: normal; color: rgb(198, 214, 206); }
 .riga-vista-valore { flex-shrink: 1; max-width: 62%; margin-left: 10px; font-size: 16px; white-space: normal; -unity-text-align: upper-right; }
 .legenda-vista .legenda-qualita-titolo { white-space: normal; }
+/* Parte 2: la storia dell'isolato nella scheda. */
+.grafico-storia { height: 112px; margin-top: 4px; }
+.storia-legenda { margin-top: 2px; flex-wrap: wrap; }
+.storia-voce { margin-right: 12px; }

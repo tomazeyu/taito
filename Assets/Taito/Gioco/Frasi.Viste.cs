@@ -178,6 +178,18 @@ namespace Taito.Gioco
                 ? $"Attento: è vicino alla soglia. Se chi sta con te scende sotto il {p.Parametri.PercentualePerdita}% lo perdi."
                 : avviso == Gioco.AvvisoConsenso.Scende ? "Il sostegno qui sta scendendo." : null;
 
+        // --- Riepilogo della settimana (parte 2) ---
+
+        /// <summary>«La settimana in breve: isolato 4 −3,2 (idee in concorrenza) · isolato 1 +2 (una conversazione).»</summary>
+        public static string Riepilogo(IReadOnlyList<(int Isolato, double Variazione, Causa Causa)> voci) =>
+            "La settimana in breve, sostegno a te: " +
+            string.Join(" · ", voci.Select(v => $"isolato {v.Isolato} {ConSegno(v.Variazione)} ({Causa(v.Causa)})")) + ".";
+
+        // --- Storia dell'isolato (parte 2) ---
+
+        public const string TitoloStoria = "STORIA DELL'ISOLATO";
+        public const string LegendaStoria = "Linea verticale: l'isolato passa di mano, nel colore di chi lo prende (grigia: di nessuno). Alberello: il parco è pronto.";
+
         // --- Paura ---
 
         public static string TitoloPauraScheda(double media, TipoRivale rivale) =>

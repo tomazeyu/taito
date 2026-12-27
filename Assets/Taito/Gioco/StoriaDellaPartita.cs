@@ -25,6 +25,12 @@ namespace Taito.Gioco
     public sealed record PassaggioDiMano(
         int Settimana, int Isolato, IdFazione Chi, bool Preso, int Dopo, bool ParteIlConto, bool FermaIlConto, int? VoceDalla);
 
+    /// <summary>
+    /// Parte 2: un isolato alla fine di una settimana (0: la partenza): qualita' intera (null con la regola spenta),
+    /// sostegno medio verso di te, chi lo tiene, se il parco e' pronto.
+    /// </summary>
+    public sealed record IsolatoNellaSettimana(int Settimana, int? Qualita, double Consenso, IdFazione? TenutoDa, bool ParcoPronto);
+
     /// <summary>Quanto ha reso un tipo di azione: volte, mezze giornate spese, sostegno verso di te guadagnato.</summary>
     public sealed class Resa
     {
@@ -56,12 +62,27 @@ namespace Taito.Gioco
         private readonly List<IsolatiDellaSettimana> _settimane = new List<IsolatiDellaSettimana>();
         private readonly List<PassaggioDiMano> _passaggi = new List<PassaggioDiMano>();
         private readonly Dictionary<TipoAzione, Resa> _rese = new Dictionary<TipoAzione, Resa>();
+        private List<IsolatoNellaSettimana>[] _isolati;
         private IdFazione?[] _tenuti;
         private int[] _ultimoPassaggio;
         private int _settimana = -1;
 
         public IReadOnlyList<IsolatiDellaSettimana> Settimane => _settimane;
         public IReadOnlyList<PassaggioDiMano> Passaggi => _passaggi;
+
+        /// <summary>Parte 2: la storia di un isolato, una riga per settimana chiusa (vuota prima della prima osservazione).</summary>
+        public IReadOnlyList<IsolatoNellaSettimana> DellIsolato(int isolato) =>
+            _isolati == null ? (IReadOnlyList<IsolatoNellaSettimana>)Array.Empty<IsolatoNellaSettimana>() : _isolati[isolato];
+
+        private void Fotografa(Partita p, int settimana)
+        {
+            for (int i = 0; i < _isolati.Length; i++)
+            {
+                Isolato b = p.Quartiere.Isolati[i];
+                _isolati[i].Add(new IsolatoNellaSettimana(settimana, p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(b.Qualita) : (int?)null,
+                    DatiViste.Media(p, i, Tu, Grandezza.Sostegno), b.TenutoDa, b.Parco(p.SettimanaInCorso) == StatoParco.Pronto));
+            }
+        }
 
         /// <summary>Le rese delle azioni fatte almeno una volta, nell'ordine di <see cref="AzioniCheConvincono"/>.</summary>
         public List<Resa> Rese()
@@ -82,6 +103,9 @@ namespace Taito.Gioco
                 for (int i = 0; i < isolati; i++) _tenuti[i] = p.Quartiere.Isolati[i].TenutoDa;
                 _settimana = p.SettimanaInCorso;
                 _settimane.Add(new IsolatiDellaSettimana(p.SettimanaInCorso - 1, p.IsolatiTenuti(Tu), p.IsolatiTenuti(Lui)));
+                _isolati = new List<IsolatoNellaSettimana>[isolati];
+                for (int i = 0; i < isolati; i++) _isolati[i] = new List<IsolatoNellaSettimana>();
+                Fotografa(p, p.SettimanaInCorso - 1);
                 return;
             }
 
@@ -119,7 +143,11 @@ namespace Taito.Gioco
                 _ultimoPassaggio[i] = chiusa;
             }
 
-            if (scatto) _settimane.Add(new IsolatiDellaSettimana(chiusa, dopo[0], dopo[1]));
+            if (scatto)
+            {
+                _settimane.Add(new IsolatiDellaSettimana(chiusa, dopo[0], dopo[1]));
+                Fotografa(p, chiusa);
+            }
         }
 
         /// <summary>La prima voce su questo isolato da parte di chi lo prende, da quando era passato di mano l'ultima volta.</summary>

@@ -19,7 +19,10 @@ namespace Taito.Gioco
         /// <summary>T35: un parco cominciato, finito; la voce di un parco che arriva in un isolato per la prima volta.</summary>
         ParcoCominciato,
         ParcoFinito,
-        VoceDelParco
+        VoceDelParco,
+
+        /// <summary>Parte 2: la settimana in breve, le variazioni di sostegno a te piu' grandi con la loro causa.</summary>
+        Riepilogo
     }
 
     /// <summary>
@@ -237,6 +240,19 @@ namespace Taito.Gioco
             }
 
             _vociLette = p.VociDelParco.Count;
+            Riepilogo(p, settimana);
+        }
+
+        /// <summary>
+        /// Parte 2: una riga per settimana con le <see cref="DatiViste.VociDelRiepilogo"/> variazioni del sostegno medio
+        /// verso di te piu' grandi (per isolato, almeno mezzo punto), ognuna con la causa che ha pesato di piu'. Le stesse
+        /// cifre della vista Consenso. Niente riga in una settimana ferma. [inventata per il gioco]
+        /// </summary>
+        private void Riepilogo(Partita p, int settimana)
+        {
+            List<(int Isolato, double Variazione, Causa Causa)> voci = DatiViste.Riepilogo(p, settimana);
+            if (voci.Count == 0) return;
+            Aggiungi(new FattoCronaca(settimana, GenereFatto.Riepilogo, Tu, voci[0].Isolato, voci.Count, null, Frasi.Riepilogo(voci)));
         }
 
         /// <summary>Le azioni riuscite del rivale non ancora lette, raggruppate per tipo e isolato.</summary>

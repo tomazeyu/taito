@@ -337,6 +337,7 @@ namespace Taito.Gioco
             Disegna(durata <= 0f ? 1f : 0f);
             AggiornaSegni();
             AggiornaParchi();
+            AggiornaAspetti();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
@@ -543,6 +544,7 @@ namespace Taito.Gioco
             _staccionate.Clear();
             _tentativi.Clear();
             _parchi.Clear();
+            _aspetti.Clear();
             System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;
             _stoffe[0] = _stoffe[1] = null;

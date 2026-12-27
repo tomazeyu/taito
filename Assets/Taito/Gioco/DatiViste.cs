@@ -336,6 +336,29 @@ namespace Taito.Gioco
                 .OrderByDescending(x => Math.Abs(x.Item2)).ThenBy(x => x.Key).ToList();
         }
 
+        /// <summary>Parte 2: quante voci al massimo nel riepilogo della settimana, e da quanto in su.</summary>
+        public const int VociDelRiepilogo = 3;
+        public const double MinimoDelRiepilogo = 0.5;
+
+        /// <summary>
+        /// Parte 2: gli isolati con la variazione del sostegno medio verso di te piu' grande nella settimana (in valore
+        /// assoluto, arrotondata a un decimale, almeno <see cref="MinimoDelRiepilogo"/>), con la causa che ha pesato di
+        /// piu'. A parita' l'id piu' basso.
+        /// </summary>
+        public static List<(int Isolato, double Variazione, Causa Causa)> Riepilogo(Partita p, int settimana)
+        {
+            var voci = new List<(int, double, Causa)>();
+            for (int i = 0; i < p.Quartiere.Isolati.Count; i++)
+            {
+                List<(Causa Causa, double PerPersona)> cause = CauseDelConsenso(p, i, settimana);
+                double variazione = Math.Round(cause.Sum(x => x.PerPersona), 1);
+                if (Math.Abs(variazione) < MinimoDelRiepilogo) continue;
+                voci.Add((i, variazione, cause[0].Causa));
+            }
+
+            return voci.OrderByDescending(x => Math.Abs(x.Item2)).ThenBy(x => x.Item1).Take(VociDelRiepilogo).ToList();
+        }
+
         /// <summary>La variazione del sostegno medio verso di te nella settimana: la somma delle cause.</summary>
         public static double VariazioneDelConsenso(Partita p, int isolato, int settimana) =>
             CauseDelConsenso(p, isolato, settimana).Sum(x => x.PerPersona);

@@ -169,7 +169,11 @@ namespace Taito.Gioco.Tests
         public void Avviso_SoloSuiTuoiIsolati_VicinoEntroDieciPunti()
         {
             bool vicino = false;
-            foreach ((int seme, TipoRivale rivale) in Partite())
+            // Rivale vivo: anche i semi 4-6, se nei primi non capita un isolato vicino alla soglia.
+            foreach ((int seme, TipoRivale rivale) in Partite().Concat(new[] { 4, 5, 6 }.SelectMany(s =>
+                         new[] { (s, TipoRivale.BandaDelMercato), (s, TipoRivale.AttivistaRivale) })))
+            {
+                if (vicino && seme > 3) break;
                 Gioca(seme, rivale, p =>
                 {
                     foreach (Isolato b in p.Quartiere.Isolati)
@@ -186,6 +190,8 @@ namespace Taito.Gioco.Tests
                         vicino |= avviso == AvvisoConsenso.VicinoAllaSoglia;
                     }
                 });
+            }
+
             Assert.That(vicino, Is.True, "mai un isolato vicino alla soglia");
         }
 

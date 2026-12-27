@@ -98,7 +98,10 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Ripresa_AllaSettimana52_InMenoDi2Secondi()
         {
-            (Partita giocata, List<string> righe) = GiocaESalva(7, TipoRivale.AttivistaRivale, p => p.SettimanaInCorso == 52);
+            // Il primo seme da 7 in su con una partita lunga (rivale vivo: chi vince e quando dipende dal suo piano).
+            (Partita giocata, List<string> righe) = (null, null);
+            for (int seme = 7; seme < 20 && (giocata == null || giocata.SettimanaInCorso < 40); seme++)
+                (giocata, righe) = GiocaESalva(seme, TipoRivale.AttivistaRivale, p => p.SettimanaInCorso == 52);
             Assert.That(giocata.SettimanaInCorso, Is.GreaterThanOrEqualTo(40), "una partita lunga");
             var orologio = Stopwatch.StartNew();
             Partita ripresa = Riprendi(righe);

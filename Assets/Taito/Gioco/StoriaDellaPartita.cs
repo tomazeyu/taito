@@ -252,7 +252,7 @@ namespace Taito.Gioco
             int? prima = null;
             foreach (Voce v in p.Voci)
             {
-                if (v.Fazione != chi || v.Isolato != isolato) continue;
+                if (v.Fazione != chi || !v.Nomina(isolato)) continue;
                 if (v.Settimana > settimana || v.Settimana <= _ultimoPassaggio[isolato]) continue;
                 if (!prima.HasValue || v.Settimana < prima.Value) prima = v.Settimana;
             }

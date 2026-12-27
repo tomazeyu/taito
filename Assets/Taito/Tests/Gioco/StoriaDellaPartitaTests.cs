@@ -83,7 +83,7 @@ namespace Taito.Gioco.Tests
             foreach (PassaggioDiMano m in momenti)
             {
                 if (m.VoceDalla.HasValue)
-                    Assert.That(g.P.Voci.Any(v => v.Fazione == m.Chi && v.Isolato == m.Isolato && v.Settimana == m.VoceDalla.Value));
+                    Assert.That(g.P.Voci.Any(v => v.Fazione == m.Chi && v.Nomina(m.Isolato) && v.Settimana == m.VoceDalla.Value));
                 string frase = Frasi.Momento(m, g.P.Rivale, g.P.Parametri.SettimanePerVittoria);
                 StringAssert.StartsWith($"Settimana {m.Settimana}. ", frase);
                 StringAssert.Contains($"l'isolato {m.Isolato}", frase);

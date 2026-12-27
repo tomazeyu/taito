@@ -141,6 +141,8 @@ namespace Taito.Simulazione.Tests
         public void RegolaSpenta_PartiteIdenticheAPrima()
         {
             var spenta = new ParametriSimulazione { PoliziaProtettaDopoLaPulizia = false };
+            foreach (string nome in Prova.NovitaDelRivaleVivo) // venute dopo T50
+                typeof(ParametriSimulazione).GetProperty(nome).SetValue(spenta, false);
             foreach (Copione c in new[] { Copione.AttivistaFermento, Copione.BandaFermento, Copione.Imprenditore, Copione.AttivistaImprenditore })
                 foreach (TipoRivale r in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
                     Assert.That(ImprontaDiOggiTests.Impronta(c, r, spenta), Is.EqualTo(ImpronteDiPrima[$"{c}/{r}"]), $"{c}/{r}");

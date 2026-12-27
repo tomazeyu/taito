@@ -597,7 +597,7 @@ namespace Taito.Simulazione.Tests
             if (p.Rivale != TipoRivale.BandaDelMercato || !p.Fazione(Lui).InScena) return;
             int settimana = p.SettimanaInCorso;
             Voce voce = p.Voci.LastOrDefault();
-            int? annunciato = voce != null && voce.Settimana >= settimana - 2 ? voce.Isolato : (int?)null;
+            int? annunciato = voce != null && voce.Settimana >= settimana - 2 ? Probabile(p, voce) : (int?)null;
 
             Isolato scelto = p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).Concat(bersagli.Take(1))
                 .Where(b => (b.Uomini(Lui) > 0 || annunciato == b.Id) && !b.DifesoDa(Io, settimana)
@@ -606,6 +606,30 @@ namespace Taito.Simulazione.Tests
                 .OrderByDescending(b => b.Abitanti.Count(Sostiene)).ThenBy(b => b.Id)
                 .FirstOrDefault();
             if (scelto != null) p.Esegui(Azione.OrganizzareLaDifesa(Io, scelto.Id));
+        }
+
+        /// <summary>
+        /// Rivale vivo 1d: tra gli isolati che la voce nomina (in ordine di id), come farebbe il giocatore senza sapere
+        /// quello vero: il suo con la quota piu' bassa di chi lo segue; se nessuno e' suo, il primo.
+        /// </summary>
+        internal static int Probabile(Partita p, Voce voce)
+        {
+            IReadOnlyList<int> possibili = voce.Possibili;
+            int? scelto = null;
+            double quotaMinima = double.MaxValue;
+            foreach (int id in possibili)
+            {
+                Isolato b = p.Quartiere.Isolati[id];
+                if (b.TenutoDa != Io) continue;
+                double quota = (double)b.Abitanti.Count(a => p.PosizioneDi(a).Segue(Io)) / b.Abitanti.Count;
+                if (quota < quotaMinima)
+                {
+                    quotaMinima = quota;
+                    scelto = id;
+                }
+            }
+
+            return scelto ?? possibili[0];
         }
 
         /// <summary>§4.2, priorita' 2: se almeno il 35% e' a 10 punti dalla soglia, favori ai piu' vicini finche' si scende sotto.</summary>

@@ -28,7 +28,7 @@ namespace Taito.Gioco
 
         private TextWriter _scrittore;
         private readonly Action<string> _avviso;
-        private int _azioniLette, _vociLette;
+        private int _azioniLette, _vociLette, _pianiLetti;
         private Evento _ultimoEvento;
 
         public RegistroPartita(TextWriter scrittore, Action<string> avviso = null, string percorso = null)
@@ -122,6 +122,7 @@ namespace Taito.Gioco
                 .Campo("rivale", p.Rivale.ToString())
                 .Campo("durata", p.Impostazioni.Durata)
                 .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+                .Campo("temperamento", p.TemperamentoRivale.ToString()) // rivale vivo 1b
                 .Campo("parametri", ParametriJson(p.Parametri))
                 .Campo("abitanti", abitanti));
             Situazione(p, MomentoInizio, t, vel);
@@ -254,7 +255,23 @@ namespace Taito.Gioco
                     .Campo("fazione", voce.Fazione.ToString())
                     .Campo("isolato", voce.Isolato)
                     .Campo("settimanaVoce", voce.Settimana)
-                    .Campo("dallaSettimana", voce.DallaSettimana));
+                    .Campo("dallaSettimana", voce.DallaSettimana)
+                    .Campo("altro", voce.Altro) // rivale vivo 1d: "isolato" e' quello vero
+                    .Campo("doppia", voce.Doppia));
+            }
+
+            // Rivale vivo 1a: ogni piano nuovo del rivale, con il perche' del cambio.
+            for (; _pianiLetti < p.Piani.Count; _pianiLetti++)
+            {
+                PianoRivale piano = p.Piani[_pianiLetti];
+                Scrivi(Riga("piano", p, t, vel)
+                    .Campo("piano", piano.Tipo.ToString())
+                    .Campo("isolato", piano.Isolato)
+                    .Campo("settimanaPiano", piano.Settimana)
+                    .Campo("dallaSettimana", piano.DallaSettimana)
+                    .Campo("perche", piano.Perche.ToString())
+                    .Campo("mancano", piano.Mancano)
+                    .Campo("punteggio", Math.Round(piano.Punteggio, 3)));
             }
 
             Evento evento = p.EventoInAttesa;

@@ -27,6 +27,9 @@ namespace Taito.Gioco
             string forza = uomini > 0 ? $" · {uomini} uomini" : "";
             _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}{forza}", "piccolo"));
             if (!rivale.InScena) _contenuto.Add(Testo(Frasi.RivaleFuoriScena, "piccolo", "attenuato"));
+            if (rivale.InScena && p.TemperamentoRivale != Temperamento.Nessuno) // rivale vivo 1b
+                _contenuto.Add(p.TemperamentoNoto ? Testo(Frasi.Temperamento(p.TemperamentoRivale), "piccolo")
+                    : Testo(Frasi.TemperamentoIgnoto(p), "piccolo", "attenuato"));
             if (rivale.InScena && Frasi.ReazioneNelPannello(p) is (string testo, int bersaglio)) // fermento 5b
             {
                 Label reazione = Testo(testo, "piccolo", "voce", "voce-nuova", "cliccabile");
@@ -50,7 +53,7 @@ namespace Taito.Gioco
                 "piccolo", "voce");
             voce.EnableInClassList("voce-nuova", nuova);
             voce.AddToClassList("cliccabile");
-            int isolato = ultima.Isolato;
+            int isolato = ultima.Possibili[0]; // rivale vivo 1d: il primo per id, mai quello vero
             voce.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(isolato));
             _contenuto.Add(voce);
         }

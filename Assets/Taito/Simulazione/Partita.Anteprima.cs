@@ -215,6 +215,9 @@ namespace Taito.Simulazione
             _assemblee.AddRange(o._assemblee);
             _azioni.AddRange(o._azioni);
             _voci.AddRange(o._voci);
+            _piani.AddRange(o._piani); // rivale vivo 1a
+            PianoDelRivale = o.PianoDelRivale;
+            TemperamentoRivale = o.TemperamentoRivale; // 1b
             _vociDelParco.AddRange(o._vociDelParco);
             CopiaLaParte3(o);
             CopiaIlFermento(o, dado);

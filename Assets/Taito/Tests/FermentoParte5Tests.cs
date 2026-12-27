@@ -144,7 +144,7 @@ namespace Taito.Simulazione.Tests
         [TestCase(12, 2)]
         public void Banda_Recluta_SeLeRestanoGliStipendiDelleSettimane(int tempoRivale, int settimane)
         {
-            var par = new ParametriSimulazione { RivaleUsaLeNovita = false };
+            var par = new ParametriSimulazione { RivaleUsaLeNovita = false, RivaleUsaICrediti = false };
             int serve = par.CostoUomo + 2 * par.StipendioUomo * settimane;
             foreach (int denaro in new[] { serve, serve - 1 })
             {
@@ -273,7 +273,8 @@ namespace Taito.Simulazione.Tests
             Assert.That(DelRivale(conUomo).Any(a => a.Fatta && a.Azione.Tipo == TipoAzione.PortareViaUnUomo && a.Azione.Bersaglio == 8),
                 Is.True, "prima ti porta via l'uomo dove lo seguono");
 
-            Partita povero = Attivista();
+            // Senza i crediti che avanzano (rivale vivo 1c), conta solo la soglia di 5c.
+            Partita povero = Attivista(new ParametriSimulazione { RivaleUsaICrediti = false });
             povero.Fazione(Lui).Denaro = povero.Parametri.CostoFesta + povero.Parametri.CreditiRestantiNovitaRivale - 1;
             new ComportamentoRivale().Agisci(povero);
             Assert.That(DelRivale(povero).Any(a => a.Azione.Tipo == TipoAzione.FestaDiQuartiere), Is.False, "senza i crediti, niente festa");

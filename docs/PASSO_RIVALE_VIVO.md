@@ -131,8 +131,8 @@ Nell'ultima partita ne ho lasciati 603, in quella di ieri sera 415. Rinforzi, tr
 | Parte | Stato | Commit |
 |---|---|---|
 | Piano | confermato il 27 dicembre 2026, con le correzioni qui sotto | – |
-| 0. Correzioni piccole | 1 fatto (angoli in basso: `AngoliInBasso`, test); 2 dopo la misura della parte 1 | vedi git |
-| 1. Il rivale sceglie dove andare | da fare | – |
+| 0. Correzioni piccole | fatta: 1 angoli in basso (`AngoliInBasso`); 2 variante T50 tolta dopo la misura della parte 1 | 3e9dc69 + parte 1 |
+| 1. Il rivale sceglie dove andare | fatta (V153–V158, T51); da tarare nella parte 7: attivista rivale +22 punti col solo piano | vedi git |
 | 2. Mosse nuove | da fare | – |
 | 3. Scoprire i piani | da fare | – |
 | 4. Trattare (build 1) | da fare | – |

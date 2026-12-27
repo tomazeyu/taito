@@ -103,8 +103,8 @@ namespace Taito.Gioco
         private readonly Dictionary<int, (Renderer Stella, Renderer Bordo)> _stelle = new Dictionary<int, (Renderer, Renderer)>();
         private readonly Dictionary<(float, float, int), Mesh> _formeArco = new Dictionary<(float, float, int), Mesh>();
         private Mesh _formaStella, _formaBordoStella;
-        private Renderer[] _tratteggio;
-        private int? _puntato;
+        /// <summary>Rivale vivo 1d: un tratteggio per ognuno dei (fino a) due isolati che la voce nomina.</summary>
+        private Renderer[][] _tratteggio;
         private static readonly Color ScuroStella = new Color(0.11f, 0.1f, 0.09f);
         private static readonly Color Militante = new Color(0.58f, 0.77f, 0.99f);
         private Material _materialeCornici, _materialePiatto;
@@ -394,18 +394,23 @@ namespace Taito.Gioco
             }
 
             AggiornaIncerti(); // fermento 3c
-            _puntato = Targhe.IsolatoPuntato(_partita);
+            IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(_partita);
             if (_tratteggio == null)
             {
-                _tratteggio = new Renderer[4 * TrattiniPerLato];
-                for (int i = 0; i < _tratteggio.Length; i++)
+                _tratteggio = new Renderer[2][];
+                for (int n = 0; n < _tratteggio.Length; n++)
                 {
-                    _tratteggio[i] = Crea(PrimitiveType.Cube, $"Puntato: trattino {i}", _materialeCornici, transform, false);
-                    Colora(_tratteggio[i], Colori.RivaleSeguaci);
+                    _tratteggio[n] = new Renderer[4 * TrattiniPerLato];
+                    for (int i = 0; i < _tratteggio[n].Length; i++)
+                    {
+                        _tratteggio[n][i] = Crea(PrimitiveType.Cube, $"Puntato {n}: trattino {i}", _materialeCornici, transform, false);
+                        Colora(_tratteggio[n][i], Colori.RivaleSeguaci);
+                    }
                 }
             }
 
-            MettiTratteggio(_tratteggio, _puntato);
+            for (int n = 0; n < _tratteggio.Length; n++)
+                MettiTratteggio(_tratteggio[n], n < puntati.Count ? puntati[n] : (int?)null);
             AggiornaStaccionate();
             MettiSegni();
         }
@@ -543,7 +548,6 @@ namespace Taito.Gioco
             _archi.Clear();
             _stelle.Clear();
             _tratteggio = null;
-            _puntato = null;
             _abitantiConAnello.Clear();
             _corniciBersaglio.Clear();
             _abitantiValidi = _isolatiValidi = null;

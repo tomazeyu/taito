@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using Taito.Simulazione;
 
 namespace Taito.Gioco.Tests
 {
@@ -77,6 +79,75 @@ namespace Taito.Gioco.Tests
             r = AngoliInBasso.Riquadro(300f, 100f, 900f, 600f, 450f, 300f, 162f, 0f, 18f);
             Assert.That(r.ADestra, Is.False, "a sinistra, sopra l'obiettivo");
             Assert.That(r.Basso, Is.EqualTo(162f + AngoliInBasso.Spazio));
+        }
+
+        // ------------------------------------------------------------------ parte 1: voci doppie e temperamento
+
+        [Test]
+        public void Voce_DueIsolati_InOrdineDiId_SenzaDireQualeEVero()
+        {
+            foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
+            {
+                string vera5 = Frasi.Voce(new Voce(IdFazione.Rivale, 5, 3, 4, 7, true), rivale);
+                string vera7 = Frasi.Voce(new Voce(IdFazione.Rivale, 7, 3, 4, 5, true), rivale);
+                Assert.That(vera5, Is.EqualTo(vera7), "la frase non cambia con quello vero");
+                Assert.That(vera5, Does.Contain("isolato 5 o ").And.Contain("isolato 7").And.Contain("non si sa quale"));
+            }
+        }
+
+        [Test]
+        public void Voce_UnIsolatoSolo_SicuraODiPrima()
+        {
+            string sicura = Frasi.Voce(new Voce(IdFazione.Rivale, 5, 3, 4, null, true), TipoRivale.BandaDelMercato);
+            string diPrima = Frasi.Voce(new Voce(IdFazione.Rivale, 5, 3, 4), TipoRivale.BandaDelMercato);
+            Assert.That(sicura, Does.Contain("isolato 5").And.Contain("sicuro"));
+            Assert.That(diPrima, Is.EqualTo("Al mercato si dice che la banda punti all'isolato 5."));
+        }
+
+        [Test]
+        public void IsolatiPuntati_TuttiEDueTratteggiati_NellaPartita()
+        {
+            bool due = false;
+            for (int seme = 1; seme <= 6 && !due; seme++)
+            {
+                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato));
+                for (int s = 0; s < 20 && p.Esito == EsitoPartita.InCorso; s++)
+                {
+                    while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[p.EventoInAttesa.Scelte.Count - 1]);
+                    IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(p);
+                    Voce ultima = p.Voci.LastOrDefault();
+                    if (puntati.Count == 2)
+                    {
+                        due = true;
+                        Assert.That(puntati, Is.Ordered);
+                        Assert.That(puntati, Is.EquivalentTo(new[] { ultima.Isolato, ultima.Altro.Value }));
+                    }
+
+                    p.AvanzaScatto();
+                }
+            }
+
+            Assert.That(due, Is.True, "serve una voce con due isolati");
+        }
+
+        [Test]
+        public void Temperamento_UnaFrasePerOgnuno_NienteConNessuno()
+        {
+            foreach (Temperamento t in new[] { Temperamento.Prudente, Temperamento.Impulsivo, Temperamento.Calcolatore })
+                Assert.That(Frasi.Temperamento(t), Does.StartWith("Temperamento: " + t.ToString().ToLowerInvariant()));
+            Assert.That(Frasi.Temperamento(Temperamento.Nessuno), Is.Null);
+            var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52));
+            Assert.That(Frasi.TemperamentoIgnoto(p), Does.Contain("settimana 27"));
+        }
+
+        [Test]
+        public void Guida_RigheDelRivaleVivo_SoloConLeRegoleAccese()
+        {
+            var accese = new ParametriSimulazione();
+            Assert.That(Frasi.GuidaRivaleVivo(accese).Count, Is.EqualTo(4));
+            Assert.That(Frasi.GuidaBasi(accese), Is.SupersetOf(Frasi.GuidaRivaleVivo(accese)));
+            var spente = new ParametriSimulazione { PianoDelRivale = false, VociDoppie = false, Temperamento = false, RivaleUsaICrediti = false };
+            Assert.That(Frasi.GuidaRivaleVivo(spente), Is.Empty);
         }
     }
 }

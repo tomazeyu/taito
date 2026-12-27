@@ -882,13 +882,38 @@ namespace Taito.Simulazione
         public int SettimaneProtettaDenuncia { get; init; } = 8;
         public int SettimaneProtettaPagando { get; init; } = 4;
 
+        // --- Un rivale vivo, parte 1 (docs/PASSO_RIVALE_VIVO.md) [inventate per il gioco] ---
+
         /// <summary>
-        /// Polizia chiara, variante da misurare (T50, spenta) [inventata per il gioco]: se dopo 6 settimane l'isolato dove
-        /// la banda rivale tiene piu' di 2 uomini non e' suo, ne lascia 2 e sposta gli altri verso il prossimo bersaglio.
+        /// 1a: al posto di "si allarga" il rivale ha un piano (prendere, togliermi, difendere) con un punteggio per isolato;
+        /// ogni <see cref="SettimaneControlloPiano"/> settimane guarda se la gente che gli manca e' diminuita, se no lascia
+        /// l'isolato per <see cref="SettimaneIsolatoLasciato"/> settimane; cambia prima solo per un isolato che vale
+        /// <see cref="FattoreCambioPiano"/> volte tanto. Gli uomini non restano dove non servono.
         /// </summary>
-        public bool UominiFermiSiSpostano { get; init; } = false;
-        public int SettimaneUominiFermi { get; init; } = 6;
-        public int UominiCheRestano { get; init; } = 2;
+        public bool PianoDelRivale { get; init; } = true;
+        public int SettimaneControlloPiano { get; init; } = 3;
+        public int SettimaneIsolatoLasciato { get; init; } = 6;
+        public double FattoreCambioPiano { get; init; } = 1.5;
+
+        /// <summary>
+        /// 1a: al controllo, il piano funziona se la gente che gli manca (contata con le frazioni: chi non sta con nessuno conta
+        /// per quanto gli manca alla soglia) e' calata almeno di tanto. Misurato su 300 semi: con 2,5 gli uomini fermi scendono
+        /// sotto il 30% e gli incontri restano tra 20 e 80.
+        /// </summary>
+        public double ProgressoMinimoPiano { get; init; } = 2.5;
+
+        /// <summary>1a: un isolato suo e' in bilico se ha al massimo questa gente in piu' della soglia per perderlo e tu ci sei.</summary>
+        public int MargineInBilico { get; init; } = 2;
+
+        /// <summary>1b: un temperamento per partita (prudente, impulsivo, calcolatore), dal seme con il suo generatore.</summary>
+        public bool Temperamento { get; init; } = true;
+
+        /// <summary>1c: tolti stipendi e spese fisse di queste settimane, i crediti che restano il rivale li usa.</summary>
+        public bool RivaleUsaICrediti { get; init; } = true;
+        public int SettimaneCreditiDaTenere { get; init; } = 4;
+
+        /// <summary>1d: la voce nomina due isolati possibili, in ordine di id (uno solo, sicuro, se non ce n'e' un altro credibile).</summary>
+        public bool VociDoppie { get; init; } = true;
 
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;

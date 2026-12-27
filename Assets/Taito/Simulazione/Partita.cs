@@ -48,6 +48,7 @@ namespace Taito.Simulazione
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
+            ScegliIlTemperamento(); // rivale vivo 1b, con un generatore suo
             Comportamento = new ComportamentoRivale();
         }
 

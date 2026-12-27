@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -74,16 +75,17 @@ namespace Taito.Gioco
         }
 
         /// <summary>
-        /// L'isolato puntato dal rivale: l'ultima voce, finche' la settimana in corso non supera quella in cui
-        /// il rivale colpisce (<see cref="Voce.DallaSettimana"/>) [inventata per il gioco, T20].
+        /// Gli isolati puntati dal rivale: quelli che l'ultima voce nomina (rivale vivo 1d: uno o due, in ordine di id, mai
+        /// quale e' il vero), finche' la settimana in corso non supera quella in cui il rivale colpisce
+        /// (<see cref="Voce.DallaSettimana"/>) [inventata per il gioco, T20].
         /// </summary>
-        public static int? IsolatoPuntato(Partita p)
+        public static IReadOnlyList<int> IsolatiPuntati(Partita p)
         {
-            if (!p.Fazione(IdFazione.Rivale).InScena) return null;
+            if (!p.Fazione(IdFazione.Rivale).InScena) return Array.Empty<int>();
             Voce ultima = null;
             foreach (Voce v in p.Voci)
                 if (v.Fazione == IdFazione.Rivale) ultima = v;
-            return ultima != null && p.SettimanaInCorso <= ultima.DallaSettimana ? ultima.Isolato : (int?)null;
+            return ultima != null && p.SettimanaInCorso <= ultima.DallaSettimana ? ultima.Possibili : Array.Empty<int>();
         }
 
         /// <summary>La quota piu' alta verso una fazione: sostegno su SogliaSegue o paura su SogliaSiPiega.</summary>

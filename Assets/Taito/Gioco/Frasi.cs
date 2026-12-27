@@ -427,10 +427,23 @@ namespace Taito.Gioco
 
         // --- Quartiere, rivale, tempo ---
 
-        public static string Voce(Voce voce, TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato
-                ? $"Al mercato si dice che la banda punti all'isolato {voce.Isolato}."
-                : $"L'attivista rivale sta preparando un'assemblea nell'isolato {voce.Isolato}.";
+        /// <summary>
+        /// La voce sul rivale. Rivale vivo 1d: con due isolati possibili li nomina in ordine di id e non dice quale e' il vero;
+        /// con le voci doppie e un isolato solo, dice che e' sicuro.
+        /// </summary>
+        public static string Voce(Voce voce, TipoRivale rivale)
+        {
+            IReadOnlyList<int> dove = voce.Possibili;
+            bool banda = rivale == TipoRivale.BandaDelMercato;
+            if (dove.Count == 2)
+                return banda
+                    ? $"Al mercato si dice che la banda punti all'isolato {dove[0]} o all'isolato {dove[1]}: non si sa quale."
+                    : $"L'attivista rivale sta preparando un'assemblea nell'isolato {dove[0]} o nell'isolato {dove[1]}: non si sa quale.";
+            string sicura = voce.Sicura ? " È sicuro: non ha un altro isolato a portata." : "";
+            return (banda
+                ? $"Al mercato si dice che la banda punti all'isolato {dove[0]}."
+                : $"L'attivista rivale sta preparando un'assemblea nell'isolato {dove[0]}.") + sicura;
+        }
 
         public static string MotivoPausa(MotivoPausa motivo)
         {
@@ -503,6 +516,7 @@ namespace Taito.Gioco
             basi.AddRange(GuidaQualita(p));
             basi.AddRange(GuidaCostruireBasi(p));
             basi.AddRange(GuidaSeguire); // fermento 6
+            basi.AddRange(GuidaRivaleVivo(p)); // rivale vivo
             return basi;
         }
 
@@ -643,7 +657,7 @@ namespace Taito.Gioco
             $"Arco ai piedi di chi non sta con nessuno: quanto è vicino alla soglia, azzurro verso di te, arancio verso il rivale. Sotto il {Percento(QuotaAnello.Minima)} non c'è.",
             $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
             "Anello o filo giallo: la selezione e i bersagli dell'azione in mano.",
-            "Bordo arancio tratteggiato: l'isolato dove il rivale ha detto che colpirà. Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
+            "Bordo arancio tratteggiato: l'isolato dove si dice che il rivale colpirà (due, se la voce ne nomina due). Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
             "Viste (linguette sopra la mappa, F2-F8): ognuna risponde a una domanda e ha la sua legenda in basso a sinistra. Influenze: frecce tra gli isolati, alberello sulla targa dove è arrivata la voce di un parco. Legami: cerchio a chi ha già il passaparola verso di te, stella a chi lo porterebbe ad altri. Consenso e Paura: il terreno più scuro dove il valore medio è più alto."
         };
 

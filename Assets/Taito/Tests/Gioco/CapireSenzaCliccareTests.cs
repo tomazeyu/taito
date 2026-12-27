@@ -102,20 +102,21 @@ namespace Taito.Gioco.Tests
             - p.Quartiere.Isolati[isolato].Abitanti.Count(a => p.PosizioneDi(a).StaCon(Lui));
 
         [Test]
-        public void IsolatoPuntato_FinoAllaSettimanaInCuiColpisce()
+        public void IsolatiPuntati_FinoAllaSettimanaInCuiColpisce()
         {
             var g = new Giocata(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52), null);
             bool vista = false;
             g.Gioca(x =>
             {
                 Partita p = x.P;
-                int? puntato = Targhe.IsolatoPuntato(p);
-                if (p.Voci.Count == 0) Assert.That(puntato, Is.Null);
+                IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(p);
+                if (p.Voci.Count == 0) Assert.That(puntati, Is.Empty);
                 else
                 {
                     Voce ultima = p.Voci[p.Voci.Count - 1];
                     bool attuale = p.SettimanaInCorso <= ultima.DallaSettimana;
-                    Assert.That(puntato, Is.EqualTo(attuale ? ultima.Isolato : (int?)null));
+                    // Rivale vivo 1d: i possibili in ordine di id, mai solo quello vero.
+                    Assert.That(puntati, Is.EqualTo(attuale ? ultima.Possibili : new int[0]));
                     vista |= attuale;
                 }
 
@@ -254,6 +255,8 @@ namespace Taito.Gioco.Tests
             foreach (AzioneFatta fatta in p.Azioni)
             {
                 if (fatta.Azione.Chi != Lui || fatta.Motivo != MotivoRifiuto.Nessuno) continue;
+                // La festa e l'uomo portato via li raccontano i fatti dei lavori, non le azioni del rivale.
+                if (fatta.Azione.Tipo == TipoAzione.FestaDiQuartiere || fatta.Azione.Tipo == TipoAzione.PortareViaUnUomo) continue;
                 int quanti = fatta.Azione.Tipo == TipoAzione.Presidiare ? fatta.Azione.Quanti : 1;
                 attese[fatta.Azione.Tipo] = attese.TryGetValue(fatta.Azione.Tipo, out int n) ? n + quanti : quanti;
             }

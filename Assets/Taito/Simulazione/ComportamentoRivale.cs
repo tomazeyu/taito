@@ -7,7 +7,23 @@ namespace Taito.Simulazione
     /// Una voce sul rivale (§4.1, V49): annunciata in <see cref="Settimana"/>, il rivale si allarga
     /// sull'isolato da <see cref="DallaSettimana"/>. La frase la costruisce la grafica.
     /// </summary>
-    public sealed record Voce(IdFazione Fazione, int Isolato, int Settimana, int DallaSettimana);
+    /// <remarks>
+    /// Un rivale vivo, 1d: con <see cref="Altro"/> la voce nomina due isolati possibili; <see cref="Isolato"/> e' quello vero
+    /// e lo leggono solo il registro e l'informatore. La grafica usa <see cref="Possibili"/>, sempre in ordine di id.
+    /// <see cref="Doppia"/>: la voce viene dalla regola delle voci doppie (senza un altro isolato credibile, e' sicura).
+    /// </remarks>
+    public sealed record Voce(IdFazione Fazione, int Isolato, int Settimana, int DallaSettimana, int? Altro = null, bool Doppia = false)
+    {
+        /// <summary>Gli isolati che la voce nomina, in ordine di id: uno o due.</summary>
+        public IReadOnlyList<int> Possibili =>
+            !Altro.HasValue ? new[] { Isolato } : Altro.Value < Isolato ? new[] { Altro.Value, Isolato } : new[] { Isolato, Altro.Value };
+
+        /// <summary>La voce nomina questo isolato (vero o possibile).</summary>
+        public bool Nomina(int isolato) => isolato == Isolato || isolato == Altro;
+
+        /// <summary>Con le voci doppie, non c'era un altro isolato credibile: la voce dice che e' sicuro.</summary>
+        public bool Sicura => Doppia && !Altro.HasValue;
+    }
 
     /// <summary>Chi decide le mosse del rivale. Agisce solo con PuoFare ed Esegui, come il giocatore.</summary>
     internal interface IComportamentoRivale
@@ -20,7 +36,7 @@ namespace Taito.Simulazione
     /// e la reazione ai tuoi 5 isolati (§5.1, V64, V65).
     /// Legge solo lo stato pubblico della partita e non usa il caso: a parita' sceglie l'id piu' basso.
     /// </summary>
-    internal sealed class ComportamentoRivale : IComportamentoRivale
+    internal sealed partial class ComportamentoRivale : IComportamentoRivale
     {
         private const IdFazione Lui = IdFazione.Rivale;
         private const IdFazione Tu = IdFazione.Giocatore;
@@ -37,15 +53,6 @@ namespace Taito.Simulazione
 
         private Partita _p;
         private int _settimana;
-
-        /// <summary>
-        /// T50, variante "uomini fermi" (spenta per difetto): da quale settimana la banda tiene piu' di
-        /// <see cref="ParametriSimulazione.UominiCheRestano"/> uomini in ogni isolato non suo (0: no); l'isolato lasciato,
-        /// che per qualche settimana non torna bersaglio; quello da cui spostare gli uomini appena il nuovo bersaglio e' pronto.
-        /// </summary>
-        private int[] _fermiDa;
-        private int? _lasciato, _daSpostare;
-        private int _lasciatoFinoA;
 
         /// <summary>V51: fino a questa settimana niente B3 ne' B5.</summary>
         internal int NascostaFinoA { get; private set; }
@@ -65,7 +72,6 @@ namespace Taito.Simulazione
             }
 
             if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
-            if (Par.UominiFermiSiSpostano && _p.Rivale == TipoRivale.BandaDelMercato) ContaGliUominiFermi(); // T50, variante
             if (_p.Rivale == TipoRivale.BandaDelMercato) Banda(presiDaTe);
             else Attivista(presiDaTe);
 
@@ -89,9 +95,15 @@ namespace Taito.Simulazione
             if (!Arrestato) SpegneLeRivolte(calmi);
             bool forte = !Arrestato && ReazioneForteBanda(calmi); // fermento 5b
             if (!Arrestato) RispondeBanda(presiDaTe, calmi);
-            if (!Arrestato && !forte && !ReagisceBanda()) SiAllargaBanda();
+            if (!Arrestato && !forte && !ReagisceBanda())
+            {
+                if (Par.PianoDelRivale) SeguiIlPiano(); // rivale vivo 1a
+                else SiAllargaBanda();
+            }
+
             if (!Arrestato && Par.RivaleUsaLeNovita) NovitaBanda(); // fermento 5c
             IncassaECresce();
+            if (!Arrestato) UsaICrediti(); // rivale vivo 1c
         }
 
         /// <summary>Priorita' 1, V51.</summary>
@@ -215,52 +227,9 @@ namespace Taito.Simulazione
         /// <summary>Priorita' 4, V54: un uomo dove tiene, gli altri sull'isolato annunciato, al massimo 3 B3.</summary>
         private void SiAllargaBanda()
         {
-            if (Par.UominiFermiSiSpostano) LasciaGliUominiFermi(); // T50, variante
             Isolato bersaglio = Bersaglio(coesioneAlta: false);
-            if (bersaglio != null && _daSpostare.HasValue) SpostaGliUominiFermi(bersaglio);
             if (bersaglio != null) Ammassa(bersaglio, Par.IntimidazioniPerAllargarsi);
             else UnUomoDoveTiene();
-        }
-
-        // --- T50, variante "uomini fermi" [inventata per il gioco] ---
-
-        /// <summary>Ogni settimana: da quando la banda tiene piu' di 2 uomini in ogni isolato che non e' suo.</summary>
-        private void ContaGliUominiFermi()
-        {
-            _fermiDa ??= new int[_p.Quartiere.Isolati.Count];
-            foreach (Isolato isolato in _p.Quartiere.Isolati)
-            {
-                bool fermi = isolato.TenutoDa != Lui && isolato.Uomini(Lui) > Par.UominiCheRestano;
-                if (!fermi) _fermiDa[isolato.Id] = 0;
-                else if (_fermiDa[isolato.Id] == 0) _fermiDa[isolato.Id] = _settimana;
-            }
-        }
-
-        /// <summary>
-        /// Dopo 6 settimane in un isolato che non e' diventato suo: lo lascia (per 6 settimane non e' bersaglio), annuncia
-        /// il prossimo bersaglio e, quando e' pronto, ci porta tutti gli uomini meno 2.
-        /// </summary>
-        private void LasciaGliUominiFermi()
-        {
-            if (_fermiDa == null || _daSpostare.HasValue) return;
-            foreach (Isolato isolato in _p.Quartiere.Isolati)
-            {
-                if (_fermiDa[isolato.Id] == 0 || _settimana - _fermiDa[isolato.Id] < Par.SettimaneUominiFermi) continue;
-                _fermiDa[isolato.Id] = 0;
-                _lasciato = isolato.Id;
-                _lasciatoFinoA = _settimana + Par.SettimaneUominiFermi - 1;
-                if (_annunciato == isolato.Id) _annunciato = null;
-                _daSpostare = isolato.Id;
-                return;
-            }
-        }
-
-        private void SpostaGliUominiFermi(Isolato verso)
-        {
-            Isolato da = _p.Quartiere.Isolati[_daSpostare.Value];
-            _daSpostare = null;
-            int quanti = da.Uomini(Lui) - Par.UominiCheRestano;
-            if (verso.Id != da.Id && quanti > 0) Prova(Azione.Presidiare(Lui, da.Id, verso.Id, quanti));
         }
 
         /// <summary>
@@ -369,9 +338,15 @@ namespace Taito.Simulazione
             if (!Arrestato) RispondeAttivista(presiDaTe);
             if (!Arrestato) FaIlParco();
             if (!Arrestato) Costruisce();
-            if (!Arrestato) SiAllargaAttivista();
+            if (!Arrestato)
+            {
+                if (Par.PianoDelRivale) SeguiIlPiano(); // rivale vivo 1a
+                else SiAllargaAttivista();
+            }
+
             if (!Arrestato && Par.RivaleUsaLeNovita) NovitaAttivista(); // fermento 5c
             Cresce();
+            if (!Arrestato) UsaICrediti(); // rivale vivo 1c
         }
 
         /// <summary>Priorita' 1, V56.</summary>
@@ -877,19 +852,25 @@ namespace Taito.Simulazione
             if (_annunciato.HasValue && Valido(_p.Quartiere.Isolati[_annunciato.Value]))
                 return _settimanaAnnuncio < _settimana ? _p.Quartiere.Isolati[_annunciato.Value] : null;
 
-            Isolato scelto = null;
+            Isolato scelto = null, secondo = null;
+            bool Meglio(Isolato a, Isolato b) => b == null || (coesioneAlta ? a.Coesione > b.Coesione : a.Coesione < b.Coesione);
             foreach (Isolato isolato in _p.Quartiere.Isolati)
             {
                 if (!Valido(isolato)) continue;
-                bool meglio = scelto == null
-                              || (coesioneAlta ? isolato.Coesione > scelto.Coesione : isolato.Coesione < scelto.Coesione);
-                if (meglio) scelto = isolato;
+                if (Meglio(isolato, scelto))
+                {
+                    secondo = scelto;
+                    scelto = isolato;
+                }
+                else if (Meglio(isolato, secondo)) secondo = isolato;
             }
 
             _annunciato = scelto?.Id;
             if (scelto == null) return null;
             _settimanaAnnuncio = _settimana;
-            _p.Annuncia(new Voce(Lui, scelto.Id, _settimana, _settimana + 1));
+            // Rivale vivo 1d: con le voci doppie anche il secondo per lo stesso criterio.
+            int? altro = Par.VociDoppie ? secondo?.Id : null;
+            _p.Annuncia(new Voce(Lui, scelto.Id, _settimana, _settimana + 1, altro, Par.VociDoppie));
             return null;
         }
 
@@ -897,7 +878,6 @@ namespace Taito.Simulazione
         private bool Valido(Isolato isolato)
         {
             if (isolato.TenutoDa == Lui || isolato.ChiusoA(Lui, _settimana)) return false;
-            if (isolato.Id == _lasciato && _settimana <= _lasciatoFinoA) return false; // T50, variante (solo se accesa)
             bool nessunoMio = true;
             foreach (Isolato mio in _p.Quartiere.Isolati)
                 if (mio.TenutoDa == Lui) nessunoMio = false;

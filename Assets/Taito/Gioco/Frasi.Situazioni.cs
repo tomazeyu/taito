@@ -75,6 +75,7 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NessunaPolizia: return "niente polizia";
                 case MotivoRifiuto.PoliziaGiaCorrotta: return "già corrotto";
+                case MotivoRifiuto.PoliziaProtetta: return "ripulito da poco"; // T50
                 case MotivoRifiuto.NienteDaRiparare: return "niente da riparare";
                 case MotivoRifiuto.MaiAvutoUomini: return "mai avuto uomini";
                 case MotivoRifiuto.NonTiSegue: return "non ti segue";
@@ -288,8 +289,9 @@ namespace Taito.Gioco
                     return $"Coesione +{Numero(p.CoesioneBlackout)} nei due isolati; il buio resta {Settimane(p.SettimaneBlackout)}.";
                 case SceltaEvento.AspettareLaLuce: return $"Sostegno a te -{Numero(p.SostegnoBlackout)} nei due isolati.";
                 case SceltaEvento.DenunciareIlPoliziotto:
-                    return $"Serve un testimone (qualcuno che ti segue e non ha paura della banda). Sospetto della banda +{Numero(p.SospettoPoliziotto)}, il posto torna pulito.";
-                case SceltaEvento.PagareDiPiu: return "Il posto torna a funzionare.";
+                    return $"Serve un testimone (qualcuno che ti segue e non ha paura della banda). Sospetto della banda +{Numero(p.SospettoPoliziotto)}, il posto torna pulito."
+                           + ProtezioneDopoLaScelta(s, partita); // T50
+                case SceltaEvento.PagareDiPiu: return "Il posto torna a funzionare." + ProtezioneDopoLaScelta(s, partita); // T50
                 case SceltaEvento.LasciarCorrereIlPoliziotto:
                     return "La banda resta coperta finché non la scoprono o non finiscono le settimane.";
 
@@ -476,6 +478,8 @@ namespace Taito.Gioco
                 righe.Add($"Elezioni a metà partita. {Maiuscola(Settimane(p.SettimaneCampagna))} prima compare la stima (gli incerti a parte); in quelle settimane feste, assemblee e volantini contano ×{Numero(p.QuotaCampagna)}, per tutti e due. Votano per te chi ti segue, chi lavora per te e chi si piega a te (ma chi si piega dove c'è un posto di polizia pulito vota libero); gli altri votano chi sostengono di più, se arriva a {Numero(p.SostegnoVotoLibero)}. Chi vince prende {Crediti(p.PremioElezioni)} e per {Settimane(p.SettimaneEdificiAMeta)} costruisce a metà prezzo; a pari voti non vince nessuno.");
             if (p.StoriePossibili)
                 righe.Add("Storie: ogni tanto una persona ha una storia in tre momenti, a qualche settimana l'uno dall'altro (un negoziante minacciato, due famiglie in lite, chi cerca lavoro). Come va a finire dipende da che cosa hai scelto prima; la persona se lo ricorda (nella sua scheda, «Si ricorda»).");
+            if (p.CorromperePossibile)
+                righe.Add(GuidaCorruzioneDellaBanda(p)); // T50
             if (p.CorromperePossibile)
                 righe.Add($"Corrompere il posto di polizia (barra, gruppo Uomini): con almeno {Uomini(p.UominiCorrompere)}, {Crediti(p.CostoCorrompere)}. Per {Settimane(p.SettimaneCorrotto)} non fa effetto contro di te, ma ogni settimana {Probabilita(p.ProbabilitaCorruzioneScoperta)} ti scoprono.");
             if (p.IncendioPossibile)

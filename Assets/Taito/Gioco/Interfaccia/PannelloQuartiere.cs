@@ -95,6 +95,9 @@ namespace Taito.Gioco
 
             // Parte 4: gli edifici in fondo all'isolato (bianco con la croce verde come l'ambulatorio).
             if (par != null && MenuDelLotto.ConLotti(par)) Riga(colonna, Blocco("quadratino-legenda", "legenda-edificio"), par.CaselleEPiccoli ? Frasi.LegendaCaselle : Frasi.LegendaEdifici, classe);
+            // T50: il posto di polizia corrotto, con il lampeggiante spento.
+            if (par != null && par.PoliziaPossibile && par.CorromperePossibile)
+                Riga(colonna, Blocco("quadratino-legenda", "legenda-polizia-corrotta"), Frasi.LegendaPoliziaCorrotta, classe);
         }
 
         private static void Riga(VisualElement colonna, VisualElement icona, string testo, string classe)

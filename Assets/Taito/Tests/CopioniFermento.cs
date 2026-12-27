@@ -77,6 +77,10 @@ namespace Taito.Simulazione.Tests
                 case Copione.AttivistaImprenditore:
                     AttivistaFermento(p, bersagli, stile, false, conAttivita: true);
                     return true;
+                case Copione.AttivistaPolizia:
+                    PostoDiPoliziaSubito(p);
+                    AttivistaFermento(p, bersagli, stile, false, conAttivita: false);
+                    return true;
                 case Copione.BandaFermento:
                 case Copione.BandaNonCostruisce:
                     BandaFermento(p, bersagli, stile);
@@ -108,6 +112,26 @@ namespace Taito.Simulazione.Tests
             Collaboratori(p, stile.CollaboratoriOvunque);
             if (conAttivita) Assume(p);
             Attivista(p, ordine, true);
+        }
+
+        /// <summary>
+        /// T50: se nel quartiere non c'e' ancora un posto di polizia e la banda ha uomini in un tuo isolato, lo apre (a
+        /// pagamento) nel tuo isolato con piu' paura della banda, se dopo restano 40 crediti.
+        /// </summary>
+        private static void PostoDiPoliziaSubito(Partita p)
+        {
+            if (p.PostoDiPolizia(out _) != null || p.Rivale != TipoRivale.BandaDelMercato) return;
+            var miei = p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).ToList();
+            if (!miei.Any(b => b.Uomini(Lui) > 0)) return;
+            foreach (Isolato b in miei.OrderByDescending(b => p.PauraMedia(b, Lui)).ThenBy(b => b.Id))
+            {
+                Azione azione = Azione.Costruisci(Io, TipoAzione.PostoDiPolizia, b.Id);
+                if (p.PuoFare(azione) == MotivoRifiuto.Nessuno && p.Fazione(Io).Denaro - p.CostoDi(azione).Denaro >= 40)
+                {
+                    p.Esegui(azione);
+                    return;
+                }
+            }
         }
 
         /// <summary>Una festa a settimana dove almeno 3 stanno con te: il primo bersaglio, poi il tuo isolato piu' in bilico.</summary>

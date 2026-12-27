@@ -23,6 +23,7 @@ namespace Taito.Gioco
         private readonly Label _titolo, _spiegazione;
         private Vista? _vistaLegenda;
         private TipoRivale? _rivaleLegenda;
+        private bool _corrottaLegenda;
 
         public StrisciaViste(VisualElement contenitore, VisualElement rigaMano, VisualElement centro, Suggerimento suggerimento,
             Func<Partita> partita, Action<Vista> scegli)
@@ -70,11 +71,13 @@ namespace Taito.Gioco
                 _spiegazione.text = Frasi.SpiegaVista(vista, p);
             }
 
-            if (_vistaLegenda != vista || _rivaleLegenda != p.Rivale)
+            bool corrotta = p.PoliziaCorrottaDa.HasValue; // T50: la riga del lampeggiante spento solo quando serve
+            if (_vistaLegenda != vista || _rivaleLegenda != p.Rivale || _corrottaLegenda != corrotta)
             {
                 _vistaLegenda = vista;
                 _rivaleLegenda = p.Rivale;
-                Legenda(vista, p.Rivale, p.Parametri.PoliziaPossibile);
+                _corrottaLegenda = corrotta;
+                Legenda(vista, p.Rivale, p.Parametri.PoliziaPossibile, corrotta);
             }
         }
 
@@ -87,7 +90,7 @@ namespace Taito.Gioco
             return null;
         }
 
-        private void Legenda(Vista vista, TipoRivale rivale, bool polizia)
+        private void Legenda(Vista vista, TipoRivale rivale, bool polizia, bool corrotta)
         {
             _legenda.Clear();
             switch (vista)
@@ -104,6 +107,7 @@ namespace Taito.Gioco
                     Gradini(Frasi.TitoloLegendaPaura(rivale), DatiViste.TerrenoPaura, DatiViste.Etichetta);
                     Segno(Colori.PedinaGrigia, Frasi.LegendaPaura);
                     if (polizia) Riga(Frasi.LegendaPauraPolizia);
+                    if (polizia && corrotta) Riga(Frasi.LegendaPoliziaCorrotta); // T50
                     break;
                 case Vista.Influenze:
                     _legenda.Add(Testo(Frasi.NomeVista(vista), "legenda-qualita-titolo"));

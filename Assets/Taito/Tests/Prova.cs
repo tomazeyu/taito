@@ -103,7 +103,8 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.FarIncontrarePossibile),
             nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
             nameof(ParametriSimulazione.CaratteriPossibili),
-            nameof(ParametriSimulazione.IncertiPossibili)
+            nameof(ParametriSimulazione.IncertiPossibili),
+            nameof(ParametriSimulazione.PoliziaProtettaDopoLaPulizia) // T50
         }.Concat(NovitaDellaParte4).Concat(NovitaDellaParte5).ToArray();
 
         internal static readonly string[] Spente = new[]

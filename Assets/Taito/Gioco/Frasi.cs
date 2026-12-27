@@ -316,6 +316,7 @@ namespace Taito.Gioco
                     return rivale == TipoRivale.BandaDelMercato
                         ? "Se la banda ha uomini qui, la settimana dopo intimidisce chi è venuto."
                         : "";
+                case TipoAzione.PostoDiPolizia: return RischioPolizia(p, rivale); // T50
                 case TipoAzione.ChiedereAUnMilitante:
                     return $"Se uno dei vicini si piega al rivale, lo riferisce: paura del rivale +{Numero(p.PauraRiferito)} su chi ha parlato.";
                 case TipoAzione.OrganizzareLaDifesa:
@@ -356,6 +357,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.NonEUnMilitante: return $"Serve qualcuno che ti segue con sostegno almeno {Numero(p.SogliaMilitante)}.";
                 case MotivoRifiuto.NessunoACuiParlare: return "I suoi conoscenti ti seguono già tutti.";
                 case MotivoRifiuto.TestimoneNonValido: return $"Serve un testimone che ti segue e ha paura del rivale sotto {Numero(p.SogliaPauraTestimone)}.";
+                case MotivoRifiuto.PoliziaProtetta: return RifiutoPoliziaProtetta(partita); // T50
                 case MotivoRifiuto.GiaDenunciatoDiRecente:
                     int prossima = partita.Fazione(IdFazione.Giocatore).UltimaDenuncia + p.SettimaneTraDenunce;
                     return $"Una denuncia ogni {p.SettimaneTraDenunce} settimane: la prossima dalla settimana {prossima}.";

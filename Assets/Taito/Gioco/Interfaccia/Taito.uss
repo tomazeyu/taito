@@ -304,6 +304,8 @@
 .legenda-trascurato { background-color: rgb(44, 48, 43); border-width: 3px; border-color: rgb(207, 198, 181); border-radius: 7px; }
 .legenda-curato { background-color: rgb(47, 125, 74); border-width: 3px; border-color: rgb(180, 110, 245); border-radius: 7px; }
 .legenda-edificio { background-color: rgb(240, 236, 226); border-width: 2px; border-color: rgb(70, 160, 90); }
+/* T50: il posto di polizia (scuro) con il lampeggiante spento (rosso scuro). */
+.legenda-polizia-corrotta { background-color: rgb(48, 52, 58); border-top-width: 4px; border-color: rgb(92, 31, 31); }
 .unity-button.pulsante-qualita { flex-shrink: 0; margin-left: 8px; }
 .legenda-qualita { position: absolute; left: 12px; bottom: 12px; padding: 8px 10px; border-radius: 5px; background-color: rgba(18, 48, 46, 0.92); max-width: 260px; }
 .legenda-qualita-titolo { font-size: 16px; -unity-font-style: bold; color: rgb(250, 244, 230); margin-bottom: 4px; }

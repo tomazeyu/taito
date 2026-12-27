@@ -454,7 +454,7 @@ namespace Taito.Simulazione.Tests
                 + "<Settimana>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
+                + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_raccolta,_retataPronta,"
                 + "_richieste,_ricordi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));

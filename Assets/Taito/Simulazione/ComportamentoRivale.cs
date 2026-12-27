@@ -38,6 +38,15 @@ namespace Taito.Simulazione
         private Partita _p;
         private int _settimana;
 
+        /// <summary>
+        /// T50, variante "uomini fermi" (spenta per difetto): da quale settimana la banda tiene piu' di
+        /// <see cref="ParametriSimulazione.UominiCheRestano"/> uomini in ogni isolato non suo (0: no); l'isolato lasciato,
+        /// che per qualche settimana non torna bersaglio; quello da cui spostare gli uomini appena il nuovo bersaglio e' pronto.
+        /// </summary>
+        private int[] _fermiDa;
+        private int? _lasciato, _daSpostare;
+        private int _lasciatoFinoA;
+
         /// <summary>V51: fino a questa settimana niente B3 ne' B5.</summary>
         internal int NascostaFinoA { get; private set; }
 
@@ -56,6 +65,7 @@ namespace Taito.Simulazione
             }
 
             if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
+            if (Par.UominiFermiSiSpostano && _p.Rivale == TipoRivale.BandaDelMercato) ContaGliUominiFermi(); // T50, variante
             if (_p.Rivale == TipoRivale.BandaDelMercato) Banda(presiDaTe);
             else Attivista(presiDaTe);
 
@@ -205,9 +215,52 @@ namespace Taito.Simulazione
         /// <summary>Priorita' 4, V54: un uomo dove tiene, gli altri sull'isolato annunciato, al massimo 3 B3.</summary>
         private void SiAllargaBanda()
         {
+            if (Par.UominiFermiSiSpostano) LasciaGliUominiFermi(); // T50, variante
             Isolato bersaglio = Bersaglio(coesioneAlta: false);
+            if (bersaglio != null && _daSpostare.HasValue) SpostaGliUominiFermi(bersaglio);
             if (bersaglio != null) Ammassa(bersaglio, Par.IntimidazioniPerAllargarsi);
             else UnUomoDoveTiene();
+        }
+
+        // --- T50, variante "uomini fermi" [inventata per il gioco] ---
+
+        /// <summary>Ogni settimana: da quando la banda tiene piu' di 2 uomini in ogni isolato che non e' suo.</summary>
+        private void ContaGliUominiFermi()
+        {
+            _fermiDa ??= new int[_p.Quartiere.Isolati.Count];
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
+                bool fermi = isolato.TenutoDa != Lui && isolato.Uomini(Lui) > Par.UominiCheRestano;
+                if (!fermi) _fermiDa[isolato.Id] = 0;
+                else if (_fermiDa[isolato.Id] == 0) _fermiDa[isolato.Id] = _settimana;
+            }
+        }
+
+        /// <summary>
+        /// Dopo 6 settimane in un isolato che non e' diventato suo: lo lascia (per 6 settimane non e' bersaglio), annuncia
+        /// il prossimo bersaglio e, quando e' pronto, ci porta tutti gli uomini meno 2.
+        /// </summary>
+        private void LasciaGliUominiFermi()
+        {
+            if (_fermiDa == null || _daSpostare.HasValue) return;
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
+                if (_fermiDa[isolato.Id] == 0 || _settimana - _fermiDa[isolato.Id] < Par.SettimaneUominiFermi) continue;
+                _fermiDa[isolato.Id] = 0;
+                _lasciato = isolato.Id;
+                _lasciatoFinoA = _settimana + Par.SettimaneUominiFermi - 1;
+                if (_annunciato == isolato.Id) _annunciato = null;
+                _daSpostare = isolato.Id;
+                return;
+            }
+        }
+
+        private void SpostaGliUominiFermi(Isolato verso)
+        {
+            Isolato da = _p.Quartiere.Isolati[_daSpostare.Value];
+            _daSpostare = null;
+            int quanti = da.Uomini(Lui) - Par.UominiCheRestano;
+            if (verso.Id != da.Id && quanti > 0) Prova(Azione.Presidiare(Lui, da.Id, verso.Id, quanti));
         }
 
         /// <summary>
@@ -844,6 +897,7 @@ namespace Taito.Simulazione
         private bool Valido(Isolato isolato)
         {
             if (isolato.TenutoDa == Lui || isolato.ChiusoA(Lui, _settimana)) return false;
+            if (isolato.Id == _lasciato && _settimana <= _lasciatoFinoA) return false; // T50, variante (solo se accesa)
             bool nessunoMio = true;
             foreach (Isolato mio in _p.Quartiere.Isolati)
                 if (mio.TenutoDa == Lui) nessunoMio = false;

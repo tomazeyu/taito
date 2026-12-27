@@ -37,6 +37,9 @@ namespace Taito.Gioco
             if (diviso != null && a.Paura(IdFazione.Rivale) >= p.Parametri.SogliaSiPiega)
                 fissa.Add(Testo(Frasi.PauraDelDiviso(p, a.Isolato), "piccolo", "frase-diviso"));
 
+            // T50: quanto manca per essere militante (conta per la Difesa).
+            if (Frasi.Militante(p, a) is string militante) fissa.Add(Testo(militante, "piccolo"));
+
             // Fermento 1c: dove lavora, se e' cliente, se gestisce un negozio.
             if (Frasi.LavoroDi(p, a) is string lavoro) fissa.Add(Testo(lavoro, "piccolo"));
             SchedaVista.Abitante(fissa, p, id, vista, nomi); // parte 1: i legami nella vista Legami

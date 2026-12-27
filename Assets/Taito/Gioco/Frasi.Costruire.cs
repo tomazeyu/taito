@@ -172,7 +172,7 @@ namespace Taito.Gioco
                     return new VoceGuida(effetto, "In un tuo isolato con un lotto libero: poco tempo, molti crediti.",
                         "Il mantenimento si paga ogni settimana, e se i crediti non bastano l'edificio resta chiuso.");
                 case TipoAzione.PostoDiPolizia:
-                    return new VoceGuida(effetto, "Dove la paura pesa: aiuta chi non usa la paura.", "Toglie paura anche alla tua banda.");
+                    return new VoceGuida(effetto, "Dove la paura pesa: aiuta chi non usa la paura.", RischioPolizia(p, TipoRivale.BandaDelMercato)); // T50
                 case TipoAzione.Demolire:
                     return new VoceGuida(effetto, "Per liberare un lotto.", "La gente non la prende bene.");
                 case TipoAzione.CambiareQuota:
@@ -222,6 +222,9 @@ namespace Taito.Gioco
                 righe.Add($"Aperto ({CostruitoDa(p, e.Di)}). Costa {Crediti(mantenimento)} a settimana a chi tiene l'isolato.");
             else
                 righe.Add($"Chiuso: {PercheChiuso(p, qui, e)}.");
+
+            // T50: il posto di polizia aperto, con il suo stato.
+            if (e.Base == TipoEdificio.Polizia && e.Aperto(settimana) && EffettoPoliziaQui(p) is string polizia) righe.Add(polizia);
 
             if (e.ClinicaInCantiere(settimana))
                 righe.Add($"La clinica è in cantiere: pronta {TraSettimane(e.ClinicaProntaDa - settimana)}; intanto l'ambulatorio funziona.");

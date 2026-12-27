@@ -873,6 +873,23 @@ namespace Taito.Simulazione
         public double ProbabilitaCorruzioneScoperta { get; init; } = 0.10;
         public double SospettoCorruzioneScoperta { get; init; } = 20;
 
+        /// <summary>
+        /// Polizia chiara (T50) [inventata per il gioco]: un posto ripulito da una denuncia o da una corruzione scoperta non
+        /// si corrompe per 8 settimane; ripulito pagando di piu', per 4. Se la corruzione finisce da sola, niente. Vale per
+        /// tutti e due. Spento: le partite sono quelle di prima.
+        /// </summary>
+        public bool PoliziaProtettaDopoLaPulizia { get; init; } = true;
+        public int SettimaneProtettaDenuncia { get; init; } = 8;
+        public int SettimaneProtettaPagando { get; init; } = 4;
+
+        /// <summary>
+        /// Polizia chiara, variante da misurare (T50, spenta) [inventata per il gioco]: se dopo 6 settimane l'isolato dove
+        /// la banda rivale tiene piu' di 2 uomini non e' suo, ne lascia 2 e sposta gli altri verso il prossimo bersaglio.
+        /// </summary>
+        public bool UominiFermiSiSpostano { get; init; } = false;
+        public int SettimaneUominiFermi { get; init; } = 6;
+        public int UominiCheRestano { get; init; } = 2;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

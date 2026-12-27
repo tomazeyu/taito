@@ -299,6 +299,8 @@ namespace Taito.Gioco
             string nome = Frasi.NomeVersione(tipo, piccolo, p.Parametri.CaselleEPiccoli && Partita.HaVersionePiccola(edificio));
             string effetto = Frasi.EffettoBreveLotto(tipo, p.Parametri, piccolo);
             if (voce.Motivo == MotivoRifiuto.MetaOccupata) effetto += " · " + Frasi.MetaLibera(p, p.Quartiere.Isolati[isolato]);
+            if (tipo == TipoAzione.PostoDiPolizia && Frasi.RischioBrevePolizia(p.Parametri, p.Rivale) is string corrompere)
+                effetto += " · " + corrompere; // T50: prima di pagare
             return new VoceLotto(nome, voce, settimane, mantenimento, effetto, Piccolo: piccolo);
         }
 

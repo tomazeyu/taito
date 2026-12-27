@@ -82,9 +82,9 @@ namespace Taito.Gioco
             int incerti = Visti.Incerti(p, id); // fermento 3c
             string altri = incerti > 0 ? $", {Frasi.IncertiQui(incerti)}" : "";
             dove.Add(Testo($"Si piegano {piegati}, divisi per paura {divisi}{altri}, su {abitanti.Count}.", "piccolo", "attenuato"));
-            // Parte 4: il posto di polizia aperto qui.
-            if (p.Parametri.PoliziaPossibile && p.Aperto(p.Quartiere.Isolati[id], TipoEdificio.Polizia))
-                dove.Add(Testo($"Qui c'è il posto di polizia: la paura cala di {Frasi.Numero(p.Parametri.CaloPauraPolizia)} in più a settimana, verso tutti.", "piccolo"));
+            // T50: il conto della prossima settimana e il posto di polizia qui, con il suo stato (pulito, protetto, corrotto).
+            if (Frasi.ContoDellaPaura(p, id) is string conto) dove.Add(Testo(conto, "piccolo"));
+            if (Frasi.PostoAperto(p, out int posto) != null && posto == id) dove.Add(Testo(Frasi.EffettoPoliziaQui(p), "piccolo"));
         }
 
         private static void Influenze(VisualElement dove, Partita p, int id)

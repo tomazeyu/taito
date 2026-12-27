@@ -78,7 +78,10 @@ namespace Taito.Gioco
         /// <summary>Sopra l'isolato, subito dopo: "Difesa respinta: 14 uomini contro 4 militanti".</summary>
         public static string ReazioneDifesa(EsitoDifesa d, int settimana)
         {
-            if (!d.Respinta) return "Il palazzo si organizza";
+            if (!d.Respinta)
+                return d.UominiDelRivale > 0 // T50: ferma le intimidazioni, non la paura degli uomini che restano
+                    ? $"Il palazzo si organizza: niente intimidazioni, ma restano {Uomini(d.UominiDelRivale)} e la loro paura"
+                    : "Il palazzo si organizza";
             string frase = $"Difesa respinta: {Uomini(d.UominiDelRivale)} contro {Militanti(d.Militanti)}";
             return d.DifesoFinoA >= settimana ? $"{frase}. Resta quella di prima, fino alla settimana {d.DifesoFinoA}" : frase;
         }

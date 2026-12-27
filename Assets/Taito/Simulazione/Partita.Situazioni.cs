@@ -40,6 +40,9 @@ namespace Taito.Simulazione
         private IdFazione? _corrottoDa;
         private int _corrottoFinoA, _corrottoIn;
 
+        /// <summary>T50: fino a quale settimana (compresa) il posto ripulito non si puo' corrompere (0: mai protetto).</summary>
+        private int _protettaFinoA;
+
         /// <summary>La settimana del poliziotto che chiude un occhio (0: niente).</summary>
         private int _poliziottoIn;
 
@@ -61,6 +64,7 @@ namespace Taito.Simulazione
             _corrottoDa = o._corrottoDa;
             _corrottoFinoA = o._corrottoFinoA;
             _corrottoIn = o._corrottoIn;
+            _protettaFinoA = o._protettaFinoA;
             _poliziottoIn = o._poliziottoIn;
             _supermercatoNuovo = o._supermercatoNuovo;
             _fattiSituazioni.AddRange(o._fattiSituazioni);
@@ -88,6 +92,18 @@ namespace Taito.Simulazione
 
         /// <summary>L'ultima settimana della corruzione (0 se il posto e' pulito).</summary>
         public int PoliziaCorrottaFinoA => PoliziaCorrottaDa.HasValue ? _corrottoFinoA : 0;
+
+        /// <summary>T50: l'ultima settimana in cui il posto ripulito non si puo' corrompere (0 se non e' protetto adesso).</summary>
+        public int PoliziaProtettaFinoA => SettimanaInCorso <= _protettaFinoA ? _protettaFinoA : 0;
+
+        /// <summary>
+        /// T50: il posto e' stato ripulito (denuncia, corruzione scoperta, pagare di piu'): nessuno lo corrompe fino a
+        /// "fino" compresa. Con l'interruttore spento non fa niente.
+        /// </summary>
+        private void Proteggi(int fino)
+        {
+            if (Parametri.PoliziaProtettaDopoLaPulizia) _protettaFinoA = Math.Max(_protettaFinoA, fino);
+        }
 
         /// <summary>Il posto di polizia fa effetto contro questa fazione (non l'ha corrotto lei).</summary>
         private bool PoliziaControDi(IdFazione fazione) => PoliziaCorrottaDa != fazione;
@@ -168,6 +184,7 @@ namespace Taito.Simulazione
                     Edificio posto = PostoDiPolizia(out int dove);
                     if (posto == null || !Aperto(Quartiere.Isolati[dove], TipoEdificio.Polizia)) return MotivoRifiuto.NessunaPolizia;
                     if (PoliziaCorrottaDa.HasValue) return MotivoRifiuto.PoliziaGiaCorrotta;
+                    if (PoliziaProtettaFinoA > 0) return MotivoRifiuto.PoliziaProtetta; // T50
                     return UominiTotali(chi) < p.UominiCorrompere ? MotivoRifiuto.UominiInsufficienti : MotivoRifiuto.Nessuno;
                 }
 
@@ -231,6 +248,7 @@ namespace Taito.Simulazione
             {
                 AggiungiSospetto(Fazione(chi), Parametri.SospettoCorruzioneScoperta);
                 PuliscilaPolizia();
+                Proteggi(settimana + Parametri.SettimaneProtettaDenuncia); // T50: dalla settimana dopo, per 8
                 _fattiSituazioni.Add(new FattoSituazione(settimana, TipoFattoSituazione.CorruzioneScoperta, chi));
                 return;
             }
@@ -651,9 +669,11 @@ namespace Taito.Simulazione
                 case SceltaEvento.DenunciareIlPoliziotto:
                     AggiungiSospetto(Fazione(IdFazione.Rivale), p.SospettoPoliziotto);
                     PuliscilaPolizia();
+                    Proteggi(settimana + p.SettimaneProtettaDenuncia - 1); // T50: da questa settimana, per 8
                     break;
                 case SceltaEvento.PagareDiPiu:
                     PuliscilaPolizia();
+                    Proteggi(settimana + p.SettimaneProtettaPagando - 1); // T50: da questa settimana, per 4
                     break;
                 case SceltaEvento.LasciarCorrereIlPoliziotto: break;
 

@@ -115,9 +115,10 @@ namespace Taito.Gioco
         /// <summary>Se dopo la Difesa l'isolato e' protetto dalle intimidazioni, e fino a quando (dalla copia del nucleo).</summary>
         private static string Protezione(Anteprima a, int isolato, Partita partita)
         {
+            string uomini = DifesaNonFermaGliUomini(partita, isolato) is string u ? " " + u : ""; // T50
             foreach (DifesaNuova d in a.Difese)
                 if (d.Fazione == IdFazione.Giocatore && d.Isolato == isolato)
-                    return $"Niente intimidazioni qui fino alla settimana {d.FinoA}.";
+                    return $"Niente intimidazioni qui fino alla settimana {d.FinoA}.{uomini}";
             int gia = partita.Quartiere.Isolati[isolato].DifesoFinoA(IdFazione.Giocatore);
             return gia >= partita.SettimanaInCorso
                 ? $"Era già difeso fino alla settimana {gia}."

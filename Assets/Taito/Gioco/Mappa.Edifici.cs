@@ -14,7 +14,7 @@ namespace Taito.Gioco
     public sealed partial class Mappa
     {
         /// <summary>Il lampeggiante: mezzo giro acceso, mezzo spento.</summary>
-        public const float PeriodoLampeggiante = 1.2f;
+        public const float PeriodoLampeggiante = Lampeggiante.Periodo;
 
         private static readonly Color RossoAcceso = new Color(0.82f, 0.23f, 0.23f), RossoSpento = new Color(0.36f, 0.12f, 0.12f);
 
@@ -162,7 +162,7 @@ namespace Taito.Gioco
         private void Lampeggia()
         {
             if (_lampeggianti.Count == 0) return;
-            bool acceso = !Animazioni || Mathf.Repeat(Time.unscaledTime, PeriodoLampeggiante) < PeriodoLampeggiante / 2f;
+            bool acceso = Lampeggiante.Acceso(_partita, Animazioni, Time.unscaledTime); // T50: spento se corrotto
             foreach (Renderer r in _lampeggianti)
                 if (r != null && r.gameObject.activeInHierarchy)
                     Colora(r, acceso ? RossoAcceso : RossoSpento);

@@ -107,7 +107,13 @@ namespace Taito.Simulazione.Tests
 
         /// <summary>Fermento 5d: AttivistaFermento e BandaFermento che non costruiscono edifici (per il vantaggio di chi costruisce).</summary>
         AttivistaNonCostruisce,
-        BandaNonCostruisce
+        BandaNonCostruisce,
+
+        /// <summary>
+        /// T50: AttivistaFermento che apre subito il posto di polizia nel suo isolato con piu' paura della banda e al
+        /// poliziotto che chiude un occhio risponde sempre «Denunciare» (se c'e' un testimone).
+        /// </summary>
+        AttivistaPolizia
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -160,6 +166,9 @@ namespace Taito.Simulazione.Tests
         /// <summary>Agli eventi la scelta gratuita; la banda prudente alla retata paga se puo', altrimenti fa sparire gli uomini.</summary>
         internal static SceltaEvento Risposta(Evento evento, Copione copione)
         {
+            if (copione == Copione.AttivistaPolizia && evento.Tipo == TipoEvento.PoliziottoChiudeUnOcchio
+                && evento.Scelte.Contains(SceltaEvento.DenunciareIlPoliziotto))
+                return SceltaEvento.DenunciareIlPoliziotto; // T50
             if (copione != Copione.BandaPrudente || evento.Tipo != TipoEvento.Retata) return Prova.Gratuita(evento);
             return evento.Scelte.Contains(SceltaEvento.ComprareIlSilenzio)
                 ? SceltaEvento.ComprareIlSilenzio

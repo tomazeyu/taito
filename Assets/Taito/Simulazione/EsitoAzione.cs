@@ -183,7 +183,10 @@ namespace Taito.Simulazione
         SceltaNonPossibile,
 
         /// <summary>Fermento 5a: hai gia' tutti gli uomini che i tuoi isolati reggono.</summary>
-        TroppiUomini
+        TroppiUomini,
+
+        /// <summary>T50: il posto di polizia e' stato ripulito da poco e per qualche settimana nessuno lo corrompe.</summary>
+        PoliziaProtetta
     }
 
     /// <summary>

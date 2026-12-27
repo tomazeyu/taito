@@ -65,6 +65,8 @@ namespace Taito.Gioco
             Dato(dati, "Coesione", par.QualitaEMerito ? $"{(int)Math.Round(isolato.Coesione)}"
                 : $"{(int)Math.Round(isolato.Coesione)} · ricchezza {(int)Math.Round(isolato.Ricchezza)}");
             Dato(dati, "Uomini", $"tuoi {isolato.Uomini(Tu)} · del rivale {isolato.Uomini(IdFazione.Rivale)}");
+            if (Frasi.MilitantiPerLaDifesa(p, id) is string militanti) Dato(dati, "Militanti", militanti); // T50
+            if (Frasi.PoliziaQui(p, id) != null) Dato(dati, "Polizia", Frasi.StatoPolizia(p)); // T50
             if (isolato.PizzoAttivo)
                 Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
@@ -74,6 +76,7 @@ namespace Taito.Gioco
             if (p.CollaboratoreDellIsolato(id, Tu) is Collaboratore c)
                 Dato(dati, "Collaboratore", $"{Frasi.Nome(Nomi, c.Abitante)} · {Frasi.Minuscola(Frasi.NomeOrdine(c.Ordine))}");
             fissa.Add(dati);
+            UominiDelRivale(fissa, p, id);
             SezioneRichiesta(fissa, p, id, fai, suggerimento);
             SezioneLotti(fissa, p, id);
             SezioneQuota(fissa, p, id, fai, suggerimento);
@@ -86,6 +89,22 @@ namespace Taito.Gioco
                 fissa.Add(Testo(Frasi.TitoloStoria, "sezione"));
                 fissa.Add(GraficoStoria.ConLegenda(Storia.DellIsolato(id)));
             }
+        }
+
+        /// <summary>
+        /// T50: dove il rivale ha uomini (o la paura si muove), il conto della paura della prossima settimana; poi che cosa
+        /// ferma la Difesa e i modi per mandarli via, con il costo e il motivo se sono spenti.
+        /// </summary>
+        private void UominiDelRivale(VisualElement dove, Partita p, int id)
+        {
+            if (Vista == Vista.Paura) return; // la vista Paura lo dice gia' sopra
+            string conto = p.Quartiere.Isolati[id].Uomini(IdFazione.Rivale) > 0 || Frasi.PoliziaQui(p, id) != null ? Frasi.ContoDellaPaura(p, id) : null;
+            if (conto != null) dove.Add(Testo(conto, "piccolo"));
+            List<string> modi = Frasi.ModiPerMandarliVia(p, id);
+            if (modi.Count == 0) return;
+            dove.Add(Testo("Difesa: " + Frasi.Minuscola(Frasi.DifesaNonFermaGliUomini(p, id)), "piccolo", "attenuato"));
+            dove.Add(Testo(Frasi.TitoloMandarliVia, "sezione"));
+            foreach (string riga in modi) dove.Add(Testo(riga, "piccolo"));
         }
 
         /// <summary>T35: qualita', le tre voci con il perche', merito ed effetto; il parco e la sua voce.</summary>

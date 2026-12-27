@@ -58,6 +58,19 @@ namespace Taito.Simulazione
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
                 case TipoAzione.ParcoConIVicini: return (p.TempoParcoVicini, p.CostoParcoVicini);
                 case TipoAzione.ParcoAPagamento: return (p.TempoParcoPagato, p.CostoParcoPagato);
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.AmbulatorioAPagamento:
+                case TipoAzione.ClinicaConIVicini:
+                case TipoAzione.ClinicaAPagamento:
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ScuolaAPagamento:
+                case TipoAzione.PostoDiPolizia:
+                case TipoAzione.ChiudereEdificio:
+                case TipoAzione.RiaprireEdificio:
+                case TipoAzione.Demolire:
+                case TipoAzione.CambiareQuota:
+                case TipoAzione.Promettere:
+                    return CostoEdificio(tipo);
                 default: return (p.TempoAzione, 0);
             }
         }
@@ -140,6 +153,26 @@ namespace Taito.Simulazione
                 case TipoAzione.ParcoAPagamento:
                     return RequisitiParco(azione, isolato);
 
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.AmbulatorioAPagamento:
+                case TipoAzione.ClinicaConIVicini:
+                case TipoAzione.ClinicaAPagamento:
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ScuolaAPagamento:
+                case TipoAzione.PostoDiPolizia:
+                    return RequisitiEdificio(azione, isolato);
+
+                case TipoAzione.ChiudereEdificio:
+                case TipoAzione.RiaprireEdificio:
+                case TipoAzione.Demolire:
+                    return RequisitiGestione(azione, isolato);
+
+                case TipoAzione.CambiareQuota:
+                    return RequisitiQuota(azione, isolato);
+
+                case TipoAzione.Promettere:
+                    return RequisitiPromessa(azione);
+
                 case TipoAzione.Intimidire:
                 case TipoAzione.PunizioneEsemplare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
@@ -204,6 +237,18 @@ namespace Taito.Simulazione
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;
                 case TipoAzione.ParcoConIVicini:
                 case TipoAzione.ParcoAPagamento: ApriIlCantiere(isolato, chi); break;
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.AmbulatorioAPagamento:
+                case TipoAzione.ClinicaConIVicini:
+                case TipoAzione.ClinicaAPagamento:
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ScuolaAPagamento:
+                case TipoAzione.PostoDiPolizia: Costruisci(isolato, azione.Tipo, chi); break;
+                case TipoAzione.ChiudereEdificio:
+                case TipoAzione.RiaprireEdificio:
+                case TipoAzione.Demolire: Gestisci(azione, isolato); break;
+                case TipoAzione.CambiareQuota: CambiaQuota(isolato, (Quota)azione.Quanti, chi); break;
+                case TipoAzione.Promettere: Promette(chi); break;
             }
         }
 
@@ -233,7 +278,8 @@ namespace Taito.Simulazione
         }
 
         private bool VieneAllAssemblea(Abitante abitante, IdFazione chi) =>
-            abitante.Conosce(chi) && (abitante.Sostegno(chi) >= Parametri.SogliaSostegnoAssemblea || abitante.Socievolezza >= Parametri.SocievolezzaAlta);
+            abitante.Conosce(chi) && (abitante.Sostegno(chi) >= Parametri.SogliaSostegnoAssemblea
+                                      || abitante.Socievolezza >= SocievolezzaPerAssemblea(abitante.Isolato));
 
         /// <summary>V60: l'assemblea dell'attivista rivale in un isolato tuo apre un evento.</summary>
         private bool ConDilemma(IdFazione chi, Isolato isolato) =>
@@ -394,7 +440,7 @@ namespace Taito.Simulazione
             isolato.Ritira(perdente, SettimanaInCorso);
 
             foreach (Fazione fazione in _fazioni)
-                AggiungiSospetto(fazione, Parametri.SospettoScontro * MoltiplicatoreNotorieta(fazione.Id));
+                AggiungiSospetto(fazione, Parametri.SospettoScontro * MoltiplicatoreNotorieta(fazione.Id, isolato.Id));
             foreach (Abitante abitante in isolato.Abitanti)
                 foreach (Fazione fazione in _fazioni)
                     Varia(abitante, fazione.Id, Grandezza.Paura, Parametri.PauraScontro, Causa.Scontro);
@@ -423,7 +469,7 @@ namespace Taito.Simulazione
         {
             if (!PassaIlPizzo(Quartiere.Isolati[bersaglio.Isolato], chi, esito)) return;
 
-            double moltiplicatore = MoltiplicatoreNotorieta(chi); // la notorieta' di prima dell'azione
+            double moltiplicatore = MoltiplicatoreNotorieta(chi, bersaglio.Isolato); // la notorieta' di prima dell'azione
             bool seguiva = PosizioneDi(bersaglio).Segue(chi);
             bersaglio.Incontra(chi);
             Varia(bersaglio, chi, Grandezza.Paura, Parametri.PauraIntimidazione, Causa.Intimidire);
@@ -447,7 +493,7 @@ namespace Taito.Simulazione
             Isolato isolato = Quartiere.Isolati[bersaglio.Isolato];
             if (!PassaIlPizzo(isolato, chi, esito)) return;
 
-            double moltiplicatore = MoltiplicatoreNotorieta(chi);
+            double moltiplicatore = MoltiplicatoreNotorieta(chi, isolato.Id);
             bersaglio.Incontra(chi);
             bool contraccolpo = isolato.Coesione >= Parametri.SogliaContraccolpo;
             foreach (Abitante abitante in isolato.Abitanti)

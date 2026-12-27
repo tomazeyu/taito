@@ -13,10 +13,10 @@ namespace Taito.Simulazione.Tests
     {
         private const double Tolleranza = 1e-9;
 
-        private static ParametriSimulazione Accesa() => new ParametriSimulazione();
+        private static ParametriSimulazione Accesa() => Prova.SenzaParte3();
 
         /// <summary>Le regole di oggi con T36 spenta: le partite sono quelle del commit 2e6b741.</summary>
-        private static ParametriSimulazione Spenta() => new ParametriSimulazione { SiSegueChiConvinceDiPiu = false };
+        private static ParametriSimulazione Spenta() => Prova.SenzaParte3(new ParametriSimulazione { SiSegueChiConvinceDiPiu = false });
 
         private static Abitante A(Partita p, int id) => p.Quartiere.Abitanti[id];
 

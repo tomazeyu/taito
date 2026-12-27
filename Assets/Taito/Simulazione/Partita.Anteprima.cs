@@ -201,6 +201,7 @@ namespace Taito.Simulazione
             _azioni.AddRange(o._azioni);
             _voci.AddRange(o._voci);
             _vociDelParco.AddRange(o._vociDelParco);
+            CopiaLaParte3(o);
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;
             Esito = o.Esito;

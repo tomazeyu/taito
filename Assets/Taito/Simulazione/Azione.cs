@@ -24,7 +24,29 @@ namespace Taito.Simulazione
         ParcoConIVicini,
 
         /// <summary>Quartiere vivo: parco in un isolato tuo, pagato; molto denaro, poco tempo.</summary>
-        ParcoAPagamento
+        ParcoAPagamento,
+
+        // Parte 3: costruire. Il bersaglio e' l'isolato.
+        AmbulatorioConIVicini,
+        AmbulatorioAPagamento,
+        ClinicaConIVicini,
+        ClinicaAPagamento,
+        ScuolaConIVicini,
+        ScuolaAPagamento,
+        PostoDiPolizia,
+
+        /// <summary>Parte 3: Quanti e' il TipoEdificio. Chiudere e riaprire sono gratis e valgono dallo scatto.</summary>
+        ChiudereEdificio,
+        RiaprireEdificio,
+
+        /// <summary>Parte 3: Quanti e' il TipoEdificio (anche il parco).</summary>
+        Demolire,
+
+        /// <summary>Parte 3: Quanti e' la Quota nuova; gratis, vale dallo scatto.</summary>
+        CambiareQuota,
+
+        /// <summary>Parte 3: altre settimane per rispondere alla richiesta dell'isolato (una volta sola).</summary>
+        Promettere
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
@@ -82,5 +104,21 @@ namespace Taito.Simulazione
         public static Azione ParcoConIVicini(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoConIVicini, isolato);
 
         public static Azione ParcoAPagamento(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ParcoAPagamento, isolato);
+
+        public static Azione Costruisci(IdFazione chi, TipoAzione tipo, int isolato) => new Azione(chi, tipo, isolato);
+
+        public static Azione Chiudi(IdFazione chi, int isolato, TipoEdificio edificio) =>
+            new Azione(chi, TipoAzione.ChiudereEdificio, isolato, Quanti: (int)edificio);
+
+        public static Azione Riapri(IdFazione chi, int isolato, TipoEdificio edificio) =>
+            new Azione(chi, TipoAzione.RiaprireEdificio, isolato, Quanti: (int)edificio);
+
+        public static Azione Demolisci(IdFazione chi, int isolato, TipoEdificio edificio) =>
+            new Azione(chi, TipoAzione.Demolire, isolato, Quanti: (int)edificio);
+
+        public static Azione CambiaQuota(IdFazione chi, int isolato, Quota quota) =>
+            new Azione(chi, TipoAzione.CambiareQuota, isolato, Quanti: (int)quota);
+
+        public static Azione Prometti(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.Promettere, isolato);
     }
 }

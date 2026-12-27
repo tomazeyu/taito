@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
@@ -34,12 +35,29 @@ namespace Taito.Simulazione.Tests
             return parametri;
         }
 
-        internal static readonly string[] Spente =
+        /// <summary>Parte 3: costruire, quota e richieste. Spente, la partita e' quella della parte 2.</summary>
+        internal static readonly string[] NovitaDellaParte3 =
+        {
+            nameof(ParametriSimulazione.AmbulatorioPossibile), nameof(ParametriSimulazione.ClinicaPossibile),
+            nameof(ParametriSimulazione.ScuolaPossibile), nameof(ParametriSimulazione.PoliziaPossibile),
+            nameof(ParametriSimulazione.QuotaPossibile), nameof(ParametriSimulazione.RichiestePossibili)
+        };
+
+        internal static readonly string[] Spente = new[]
         {
             nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
             nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
             nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu)
-        };
+        }.Concat(NovitaDellaParte3).ToArray();
+
+        /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 3 spente.</summary>
+        internal static ParametriSimulazione SenzaParte3(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDellaParte3)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
 
         /// <summary>Come <see cref="Vuota"/>, con altri Parametri.</summary>
         internal static Partita VuotaCon(ParametriSimulazione parametri, TipoRivale rivale = TipoRivale.BandaDelMercato, int durata = 52,

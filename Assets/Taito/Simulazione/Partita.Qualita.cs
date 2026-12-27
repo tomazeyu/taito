@@ -46,7 +46,8 @@ namespace Taito.Simulazione
 
         /// <summary>Dove va la salute: base + ambiente e ricchezza pesati.</summary>
         public double FondoSalute(Isolato isolato) =>
-            Entro100(Parametri.SaluteBase + Parametri.SalutePerAmbiente * isolato.Ambiente + Parametri.SalutePerRicchezza * isolato.Ricchezza);
+            Entro100(Parametri.SaluteBase + Parametri.SalutePerAmbiente * isolato.Ambiente + Parametri.SalutePerRicchezza * isolato.Ricchezza
+                     + AiutoSalute(isolato.Id));
 
         /// <summary>
         /// Se lo scatto cominciasse adesso, almeno una persona pagherebbe il pizzo a chi tiene l'isolato: allora la ricchezza
@@ -241,6 +242,7 @@ namespace Taito.Simulazione
                 return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
             if (isolato.ParcoProntoDa != 0) return MotivoRifiuto.ParcoGiaPresente;
+            if (Parametri.Costruire && LottiLiberi(isolato) <= 0) return MotivoRifiuto.LottiPieni;
             if (azione.Tipo == TipoAzione.ParcoConIVicini && SeguaciNellIsolato(isolato, azione.Chi) < Parametri.SeguaciParcoVicini)
                 return MotivoRifiuto.SeguaciInsufficienti;
             return MotivoRifiuto.Nessuno;
@@ -259,6 +261,7 @@ namespace Taito.Simulazione
         {
             isolato.ParcoProntoDa = SettimanaInCorso + Parametri.SettimaneParco;
             isolato.ParcoDi = chi;
+            Esaudisci(chi, isolato, VoceRichiesta.Parco, -1);
         }
     }
 }

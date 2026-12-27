@@ -131,7 +131,7 @@ namespace Taito.Gioco
                 case TipoAzione.Congedare: return "Congedare un uomo";
                 case TipoAzione.ParcoConIVicini: return "Parco con i vicini";
                 case TipoAzione.ParcoAPagamento: return "Parco a pagamento";
-                default: return tipo.ToString();
+                default: return NomeCostruire(tipo) ?? tipo.ToString();
             }
         }
 
@@ -297,7 +297,7 @@ namespace Taito.Gioco
                 case TipoAzione.ParcoAPagamento:
                     return $"Tra {p.SettimaneParco} settimane un parco: ambiente +{Numero(p.AmbienteParco)} qui, +{Numero(p.AmbienteParcoVicino)} negli isolati confinanti.";
                 default:
-                    return "";
+                    return EffettoCostruire(tipo, p);
             }
         }
 
@@ -366,8 +366,9 @@ namespace Taito.Gioco
                 case MotivoRifiuto.NessunEvento: return "Non c'è nessun evento.";
                 case MotivoRifiuto.SceltaNonDisponibile: return "Questa scelta adesso non si può fare.";
                 case MotivoRifiuto.ParcoGiaPresente: return "Qui c'è già un parco, o un cantiere.";
-                case MotivoRifiuto.SeguaciInsufficienti: return $"Servono almeno {p.SeguaciParcoVicini} persone dell'isolato che ti seguono.";
-                default: return motivo.ToString();
+                case MotivoRifiuto.SeguaciInsufficienti:
+                    return $"Servono almeno {(EdificioDaCostruire(tipo) ? p.SeguaciEdificioVicini : p.SeguaciParcoVicini)} persone dell'isolato che ti seguono.";
+                default: return RifiutoCostruire(motivo, p) ?? motivo.ToString();
             }
         }
 
@@ -413,7 +414,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.Screditare: return "voci messe in giro";
                 case Simulazione.Causa.Merito: return "come va l'isolato";
                 case Simulazione.Causa.VoceDelParco: return "la voce di un parco qui vicino";
-                default: return causa.ToString();
+                default: return CausaCostruire(causa) ?? causa.ToString();
             }
         }
 
@@ -592,7 +593,7 @@ namespace Taito.Gioco
                         "Quando gli stipendi si mangiano le entrate, o i crediti non bastano per tutti: un uomo non pagato se ne va da solo e può passare al rivale.",
                         "Non rende crediti; un uomo in un isolato va prima ritirato.");
                 default:
-                    return new VoceGuida("", "", "");
+                    return GuidaCostruire(tipo, p);
             }
         }
 
@@ -809,7 +810,8 @@ namespace Taito.Gioco
                 case TipoAzione.ChiedereIlPizzo: return "Il pizzo si chiede solo dove comandi tu.";
                 case TipoAzione.ParcoConIVicini:
                 case TipoAzione.ParcoAPagamento: return "Il parco si fa solo in un isolato tuo.";
-                default: return "Si può fare solo in un isolato tuo.";
+                case TipoAzione.CambiareQuota: return "La quota si sceglie solo negli isolati tuoi.";
+                default: return EdificioDaCostruire(tipo) ? "Si costruisce solo in un isolato tuo." : "Si può fare solo in un isolato tuo.";
             }
         }
 

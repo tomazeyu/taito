@@ -88,6 +88,17 @@ namespace Taito.Gioco
             TipoAzione.PunizioneEsemplare, TipoAzione.ComprareIlSilenzio, TipoAzione.FareUnFavore
         };
 
+        /// <summary>
+        /// Parte 3 (T39): non stanno nella barra. Gli edifici nel menu dei lotti; chiudere, riaprire, demolire e
+        /// ingrandire nel menu dell'edificio; quota e promessa nella scheda dell'isolato.
+        /// </summary>
+        public static readonly TipoAzione[] Costruire =
+        {
+            TipoAzione.AmbulatorioConIVicini, TipoAzione.AmbulatorioAPagamento, TipoAzione.ClinicaConIVicini, TipoAzione.ClinicaAPagamento,
+            TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, TipoAzione.PostoDiPolizia,
+            TipoAzione.ChiudereEdificio, TipoAzione.RiaprireEdificio, TipoAzione.Demolire, TipoAzione.CambiareQuota, TipoAzione.Promettere
+        };
+
         /// <summary>I due parchi (T35): nella barra in un gruppo a parte, senza tasto.</summary>
         public static readonly TipoAzione[] Parchi = { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento };
 

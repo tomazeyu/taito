@@ -14,6 +14,7 @@ namespace Taito.Simulazione
                 throw new InvalidOperationException("Prima si sceglie che cosa fare per l'evento.");
 
             // Durante lo scatto Settimana vale ancora quella di prima: si chiude la SettimanaInCorso.
+            QuoteInVigore();
             Posizione[] inizio = Posizioni();
 
             // Quartiere vivo: il giudizio guarda chi tiene l'isolato e la qualita' di inizio scatto.
@@ -25,9 +26,11 @@ namespace Taito.Simulazione
             Passaparola(inizio);
             DiffondiSostegno(inizio);
             CalaPaura();
+            PauraDellaPolizia();
             PresidioEPizzo(inizio);
             Giudizio(tenuti, meriti);
             VoceDelParco(tenuti, meriti);
+            QuoteLimitiEScuola(tenuti);
             int[] contributi = { Contributi(IdFazione.Giocatore, inizio), Contributi(IdFazione.Rivale, inizio) };
             ControllaArrestoDelRivale();
             AssestaRancore(inizio, tenuti, meriti);
@@ -40,8 +43,12 @@ namespace Taito.Simulazione
             Stipendi(contributi);
             Ricarica();
             AssestaLaQualita(pizzoPagato);
+            ContaLeSettimaneAperte();
+            AggiornaLeRichieste();
+            Mantenimento();
             Settimana++;
             AggiornaAmbienti();
+            Inaugurazioni();
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
             if (Esito != EsitoPartita.InCorso) return;
 
@@ -170,13 +177,14 @@ namespace Taito.Simulazione
                     bool presidiato = isolato.Uomini(fazione.Id) > 0;
                     double pizzo = Parametri.FondoRancorePizzo
                         * (1 - Parametri.RiduzioneRancoreRicchezza * isolato.Ricchezza / 100.0); // V19
+                    double daQuota = FondoRancoreDellaQuota(isolato, fazione.Id, tenuti); // parte 3
 
                     foreach (Abitante abitante in isolato.Abitanti)
                     {
                         Posizione posizione = inizio[abitante.Id];
                         double daPresidio = presidiato && posizione.SiPiega(fazione.Id) ? Parametri.FondoRancorePresidio : 0;
                         double daPizzo = PagaIlPizzo(isolato, fazione.Id, posizione) ? pizzo : 0;
-                        double fondo = daPresidio + daPizzo;
+                        double fondo = daQuota > 0 ? daPresidio + daPizzo + daQuota : daPresidio + daPizzo;
                         double passo = (fondo - abitante.Rancore(fazione.Id)) * Parametri.QuotaRancoreASettimana;
 
                         if (passo < 0)
@@ -188,6 +196,7 @@ namespace Taito.Simulazione
                             // Se sale, ogni causa prende la sua parte del fondo.
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPresidio / fondo, Causa.Presidio);
                             Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daPizzo / fondo, Causa.Pizzo);
+                            if (daQuota > 0) Varia(abitante, fazione.Id, Grandezza.Rancore, passo * daQuota / fondo, Causa.Quota);
                         }
 
                         // Quartiere vivo: il merito sposta il fondo verso chi tiene l'isolato (mai sotto 0), con la sua causa.
@@ -218,7 +227,7 @@ namespace Taito.Simulazione
                 foreach (Abitante abitante in isolato.Abitanti)
                     Varia(abitante, id, Grandezza.Paura, -abitante.Paura(id), Causa.Rivolta);
                 isolato.ImpostaUomini(id, 0);
-                isolato.PassaA(null);
+                isolato.PassaA(null, SettimanaInCorso);
                 isolato.ChiudiA(id, SettimanaInCorso + Parametri.DurataRivolta);
 
                 if (isolato.Id != Fazione(id).IsolatoDiPartenza) continue;
@@ -253,7 +262,7 @@ namespace Taito.Simulazione
                         nuovo = fazione.Id;
                 }
 
-                isolato.PassaA(nuovo);
+                isolato.PassaA(nuovo, SettimanaInCorso);
             }
         }
 
@@ -356,7 +365,7 @@ namespace Taito.Simulazione
             foreach (Isolato isolato in Quartiere.Isolati)
             {
                 isolato.ImpostaUomini(fazione.Id, 0);
-                if (isolato.TenutoDa == fazione.Id) isolato.PassaA(null);
+                if (isolato.TenutoDa == fazione.Id) isolato.PassaA(null, SettimanaInCorso);
             }
         }
 

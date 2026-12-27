@@ -44,7 +44,41 @@ namespace Taito.Simulazione.Tests
         /// Quartiere vivo, variante A: AttivistaFurboConParchi che costruisce solo nei suoi isolati che confinano con
         /// almeno uno non suo.
         /// </summary>
-        AttivistaParchiAlConfine
+        AttivistaParchiAlConfine,
+
+        /// <summary>
+        /// Parte 3: AttivistaFurboConParchi che costruisce. Dopo il parco risponde alla richiesta dei suoi abitanti (a
+        /// pagamento se i crediti bastano, se no con i vicini; promette se non ce la fa) e apre un edificio alla volta dove serve di piu'
+        /// (salute o coesione sotto 60, paura della banda da 30 in su: la piu' lontana), tenendo da parte 40 crediti.
+        /// </summary>
+        AttivistaCostruttore,
+
+        /// <summary>
+        /// Parte 3: BandaFurbaConParchi che costruisce a pagamento, con i crediti oltre la sua riserva: risponde alle
+        /// richieste e apre ambulatorio, clinica o scuola dove servono di piu' (la polizia no: le toglie paura).
+        /// </summary>
+        BandaCostruttrice,
+
+        /// <summary>Parte 3: AttivistaCostruttore con la quota sempre alta nei suoi isolati.</summary>
+        AttivistaQuotaAlta,
+
+        /// <summary>Parte 3: AttivistaCostruttore con la quota sempre nessuna.</summary>
+        AttivistaQuotaNessuna,
+
+        /// <summary>
+        /// Parte 3: AttivistaCostruttore che cambia la quota: nessuna dove l'isolato e' in bilico, alta dove e' saldo e i
+        /// crediti sono pochi, se no normale.
+        /// </summary>
+        AttivistaQuotaVariabile,
+
+        /// <summary>Parte 3: BandaCostruttrice con la quota sempre alta.</summary>
+        BandaQuotaAlta,
+
+        /// <summary>Parte 3: BandaCostruttrice con la quota sempre nessuna.</summary>
+        BandaQuotaNessuna,
+
+        /// <summary>Parte 3: BandaCostruttrice che cambia la quota come AttivistaQuotaVariabile.</summary>
+        BandaQuotaVariabile
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -218,6 +252,24 @@ namespace Taito.Simulazione.Tests
                 case Copione.BandaFurbaConParchi:
                     BandaPrudente(p, PerCoesione(bersagli, false), furba: true, conParchi: true);
                     break;
+                case Copione.AttivistaCostruttore:
+                case Copione.AttivistaQuotaAlta:
+                case Copione.AttivistaQuotaNessuna:
+                case Copione.AttivistaQuotaVariabile:
+                    Denuncia(p);
+                    Difesa(p, bersagli);
+                    ParcoConIVicini(p);
+                    Quote(p, copione);
+                    Costruisce(p, attivista: true);
+                    Attivista(p, PerCoesione(bersagli, true), true);
+                    break;
+                case Copione.BandaCostruttrice:
+                case Copione.BandaQuotaAlta:
+                case Copione.BandaQuotaNessuna:
+                case Copione.BandaQuotaVariabile:
+                    Quote(p, copione);
+                    BandaPrudente(p, PerCoesione(bersagli, false), furba: true, conParchi: true, costruisce: true);
+                    break;
                 case Copione.Misto:
                     // Banda dove la coesione e' bassa, attivista dove e' alta.
                     List<Isolato> ordine = PerCoesione(bersagli, !bersagli.Any(b => b.Id != 0 && b.Coesione < 50));
@@ -311,7 +363,7 @@ namespace Taito.Simulazione.Tests
         /// B6 a sospetto 50; pizzo e un uomo dove tiene; favori dove il rancore si avvicina alla soglia (§4.2, priorita' 2);
         /// recluta tenendo da parte B6 e due settimane di stipendi; gli altri uomini sul bersaglio; B3 solo con sospetto sotto 40.
         /// </summary>
-        private static void BandaPrudente(Partita p, List<Isolato> bersagli, bool furba = false, bool conParchi = false)
+        private static void BandaPrudente(Partita p, List<Isolato> bersagli, bool furba = false, bool conParchi = false, bool costruisce = false)
         {
             Fazione io = p.Fazione(Io);
             ParametriSimulazione par = p.Parametri;
@@ -332,6 +384,7 @@ namespace Taito.Simulazione.Tests
 
             if (conParchi && io.Denaro >= par.CostoParcoPagato + par.CostoSilenzio + par.StipendioUomo * p.UominiTotali(Io))
                 UnParco(p, TipoAzione.ParcoAPagamento);
+            if (costruisce) Costruisce(p, attivista: false, riserva: par.CostoSilenzio + par.StipendioUomo * p.UominiTotali(Io));
 
             // La prudente tiene da parte una B6 e due settimane di stipendi, la furba una settimana sola.
             int settimaneStipendi = furba ? 1 : 2;
@@ -377,6 +430,97 @@ namespace Taito.Simulazione.Tests
         }
 
         private static void ParcoConIVicini(Partita p) => UnParco(p, TipoAzione.ParcoConIVicini);
+
+        /// <summary>Parte 3: la quota nei tuoi isolati secondo il copione (normale per gli altri copioni).</summary>
+        private static void Quote(Partita p, Copione copione)
+        {
+            foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io))
+            {
+                Quota quota;
+                switch (copione)
+                {
+                    case Copione.AttivistaQuotaAlta:
+                    case Copione.BandaQuotaAlta: quota = Quota.Alta; break;
+                    case Copione.AttivistaQuotaNessuna:
+                    case Copione.BandaQuotaNessuna: quota = Quota.Nessuna; break;
+                    case Copione.AttivistaQuotaVariabile:
+                    case Copione.BandaQuotaVariabile:
+                        int con = b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Io));
+                        bool inBilico = con * 100 < 70 * b.Abitanti.Count || b.Uomini(Lui) > 0;
+                        quota = inBilico ? Quota.Nessuna : p.Fazione(Io).Denaro < 60 ? Quota.Alta : Quota.Normale;
+                        break;
+                    default: return;
+                }
+
+                var azione = Azione.CambiaQuota(Io, b.Id, quota);
+                if (p.PuoFare(azione) == MotivoRifiuto.Nessuno) p.Esegui(azione);
+            }
+        }
+
+        /// <summary>
+        /// Parte 3: risponde alla richiesta, poi un edificio alla volta dove serve di piu'. L'attivista con i vicini se
+        /// puo', la banda a pagamento; dopo aver pagato restano almeno <paramref name="riserva"/> crediti (40 se non detto).
+        /// </summary>
+        private static void Costruisce(Partita p, bool attivista, int? riserva = null)
+        {
+            if (!p.Parametri.Costruire && !p.Parametri.RichiestePossibili) return;
+            int tiene = riserva ?? 40;
+            Fazione io = p.Fazione(Io);
+            int settimana = p.SettimanaInCorso;
+
+            bool Prova(Azione azione)
+            {
+                if (p.PuoFare(azione) != MotivoRifiuto.Nessuno || io.Denaro - p.CostoDi(azione.Tipo).Denaro < tiene) return false;
+                return p.Esegui(azione).Fatta;
+            }
+
+            // L'attivista paga se i crediti bastano (una mezza giornata invece di sei), se no con i vicini; la banda paga.
+            bool Edificio(TipoAzione vicini, TipoAzione pagato, int isolato) =>
+                Prova(Azione.Costruisci(Io, pagato, isolato)) || (attivista && Prova(Azione.Costruisci(Io, vicini, isolato)));
+
+            Richiesta richiesta = p.RichiestaAperta(Io);
+            if (richiesta != null)
+            {
+                int dove = richiesta.Isolato;
+                bool fatta;
+                switch (richiesta.Voce)
+                {
+                    case VoceRichiesta.Ambulatorio: fatta = Edificio(TipoAzione.AmbulatorioConIVicini, TipoAzione.AmbulatorioAPagamento, dove); break;
+                    case VoceRichiesta.Clinica: fatta = Edificio(TipoAzione.ClinicaConIVicini, TipoAzione.ClinicaAPagamento, dove); break;
+                    case VoceRichiesta.Scuola: fatta = Edificio(TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, dove); break;
+                    case VoceRichiesta.Parco:
+                        fatta = Prova(Azione.ParcoAPagamento(Io, dove)) || (attivista && Prova(Azione.ParcoConIVicini(Io, dove))); break;
+                    case VoceRichiesta.Polizia: fatta = Prova(Azione.Costruisci(Io, TipoAzione.PostoDiPolizia, dove)); break;
+                    default: fatta = Prova(Azione.CambiaQuota(Io, dove, Quota.Normale)); break;
+                }
+
+                if (!fatta && richiesta.Scadenza - settimana <= 1) Prova(Azione.Prometti(Io, dove));
+            }
+
+            bool cantiere = p.Quartiere.Isolati.Any(b => b.Edifici.Any(e =>
+                (e.Di == Io && !e.Pronto(settimana)) || (e.ClinicaDi == Io && e.ClinicaInCantiere(settimana))));
+            if (cantiere || !p.Parametri.Costruire) return;
+
+            // Dove serve di piu': la voce piu' lontana dalla soglia (60 per l'attivista, che ha piu' crediti; per la banda
+            // quella delle richieste).
+            double soglia = attivista ? 60 : p.Parametri.SogliaRichiesta;
+            var candidati = new List<(double Bisogno, TipoAzione Vicini, TipoAzione Pagato, int Isolato)>();
+            foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).OrderBy(b => b.Id))
+            {
+                Edificio ambulatorio = b.Edificio(TipoEdificio.Ambulatorio);
+                if (ambulatorio == null)
+                    candidati.Add((soglia - b.Salute, TipoAzione.AmbulatorioConIVicini, TipoAzione.AmbulatorioAPagamento, b.Id));
+                else if (ambulatorio.ClinicaProntaDa == 0)
+                    candidati.Add((soglia - b.Salute, TipoAzione.ClinicaConIVicini, TipoAzione.ClinicaAPagamento, b.Id));
+                if (b.Edificio(TipoEdificio.Scuola) == null)
+                    candidati.Add((soglia - b.Coesione, TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, b.Id));
+                if (attivista && p.Rivale == TipoRivale.BandaDelMercato)
+                    candidati.Add((p.PauraMedia(b, Lui) - p.Parametri.PauraRichiestaPolizia, TipoAzione.PostoDiPolizia, TipoAzione.PostoDiPolizia, b.Id));
+            }
+
+            foreach (var c in candidati.Where(c => c.Bisogno > 0).OrderByDescending(c => c.Bisogno))
+                if (Edificio(c.Vicini, c.Pagato, c.Isolato)) return;
+        }
 
         /// <summary>Un cantiere alla volta: il primo isolato tuo senza parco, dalla qualita' piu' bassa, dove si puo' fare.</summary>
         private static void UnParco(Partita p, TipoAzione tipo, bool soloAlConfine = false)

@@ -70,7 +70,19 @@ namespace Taito.Simulazione
         Merito,
 
         /// <summary>Quartiere vivo, variante A: la voce del parco di un isolato vicino.</summary>
-        VoceDelParco
+        VoceDelParco,
+
+        /// <summary>Parte 3: la quota per la cassa comune (nessuna: sostegno; alta: limite e fondo del rancore).</summary>
+        Quota,
+
+        /// <summary>Parte 3: una richiesta degli abitanti esaudita, ignorata o promessa e mancata (e il suo limite).</summary>
+        Richiesta,
+
+        /// <summary>Parte 3: un edificio o un parco demolito.</summary>
+        Demolire,
+
+        /// <summary>Parte 3: il posto di polizia aperto.</summary>
+        Polizia
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

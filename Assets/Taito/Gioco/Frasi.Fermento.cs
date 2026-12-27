@@ -216,7 +216,7 @@ namespace Taito.Gioco
         {
             var righe = new List<string>();
             if (p.AttivitaPossibili || p.PrestitiPossibili)
-                righe.Add("La barra delle azioni ha quattro gruppi: Persone, Isolato, Affari, Uomini. Quelle che servono meno stanno in «···», che le spiega; le azioni possibili le trovi anche nella scheda della persona o dell'isolato, sotto «Fai subito».");
+                righe.Add("La barra delle azioni ha quattro gruppi: Persone, Isolato, Affari, Uomini, con tutte le azioni sempre nello stesso posto: passa sopra un'icona per nome, tasto, costo, effetto e rischio (spenta, perché e che cosa serve); clic destro per la guida. Le azioni possibili le trovi anche nella scheda della persona o dell'isolato, sotto «Fai subito».");
             if (p.CaselleEPiccoli)
                 righe.Add($"Un edificio piccolo costa la metà (crediti, tempo, settimane, mantenimento) e fa metà effetto. Si amplia in intero pagando l'altra metà, se la casella accanto è libera. Esaudisce una richiesta a metà (+{Numero(p.SostegnoRichiestaPiccolo)} qui, +{Numero(p.SostegnoRichiestaPiccoloVicini)} accanto).");
             if (p.DemolireConMacerie)
@@ -234,7 +234,7 @@ namespace Taito.Gioco
             if (p.Bancarotta)
                 righe.Add($"Bancarotta: con un'attività o un prestito, se per {p.SettimaneBancarotta} settimane di fila non paghi le uscite fisse hai perso. Il bilancio lo dice dalla prima settimana.");
             if (p.PrestitiPossibili)
-                righe.Add($"Prestiti (Affari, «···»): banca {p.RateBanca} rate da {p.RataBanca}, strozzino {p.RateStrozzino} rate da {p.RataStrozzino}. Uno per volta.");
+                righe.Add($"Prestiti (Affari, banca e strozzino): banca {p.RateBanca} rate da {p.RataBanca}, strozzino {p.RateStrozzino} rate da {p.RataStrozzino}. Uno per volta.");
             return righe;
         }
 
@@ -253,10 +253,6 @@ namespace Taito.Gioco
                 righe.Add("Grembiule blu scuro: lavora per te (marrone: per il rivale). Borsa blu scura: è tuo cliente. Insegna rosa sopra la testa: gestisce un negozio.");
             return righe;
         }
-
-        /// <summary>Il testo del pulsante "altro": che cosa c'e' dentro.</summary>
-        public static string SpiegaAltro(IReadOnlyList<TipoAzione> altro) =>
-            $"Altre azioni: {string.Join(", ", altro.Select(t => Minuscola(NomeBreve(t))))}. Si usano da qui, o dalla scheda della persona o dell'isolato.";
 
         private static string Settimane(int n) => n == 1 ? "1 settimana" : $"{n} settimane";
 

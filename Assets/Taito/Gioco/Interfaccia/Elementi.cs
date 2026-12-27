@@ -87,15 +87,21 @@ namespace Taito.Gioco
             string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita.Parametri)}";
             // T28: quanto renderebbe il pizzo qui, adesso.
             if (tipo == TipoAzione.ChiedereIlPizzo && bersaglio.HasValue) testo += "\n" + Frasi.PizzoQui(partita, bersaglio.Value);
+            string rischio = RischioDi(tipo, partita);
+            return rischio.Length > 0 ? $"{testo}\nRischio: {rischio}" : testo;
+        }
+
+        /// <summary>Il rischio di un'azione; per reclutare (T28) anche il saldo di prima e di dopo. Vuoto se non ce n'e'.</summary>
+        public static string RischioDi(TipoAzione tipo, Partita partita)
+        {
             string rischio = Frasi.Rischio(tipo, partita.Parametri, partita.Rivale);
-            // T28: prima di reclutare, il saldo di prima e di dopo.
             if (tipo == TipoAzione.Reclutare)
             {
                 string saldo = Frasi.SaldoConUominiInPiu(partita, 1, partita.CostoDi(tipo).Denaro, out bool attenzione);
-                if (saldo.Length > 0) rischio += " " + (attenzione ? "Attenzione: " + Frasi.Minuscola(saldo) : saldo);
+                if (saldo.Length > 0) rischio += (rischio.Length > 0 ? " " : "") + (attenzione ? "Attenzione: " + Frasi.Minuscola(saldo) : saldo);
             }
 
-            return rischio.Length > 0 ? $"{testo}\nRischio: {rischio}" : testo;
+            return rischio;
         }
 
         /// <summary>

@@ -40,10 +40,25 @@ namespace Taito.Gioco
             radice.localPosition = CentroIsolato(isolato);
             foreach (AspettoIsolato.Pezzo pezzo in AspettoIsolato.Pezzi(stato))
             {
-                Renderer r = Crea(PrimitiveType.Cube, "pezzo", _materialeParchi, radice, false);
+                PrimitiveType tipo = pezzo.Forma == FormaAspetto.Palla ? PrimitiveType.Sphere
+                    : pezzo.Forma == FormaAspetto.Sdraiato ? PrimitiveType.Cylinder : PrimitiveType.Cube;
+                Renderer r = Crea(tipo, "pezzo", _materialeParchi, radice, false);
                 float alto = pezzo.Cima - pezzo.Base;
                 r.transform.localPosition = new Vector3(pezzo.X, (pezzo.Base + pezzo.Cima) / 2f, pezzo.Z);
-                r.transform.localScale = new Vector3(pezzo.Largo, alto, pezzo.Profondo);
+                if (pezzo.Forma != FormaAspetto.Sdraiato) r.transform.localScale = new Vector3(pezzo.Largo, alto, pezzo.Profondo);
+                else if (pezzo.Largo >= pezzo.Profondo)
+                {
+                    // Il cilindro di Unity e' alto 2 lungo y: sdraiato lungo x (asse y -> x).
+                    r.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    r.transform.localScale = new Vector3(alto, pezzo.Largo / 2f, pezzo.Profondo);
+                }
+                else
+                {
+                    // Sdraiato lungo z (asse y -> z).
+                    r.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    r.transform.localScale = new Vector3(pezzo.Largo, pezzo.Profondo / 2f, alto);
+                }
+
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 Colora(r, Esadecimale(pezzo.Colore));
             }

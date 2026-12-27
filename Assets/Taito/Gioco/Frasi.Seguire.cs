@@ -57,7 +57,7 @@ namespace Taito.Gioco
                 case IdObiettivo.Assumere:
                     return new Obiettivo(id, "Assumi qualcuno.",
                         "Chi lavora per te sta con te anche se non ti segue ancora.",
-                        "Clic su una persona dell'isolato della tua attività: nella scheda, «Assumere» (o barra in basso, Persone, «altro»).", TipoAzione.Assumere);
+                        "Clic su una persona dell'isolato della tua attività: nella scheda, «Assumere» (o barra in basso, Persone).", TipoAzione.Assumere);
                 case IdObiettivo.Grafici:
                     return new Obiettivo(id, "Guarda i grafici.",
                         "Isolati, crediti, sostegno e persone con te, settimana per settimana, tuoi e del rivale.",

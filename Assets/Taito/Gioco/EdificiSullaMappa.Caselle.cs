@@ -200,10 +200,12 @@ namespace Taito.Gioco
             for (int i = 0; i < denti; i++)
             {
                 float z0 = davanti + passo * i;
+                // I gradini finiscono dove comincia il vetro: niente due facce alla stessa quota una sull'altra (sfarfallavano).
+                float tetto = passo - 0.02f;
                 for (int g = 0; g < 3; g++)
                 {
-                    float z = z0 + passo * g / 3f;
-                    pezzi.Add(new Pezzo(0f, z + passo / 6f, largo, passo / 3f, alto, alto + 0.03f * (g + 1), TettoOfficina));
+                    float z = z0 + tetto * g / 3f;
+                    pezzi.Add(new Pezzo(0f, z + tetto / 6f, largo, tetto / 3f, alto, alto + 0.03f * (g + 1), TettoOfficina));
                 }
 
                 pezzi.Add(new Pezzo(0f, z0 + passo - 0.01f, largo, 0.02f, alto, alto + 0.09f, Lucernario));

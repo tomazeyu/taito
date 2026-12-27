@@ -54,6 +54,7 @@ namespace Taito.Gioco
             Isolato b = p.Quartiere.Isolati[id];
 
             righe.Add(("Qualità", $"{QualitaIntera(b.Qualita)}: media di ambiente, ricchezza e salute"));
+            righe.Add(("Aspetto", AspettoDellIsolato(p, id))); // T48
 
             var perche = new List<string>();
             if (b.Parco(p.SettimanaInCorso) == StatoParco.Pronto) perche.Add($"parco +{Numero(par.AmbienteParco)}");

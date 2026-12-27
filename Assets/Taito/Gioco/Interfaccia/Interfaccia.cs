@@ -45,6 +45,11 @@ namespace Taito.Gioco
         private Menu _menu;
         private Targa[] _targhe;
 
+        /// <summary>T48: la colonna di destra che si apre e si chiude.</summary>
+        private PannelloDestro _pannello;
+        private VisualElement _sinistra;
+        private string _schedaDisegnata;
+
         /// <summary>T35: i cartellini dei cantieri. Parte 1: la striscia delle viste e quello che disegnano sulla mappa.</summary>
         private Label[] _cartellini;
         private StrisciaViste _viste;
@@ -105,6 +110,8 @@ namespace Taito.Gioco
             VisualElement sopra = radice.Q("sopra");
 
             _suggerimento = new Suggerimento(sopra);
+            _pannello = new PannelloDestro(_destra, radice.Q("corpo"), _suggerimento) { Cambiato = RidisegnaOra };
+            _sinistra = radice.Q("sinistra");
             _riquadro = new RiquadroMappa(sopra);
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
@@ -142,23 +149,25 @@ namespace Taito.Gioco
             _selezione.EscPrima = () =>
             {
                 if (_grafici.Chiudi()) return true;
-                if (_azioni.ChiudiAltro()) return true;
                 if (!_menuLotto.Aperta) return false;
                 _menuLotto.Chiudi();
                 RidisegnaOra();
                 return true;
             };
             // T33: tutto schermo o finestra, accanto alla guida.
-            Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo");
+            Button schermo = Pulsante("", () => _avvio.Schermo.Cambia(), "velocita", "pulsante-schermo", "pulsante-icona");
             schermo.Add(new IconaSchermo(() => _avvio.Schermo.TuttoSchermo));
             _suggerimento.Collega(schermo, () => Frasi.PulsanteSchermo(_avvio.Schermo.TuttoSchermo, Schermo.Attivo));
             radice.Q("barra").Add(schermo);
-            Button esci = Pulsante(Frasi.PulsanteSalvaEdEsci, () => _avvio.SalvaEdEsci(), "velocita", "pulsante-esci"); // fermento 6d
-            _suggerimento.Collega(esci, () => Frasi.SpiegaSalvaEdEsci);
-            radice.Q("barra").Add(esci);
-            Button grafici = Pulsante(Frasi.PulsanteGrafici, _grafici.ApriOChiudi, "velocita", "pulsante-grafici");
-            _suggerimento.Collega(grafici, () => Frasi.SpiegaGrafici);
+            // T48: grafici e salva ed esci con l'icona, come tutto schermo: le parole coprivano Notorieta' e Sospetto.
+            Button grafici = Pulsante("", _grafici.ApriOChiudi, "velocita", "pulsante-grafici", "pulsante-icona");
+            grafici.Add(new IconaBarra(IconaBarra.Disegno.Grafici));
+            _suggerimento.Collega(grafici, () => $"{Frasi.PulsanteGrafici} (F10)\n{Frasi.SpiegaGrafici}");
             radice.Q("barra").Add(grafici);
+            Button esci = Pulsante("", () => _avvio.SalvaEdEsci(), "velocita", "pulsante-esci", "pulsante-icona"); // fermento 6d
+            esci.Add(new IconaBarra(IconaBarra.Disegno.SalvaEdEsci));
+            _suggerimento.Collega(esci, () => $"{Frasi.PulsanteSalvaEdEsci}\n{Frasi.SpiegaSalvaEdEsci}");
+            radice.Q("barra").Add(esci);
             Button guida = Pulsante("?", _guida.ApriOChiudi, "velocita", "pulsante-guida");
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
@@ -181,6 +190,9 @@ namespace Taito.Gioco
             }
 
             _selezione.TargaSotto = TargaSotto;
+            // T48: la rotella sopra un pannello lo fa scorrere e non fa zoom sulla mappa.
+            Telecamera telecamera = Camera.main != null ? Camera.main.GetComponent<Telecamera>() : null;
+            if (telecamera != null) telecamera.SopraInterfaccia = SopraInterfaccia;
 
             _cartellini = new Label[Rete.NumeroIsolati * 2]; // parte 4: uno per lotto
             for (int id = 0; id < _cartellini.Length; id++)
@@ -217,6 +229,35 @@ namespace Taito.Gioco
                 if (_targhe[id].resolvedStyle.display != DisplayStyle.None && _targhe[id].worldBound.Contains(punto))
                     return id;
             return null;
+        }
+
+        /// <summary>T48: vero se sotto il punto dello schermo c'e' un elemento dell'interfaccia che riceve il mouse.</summary>
+        private bool SopraInterfaccia(Vector2 schermo)
+        {
+            IPanel pannello = _documento != null ? _documento.rootVisualElement?.panel : null;
+            if (pannello == null) return false;
+            Vector2 punto = RuntimePanelUtils.ScreenToPanel(pannello, new Vector2(schermo.x, Screen.height - schermo.y));
+            VisualElement sotto = pannello.Pick(punto);
+            return sotto != null && sotto != pannello.visualTree;
+        }
+
+        /// <summary>
+        /// T48: la telecamera disegna solo tra le colonne, cosi' il centro della mappa e' il centro dello spazio libero:
+        /// chiudendo o aprendo la colonna di destra l'isolato al centro resta al centro. Nel menu tutto lo schermo.
+        /// </summary>
+        private void SpazioDellaMappa()
+        {
+            if (_camera == null) return;
+            var spazio = new Rect(0f, 0f, 1f, 1f);
+            VisualElement radice = _documento.rootVisualElement;
+            float largo = radice.layout.width;
+            if (_avvio.Fase != FaseGioco.Menu && largo > 0f && !float.IsNaN(largo))
+            {
+                float da = _sinistra.worldBound.xMax / largo, a = _pannello.Colonna.worldBound.xMin / largo;
+                if (!float.IsNaN(da) && !float.IsNaN(a) && a > da + 0.2f) spazio = new Rect(da, 0f, a - da, 1f);
+            }
+
+            if (_camera.rect != spazio) _camera.rect = spazio;
         }
 
         private void OnDestroy()
@@ -259,6 +300,7 @@ namespace Taito.Gioco
 
         private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
         {
+            if (_avvio.Fase != FaseGioco.InPartita) return; // T48: niente sopra la finestra di fine partita
             foreach (Reazione reazione in reazioni) MostraReazione(reazione);
             _barra.Differenze(prima, _avvio.Partita, _reazioni);
         }
@@ -272,6 +314,7 @@ namespace Taito.Gioco
 
         private void NuoviArchi(System.Collections.Generic.List<Arco> archi, bool dopoLoScatto)
         {
+            if (_avvio.Fase != FaseGioco.InPartita) return; // T48
             _archi.Aggiungi(archi, dopoLoScatto, _avvio.Orologio?.Velocita ?? 1);
             Partita p = _avvio.Partita;
             if (!dopoLoScatto || p == null) return;
@@ -298,6 +341,16 @@ namespace Taito.Gioco
                 foreach (Targa targa in _targhe) Mostra(targa, !inMenu);
                 foreach (Label cartellino in _cartellini) Mostra(cartellino, false);
                 _menuLotto.Chiudi();
+                if (_fase == FaseGioco.Fine)
+                {
+                    // T48: a partita finita fumetti, archi e scritte spariscono prima che si apra la finestra.
+                    _reazioni.Svuota();
+                    _archi.Svuota();
+                    _riquadro.Nascondi();
+                    _anteprima.Mostra(null, null);
+                    _suggerimento.Chiudi();
+                }
+
                 if (inMenu) _mappa.MostraVista(Vista.Potere);
                 if (inMenu) _primaVoce.Dimentica();
                 if (inMenu)
@@ -316,6 +369,8 @@ namespace Taito.Gioco
             }
 
             _obiettivo.Aggiorna(_avvio.Partita, _avvio.Versione, _avvio.Fase == FaseGioco.InPartita);
+            if (_camera == null) _camera = Camera.main;
+            SpazioDellaMappa();
             if (_avvio.Fase == FaseGioco.Menu || _avvio.Partita == null) return;
             _obiettivo.Contesto.GraficiAperti = _grafici.MaiAperto;
             _azioni.Indicata = _obiettivo.Indica;
@@ -328,6 +383,7 @@ namespace Taito.Gioco
             RigaMano();
             Riquadro();
             MettiTarghe();
+            _obiettivo.EvitaTarghe(_riquadriTarghe);
             Qualita();
             _viste.Aggiorna(_avvio.Partita, _mappa.Vista, _selezione.Mano.Tipo.HasValue);
             _strato.Aggiorna(_avvio.Partita, _avvio.Versione, _mappa.Vista, _selezione.Abitante, _selezione.Isolato, _mappa, _camera,
@@ -384,6 +440,7 @@ namespace Taito.Gioco
             if (vista.HasValue) ScegliVista(vista.Value);
             if (tastiera.f9Key.wasPressedThisFrame) ApriBilancio();
             if (tastiera.f10Key.wasPressedThisFrame) _grafici.ApriOChiudi(); // fermento 6c
+            if (tastiera.lKey.wasPressedThisFrame) _pannello.ApriOChiudi(); // T48
         }
 
         private void ApriBilancio()
@@ -425,30 +482,51 @@ namespace Taito.Gioco
 
         private void Scheda(Partita p)
         {
+            // T48: chiusa la colonna, la scheda di una selezione sta sopra la mappa; si ricorda dove si era scorsi.
+            bool selezione = _menuLotto.Aperta || _selezione.Abitante.HasValue || _selezione.Isolato.HasValue;
+            _pannello.ConSelezione(selezione);
+            VisualElement destra = _pannello.Contenuto;
+            string chi = _menuLotto.Aperta ? $"lotto{_menuLotto.Isolato}.{_menuLotto.Lotto}"
+                : _selezione.Abitante.HasValue ? $"persona{_selezione.Abitante}"
+                : _selezione.Isolato.HasValue ? $"isolato{_selezione.Isolato}" : "quartiere";
+            ScrollView prima = destra.Q<ScrollView>(className: "scheda-scorre");
+            Vector2 scorso = prima != null && chi == _schedaDisegnata ? prima.scrollOffset : Vector2.zero;
+            _schedaDisegnata = chi;
+
             if (_menuLotto.Aperta)
             {
-                _menuLotto.Ridisegna(_destra, p);
+                _menuLotto.Ridisegna(destra, p);
             }
             else if (_selezione.Abitante.HasValue)
             {
-                SchedaAbitante.Ridisegna(_destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
+                SchedaAbitante.Ridisegna(destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
             }
             else if (_selezione.Isolato.HasValue)
             {
                 _schedaIsolato.Vista = _mappa.Vista;
                 _schedaIsolato.Nomi = _avvio.NomiAbitanti;
                 _schedaIsolato.Storia = _avvio.Storia;
-                _schedaIsolato.Ridisegna(_destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra, _suggerimento);
+                _schedaIsolato.Ridisegna(destra, p, _selezione.Isolato.Value, Fai, RidisegnaOra, _suggerimento);
             }
             else
             {
-                // Senza selezione: come si gioca e i colori delle pedine.
-                _destra.Clear();
-                SchedaVista.Quartiere(_destra, p, _mappa.Vista);
-                _destra.Add(Testo(Frasi.ComeSiGioca, "titolo"));
-                _destra.Add(Testo(Frasi.IstruzioniPer(p.Parametri), "piccolo"));
-                PannelloQuartiere.Legenda(_destra, p.Parametri);
+                SezioniDestra.Quartiere(destra, p, _mappa.Vista, () => _guida.Apri(), RidisegnaOra);
             }
+
+            ScrollView dopo = destra.Q<ScrollView>(className: "scheda-scorre");
+            if (dopo != null && scorso != Vector2.zero) RipristinaScorrimento(dopo, scorso);
+        }
+
+        /// <summary>Appena la scheda nuova ha la sua misura, torna dove si era scorsi.</summary>
+        private static void RipristinaScorrimento(ScrollView scorre, Vector2 scorso)
+        {
+            EventCallback<GeometryChangedEvent> una = null;
+            una = _ =>
+            {
+                scorre.contentContainer.UnregisterCallback(una);
+                scorre.scrollOffset = scorso;
+            };
+            scorre.contentContainer.RegisterCallback(una);
         }
 
         /// <summary>La riga in alto sulla mappa: come si usa l'azione in mano, o perche' e' in attesa.</summary>

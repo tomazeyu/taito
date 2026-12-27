@@ -86,6 +86,13 @@ namespace Taito.Gioco
             voce.style.opacity = ArchiEFumetti.OpacitaVoce;
             Riga(colonna, voce, Frasi.LegendaVoce, classe);
 
+            // T48: l'aspetto dell'isolato, trascurato e curato.
+            if (par != null && par.QualitaEMerito)
+            {
+                Riga(colonna, Blocco("quadratino-legenda", "legenda-trascurato"), Frasi.LegendaTrascurato, classe);
+                Riga(colonna, Blocco("quadratino-legenda", "legenda-curato"), Frasi.LegendaCurato, classe);
+            }
+
             // Parte 4: gli edifici in fondo all'isolato (bianco con la croce verde come l'ambulatorio).
             if (par != null && MenuDelLotto.ConLotti(par)) Riga(colonna, Blocco("quadratino-legenda", "legenda-edificio"), par.CaselleEPiccoli ? Frasi.LegendaCaselle : Frasi.LegendaEdifici, classe);
         }

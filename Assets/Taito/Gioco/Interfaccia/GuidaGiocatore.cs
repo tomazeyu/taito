@@ -185,8 +185,13 @@ namespace Taito.Gioco
         {
             VisualElement blocco = Blocco("guida-azione");
             VisualElement testa = Blocco("riga", "riga-centrata");
-            var icona = new Icona(tipo);
-            testa.Add(icona);
+            // T48: ogni azione con la sua icona; il prestito con le due, banca e strozzino.
+            if (tipo == TipoAzione.ChiedereUnPrestito)
+            {
+                testa.Add(new Icona(TipoPrestito.Banca));
+                testa.Add(new Icona(TipoPrestito.Strozzino));
+            }
+            else testa.Add(new Icona(tipo));
             testa.Add(Testo(Frasi.NomeNellaGuida(tipo, tasto), "guida-azione-nome"));
             (int tempo, int denaro) = p.CostoDi(tipo);
             testa.Add(CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0));

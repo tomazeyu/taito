@@ -23,7 +23,32 @@ namespace Taito.Gioco
                 case Vista.Paura: Paura(dove, p, id); break;
                 case Vista.Influenze: Influenze(dove, p, id); break;
                 case Vista.Legami: Legami(dove, p, id, nomi); break;
+                case Vista.Soldi: Soldi(dove, p, id); break;
             }
+        }
+
+        /// <summary>Parte 4: entrate e uscite dell'isolato alla prossima settimana.</summary>
+        private static void Soldi(VisualElement dove, Partita p, int id)
+        {
+            dove.Add(Testo(Frasi.NomeVista(Vista.Soldi).ToUpperInvariant(), "sezione"));
+            PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
+            StatoSoldi stato = DatiViste.Soldi(p, prev, id);
+            if (stato == StatoSoldi.NonMio)
+            {
+                dove.Add(Testo("Non è tuo: qui non incassi e non paghi niente.", "piccolo", "attenuato"));
+                return;
+            }
+
+            VisualElement tabella = Blocco("tabella");
+            foreach (EntrataIsolato e in prev.PerIsolato)
+                if (e.Isolato == id) Riga(tabella, "Entrate", Frasi.NotaEntrataIsolato(p, e) is { Length: > 0 } nota ? nota : "niente");
+            foreach (PagamentoEdificio e in prev.Edifici)
+                if (e.Isolato == id)
+                    Riga(tabella, Frasi.Maiuscola(Frasi.NomeEdificio(e.Tipo)),
+                        e.Pagato ? Frasi.Segno(-e.Costo) : $"chiuso: {Frasi.MotivoChiusoBreve(e.Motivo)}");
+            (int entrate, int uscite) = DatiViste.SoldiDi(prev, id);
+            Riga(tabella, "Netto a settimana", $"{Frasi.Segno(entrate - uscite)} ({Frasi.EtichettaSoldi(stato)})");
+            dove.Add(tabella);
         }
 
         private static void Consenso(VisualElement dove, Partita p, int id)
@@ -55,6 +80,9 @@ namespace Taito.Gioco
             int piegati = abitanti.Count(a => p.PosizioneDi(a).Tipo == TipoPosizione.SiPiega);
             int divisi = abitanti.Count(a => p.PosizioneDi(a).Tipo == TipoPosizione.Diviso && DatiViste.PerPaura(p, a));
             dove.Add(Testo($"Si piegano {piegati}, divisi per paura {divisi}, su {abitanti.Count}.", "piccolo", "attenuato"));
+            // Parte 4: il posto di polizia aperto qui.
+            if (p.Parametri.PoliziaPossibile && p.Aperto(p.Quartiere.Isolati[id], TipoEdificio.Polizia))
+                dove.Add(Testo($"Qui c'è il posto di polizia: la paura cala di {Frasi.Numero(p.Parametri.CaloPauraPolizia)} in più a settimana, verso tutti.", "piccolo"));
         }
 
         private static void Influenze(VisualElement dove, Partita p, int id)
@@ -141,6 +169,23 @@ namespace Taito.Gioco
                     foreach (Isolato b in p.Quartiere.Isolati.OrderByDescending(b => DatiViste.Media(p, b.Id, IdFazione.Rivale, Grandezza.Paura)).ThenBy(b => b.Id).Take(3))
                         Riga(tabella, $"Isolato {b.Id}", $"{System.Math.Round(DatiViste.Media(p, b.Id, IdFazione.Rivale, Grandezza.Paura)):0}");
                     dove.Add(tabella);
+                    break;
+                }
+                case Vista.Soldi:
+                {
+                    PrevisioneCrediti prev = p.PrevisioneCrediti(Tu);
+                    var tuoi = p.Quartiere.Isolati.Where(b => b.TenutoDa == Tu).ToList();
+                    if (tuoi.Count == 0) return;
+                    dove.Add(Testo("I tuoi isolati, dal più caro", "titolo"));
+                    VisualElement tabella = Blocco("tabella");
+                    foreach (Isolato b in tuoi.OrderBy(b => { (int e, int u) = DatiViste.SoldiDi(prev, b.Id); return e - u; }).ThenBy(b => b.Id))
+                    {
+                        (int e, int u) = DatiViste.SoldiDi(prev, b.Id);
+                        Riga(tabella, $"Isolato {b.Id}", Frasi.Segno(e - u));
+                    }
+
+                    dove.Add(tabella);
+                    dove.Add(Testo($"Stipendi a parte: {Frasi.Segno(-prev.Stipendi)}. Saldo {Frasi.SaldoBreve(prev)}.", "piccolo", "attenuato"));
                     break;
                 }
                 case Vista.Legami:

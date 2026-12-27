@@ -1,3 +1,4 @@
+using System;
 using Taito.Simulazione;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -21,7 +22,14 @@ namespace Taito.Gioco
         private readonly VisualElement _scatto, _sospettoPieno, _quadratini, _pallini;
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
         private readonly Interruttore _settimanale, _animazioni;
-        private readonly VisualElement _gruppoDenaro;
+        private readonly VisualElement _gruppoDenaro, _gruppoSaldo, _saldoPieno;
+        private readonly Label _saldo;
+
+        /// <summary>Parte 4: quanti crediti a settimana riempiono mezza barretta del saldo.</summary>
+        public const int SaldoPieno = 40;
+
+        /// <summary>Parte 4: clic sulla barretta del saldo o su Denaro: apre o chiude il bilancio.</summary>
+        public Action ApriBilancio { get; set; }
         private readonly Button _congeda;
         private static Texture2D _righe;
 
@@ -70,6 +78,24 @@ namespace Taito.Gioco
                 MovimentiDeiCrediti crediti = avvio.Crediti;
                 return crediti == null || avvio.Partita == null ? null
                     : Frasi.DettaglioCrediti(crediti.Previsione, crediti.Ultimi(5), avvio.Partita.Parametri);
+            });
+            _gruppoDenaro.RegisterCallback<ClickEvent>(_ => ApriBilancio?.Invoke());
+
+            // Parte 4: la barretta del saldo, con lo zero al centro: verde verso destra, rossa verso sinistra.
+            VisualElement saldo = Colonna(barra, "Saldo");
+            _gruppoSaldo = saldo.parent;
+            VisualElement barretta = Blocco("barretta-saldo");
+            _saldoPieno = Blocco("barretta-saldo-piena");
+            barretta.Add(_saldoPieno);
+            barretta.Add(Blocco("barretta-saldo-zero"));
+            saldo.Add(barretta);
+            _saldo = Testo("", "barra-saldo");
+            saldo.Add(_saldo);
+            _gruppoSaldo.RegisterCallback<ClickEvent>(_ => ApriBilancio?.Invoke());
+            suggerimento.Collega(_gruppoSaldo, () =>
+            {
+                MovimentiDeiCrediti crediti = avvio.Crediti;
+                return crediti == null ? null : Frasi.EntrateEUscite(crediti.Previsione);
             });
 
             VisualElement uomini = Colonna(barra, "Uomini");
@@ -165,8 +191,10 @@ namespace Taito.Gioco
             _tempo.text = $"{tu.Tempo}/{totale}";
 
             PrevisioneCrediti previsione = _avvio.Crediti?.Previsione ?? p.PrevisioneCrediti(IdFazione.Giocatore);
-            _denaro.text = Frasi.DenaroInBarra(previsione);
+            // Parte 4: i crediti qui, il saldo nella sua barretta accanto.
+            _denaro.text = Frasi.Crediti(previsione.DenaroOra);
             _gruppoDenaro.EnableInClassList("saldo-a-zero", previsione.Saldo <= 0 || previsione.NonPagati > 0);
+            Saldo(previsione);
             _uomini.text = $"{p.UominiTotali(IdFazione.Giocatore)} ({tu.UominiNonAssegnati} liberi)";
             _congeda.EnableInClassList("spento", p.PuoFare(Azione.Congedare(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
@@ -182,6 +210,19 @@ namespace Taito.Gioco
             for (int i = 0; i < _pallini.childCount; i++) _pallini[i].EnableInClassList("pallino-pieno", i < pallini);
         }
     
+        /// <summary>Parte 4: la barretta del saldo e la sua scritta; con uno stipendio non pagato lo dice.</summary>
+        private void Saldo(PrevisioneCrediti prev)
+        {
+            float mezzo = Mathf.Clamp01(Mathf.Abs(prev.Saldo) / (float)SaldoPieno) * 50f;
+            bool positivo = prev.Saldo >= 0;
+            _saldoPieno.style.left = Length.Percent(positivo ? 50f : 50f - mezzo);
+            _saldoPieno.style.width = Length.Percent(mezzo);
+            _saldoPieno.EnableInClassList("rosso", !positivo);
+            string testo = prev.NonPagati > 0 ? $"{Frasi.Segno(prev.Saldo)}, un uomo se ne va" : Frasi.SaldoBreve(prev);
+            if (_saldo.text != testo) _saldo.text = testo;
+            _gruppoSaldo.EnableInClassList("saldo-a-zero", prev.Saldo < 0 || prev.NonPagati > 0);
+        }
+
         /// <summary>Righe gialle oblique su fondo spento, fatte una volta dal codice.</summary>
         private static Texture2D Righe()
         {

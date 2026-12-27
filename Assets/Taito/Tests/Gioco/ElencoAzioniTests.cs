@@ -17,7 +17,7 @@ namespace Taito.Gioco.Tests
         public void OgniAzione_HaUnPostoNellInterfaccia()
         {
             var tutte = ElencoAzioni.SuPersona.Concat(ElencoAzioni.SuIsolato).Concat(ElencoAzioni.SenzaBersaglio)
-                .Append(TipoAzione.Presidiare).ToList();
+                .Concat(ElencoAzioni.Costruire).Append(TipoAzione.Presidiare).ToList();
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

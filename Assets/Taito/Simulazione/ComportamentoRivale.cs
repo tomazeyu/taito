@@ -109,11 +109,16 @@ namespace Taito.Simulazione
 
         private bool ParcoPerIlRivale => Par.ParcoPossibile && Par.ParcoDelRivale;
 
-        /// <summary>Quartiere vivo: un cantiere alla volta.</summary>
+        /// <summary>Quartiere vivo: un cantiere alla volta (parte 3: anche gli edifici e l'ingrandimento in clinica).</summary>
         private bool CantiereAperto()
         {
             foreach (Isolato isolato in _p.Quartiere.Isolati)
+            {
                 if (isolato.ParcoDi == Lui && isolato.Parco(_settimana) == StatoParco.Cantiere) return true;
+                foreach (Edificio e in isolato.Edifici)
+                    if ((e.Di == Lui && !e.Pronto(_settimana)) || (e.ClinicaDi == Lui && e.ClinicaInCantiere(_settimana))) return true;
+            }
+
             return false;
         }
 
@@ -294,6 +299,7 @@ namespace Taito.Simulazione
             if (!Arrestato) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
             if (!Arrestato) FaIlParco();
+            if (!Arrestato) Costruisce();
             if (!Arrestato) SiAllargaAttivista();
             Cresce();
         }
@@ -363,6 +369,80 @@ namespace Taito.Simulazione
             senzaParco.Sort((a, b) => a.Qualita != b.Qualita ? a.Qualita.CompareTo(b.Qualita) : a.Id.CompareTo(b.Id));
             foreach (Isolato isolato in senzaParco)
                 if (Prova(Azione.ParcoConIVicini(Lui, isolato.Id))) return;
+        }
+
+        /// <summary>
+        /// Parte 3, dopo il parco: prima la richiesta dei suoi abitanti, se ha i crediti; poi, un cantiere alla volta e solo se
+        /// dopo aver pagato gli restano <see cref="ParametriSimulazione.CreditiRestantiEdificioRivale"/> crediti:
+        /// l'ambulatorio nel suo isolato con la salute piu' bassa, il posto di polizia dove la tua paura media e' almeno
+        /// <see cref="ParametriSimulazione.PauraPoliziaRivale"/>, la clinica (salute piu' bassa), la scuola (coesione piu'
+        /// bassa). Con i vicini; a parita' l'id piu' basso. La quota resta sempre normale.
+        /// </summary>
+        private void Costruisce()
+        {
+            Richiesta richiesta = _p.RichiestaAperta(Lui);
+            if (richiesta != null) Esaudisce(richiesta);
+            if (!Par.Costruire || CantiereAperto()) return;
+
+            var miei = new List<Isolato>();
+            foreach (Isolato isolato in _p.Quartiere.Isolati)
+                if (isolato.TenutoDa == Lui) miei.Add(isolato);
+
+            miei.Sort((a, b) => a.Salute != b.Salute ? a.Salute.CompareTo(b.Salute) : a.Id.CompareTo(b.Id));
+            if (ProvaACostruire(TipoAzione.AmbulatorioConIVicini, miei)) return;
+
+            var paura = new List<Isolato>();
+            foreach (Isolato isolato in miei)
+                if (_p.PauraMedia(isolato, Tu) >= Par.PauraPoliziaRivale) paura.Add(isolato);
+            paura.Sort((a, b) =>
+            {
+                double pa = _p.PauraMedia(a, Tu), pb = _p.PauraMedia(b, Tu);
+                return pa != pb ? pb.CompareTo(pa) : a.Id.CompareTo(b.Id);
+            });
+            if (ProvaACostruire(TipoAzione.PostoDiPolizia, paura)) return;
+
+            if (ProvaACostruire(TipoAzione.ClinicaConIVicini, miei)) return;
+
+            miei.Sort((a, b) => a.Coesione != b.Coesione ? a.Coesione.CompareTo(b.Coesione) : a.Id.CompareTo(b.Id));
+            ProvaACostruire(TipoAzione.ScuolaConIVicini, miei);
+        }
+
+        private bool ProvaACostruire(TipoAzione tipo, List<Isolato> dove)
+        {
+            if (Io.Denaro - _p.CostoDi(tipo).Denaro < Par.CreditiRestantiEdificioRivale) return false;
+            foreach (Isolato isolato in dove)
+                if (Prova(Azione.Costruisci(Lui, tipo, isolato.Id))) return true;
+            return false;
+        }
+
+        /// <summary>La richiesta dei suoi abitanti: con i vicini se puo', altrimenti a pagamento.</summary>
+        private void Esaudisce(Richiesta richiesta)
+        {
+            int isolato = richiesta.Isolato;
+            switch (richiesta.Voce)
+            {
+                case VoceRichiesta.Ambulatorio:
+                    if (!Prova(Azione.Costruisci(Lui, TipoAzione.AmbulatorioConIVicini, isolato)))
+                        Prova(Azione.Costruisci(Lui, TipoAzione.AmbulatorioAPagamento, isolato));
+                    break;
+                case VoceRichiesta.Clinica:
+                    if (!Prova(Azione.Costruisci(Lui, TipoAzione.ClinicaConIVicini, isolato)))
+                        Prova(Azione.Costruisci(Lui, TipoAzione.ClinicaAPagamento, isolato));
+                    break;
+                case VoceRichiesta.Scuola:
+                    if (!Prova(Azione.Costruisci(Lui, TipoAzione.ScuolaConIVicini, isolato)))
+                        Prova(Azione.Costruisci(Lui, TipoAzione.ScuolaAPagamento, isolato));
+                    break;
+                case VoceRichiesta.Parco:
+                    if (!Prova(Azione.ParcoConIVicini(Lui, isolato))) Prova(Azione.ParcoAPagamento(Lui, isolato));
+                    break;
+                case VoceRichiesta.Polizia:
+                    Prova(Azione.Costruisci(Lui, TipoAzione.PostoDiPolizia, isolato));
+                    break;
+                default:
+                    Prova(Azione.CambiaQuota(Lui, isolato, Quota.Normale));
+                    break;
+            }
         }
 
         /// <summary>Priorita' 4, V58: assemblea se vengono almeno in 3 (non nei tuoi isolati), poi A1 agli indecisi piu' socievoli.</summary>
@@ -440,7 +520,7 @@ namespace Taito.Simulazione
             int partecipanti = 0;
             foreach (Abitante abitante in isolato.Abitanti)
                 if (abitante.Conosce(Lui) && (abitante.Sostegno(Lui) >= Par.SogliaSostegnoAssemblea
-                                              || abitante.Socievolezza >= Par.SocievolezzaAlta))
+                                              || abitante.Socievolezza >= _p.SocievolezzaPerAssemblea(isolato.Id)))
                     partecipanti++;
             return partecipanti;
         }

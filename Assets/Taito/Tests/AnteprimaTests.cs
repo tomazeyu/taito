@@ -27,7 +27,23 @@ namespace Taito.Simulazione.Tests
                 case TipoAzione.ChiedereIlPizzo:
                 case TipoAzione.ParcoConIVicini:
                 case TipoAzione.ParcoAPagamento:
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.AmbulatorioAPagamento:
+                case TipoAzione.ClinicaConIVicini:
+                case TipoAzione.ClinicaAPagamento:
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ScuolaAPagamento:
+                case TipoAzione.PostoDiPolizia:
+                case TipoAzione.Promettere:
                     candidati = p.Quartiere.Isolati.Select(i => new Azione(Io, tipo, i.Id)); break;
+                case TipoAzione.ChiudereEdificio:
+                case TipoAzione.RiaprireEdificio:
+                case TipoAzione.Demolire:
+                    candidati = p.Quartiere.Isolati.SelectMany(i => ((TipoEdificio[])Enum.GetValues(typeof(TipoEdificio)))
+                        .Select(t => new Azione(Io, tipo, i.Id, Quanti: (int)t))); break;
+                case TipoAzione.CambiareQuota:
+                    candidati = p.Quartiere.Isolati.SelectMany(i => ((Quota[])Enum.GetValues(typeof(Quota)))
+                        .Select(q => new Azione(Io, tipo, i.Id, Quanti: (int)q))); break;
                 default:
                     candidati = p.Quartiere.Abitanti.Select(a => new Azione(Io, tipo, a.Id)); break;
             }
@@ -144,6 +160,21 @@ namespace Taito.Simulazione.Tests
                     for (int seme = 1; seme <= 4; seme++)
                         Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), parametri), provati, true, 30);
 
+            // Parte 3: costruire, quota e richieste, con tempi e soglie che fanno provare tutto (clinica, chiudere,
+            // riaprire, promettere); le stesse regole del gioco per il resto.
+            var parte3 = new ParametriSimulazione
+            {
+                SettimaneAmbulatorio = 0, SettimaneScuola = 1, SettimanePolizia = 1, SettimaneAmbulatorioPerClinica = 0,
+                SettimaneTenutoPerRichiesta = 0, SettimaneTraRichieste = 0, SogliaRichiesta = 101, SettimaneQuotaFerma = 1,
+                LottiPerIsolato = 6, SeguaciEdificioVicini = 0,
+                CostoAmbulatorioVicini = 0, CostoAmbulatorioPagato = 0, CostoClinicaVicini = 0, CostoClinicaPagata = 0,
+                CostoScuolaVicini = 0, CostoScuolaPagata = 0, CostoPolizia = 0,
+                TempoAmbulatorioVicini = 1, TempoClinicaVicini = 1, TempoScuolaVicini = 1
+            };
+            foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale })
+                for (int seme = 1; seme <= 4; seme++)
+                    Gioca(new Partita(new ImpostazioniPartita(seme, rivale, 52), parte3), provati, true, 30);
+
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
 
@@ -186,7 +217,8 @@ namespace Taito.Simulazione.Tests
         }
 
         private static bool ElencoIsolati(TipoAzione tipo) =>
-            tipo == TipoAzione.Assemblea || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.ChiedereIlPizzo;
+            tipo == TipoAzione.Assemblea || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.ChiedereIlPizzo
+            || tipo >= TipoAzione.ParcoConIVicini;
 
         [Test]
         public void Rifiutata_StessoMotivoDiPuoFare_ENienteDentro()
@@ -228,18 +260,20 @@ namespace Taito.Simulazione.Tests
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<Parametri>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
-                + "<Settimana>k__BackingField,_assembleaDelRivale,_assemblee,_azioni,_fabbriche,_fazioni,_prossimoEvento,_raccolta,"
-                + "_retataPronta,_rng,_settimanaUltimoEvento,_turnoDelRivale,_ultimoEvento,_voci,_vociDelParco"));
+                + "<Settimana>k__BackingField,_assembleaDelRivale,_assemblee,_azioni,_fabbriche,_fazioni,_prossimoEdificio,_prossimoEvento,"
+                + "_raccolta,_retataPronta,_richieste,_rng,_settimanaUltimoEvento,_turnoDelRivale,_ultimaRichiestaChiusa,_ultimoEvento,"
+                + "_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Id>k__BackingField,<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
                 + "<Testardaggine>k__BackingField,_conosce,_parlatoInSettimana,_stato"));
             Assert.That(Campi(typeof(Isolato)), Is.EqualTo(
                 "<Abitanti>k__BackingField,<Ambiente>k__BackingField,<AmbienteIniziale>k__BackingField,"
                 + "<Coesione>k__BackingField,<FabbricaChiusaFinoA>k__BackingField,"
-                + "<Id>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
-                + "<PizzoAttivo>k__BackingField,<QualitaAllaPresa>k__BackingField,<Ricchezza>k__BackingField,"
-                + "<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,_difesoFinoA,_ritiratoInSettimana,"
-                + "_rivoltaFinoA,_uomini"));
+                + "<Id>k__BackingField,<LottoParco>k__BackingField,<ParcoDi>k__BackingField,<ParcoProntoDa>k__BackingField,"
+                + "<PizzoAttivo>k__BackingField,<PresoIn>k__BackingField,<QualitaAllaPresa>k__BackingField,"
+                + "<Quota>k__BackingField,<QuotaAltaDa>k__BackingField,<QuotaCambiataIn>k__BackingField,<QuotaScelta>k__BackingField,"
+                + "<Ricchezza>k__BackingField,<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,<TenutoDa>k__BackingField,"
+                + "_difesoFinoA,_edifici,_limiteFinoA,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
             Assert.That(Campi(typeof(Fazione)), Is.EqualTo(
                 "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"
                 + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<PresidiSospesiFinoA>k__BackingField,"

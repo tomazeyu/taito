@@ -63,7 +63,23 @@ namespace Taito.Simulazione
         ParcoGiaPresente,
 
         /// <summary>Quartiere vivo: il parco con i vicini vuole almeno 3 persone dell'isolato che ti seguono.</summary>
-        SeguaciInsufficienti
+        SeguaciInsufficienti,
+
+        // Parte 3.
+        LottiPieni,
+        EdificioGiaPresente,
+        PoliziaGiaPresente,
+        AmbulatorioMancante,
+        AmbulatorioTroppoGiovane,
+        NessunEdificio,
+        EdificioInCantiere,
+        EdificioGiaChiuso,
+        EdificioGiaAperto,
+        QuotaGiaScelta,
+        QuotaFerma,
+        NessunaRichiesta,
+        GiaPromesso,
+        LottoOccupato
     }
 
     /// <summary>

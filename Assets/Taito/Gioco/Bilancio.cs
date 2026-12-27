@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    /// <summary>Parte 4: una riga del bilancio. <see cref="Isolato"/>: il clic sulla riga lo seleziona (null: nessuno).</summary>
+    public sealed record RigaBilancio(string Voce, int Quanto, int? Isolato = null, string Nota = null, bool Spenta = false);
+
+    public sealed record ContenutoBilancio(
+        IReadOnlyList<RigaBilancio> Entrate, IReadOnlyList<RigaBilancio> Uscite, int Saldo, int SaldoMese, int TraQuattro,
+        IReadOnlyList<RigaBilancio> UnaTantum, IReadOnlyList<string> Avvisi);
+
+    /// <summary>
+    /// Parte 4 (T40): il pannello Bilancio, solo C#. Tutti i numeri della settimana vengono da <see cref="PrevisioneCrediti"/>
+    /// (le stesse formule dello scatto); le spese una tantum dai movimenti dei crediti. "Al mese" sono 4 settimane; i
+    /// crediti tra 4 settimane sono quelli di adesso piu' 4 saldi, se non cambia niente (mai sotto zero).
+    /// </summary>
+    public static class Bilancio
+    {
+        public const int SettimaneDelMese = 4;
+
+        public static ContenutoBilancio Di(PrevisioneCrediti prev, IReadOnlyList<Movimento> unaTantum, Partita p)
+        {
+            var entrate = new List<RigaBilancio>();
+            var uscite = new List<RigaBilancio>();
+            var avvisi = new List<string>();
+            int settimana = p.SettimanaInCorso;
+
+            if (prev.Lavoro != 0) entrate.Add(new RigaBilancio("Lavoro", prev.Lavoro, Nota: "fisso"));
+            if (prev.PerIsolato != null)
+                foreach (EntrataIsolato e in prev.PerIsolato)
+                {
+                    if (e.Contributo == 0 && e.Pizzo == 0 && p.Quartiere.Isolati[e.Isolato].TenutoDa != IdFazione.Giocatore) continue;
+                    entrate.Add(new RigaBilancio($"Isolato {e.Isolato}", e.Contributo + e.Pizzo, e.Isolato,
+                        Frasi.NotaEntrataIsolato(p, e)));
+                }
+
+            if (prev.Uomini > 0)
+                uscite.Add(new RigaBilancio(Frasi.StipendiDi(prev.Pagati), -prev.Stipendi,
+                    Nota: prev.NonPagati > 0 ? $"ne paghi {prev.Pagati} su {prev.Uomini}" : $"{prev.StipendioUomo} a uomo"));
+            if (prev.Edifici != null)
+                foreach (PagamentoEdificio e in prev.Edifici)
+                    uscite.Add(new RigaBilancio($"{Frasi.Maiuscola(Frasi.NomeEdificio(e.Tipo))}, isolato {e.Isolato}",
+                        e.Pagato ? -e.Costo : 0, e.Isolato,
+                        e.Pagato ? "mantenimento" : $"chiuso: {Frasi.MotivoChiusoBreve(e.Motivo)} ({e.Costo} cr)", Spenta: !e.Pagato));
+
+            var spese = new List<RigaBilancio>();
+            foreach (Movimento m in unaTantum)
+                spese.Add(new RigaBilancio($"Settimana {m.Settimana} · {m.Motivo}", m.Quanto));
+
+            int saldo = prev.Saldo;
+            int traQuattro = Math.Max(0, prev.DenaroOra + SettimaneDelMese * saldo);
+
+            if (prev.NonPagati > 0) avvisi.Add(Frasi.StipendiNonPagabili(prev));
+            List<string> chePerdi = new List<string>();
+            if (prev.Edifici != null)
+                foreach (PagamentoEdificio e in prev.Edifici)
+                    if (e.Motivo == MotivoChiuso.CreditiInsufficienti) chePerdi.Add($"{Frasi.NomeEdificio(e.Tipo)} (isolato {e.Isolato})");
+            if (chePerdi.Count > 0)
+                avvisi.Add($"Alla fine della settimana i crediti non bastano: chiude {string.Join(", ", chePerdi)}.");
+            else if (saldo < 0)
+            {
+                int settimane = prev.DenaroDopo / -saldo + 1;
+                string primo = UltimoAperto(prev);
+                avvisi.Add(primo == null
+                    ? $"Con questo saldo i crediti finiscono {Frasi.TraSettimane(settimane)}."
+                    : $"Con questo saldo i crediti finiscono {Frasi.TraSettimane(settimane)}: poi chiude per primo {primo}.");
+            }
+
+            return new ContenutoBilancio(entrate, uscite, saldo, SettimaneDelMese * saldo, traQuattro, spese, avvisi);
+        }
+
+        /// <summary>L'ultimo edificio pagato: quando i crediti non bastano chiude per primo (si paga in ordine di costruzione).</summary>
+        private static string UltimoAperto(PrevisioneCrediti prev)
+        {
+            if (prev.Edifici == null) return null;
+            for (int i = prev.Edifici.Count - 1; i >= 0; i--)
+                if (prev.Edifici[i].Pagato) return $"{Frasi.NomeEdificio(prev.Edifici[i].Tipo)} (isolato {prev.Edifici[i].Isolato})";
+            return null;
+        }
+    }
+}

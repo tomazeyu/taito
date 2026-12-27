@@ -17,6 +17,8 @@ namespace Taito.Simulazione
         private readonly int[] _rivoltaFinoA = new int[2];
         private readonly int[] _difesoFinoA = new int[2];
         private readonly int[] _ritiratoInSettimana = new int[2];
+        private readonly int[] _limiteFinoA = new int[2];
+        private readonly List<Edificio> _edifici = new List<Edificio>();
 
         internal Isolato(int id, int coesione, int ricchezza, Abitante[] abitanti)
         {
@@ -101,8 +103,50 @@ namespace Taito.Simulazione
         /// <summary>Chi ha aperto il cantiere. Il parco resta all'isolato: serve a chi lo tiene.</summary>
         public IdFazione? ParcoDi { get; internal set; }
 
+        /// <summary>Parte 3: il lotto del parco (0 o 1), se c'e' un parco o un cantiere.</summary>
+        public int LottoParco { get; internal set; }
+
         public StatoParco Parco(int settimana) =>
             ParcoProntoDa == 0 ? StatoParco.Nessuno : settimana >= ParcoProntoDa ? StatoParco.Pronto : StatoParco.Cantiere;
+
+        // --- Parte 3: lotti, edifici, quota, limite del sostegno ---
+
+        /// <summary>Gli edifici dell'isolato, in ordine di costruzione (il parco e' a parte).</summary>
+        public IReadOnlyList<Edificio> Edifici => _edifici;
+
+        internal void Aggiungi(Edificio edificio) => _edifici.Add(edificio);
+
+        internal void Togli(Edificio edificio) => _edifici.Remove(edificio);
+
+        /// <summary>L'edificio di quel tipo (ambulatorio e clinica sono lo stesso lotto); null se non c'e'.</summary>
+        public Edificio Edificio(TipoEdificio tipo)
+        {
+            foreach (Edificio e in _edifici)
+                if (e.Base == tipo || (tipo == TipoEdificio.Clinica && e.Base == TipoEdificio.Ambulatorio)) return e;
+            return null;
+        }
+
+        /// <summary>Lotti occupati: il parco (anche in cantiere) e gli edifici.</summary>
+        public int LottiOccupati => (ParcoProntoDa != 0 ? 1 : 0) + _edifici.Count;
+
+        /// <summary>La settimana in cui chi lo tiene adesso l'ha preso (0: dall'inizio della partita).</summary>
+        public int PresoIn { get; internal set; }
+
+        /// <summary>La quota in vigore (dallo scatto) e quella scelta, che vale dallo scatto dopo.</summary>
+        public Quota Quota { get; internal set; } = Quota.Normale;
+
+        public Quota QuotaScelta { get; internal set; } = Quota.Normale;
+
+        /// <summary>La settimana dell'ultimo cambio di quota (0: mai).</summary>
+        public int QuotaCambiataIn { get; internal set; }
+
+        /// <summary>Da quale settimana la quota alta e' in vigore (0: non e' alta).</summary>
+        public int QuotaAltaDa { get; internal set; }
+
+        /// <summary>Richiesta ignorata o promessa mancata: fino a questa settimana il sostegno verso la fazione ha un limite.</summary>
+        public int LimiteFinoA(IdFazione fazione) => _limiteFinoA[(int)fazione];
+
+        internal void Limita(IdFazione fazione, int finoA) => _limiteFinoA[(int)fazione] = System.Math.Max(_limiteFinoA[(int)fazione], finoA);
 
         /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>
         internal Isolato Copia(Abitante[] abitanti)
@@ -120,8 +164,16 @@ namespace Taito.Simulazione
                 Salute = Salute,
                 QualitaAllaPresa = QualitaAllaPresa,
                 ParcoProntoDa = ParcoProntoDa,
-                ParcoDi = ParcoDi
+                ParcoDi = ParcoDi,
+                LottoParco = LottoParco,
+                PresoIn = PresoIn,
+                Quota = Quota,
+                QuotaScelta = QuotaScelta,
+                QuotaCambiataIn = QuotaCambiataIn,
+                QuotaAltaDa = QuotaAltaDa
             };
+            foreach (Edificio e in _edifici) copia._edifici.Add(e.Copia());
+            System.Array.Copy(_limiteFinoA, copia._limiteFinoA, 2);
             System.Array.Copy(_uomini, copia._uomini, 2);
             System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);
             System.Array.Copy(_difesoFinoA, copia._difesoFinoA, 2);
@@ -129,12 +181,20 @@ namespace Taito.Simulazione
             return copia;
         }
 
-        internal void PassaA(IdFazione? fazione)
+        internal void PassaA(IdFazione? fazione, int settimana = 0)
         {
             if (TenutoDa == fazione) return;
             TenutoDa = fazione;
             PizzoAttivo = false;
             if (fazione != null) QualitaAllaPresa = Qualita;
+
+            // Parte 3: chi arriva trova la quota normale e gli edifici aperti (se li paga).
+            PresoIn = settimana;
+            Quota = Quota.Normale;
+            QuotaScelta = Quota.Normale;
+            QuotaCambiataIn = 0;
+            QuotaAltaDa = 0;
+            foreach (Edificio e in _edifici) e.ChiusoDaChiTiene = false;
         }
     }
 }

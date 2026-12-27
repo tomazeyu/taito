@@ -147,6 +147,14 @@ namespace Taito.Simulazione
         private double Varia(Abitante abitante, IdFazione fazione, Grandezza grandezza, double quantita, Causa causa, int? idOrigine = null)
         {
             double prima = abitante.Valore(grandezza, fazione);
+
+            // Parte 3: il limite del sostegno (quota alta, richiesta ignorata) vale per ogni fonte di aumento.
+            if (grandezza == Grandezza.Sostegno && quantita > 0)
+            {
+                double? limite = LimiteSostegno(abitante.Isolato, fazione);
+                if (limite.HasValue) quantita = Math.Min(quantita, Math.Max(0, limite.Value - prima));
+            }
+
             abitante.Imposta(grandezza, fazione, prima + quantita);
             double variazione = abitante.Valore(grandezza, fazione) - prima;
 
@@ -198,9 +206,12 @@ namespace Taito.Simulazione
         private void AggiungiSospetto(Fazione fazione, double quantita) =>
             fazione.Sospetto = Math.Max(0, Math.Min(100, fazione.Sospetto + quantita));
 
-        /// <summary>§3.1.1: le azioni violente producono piu' sospetto se la fazione e' conosciuta.</summary>
-        private double MoltiplicatoreNotorieta(IdFazione fazione) =>
-            1 + (double)PalliniNotorieta(fazione) / Parametri.PalliniNotorieta;
+        /// <summary>
+        /// §3.1.1: le azioni violente producono piu' sospetto se la fazione e' conosciuta. Parte 3: con la polizia aperta
+        /// nell'isolato, come con un pallino in piu'.
+        /// </summary>
+        private double MoltiplicatoreNotorieta(IdFazione fazione, int isolato) =>
+            1 + (double)(PalliniNotorieta(fazione) + PalliniInPiu(isolato)) / Parametri.PalliniNotorieta;
 
         /// <summary>V41: il giocatore e' arrestato appena un'azione o una scelta porta il sospetto a 100; il rivale anche (V52).</summary>
         private void ControllaArresto()

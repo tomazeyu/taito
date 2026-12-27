@@ -166,6 +166,7 @@ namespace Taito.Gioco
             Colora(_anello, Colori.Selezione);
             _cornice = CreaCornice("Selezione");
             CostruisciSedi(blocco);
+            CostruisciLotti(blocco);
 
             Seleziona(null, null);
             Aggiorna(0f);
@@ -327,6 +328,7 @@ namespace Taito.Gioco
         {
             if (_partita == null) return;
 
+            _previsioneSoldi = null;
             for (int i = 0; i < _blocchi.Count; i++)
                 _blocchi[i].Verso(ColoreBlocco(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
@@ -337,6 +339,7 @@ namespace Taito.Gioco
             Disegna(durata <= 0f ? 1f : 0f);
             AggiornaSegni();
             AggiornaParchi();
+            AggiornaEdifici();
             AggiornaAspetti();
         }
 
@@ -544,6 +547,7 @@ namespace Taito.Gioco
             _staccionate.Clear();
             _tentativi.Clear();
             _parchi.Clear();
+            SvuotaEdifici();
             _aspetti.Clear();
             System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;
@@ -574,6 +578,7 @@ namespace Taito.Gioco
             MettiSegni();
             AlzaStaccionate(dt);
             MettiSedi();
+            Lampeggia();
         }
 
         private void Disegna(float t)

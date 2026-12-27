@@ -88,6 +88,17 @@ namespace Taito.Gioco
             TipoAzione.PunizioneEsemplare, TipoAzione.ComprareIlSilenzio, TipoAzione.FareUnFavore
         };
 
+        /// <summary>
+        /// Parte 3 (T39): non stanno nella barra. Gli edifici nel menu dei lotti; chiudere, riaprire, demolire e
+        /// ingrandire nel menu dell'edificio; quota e promessa nella scheda dell'isolato.
+        /// </summary>
+        public static readonly TipoAzione[] Costruire =
+        {
+            TipoAzione.AmbulatorioConIVicini, TipoAzione.AmbulatorioAPagamento, TipoAzione.ClinicaConIVicini, TipoAzione.ClinicaAPagamento,
+            TipoAzione.ScuolaConIVicini, TipoAzione.ScuolaAPagamento, TipoAzione.PostoDiPolizia,
+            TipoAzione.ChiudereEdificio, TipoAzione.RiaprireEdificio, TipoAzione.Demolire, TipoAzione.CambiareQuota, TipoAzione.Promettere
+        };
+
         /// <summary>I due parchi (T35): nella barra in un gruppo a parte, senza tasto.</summary>
         public static readonly TipoAzione[] Parchi = { TipoAzione.ParcoConIVicini, TipoAzione.ParcoAPagamento };
 
@@ -102,9 +113,9 @@ namespace Taito.Gioco
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) => System.Array.IndexOf(SenzaBersaglio, tipo) >= 0;
 
-        /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio.</summary>
+        /// <summary>Il bersaglio e' un isolato: assemblea, difesa, pizzo, presidio; parte 3: costruire, quota, promessa.</summary>
         public static bool SuIsolatoDa(TipoAzione tipo) =>
-            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0;
+            tipo == TipoAzione.Presidiare || System.Array.IndexOf(SuIsolato, tipo) >= 0 || System.Array.IndexOf(Costruire, tipo) >= 0;
 
         /// <summary>
         /// L'azione su un bersaglio. Presidiare dall'azione in mano manda 1 uomo libero

@@ -354,5 +354,137 @@ namespace Taito.Simulazione
         public bool VoceDelParco { get; init; } = true;
         public double MeritoPerVoceDelParco { get; init; } = 0.05;
         public double SostegnoVoceDelParcoMassimo { get; init; } = 1;
+
+        // --- Parte 3: costruire, quota, richieste degli abitanti (valori di prova) ---
+        // Un interruttore per ogni novita'. Con tutti spenti la partita e' quella della parte 2.
+
+        /// <summary>Interruttore [ispirata a: Bailey e Goodman-Bacon 2015]: l'ambulatorio.</summary>
+        public bool AmbulatorioPossibile { get; init; } = true;
+
+        /// <summary>Interruttore [inventata per il gioco]: l'ambulatorio si ingrandisce in clinica.</summary>
+        public bool ClinicaPossibile { get; init; } = true;
+
+        /// <summary>Interruttore [ispirata a: Dee 2004]: la scuola.</summary>
+        public bool ScuolaPossibile { get; init; } = true;
+
+        /// <summary>Interruttore [ispirata a: SimCity]: il posto di polizia, uno solo nel quartiere.</summary>
+        public bool PoliziaPossibile { get; init; } = true;
+
+        /// <summary>Interruttore [ispirata a: SimCity]: la quota per la cassa comune al posto dei contributi fissi.</summary>
+        public bool QuotaPossibile { get; init; } = true;
+
+        /// <summary>Interruttore [inventata per il gioco]: le richieste degli abitanti.</summary>
+        public bool RichiestePossibili { get; init; } = true;
+
+        /// <summary>Lotti per isolato: il parco ne occupa uno, ogni edificio uno (la clinica quello dell'ambulatorio).</summary>
+        public int LottiPerIsolato { get; init; } = 2;
+
+        /// <summary>Con i vicini servono almeno queste persone dell'isolato che ti seguono (ambulatorio, clinica, scuola).</summary>
+        public int SeguaciEdificioVicini { get; init; } = 3;
+
+        public int CostoAmbulatorioVicini { get; init; } = 50;
+        public int TempoAmbulatorioVicini { get; init; } = 6;
+        public int CostoAmbulatorioPagato { get; init; } = 150;
+        public int TempoAmbulatorioPagato { get; init; } = 1;
+        public int SettimaneAmbulatorio { get; init; } = 4;
+
+        /// <summary>Fondo della salute in piu' li' e negli isolati confinanti; non si sommano: conta l'aiuto piu' alto.</summary>
+        public double SaluteAmbulatorio { get; init; } = 25;
+        public double SaluteAmbulatorioVicino { get; init; } = 10;
+        public int MantenimentoAmbulatorio { get; init; } = 5;
+
+        public int CostoClinicaVicini { get; init; } = 40;
+        public int TempoClinicaVicini { get; init; } = 6;
+        public int CostoClinicaPagata { get; init; } = 120;
+        public int TempoClinicaPagata { get; init; } = 1;
+        public int SettimaneClinica { get; init; } = 4;
+
+        /// <summary>La clinica si puo' fare quando l'ambulatorio e' stato aperto almeno queste settimane in tutto.</summary>
+        public int SettimaneAmbulatorioPerClinica { get; init; } = 8;
+        public double SaluteClinica { get; init; } = 35;
+        public double SaluteClinicaVicino { get; init; } = 20;
+
+        /// <summary>Il mantenimento della clinica, in tutto (al posto di quello dell'ambulatorio).</summary>
+        public int MantenimentoClinica { get; init; } = 10;
+
+        public int CostoScuolaVicini { get; init; } = 50;
+        public int TempoScuolaVicini { get; init; } = 6;
+        public int CostoScuolaPagata { get; init; } = 150;
+        public int TempoScuolaPagata { get; init; } = 1;
+        public int SettimaneScuola { get; init; } = 6;
+
+        /// <summary>Con la scuola aperta la coesione sale di tanto a settimana, fino al massimo (se e' piu' alta non cambia).</summary>
+        public double CoesioneScuola { get; init; } = 1;
+        public double CoesioneScuolaMassima { get; init; } = 80;
+
+        /// <summary>Con la scuola aperta all'assemblea viene anche chi ha almeno questa socievolezza (invece di SocievolezzaAlta).</summary>
+        public int SocievolezzaAssembleaScuola { get; init; } = 50;
+        public int MantenimentoScuola { get; init; } = 5;
+
+        public int CostoPolizia { get; init; } = 100;
+        public int TempoPolizia { get; init; } = 1;
+        public int SettimanePolizia { get; init; } = 2;
+        public int MantenimentoPolizia { get; init; } = 5;
+
+        /// <summary>Con la polizia aperta la paura cala di tanto in piu' a settimana, per tutti e verso tutte e due le parti.</summary>
+        public double CaloPauraPolizia { get; init; } = 2;
+
+        /// <summary>Con la polizia aperta le azioni violente li' danno sospetto con tanti pallini di notorieta' in piu'.</summary>
+        public int PalliniPolizia { get; init; } = 1;
+
+        /// <summary>Demolire (anche il parco): mezze giornate, e sostegno in meno a tutti nell'isolato verso chi demolisce.</summary>
+        public int TempoDemolire { get; init; } = 1;
+        public double CaloSostegnoDemolire { get; init; } = 3;
+
+        /// <summary>Quota alta: crediti a settimana (la normale vale CreditiContributo, la nessuna 0).</summary>
+        public int CreditiQuotaAlta { get; init; } = 10;
+
+        /// <summary>Quota nessuna: sostegno a tutti a settimana verso chi tiene l'isolato.</summary>
+        public double SostegnoQuotaNessuna { get; init; } = 1;
+
+        /// <summary>Quota alta (e richiesta ignorata): il sostegno non supera questo; con merito almeno MeritoPerLimiteAlto l'altro.</summary>
+        public double LimiteSostegno { get; init; } = 80;
+        public double LimiteSostegnoConMerito { get; init; } = 90;
+        public double MeritoPerLimiteAlto { get; init; } = 10;
+
+        /// <summary>Chi sta sopra il limite scende di tanto a settimana, fino al limite.</summary>
+        public double CaloSopraIlLimite { get; init; } = 3;
+        public double FondoRancoreQuotaAlta { get; init; } = 5;
+
+        /// <summary>Dopo un cambio la quota resta ferma tante settimane.</summary>
+        public int SettimaneQuotaFerma { get; init; } = 4;
+
+        /// <summary>Richieste: isolato tenuto da almeno tante settimane; tante settimane tra la chiusura di una e la successiva.</summary>
+        public int SettimaneTenutoPerRichiesta { get; init; } = 4;
+        public int SettimaneTraRichieste { get; init; } = 4;
+
+        /// <summary>Si chiede ambulatorio, clinica, parco o scuola con salute, ambiente o coesione sotto questa soglia.</summary>
+        public double SogliaRichiesta { get; init; } = 45;
+
+        /// <summary>Si chiede il posto di polizia con la paura media verso l'altra parte almeno questa.</summary>
+        public double PauraRichiestaPolizia { get; init; } = 30;
+
+        /// <summary>Si chiede una quota piu' bassa se e' alta da tante settimane (e non manca niente).</summary>
+        public int SettimaneQuotaAltaPerRichiesta { get; init; } = 8;
+
+        public int SettimaneRisposta { get; init; } = 8;
+        public int SettimanePromessa { get; init; } = 4;
+        public double SostegnoRichiestaEsaudita { get; init; } = 8;
+        public double SostegnoRichiestaEsauditaVicini { get; init; } = 4;
+        public double CaloRichiestaIgnorata { get; init; } = 8;
+        public double CoesioneRichiestaIgnorata { get; init; } = 5;
+        public int SettimaneLimiteIgnorata { get; init; } = 8;
+        public double CaloPromessaMancata { get; init; } = 16;
+        public double CoesionePromessaMancata { get; init; } = 10;
+        public int SettimaneLimitePromessaMancata { get; init; } = 16;
+
+        /// <summary>L'attivista rivale costruisce solo se dopo aver pagato gli restano almeno questi crediti.</summary>
+        public int CreditiRestantiEdificioRivale { get; init; } = 40;
+
+        /// <summary>L'attivista rivale fa il posto di polizia dove la tua paura media e' almeno questa.</summary>
+        public double PauraPoliziaRivale { get; init; } = 30;
+
+        /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
+        internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile;
     }
 }

@@ -1,0 +1,453 @@
+using System;
+using System.Collections.Generic;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    // Parte 3 (T39): edifici, mantenimento, quota e richieste. Numeri solo da Parametri.
+    public static partial class Frasi
+    {
+        private static bool EdificioDaCostruire(TipoAzione? tipo) =>
+            tipo >= TipoAzione.AmbulatorioConIVicini && tipo <= TipoAzione.PostoDiPolizia;
+
+        public static string NomeEdificio(TipoEdificio tipo)
+        {
+            switch (tipo)
+            {
+                case TipoEdificio.Parco: return "parco";
+                case TipoEdificio.Ambulatorio: return "ambulatorio";
+                case TipoEdificio.Clinica: return "clinica";
+                case TipoEdificio.Scuola: return "scuola";
+                default: return "posto di polizia";
+            }
+        }
+
+        public static string NomeQuota(Quota quota)
+        {
+            switch (quota)
+            {
+                case Quota.Nessuna: return "Nessuna";
+                case Quota.Alta: return "Alta";
+                default: return "Normale";
+            }
+        }
+
+        /// <summary>Che cosa fa la quota, in una riga.</summary>
+        public static string EffettoQuota(Quota quota, ParametriSimulazione p)
+        {
+            switch (quota)
+            {
+                case Quota.Nessuna: return $"0 crediti; sostegno +{Numero(p.SostegnoQuotaNessuna)} a settimana a tutti.";
+                case Quota.Alta:
+                    return $"{Crediti(p.CreditiQuotaAlta)}; il sostegno non supera {Numero(p.LimiteSostegno)} ({Numero(p.LimiteSostegnoConMerito)} con merito almeno {Numero(p.MeritoPerLimiteAlto)}); più rancore.";
+                default: return $"{Crediti(p.CreditiContributo)}.";
+            }
+        }
+
+        private static string NomeCostruire(TipoAzione tipo)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.AmbulatorioConIVicini: return "Ambulatorio con i vicini";
+                case TipoAzione.AmbulatorioAPagamento: return "Ambulatorio a pagamento";
+                case TipoAzione.ClinicaConIVicini: return "Clinica con i vicini";
+                case TipoAzione.ClinicaAPagamento: return "Clinica a pagamento";
+                case TipoAzione.ScuolaConIVicini: return "Scuola con i vicini";
+                case TipoAzione.ScuolaAPagamento: return "Scuola a pagamento";
+                case TipoAzione.PostoDiPolizia: return "Posto di polizia";
+                case TipoAzione.ChiudereEdificio: return "Chiudere l'edificio";
+                case TipoAzione.RiaprireEdificio: return "Riaprire l'edificio";
+                case TipoAzione.Demolire: return "Demolire";
+                case TipoAzione.CambiareQuota: return "Cambiare la quota";
+                case TipoAzione.Promettere: return "Promettere";
+                default: return null;
+            }
+        }
+
+        private static string EffettoCostruire(TipoAzione tipo, ParametriSimulazione p)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.AmbulatorioAPagamento:
+                    return $"Tra {p.SettimaneAmbulatorio} settimane un ambulatorio: salute +{Numero(p.SaluteAmbulatorio)} qui, +{Numero(p.SaluteAmbulatorioVicino)} negli isolati confinanti. Costa {Crediti(p.MantenimentoAmbulatorio)} a settimana.";
+                case TipoAzione.ClinicaConIVicini:
+                case TipoAzione.ClinicaAPagamento:
+                    return $"In {p.SettimaneClinica} settimane l'ambulatorio diventa una clinica: salute +{Numero(p.SaluteClinica)} qui, +{Numero(p.SaluteClinicaVicino)} accanto. In tutto {Crediti(p.MantenimentoClinica)} a settimana.";
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ScuolaAPagamento:
+                    return $"Tra {p.SettimaneScuola} settimane una scuola: coesione +{Numero(p.CoesioneScuola)} a settimana fino a {Numero(p.CoesioneScuolaMassima)}; all'assemblea viene anche chi ha socievolezza almeno {p.SocievolezzaAssembleaScuola}. Costa {Crediti(p.MantenimentoScuola)} a settimana.";
+                case TipoAzione.PostoDiPolizia:
+                    return $"Tra {p.SettimanePolizia} settimane il posto di polizia, l'unico del quartiere: qui la paura cala di {Numero(p.CaloPauraPolizia)} in più a settimana, verso tutti; le azioni violente danno più sospetto. Costa {Crediti(p.MantenimentoPolizia)} a settimana.";
+                case TipoAzione.ChiudereEdificio:
+                    return "Dalla settimana dopo l'edificio è chiuso: niente effetto e niente mantenimento.";
+                case TipoAzione.RiaprireEdificio:
+                    return "Dalla settimana dopo l'edificio riapre, se puoi pagare il mantenimento.";
+                case TipoAzione.Demolire:
+                    return $"Libera il lotto subito, senza rimborso; sostegno -{Numero(p.CaloSostegnoDemolire)} a tutti nell'isolato.";
+                case TipoAzione.CambiareQuota:
+                    return $"Nessuna: {EffettoQuota(Quota.Nessuna, p)} Normale: {EffettoQuota(Quota.Normale, p)} Alta: {EffettoQuota(Quota.Alta, p)} Vale dallo scatto, poi resta ferma {p.SettimaneQuotaFerma} settimane.";
+                case TipoAzione.Promettere:
+                    return $"Altre {p.SettimanePromessa} settimane per rispondere alla richiesta; se poi non la esaudisci: sostegno -{Numero(p.CaloPromessaMancata)} e coesione -{Numero(p.CoesionePromessaMancata)}.";
+                default: return "";
+            }
+        }
+
+        private static string RifiutoCostruire(MotivoRifiuto motivo, ParametriSimulazione p)
+        {
+            switch (motivo)
+            {
+                case MotivoRifiuto.LottiPieni: return $"I lotti dell'isolato sono pieni ({p.LottiPerIsolato}): per costruire bisogna demolire qualcosa.";
+                case MotivoRifiuto.EdificioGiaPresente: return "Qui ce n'è già uno.";
+                case MotivoRifiuto.PoliziaGiaPresente: return "Nel quartiere c'è già un posto di polizia: se ne fa uno solo, per tutti.";
+                case MotivoRifiuto.AmbulatorioMancante: return "La clinica si fa ingrandendo un ambulatorio aperto.";
+                case MotivoRifiuto.AmbulatorioTroppoGiovane: return $"La clinica si fa con l'ambulatorio aperto da almeno {p.SettimaneAmbulatorioPerClinica} settimane.";
+                case MotivoRifiuto.NessunEdificio: return "Qui non c'è un edificio di questo tipo.";
+                case MotivoRifiuto.EdificioInCantiere: return "È ancora in cantiere.";
+                case MotivoRifiuto.EdificioGiaChiuso: return "È già chiuso.";
+                case MotivoRifiuto.EdificioGiaAperto: return "È già aperto.";
+                case MotivoRifiuto.QuotaGiaScelta: return "Questa quota è già quella scelta.";
+                case MotivoRifiuto.QuotaFerma: return $"Dopo un cambio la quota resta ferma {p.SettimaneQuotaFerma} settimane.";
+                case MotivoRifiuto.NessunaRichiesta: return "Qui non c'è una richiesta a cui rispondere.";
+                case MotivoRifiuto.GiaPromesso: return "Hai già promesso: si promette una volta sola.";
+                case MotivoRifiuto.LottoOccupato: return "Questo lotto è occupato: scegline uno libero.";
+                default: return null;
+            }
+        }
+
+        private static string MotivoBreveCostruire(MotivoRifiuto motivo)
+        {
+            switch (motivo)
+            {
+                case MotivoRifiuto.LottiPieni: return "lotti pieni";
+                case MotivoRifiuto.EdificioGiaPresente: return "c'è già";
+                case MotivoRifiuto.PoliziaGiaPresente: return "polizia già fatta";
+                case MotivoRifiuto.AmbulatorioMancante: return "serve l'ambulatorio";
+                case MotivoRifiuto.AmbulatorioTroppoGiovane: return "ambulatorio da poco";
+                case MotivoRifiuto.NessunEdificio: return "nessun edificio";
+                case MotivoRifiuto.EdificioInCantiere: return "in cantiere";
+                case MotivoRifiuto.EdificioGiaChiuso: return "già chiuso";
+                case MotivoRifiuto.EdificioGiaAperto: return "già aperto";
+                case MotivoRifiuto.QuotaGiaScelta: return "già scelta";
+                case MotivoRifiuto.QuotaFerma: return "quota ferma";
+                case MotivoRifiuto.NessunaRichiesta: return "nessuna richiesta";
+                case MotivoRifiuto.GiaPromesso: return "già promesso";
+                case MotivoRifiuto.LottoOccupato: return "lotto occupato";
+                default: return null;
+            }
+        }
+
+        private static string CausaCostruire(Causa causa)
+        {
+            switch (causa)
+            {
+                case Simulazione.Causa.Quota: return "la quota per la cassa comune";
+                case Simulazione.Causa.Richiesta: return "una richiesta degli abitanti";
+                case Simulazione.Causa.Demolire: return "un edificio demolito";
+                case Simulazione.Causa.Polizia: return "il posto di polizia";
+                default: return null;
+            }
+        }
+
+        private static VoceGuida GuidaCostruire(TipoAzione tipo, ParametriSimulazione p)
+        {
+            string effetto = EffettoCostruire(tipo, p);
+            switch (tipo)
+            {
+                case TipoAzione.AmbulatorioConIVicini:
+                case TipoAzione.ScuolaConIVicini:
+                case TipoAzione.ClinicaConIVicini:
+                    return new VoceGuida(effetto, $"In un tuo isolato con un lotto libero e almeno {p.SeguaciEdificioVicini} persone che ti seguono.",
+                        "Costa molto tempo; il mantenimento si paga ogni settimana, e se i crediti non bastano l'edificio resta chiuso.");
+                case TipoAzione.AmbulatorioAPagamento:
+                case TipoAzione.ScuolaAPagamento:
+                case TipoAzione.ClinicaAPagamento:
+                    return new VoceGuida(effetto, "In un tuo isolato con un lotto libero: poco tempo, molti crediti.",
+                        "Il mantenimento si paga ogni settimana, e se i crediti non bastano l'edificio resta chiuso.");
+                case TipoAzione.PostoDiPolizia:
+                    return new VoceGuida(effetto, "Dove la paura pesa: aiuta chi non usa la paura.", "Toglie paura anche alla tua banda.");
+                case TipoAzione.Demolire:
+                    return new VoceGuida(effetto, "Per liberare un lotto.", "La gente non la prende bene.");
+                case TipoAzione.CambiareQuota:
+                    return new VoceGuida(effetto, "Nessuna dove l'isolato è in bilico; alta dove è saldo e servono crediti.",
+                        "Con la quota alta il sostegno non sale oltre il limite, da nessuna fonte.");
+                case TipoAzione.Promettere:
+                    return new VoceGuida(effetto, "Quando la richiesta sta per scadere e non puoi ancora esaudirla.", "Mancare una promessa costa il doppio.");
+                default:
+                    return new VoceGuida(effetto, "In un edificio tuo.", "");
+            }
+        }
+        // ---------------------------------------------------------------- parte 4: il menu dei lotti
+
+        /// <summary>"Ambulatorio · isolato 5, lotto 1"; "Lotto libero · isolato 5, lotto 2".</summary>
+        public static string TitoloLotto(Partita p, int isolato, int lotto, TipoEdificio? tipo, IdFazione? di) =>
+            $"{(tipo.HasValue ? Maiuscola(NomeEdificio(tipo.Value)) : "Lotto libero")} · isolato {isolato}, lotto {lotto + 1}";
+
+        public static string LottoLibero(Partita p, Isolato qui) =>
+            qui.TenutoDa == IdFazione.Giocatore
+                ? $"Qui si può costruire. Lotti liberi nell'isolato: {p.LottiLiberi(qui)} su {p.Parametri.LottiPerIsolato}."
+                : "Si costruisce solo negli isolati tuoi.";
+
+        public static string StatoParcoNelLotto(Partita p, Isolato qui) => Maiuscola(ParcoQui(p, qui.Id) ?? "parco");
+
+        private static string CostruitoDa(Partita p, IdFazione di) =>
+            di == IdFazione.Giocatore ? "costruito da te" : $"costruito {DelRivale(p.Rivale)}";
+
+        /// <summary>Lo stato di un edificio, in poche righe: cantiere, aperto o chiuso con il perche', e la prossima settimana.</summary>
+        public static List<string> StatoEdificio(Partita p, Isolato qui, Edificio e)
+        {
+            int settimana = p.SettimanaInCorso;
+            var righe = new List<string>();
+            int mantenimento = p.Mantenimento(e, settimana);
+            if (!e.Pronto(settimana))
+                righe.Add($"In cantiere ({CostruitoDa(p, e.Di)}): pronto {TraSettimane(e.ProntoDa - settimana)}. Poi costa {Crediti(mantenimento)} a settimana.");
+            else if (e.Aperto(settimana))
+                righe.Add($"Aperto ({CostruitoDa(p, e.Di)}). Costa {Crediti(mantenimento)} a settimana a chi tiene l'isolato.");
+            else
+                righe.Add($"Chiuso: {PercheChiuso(p, qui, e)}.");
+
+            if (e.ClinicaInCantiere(settimana))
+                righe.Add($"La clinica è in cantiere: pronta {TraSettimane(e.ClinicaProntaDa - settimana)}; intanto l'ambulatorio funziona.");
+
+            if (e.Pronto(settimana) && qui.TenutoDa == IdFazione.Giocatore)
+            {
+                foreach (PagamentoEdificio pag in p.PrevisioneCrediti(IdFazione.Giocatore).Edifici)
+                    if (pag.Edificio == e.Id && pag.Motivo == MotivoChiuso.CreditiInsufficienti)
+                        righe.Add($"Attenzione: alla fine della settimana i crediti non bastano per il mantenimento ({Crediti(pag.Costo)}): resterà chiuso.");
+            }
+
+            return righe;
+        }
+
+        private static string PercheChiuso(Partita p, Isolato qui, Edificio e)
+        {
+            if (e.ChiusoDaChiTiene) return "l'ha chiuso chi tiene l'isolato";
+            if (qui.TenutoDa == null) return "l'isolato non è di nessuno, e nessuno paga il mantenimento";
+            if (qui.TenutoDa == IdFazione.Rivale && p.Rivale == TipoRivale.BandaDelMercato) return "la banda non paga i servizi";
+            return "i crediti non bastavano per il mantenimento";
+        }
+
+        /// <summary>Parte 4: il motivo di un edificio chiuso, in breve (bilancio).</summary>
+        public static string MotivoChiusoBreve(MotivoChiuso motivo)
+        {
+            switch (motivo)
+            {
+                case MotivoChiuso.ChiusoDaChiTiene: return "chiuso da te";
+                case MotivoChiuso.CreditiInsufficienti: return "i crediti non bastano";
+                case MotivoChiuso.IsolatoDiNessuno: return "isolato di nessuno";
+                case MotivoChiuso.BandaRivale: return "la banda non paga";
+                default: return "aperto";
+            }
+        }
+
+        /// <summary>L'effetto in una riga corta, per il menu del lotto (il dettaglio sta nel suggerimento).</summary>
+        public static string EffettoBreveLotto(TipoAzione tipo, ParametriSimulazione p)
+        {
+            switch (Partita.EdificioDi(tipo))
+            {
+                case TipoEdificio.Parco: return $"ambiente +{Numero(p.AmbienteParco)} qui, +{Numero(p.AmbienteParcoVicino)} accanto";
+                case TipoEdificio.Ambulatorio: return $"salute +{Numero(p.SaluteAmbulatorio)} qui, +{Numero(p.SaluteAmbulatorioVicino)} accanto";
+                case TipoEdificio.Clinica: return $"salute +{Numero(p.SaluteClinica)} qui, +{Numero(p.SaluteClinicaVicino)} accanto";
+                case TipoEdificio.Scuola: return $"coesione +{Numero(p.CoesioneScuola)} a settimana; assemblee più piene";
+                default: return $"paura −{Numero(p.CaloPauraPolizia)} in più a settimana; la violenza dà più sospetto";
+            }
+        }
+
+        /// <summary>"4 settimane · 5 cr/settimana"; "3 settimane · gratis dopo".</summary>
+        public static string TempiLotto(VoceLotto voce)
+        {
+            var parti = new List<string>();
+            if (voce.Settimane > 0) parti.Add(voce.Settimane == 1 ? "pronto in 1 settimana" : $"pronto in {voce.Settimane} settimane");
+            if (voce.Settimane > 0) parti.Add(voce.Mantenimento > 0 ? $"poi {voce.Mantenimento} cr a settimana" : "poi niente da pagare");
+            return string.Join(" · ", parti);
+        }
+        // ---------------------------------------------------------------- parte 4: saldo e bilancio
+
+        /// <summary>La scritta della barretta del saldo: "+15 a settimana".</summary>
+        public static string SaldoBreve(PrevisioneCrediti prev) => $"{Segno(prev.Saldo)} a settimana";
+
+        /// <summary>Al passaggio del mouse sulla barretta: entrate e uscite in una riga.</summary>
+        public static string EntrateEUscite(PrevisioneCrediti prev) =>
+            $"Entrate {Segno(prev.Entrate)} · uscite {Segno(-(prev.Stipendi + prev.Mantenimento))} (stipendi {prev.Stipendi}, edifici {prev.Mantenimento}) · saldo {Segno(prev.Saldo)}. Clic o F9: il bilancio.";
+
+        /// <summary>La nota di un isolato nel bilancio: quota e pizzo, o perche' non da' niente.</summary>
+        public static string NotaEntrataIsolato(Partita p, EntrataIsolato e)
+        {
+            Isolato qui = p.Quartiere.Isolati[e.Isolato];
+            var parti = new List<string>();
+            if (qui.TenutoDa == IdFazione.Giocatore)
+            {
+                string quota = p.Parametri.QuotaPossibile ? $"quota {Minuscola(NomeQuota(qui.QuotaScelta))}" : "contributi";
+                parti.Add(e.Contributo > 0 ? $"{quota} {Segno(e.Contributo)}"
+                    : qui.QuotaScelta == Quota.Nessuna && p.Parametri.QuotaPossibile ? $"{quota}"
+                    : $"{quota}: niente, ti seguono meno di quanti si piegano");
+            }
+
+            if (e.Pizzo > 0) parti.Add($"{PizzoDa(e.CheSiPiegano)} {Segno(e.Pizzo)}");
+            return string.Join(" · ", parti);
+        }
+
+        public const string TitoloBilancio = "Bilancio";
+
+        // ---------------------------------------------------------------- parte 4: richieste e quota nella scheda
+
+        public static string CheCosaChiedono(VoceRichiesta voce)
+        {
+            switch (voce)
+            {
+                case VoceRichiesta.Ambulatorio: return "un ambulatorio";
+                case VoceRichiesta.Clinica: return "la clinica";
+                case VoceRichiesta.Parco: return "un parco";
+                case VoceRichiesta.Scuola: return "una scuola";
+                case VoceRichiesta.Polizia: return "il posto di polizia";
+                default: return "una quota più bassa";
+            }
+        }
+
+        /// <summary>Le settimane che restano per rispondere, questa compresa (allo scatto della scadenza e' ignorata).</summary>
+        public static int SettimanePerRispondere(Partita p, Richiesta r) => Math.Max(1, r.Scadenza - p.SettimanaInCorso + 1);
+
+        /// <summary>Sulla targa: "chiedono · 3".</summary>
+        public static string SegnoRichiesta(Partita p, Richiesta r) => $"chiedono · {SettimanePerRispondere(p, r)}";
+
+        /// <summary>Nel riquadro della scheda.</summary>
+        public static string TestoRichiesta(Partita p, Richiesta r)
+        {
+            int resta = SettimanePerRispondere(p, r);
+            string tempo = resta == 1 ? "questa è l'ultima settimana per rispondere" : $"hai {resta} settimane per rispondere";
+            string promessa = r.Promessa ? " Hai promesso: se poi non la fai, ti costa il doppio." : "";
+            return $"Gli abitanti chiedono {CheCosaChiedono(r.Voce)}: {tempo}.{promessa}";
+        }
+
+        public static string EffettoRichiesta(ParametriSimulazione p) =>
+            $"Se la fai: sostegno +{Numero(p.SostegnoRichiestaEsaudita)} qui e +{Numero(p.SostegnoRichiestaEsauditaVicini)} nei confinanti non tuoi. "
+            + $"Se la ignori: sostegno −{Numero(p.CaloRichiestaIgnorata)}, coesione −{Numero(p.CoesioneRichiestaIgnorata)} e per {p.SettimaneLimiteIgnorata} settimane il sostegno non supera {Numero(p.LimiteSostegno)}.";
+
+        /// <summary>Per la cronaca: una richiesta nuova o chiusa.</summary>
+        public static string CronacaRichiesta(Richiesta r, Partita p)
+        {
+            switch (r.Esito)
+            {
+                case EsitoRichiesta.InAttesa:
+                    return $"Isolato {r.Isolato}: gli abitanti chiedono {CheCosaChiedono(r.Voce)} ({SettimanePerRispondere(p, r)} settimane per rispondere).";
+                case EsitoRichiesta.Esaudita: return $"Isolato {r.Isolato}: hai fatto quello che chiedevano ({CheCosaChiedono(r.Voce)}). Sostegno in più.";
+                case EsitoRichiesta.Ignorata: return $"Isolato {r.Isolato}: non hai risposto alla richiesta ({CheCosaChiedono(r.Voce)}). Sostegno e coesione in meno.";
+                case EsitoRichiesta.PromessaMancata: return $"Isolato {r.Isolato}: promessa mancata ({CheCosaChiedono(r.Voce)}). Sostegno e coesione in meno, il doppio.";
+                default: return $"Isolato {r.Isolato}: non è più tuo, la richiesta cade.";
+            }
+        }
+
+        /// <summary>Sotto i pulsanti della quota: in vigore, scelta, ferma.</summary>
+        public static string StatoQuota(Partita p, Isolato qui)
+        {
+            string testo = qui.Quota == qui.QuotaScelta
+                ? $"In vigore: {Minuscola(NomeQuota(qui.Quota))}. {EffettoQuota(qui.Quota, p.Parametri)}"
+                : $"In vigore: {Minuscola(NomeQuota(qui.Quota))}; dallo scatto: {Minuscola(NomeQuota(qui.QuotaScelta))}. {EffettoQuota(qui.QuotaScelta, p.Parametri)}";
+            int ferma = p.QuotaFermaFinoA(qui) - p.SettimanaInCorso + 1;
+            if (ferma > 0) testo += ferma == 1 ? " Si può cambiare dalla settimana prossima." : $" Si può cambiare tra {ferma} settimane.";
+            return testo;
+        }
+
+        /// <summary>Il limite del sostegno, se c'e'.</summary>
+        public static string LimiteQui(Partita p, int isolato)
+        {
+            double? limite = p.LimiteSostegno(isolato, IdFazione.Giocatore);
+            return limite.HasValue ? $"Qui il sostegno verso di te non supera {Numero(limite.Value)}." : null;
+        }
+
+        /// <summary>Nella scheda, un lotto in una riga: "Lotto 1: ambulatorio, aperto".</summary>
+        public static string LottoInBreve(Partita p, Isolato qui, int lotto)
+        {
+            int settimana = p.SettimanaInCorso;
+            if (MenuDelLotto.ParcoNelLotto(qui, lotto))
+                return $"Lotto {lotto + 1}: parco, {(qui.Parco(settimana) == StatoParco.Cantiere ? "in cantiere" : "pronto")}";
+            Edificio e = MenuDelLotto.EdificioNelLotto(qui, lotto);
+            if (e == null) return $"Lotto {lotto + 1}: libero";
+            string stato = !e.Pronto(settimana) ? "in cantiere" : e.Aperto(settimana) ? "aperto" : "chiuso";
+            return $"Lotto {lotto + 1}: {NomeEdificio(e.Tipo(settimana))}, {stato}";
+        }
+
+        // ---------------------------------------------------------------- parte 4: guida
+
+        public const string LegendaEdifici = "edificio in fondo all'isolato (clic: il menu del lotto); grigio con le assi: chiuso";
+
+        public static List<string> GuidaCostruireBasi(ParametriSimulazione p)
+        {
+            var righe = new List<string>();
+            if (MenuDelLotto.ConLotti(p))
+            {
+                righe.Add($"Ogni isolato ha {p.LottiPerIsolato} lotti, in fondo. Clic su un lotto: il menu con parco, ambulatorio, scuola e polizia, con costo, settimane, mantenimento ed effetto; su un edificio: ingrandire, chiudere o riaprire, demolire.");
+                righe.Add("Un edificio resta all'isolato: lavora per chi lo tiene, e chi lo tiene ne paga il mantenimento ogni settimana, dopo gli stipendi, dal più vecchio. Se i crediti non bastano, gli ultimi restano chiusi e non fanno niente.");
+            }
+
+            if (p.QuotaPossibile)
+                righe.Add($"Quota per la cassa comune, isolato per isolato, nella scheda: nessuna (sostegno +{Numero(p.SostegnoQuotaNessuna)} a settimana), normale ({Crediti(p.CreditiContributo)}), alta ({Crediti(p.CreditiQuotaAlta)}, ma il sostegno non supera {Numero(p.LimiteSostegno)}). Dopo un cambio resta ferma {p.SettimaneQuotaFerma} settimane.");
+            if (p.RichiestePossibili)
+                righe.Add($"Richieste: in un isolato tuo da almeno {p.SettimaneTenutoPerRichiesta} settimane gli abitanti chiedono quello che manca. Hai {p.SettimaneRisposta} settimane per farlo; «Prometti» ne dà altre {p.SettimanePromessa}, ma mancare la promessa costa il doppio.");
+            if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
+                righe.Add("Bilancio (F9, o clic su Denaro o sulla barretta del saldo): entrate e uscite della settimana isolato per isolato, che cosa chiuderà, i crediti tra 4 settimane. Vista Soldi (F8): quali isolati rendono e quali costano.");
+            return righe;
+        }
+
+        public static List<string> GuidaSimboliCostruire(ParametriSimulazione p)
+        {
+            var righe = new List<string>();
+            if (MenuDelLotto.ConLotti(p))
+            {
+                righe.Add("Edifici bassi in fondo all'isolato: ambulatorio bianco con la croce verde, clinica più grande con due fasce verdi, scuola con il tetto verde acqua e l'orologio, posto di polizia scuro con la fascia a scacchi e il lampeggiante.");
+                righe.Add("Soletta grigia con pali e mattoni: il cantiere, con le settimane che mancano. Colori spenti e assi sulla porta: chiuso.");
+            }
+
+            if (p.RichiestePossibili) righe.Add("«chiedono · 3» sulla targa: una richiesta degli abitanti e le settimane che restano per rispondere.");
+            if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
+                righe.Add("Barretta accanto a Denaro: il saldo della settimana, zero al centro; verde verso destra se guadagni, rossa verso sinistra se perdi. Le spese di un'azione non la spostano.");
+            return righe;
+        }
+
+        // ---------------------------------------------------------------- parte 4: cronaca
+
+        public static string EdificioPronto(TipoEdificio tipo, int isolato) =>
+            tipo == TipoEdificio.Clinica ? $"Nell'isolato {isolato} la clinica è pronta." : $"Nell'isolato {isolato} {Articolo(tipo)} è pronto.";
+
+        public static string EdificioChiusoPerICrediti(TipoEdificio tipo, int isolato) =>
+            $"{Maiuscola(Articolo(tipo))} dell'isolato {isolato} resta chiuso: i crediti non bastano per il mantenimento.";
+
+        private static string Articolo(TipoEdificio tipo)
+        {
+            switch (tipo)
+            {
+                case TipoEdificio.Ambulatorio: return "l'ambulatorio";
+                case TipoEdificio.Clinica: return "la clinica";
+                case TipoEdificio.Scuola: return "la scuola";
+                case TipoEdificio.Parco: return "il parco";
+                default: return "il posto di polizia";
+            }
+        }
+
+        public static string EdificioCominciato(IdFazione chi, TipoAzione tipo, int isolato, int settimane, TipoRivale rivale)
+        {
+            TipoEdificio edificio = Partita.EdificioDi(tipo);
+            string cosa = edificio == TipoEdificio.Clinica ? "l'ingrandimento in clinica" : $"il cantiere {(edificio == TipoEdificio.Scuola ? "della scuola" : edificio == TipoEdificio.Polizia ? "del posto di polizia" : "dell'ambulatorio")}";
+            string chiFa = chi == IdFazione.Giocatore ? "Hai aperto" : $"{Maiuscola(IlRivale(rivale))} ha aperto";
+            return $"{chiFa} {cosa} nell'isolato {isolato}: pronto {TraSettimane(settimane)}.";
+        }
+
+        /// <summary>Nella cronaca, le altre azioni del rivale sugli edifici e sulla quota.</summary>
+        private static string AzioneDelRivaleCostruire(TipoAzione tipo, string chi, string dove)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.ChiudereEdificio: return $"{chi} ha chiuso un edificio{dove}.";
+                case TipoAzione.RiaprireEdificio: return $"{chi} ha riaperto un edificio{dove}.";
+                case TipoAzione.Demolire: return $"{chi} ha demolito{dove}.";
+                case TipoAzione.CambiareQuota: return $"{chi} ha cambiato la quota{dove}.";
+                case TipoAzione.Promettere: return $"{chi} ha promesso agli abitanti{dove}.";
+                default: return null;
+            }
+        }
+
+        /// <summary>Sopra un cantiere: "Scuola · 3 settimane".</summary>
+        public static string CartellinoEdificio(TipoEdificio tipo, int mancano) =>
+            $"{Maiuscola(NomeEdificio(tipo))} · {(mancano == 1 ? "1 settimana" : $"{mancano} settimane")}";
+    }
+}

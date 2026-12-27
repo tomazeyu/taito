@@ -106,6 +106,14 @@ namespace Taito.Gioco
                 case 1:
                     List<TipoAzione> tipi = ElencoAzioni.DellaBarra(par);
                     for (int i = 0; i < tipi.Count; i++) Azione(p, tipi[i], i < Selezione.NomiTasti.Length ? Selezione.NomiTasti[i] : null);
+                    // Parte 4: le azioni del menu dei lotti e della scheda.
+                    if (MenuDelLotto.ConLotti(par) || par.QuotaPossibile || par.RichiestePossibili)
+                    {
+                        _corpo.Add(Testo("DAL MENU DEI LOTTI E DALLA SCHEDA", "sezione"));
+                        foreach (TipoAzione tipo in ElencoAzioni.Costruire)
+                            if (AccesaNellaGuida(p, tipo)) Azione(p, tipo, null);
+                    }
+
                     break;
                 case 2:
                     int n = 1;
@@ -116,8 +124,23 @@ namespace Taito.Gioco
                     PannelloQuartiere.RigheLegenda(_corpo, "guida-riga");
 
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
-                    foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par))) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par)).Concat(Frasi.GuidaSimboliCostruire(par)))
+                        _corpo.Add(Testo("· " + riga, "guida-riga"));
                     break;
+            }
+        }
+
+        /// <summary>Parte 4: le azioni del costruire si mostrano solo con la loro regola accesa.</summary>
+        private static bool AccesaNellaGuida(Partita p, TipoAzione tipo)
+        {
+            switch (tipo)
+            {
+                case TipoAzione.CambiareQuota: return p.Parametri.QuotaPossibile;
+                case TipoAzione.Promettere: return p.Parametri.RichiestePossibili;
+                case TipoAzione.ChiudereEdificio:
+                case TipoAzione.RiaprireEdificio:
+                case TipoAzione.Demolire: return MenuDelLotto.ConLotti(p.Parametri);
+                default: return p.Possibile(Partita.EdificioDi(tipo));
             }
         }
 

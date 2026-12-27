@@ -36,6 +36,7 @@ namespace Taito.Gioco
                 case Vista.Legami: return "Chi conosce chi? Dove arriva il passaparola?";
                 case Vista.Consenso: return "Quanto ti sostengono, isolato per isolato?";
                 case Vista.Paura: return $"Dove fa paura {IlRivale(p.Rivale)}?";
+                case Vista.Soldi: return "Quali isolati ti fanno guadagnare e quali ti costano?";
                 default: return "";
             }
         }
@@ -56,6 +57,8 @@ namespace Taito.Gioco
                     return NessunoFaPaura(p)
                         ? "Per ora nessuno fa paura nel quartiere: non ci sono uomini in giro né minacce."
                         : $"Più scuro: paura media verso {IlRivale(p.Rivale)} più alta. A colori solo chi si piega o è diviso per paura.";
+                case Vista.Soldi:
+                    return "Verde: quota e pizzo superano il mantenimento degli edifici; sabbia: in pari; rosso: costa. Grigio: non è tuo. Sulla targa il netto a settimana; gli stipendi non sono di un isolato.";
                 default: return "";
             }
         }
@@ -69,9 +72,22 @@ namespace Taito.Gioco
         // --- Legende ---
 
         public const string TitoloLegendaConsenso = "Sostegno medio verso di te";
+        public const string TitoloLegendaSoldi = "Ogni settimana, isolato per isolato";
+
+        public static string EtichettaSoldi(StatoSoldi stato)
+        {
+            switch (stato)
+            {
+                case StatoSoldi.Rende: return "rende";
+                case StatoSoldi.InPari: return "in pari";
+                case StatoSoldi.Costa: return "costa";
+                default: return "non tuo";
+            }
+        }
         public static string TitoloLegendaPaura(TipoRivale rivale) => $"Paura media verso {IlRivale(rivale)}";
         public const string LegendaConsenso = "Sulla targa: ▼ il sostegno scende, ! vicino alla soglia per perderlo.";
         public const string LegendaPaura = "Grigio: chi non si piega e non è diviso per paura.";
+        public const string LegendaPauraPolizia = "Edificio scuro con il lampeggiante: il posto di polizia; lì la paura cala di più.";
         public const string LegendaInfluenzeFrecce = "Freccia: sostegno spinto da un isolato all'altro";
         public const string LegendaInfluenzeAlberi = "Alberello sulla targa: è arrivata la voce di un parco";
         public const string LegendaInfluenzeUomini = "Sulla targa: paura portata dagli uomini";

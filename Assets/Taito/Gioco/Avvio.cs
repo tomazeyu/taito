@@ -284,6 +284,7 @@ namespace Taito.Gioco
                 Versione++;
             }
             _mappa.Cammina = !Orologio.InPausa && Animazioni;
+            _mappa.Animazioni = Animazioni;
 
             if (Orologio.Motivo == MotivoPausa.FinePartita) Fase = FaseGioco.Fine;
         }

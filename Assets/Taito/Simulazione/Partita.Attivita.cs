@@ -811,6 +811,7 @@ namespace Taito.Simulazione
                 {
                     case TipoVoceAffari.Perdita:
                         if (fazione.Denaro < dovuto) nonPagato = true;
+                        fazione.Spende(VoceSpesa.Attivita, Math.Min(fazione.Denaro, dovuto)); // rivale vivo 6
                         fazione.Denaro = Math.Max(0, fazione.Denaro - dovuto);
                         break;
 
@@ -823,6 +824,7 @@ namespace Taito.Simulazione
                             if (fazione.Denaro >= Parametri.CreditiCliente)
                             {
                                 fazione.Denaro -= Parametri.CreditiCliente;
+                                fazione.Spende(VoceSpesa.Attivita, Parametri.CreditiCliente); // rivale vivo 6
                                 continue;
                             }
 
@@ -856,6 +858,7 @@ namespace Taito.Simulazione
             if (fazione.Denaro >= prestito.Rata)
             {
                 fazione.Denaro -= prestito.Rata;
+                fazione.Spende(VoceSpesa.Altro, prestito.Rata); // rivale vivo 6
                 if (strozzinoDellaBanda) Fazione(IdFazione.Rivale).Denaro += prestito.Rata;
                 prestito.RateRestanti--;
                 if (prestito.RateRestanti <= 0) fazione.Prestito = null;

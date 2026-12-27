@@ -70,7 +70,8 @@ namespace Taito.Gioco.Tests
                          // Parte 4: trattare (il rivale propone tregue con un evento).
                          nameof(ParametriSimulazione.Trattare),
                          // Parte 5: l'imprenditore (A caso, bancarotta, L'offerta).
-                         nameof(ParametriSimulazione.RivaleImprenditore)
+                         nameof(ParametriSimulazione.RivaleImprenditore),
+                         nameof(ParametriSimulazione.OperaDelQuartiere)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

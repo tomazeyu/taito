@@ -482,6 +482,59 @@ namespace Taito.Gioco.Tests
             Assert.That(Frasi.GuidaImprenditore(new ParametriSimulazione { RivaleImprenditore = false }), Is.Empty);
         }
 
+        // ------------------------------------------------------------------ parte 6: l'opera del quartiere
+
+        [Test]
+        public void Opera_SullaMappa_IlSegnoPiuAlto_ENonCopreLePersone()
+        {
+            var opere = new[] { TipoEdificio.Piazza, TipoEdificio.Poliambulatorio, TipoEdificio.MercatoCoperto };
+            foreach (TipoEdificio tipo in opere)
+            {
+                foreach (EdificiSullaMappa.Stato stato in System.Enum.GetValues(typeof(EdificiSullaMappa.Stato)))
+                    foreach (EdificiSullaMappa.Pezzo pezzo in EdificiSullaMappa.Di(tipo, stato))
+                    {
+                        string chi = $"{tipo} {stato} in ({pezzo.X}, {pezzo.Z})";
+                        Assert.That(pezzo.Sinistra, Is.GreaterThanOrEqualTo(-0.9f), chi);
+                        Assert.That(pezzo.Destra, Is.LessThanOrEqualTo(0.9f), chi);
+                        Assert.That(pezzo.Dietro, Is.LessThanOrEqualTo(ParcoSullaMappa.Dietro), chi);
+                        Assert.That(pezzo.Davanti - ParcoSullaMappa.FondoPersone, Is.GreaterThanOrEqualTo(pezzo.Cima * ParcoSullaMappa.PerAltezza),
+                            chi + ": non copre le persone");
+                    }
+
+                foreach (TipoEdificio altro in System.Enum.GetValues(typeof(TipoEdificio)))
+                    if (!Partita.EOpera(altro) && altro != TipoEdificio.Parco)
+                        Assert.That(EdificiSullaMappa.Altezza(tipo), Is.GreaterThan(EdificiSullaMappa.Altezza(altro)), $"{tipo} sopra {altro}");
+            }
+        }
+
+        [Test]
+        public void Opera_NelMenuDellaCasella_ConIlPercheNo_ELaRigaDelleSpese()
+        {
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52));
+            int casa = p.Fazione(IdFazione.Giocatore).IsolatoDiPartenza;
+            GruppoLotto opera = MenuDelLotto.Di(p, casa, 0).Gruppi.Single(g => g.Nome == Frasi.NomeDellOpera);
+            Assert.That(opera.Versioni.Select(v => v.Voce.Tipo), Is.EqualTo(MenuDelLotto.Opere));
+            Assert.That(opera.Motivo, Is.Not.Null.And.Not.Empty, "prima della meta' e' spenta, con il perche'");
+            foreach (VoceLotto v in opera.Versioni)
+            {
+                Assert.That(v.Settimane, Is.EqualTo(p.Parametri.SettimaneOpera));
+                Assert.That(v.Mantenimento, Is.EqualTo(p.Parametri.MantenimentoOpera));
+                Assert.That(v.Voce.Denaro, Is.EqualTo(p.Parametri.CostoOpera));
+                StringAssert.Contains($"+{Frasi.Numero(p.Parametri.EffettoOpera)}", v.Effetto);
+                Assert.That(Frasi.RifiutoAzione(v.Voce.Tipo, v.Voce.Motivo, p), Is.Not.Empty);
+                StringAssert.Contains("metà", Frasi.RifiutoAzione(v.Voce.Tipo, MotivoRifiuto.OperaTroppoPresto, p));
+                StringAssert.Contains("3 isolati", Frasi.RifiutoAzione(v.Voce.Tipo, MotivoRifiuto.IsolatiPerLOpera, p));
+                StringAssert.Contains("una per partita", Frasi.RifiutoAzione(v.Voce.Tipo, MotivoRifiuto.OperaGiaFatta, p));
+            }
+
+            StringAssert.StartsWith("Tu: ", Frasi.RigaDelleSpese(p, IdFazione.Giocatore));
+            StringAssert.Contains("gli restano", Frasi.RigaDelleSpese(p, IdFazione.Rivale));
+            Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaOpera(p.Parametri)));
+            Assert.That(MenuDelLotto.Di(new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52),
+                    new ParametriSimulazione { OperaDelQuartiere = false }), casa, 0).Gruppi.Any(g => g.Nome == Frasi.NomeDellOpera),
+                Is.False);
+        }
+
         [Test]
         public void Tratta_Frasi_ConINumeriDeiParametri_EIRifiuti()
         {

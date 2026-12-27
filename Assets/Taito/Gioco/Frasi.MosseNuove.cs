@@ -13,7 +13,7 @@ namespace Taito.Gioco
                 case TipoAzione.Sabotare: return "Sabotare";
                 case TipoAzione.Rinforzi: return "Chiamare rinforzi";
                 case TipoAzione.Ascoltare: return "Ascoltare";
-                default: return NomeTratta(tipo); // parte 4
+                default: return NomeTratta(tipo) ?? NomeOpera(tipo); // parte 4 e 6
             }
         }
 
@@ -24,7 +24,7 @@ namespace Taito.Gioco
                 case TipoAzione.Sabotare: return "Sabota";
                 case TipoAzione.Rinforzi: return "Rinforzi";
                 case TipoAzione.Ascoltare: return "Ascolta";
-                default: return NomeBreveTratta(tipo); // parte 4
+                default: return NomeBreveTratta(tipo) ?? NomeBreveOpera(tipo); // parte 4 e 6
             }
         }
 
@@ -37,7 +37,7 @@ namespace Taito.Gioco
                 case TipoAzione.Rinforzi:
                     return $"{Maiuscola(Uomini(p.UominiRinforzi))} in più per {Settimane(p.SettimaneRinforzi)}, anche oltre quelli che i tuoi isolati reggono, con lo stipendio di {Crediti(p.StipendioUomo)} a settimana. Poi se ne vanno. Solo se hai già avuto uomini.";
                 case TipoAzione.Ascoltare: return EffettoAscoltare(p); // parte 3
-                default: return EffettoTratta(tipo, p); // parte 4
+                default: return EffettoTratta(tipo, p) ?? EffettoOpera(tipo, p); // parte 4 e 6
             }
         }
 
@@ -51,7 +51,7 @@ namespace Taito.Gioco
                 case TipoAzione.Rinforzi:
                     return $"Sospetto +{Numero(p.SospettoRinforzi)}. Una volta ogni {Settimane(p.SettimaneTraRinforzi)}.";
                 case TipoAzione.Ascoltare: return RischioAscoltare(p); // parte 3
-                default: return RischioTratta(tipo, p); // parte 4
+                default: return RischioTratta(tipo, p) ?? RischioOpera(tipo, p); // parte 4 e 6
             }
         }
 
@@ -91,17 +91,18 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NienteDaSabotare: return "niente da sabotare";
                 case MotivoRifiuto.FedeleAlPadrone: return "fedele al padrone";
-                default: return MotivoBreveAscoltare(motivo) ?? MotivoBreveTratta(motivo); // parte 3 e 4
+                default: return MotivoBreveAscoltare(motivo) ?? MotivoBreveTratta(motivo) ?? MotivoBreveOpera(motivo); // parte 3, 4 e 6
             }
         }
 
         private static string CausaMosseNuove(Causa causa) =>
-            causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : causa == Simulazione.Causa.Informatore ? "un informatore scoperto" : CausaTratta(causa);
+            causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : causa == Simulazione.Causa.Informatore ? "un informatore scoperto" : CausaTratta(causa) ?? CausaOpera(causa);
 
         private static VoceGuida GuidaMosseNuove(TipoAzione tipo, ParametriSimulazione p)
         {
             string effetto = EffettoMosseNuove(tipo, p);
             string rischio = RischioMosseNuove(tipo, p) ?? "";
+            if (AzioneOpera(tipo)) return GuidaOpera(tipo, p); // parte 6
             if (tipo == TipoAzione.Trattare) // parte 4
                 return new VoceGuida(effetto, "Quando sei avanti e vuoi tenere quello che hai, o quando un isolato ti costa troppo difenderlo.", rischio);
             if (tipo == TipoAzione.RompereLaTregua)
@@ -126,7 +127,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.Sabotare: return $"{chi} ha sabotato{dove}: resta chiuso finché non si ripara.";
                 case TipoAzione.Rinforzi: return $"{chi} ha chiamato rinforzi: uomini in più per qualche settimana.";
-                default: return null;
+                default: return AzioneDelRivaleOpera(tipo, chi, dove); // parte 6
             }
         }
 

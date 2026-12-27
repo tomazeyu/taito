@@ -1014,6 +1014,25 @@ namespace Taito.Simulazione
         /// <summary>5: nella bancarotta l'ultima attivita' e' venduta a questa quota della vendita solita.</summary>
         public double QuotaVenditaBancarotta { get; init; } = 0.5;
 
+        // --- Un rivale vivo, parte 6: i crediti nella seconda meta'. Tutto [inventata per il gioco].
+
+        /// <summary>6: l'opera del quartiere (piazza, poliambulatorio, mercato coperto). Spento: non c'e'.</summary>
+        public bool OperaDelQuartiere { get; init; } = true;
+
+        public int CostoOpera { get; init; } = 250;
+        public int TempoOpera { get; init; } = 4;
+        public int SettimaneOpera { get; init; } = 6;
+        public int MantenimentoOpera { get; init; } = 6;
+
+        /// <summary>6: gli isolati da tenere per farla (e si fa dalla meta' della partita).</summary>
+        public int IsolatiPerOpera { get; init; } = 3;
+
+        /// <summary>6: ambiente, salute o ricchezza in piu', li' e nei confinanti, finche' e' aperta.</summary>
+        public double EffettoOpera { get; init; } = 10;
+
+        /// <summary>6: quando apre, sostegno in piu' a chi tiene l'isolato da tutti quelli che ci abitano e nei confinanti.</summary>
+        public double SostegnoAperturaOpera { get; init; } = 5;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

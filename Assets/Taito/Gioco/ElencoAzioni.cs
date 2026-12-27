@@ -97,6 +97,9 @@ namespace Taito.Gioco
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento: return p.MensaPossibile;
                 case TipoAzione.Covo: return p.CovoPossibile;
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto: return p.OperaDelQuartiere;
                 case TipoAzione.CorrompereLaPolizia: return p.CorromperePossibile; // fermento 4
                 case TipoAzione.Riparare: return p.IncendioPossibile || p.Sabotare; // rivale vivo 2: si ripara anche il sabotato
                 case TipoAzione.Sabotare: return p.Sabotare;
@@ -327,7 +330,8 @@ namespace Taito.Gioco
             || System.Array.IndexOf(AffariSuIsolato, tipo) >= 0 || tipo == TipoAzione.Ampliare || tipo == TipoAzione.IngrandireAttivita
             || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero
             || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
-            || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0;
+            || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0
+            || System.Array.IndexOf(MenuDelLotto.Opere, tipo) >= 0; // rivale vivo 6
 
         /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
         public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;

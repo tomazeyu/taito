@@ -123,7 +123,12 @@ namespace Taito.Simulazione
         Trattare,
 
         /// <summary>4c: rompi la tregua; nessun bersaglio.</summary>
-        RompereLaTregua
+        RompereLaTregua,
+
+        // Un rivale vivo, parte 6: l'opera del quartiere. Bersaglio l'isolato, Quanti come per gli edifici (casella + 1).
+        OperaPiazza,
+        OperaPoliambulatorio,
+        OperaMercatoCoperto
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>

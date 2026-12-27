@@ -105,6 +105,9 @@ namespace Taito.Gioco
                 case TipoEdificio.Polizia: return (1.2f, 1.2f, 1.86f, 0.27f);
                 case TipoEdificio.CampoSportivo: return (1.5f, 1.16f, 1.9f, 0.02f);
                 case TipoEdificio.Covo: return (1.0f, 1.3f, 1.86f, 0.2f);
+                case TipoEdificio.Piazza: return (1.6f, 1.16f, 1.9f, 0.03f); // rivale vivo 6
+                case TipoEdificio.Poliambulatorio: return (1.6f, 1.16f, 1.9f, 0.27f);
+                case TipoEdificio.MercatoCoperto: return (1.6f, 1.16f, 1.9f, 0.22f);
                 default: return (1.2f, 1.2f, 1.86f, 0.27f);
             }
         }
@@ -123,6 +126,9 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo: CampoSportivo(pezzi); break;
                 case TipoEdificio.Mensa: Mensa(pezzi); break;
                 case TipoEdificio.Covo: Covo(pezzi); break;
+                case TipoEdificio.Piazza: Piazza(pezzi); break; // rivale vivo 6
+                case TipoEdificio.Poliambulatorio: Poliambulatorio(pezzi); break;
+                case TipoEdificio.MercatoCoperto: MercatoCoperto(pezzi); break;
                 default: Ambulatorio(pezzi); break;
             }
 

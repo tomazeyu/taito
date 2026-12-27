@@ -405,6 +405,7 @@ namespace Taito.Simulazione
                 return;
             }
 
+            CostruisceLOpera(); // rivale vivo 6
             Isolato dove = DoveSpendere();
             if (dove == null) return;
             if (Par.FestaPossibile && _p.CreditiLiberi(Lui) >= Par.CostoFesta

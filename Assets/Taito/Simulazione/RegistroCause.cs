@@ -130,7 +130,10 @@ namespace Taito.Simulazione
         Tradimento,
 
         /// <summary>Rivale vivo 4a.2: l'isolato e' stato ceduto in uno scambio.</summary>
-        Scambio
+        Scambio,
+
+        /// <summary>Rivale vivo 6: l'opera del quartiere ha aperto.</summary>
+        Opera
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

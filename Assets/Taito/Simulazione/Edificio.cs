@@ -13,7 +13,12 @@ namespace Taito.Simulazione
         CentroSociale,
         CampoSportivo,
         Mensa,
-        Covo
+        Covo,
+
+        // Un rivale vivo, parte 6: l'opera del quartiere (una per parte, due caselle).
+        Piazza,
+        Poliambulatorio,
+        MercatoCoperto
     }
 
     /// <summary>Parte 3, quota per la cassa comune, isolato per isolato.</summary>

@@ -27,6 +27,8 @@ namespace Taito.Gioco.Tests
             // Rivale vivo 4: Tratta e Rompi la tregua, nel pannello del rivale.
             tutte.Add(TipoAzione.Trattare);
             tutte.Add(TipoAzione.RompereLaTregua);
+            // Rivale vivo 6: l'opera del quartiere, nel menu delle caselle.
+            tutte.AddRange(MenuDelLotto.Opere);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

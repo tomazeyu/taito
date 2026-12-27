@@ -381,6 +381,7 @@ namespace Taito.Simulazione
         private void Passano(IdFazione chi, int crediti)
         {
             Fazione(chi).Denaro -= crediti;
+            Fazione(chi).Spende(VoceSpesa.Trattative, crediti); // rivale vivo 6
             Fazione(Altra(chi)).Denaro += crediti;
         }
 

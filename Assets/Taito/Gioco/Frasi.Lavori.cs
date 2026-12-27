@@ -56,7 +56,7 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo: return "campo sportivo";
                 case TipoEdificio.Mensa: return "mensa";
                 case TipoEdificio.Covo: return "covo";
-                default: return null;
+                default: return NomeEdificioOpera(tipo); // rivale vivo 6
             }
         }
 

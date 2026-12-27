@@ -71,6 +71,7 @@ namespace Taito.Simulazione
             Contagi(); // fermento 4
             AggiornaAmbienti();
             Inaugurazioni();
+            OpereInaugurate(); // rivale vivo 6
             InauguraIlCampo(); // fermento 2a
             Vota(); // fermento 4: le elezioni a meta' partita
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
@@ -316,6 +317,7 @@ namespace Taito.Simulazione
                 int uomini = UominiTotali(fazione.Id);
                 int pagati = StipendiPagabili(fazione.Denaro, uomini);
                 fazione.Denaro -= pagati * Parametri.StipendioUomo;
+                fazione.Spende(VoceSpesa.Uomini, pagati * Parametri.StipendioUomo); // rivale vivo 6
                 nonPagati[(int)fazione.Id] = pagati < uomini;
             }
 

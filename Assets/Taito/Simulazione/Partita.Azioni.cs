@@ -26,6 +26,7 @@ namespace Taito.Simulazione
                 (int tempo, int denaro) = Costo(azione);
                 fazione.Tempo -= tempo;
                 fazione.Denaro -= denaro;
+                fazione.Spende(VoceDellAzione(azione.Tipo), denaro); // rivale vivo 6
                 Applica(azione, esito);
             }
             finally
@@ -78,6 +79,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
                 case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto:
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire:
@@ -203,6 +207,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
                 case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto:
                     return RequisitiEdificio(azione, isolato);
 
                 case TipoAzione.ChiudereEdificio:
@@ -314,7 +321,10 @@ namespace Taito.Simulazione
                 case TipoAzione.CampoSportivoAPagamento:
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
-                case TipoAzione.Covo: Costruisci(isolato, azione); break;
+                case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto: Costruisci(isolato, azione); break;
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;

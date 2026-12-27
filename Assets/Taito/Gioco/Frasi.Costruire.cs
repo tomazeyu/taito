@@ -279,6 +279,9 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo:
                 case TipoEdificio.Mensa:
                 case TipoEdificio.Covo: return EffettoBreveLavori(tipo, p, false);
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: return EffettoBreveOpera(tipo, p); // rivale vivo 6
                 default: return $"paura −{Numero(p.CaloPauraPolizia)} in più a settimana; la violenza dà più sospetto";
             }
         }

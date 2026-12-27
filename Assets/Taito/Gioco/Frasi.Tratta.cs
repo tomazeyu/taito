@@ -68,7 +68,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.ScambioLontano: return "Ognuno dei due isolati deve confinare con un altro isolato di chi lo riceve.";
                 case MotivoRifiuto.GiaLasciato: return "Ha già promesso di non tornarci.";
                 case MotivoRifiuto.NienteDaLasciare: return "Lì non ha uomini e la sua voce non lo nomina: non c'è niente da lasciare.";
-                default: return null;
+                default: return RifiutoOpera(motivo, p); // parte 6
             }
         }
 

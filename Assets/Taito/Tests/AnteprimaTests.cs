@@ -305,6 +305,15 @@ namespace Taito.Simulazione.Tests
             Fai(Azione.Rinforzi(Io));
             Fai(Azione.Tratta(Io, TipoProposta.Tregua, 200)); // rivale vivo 4: accetta di sicuro
             Fai(Azione.RompiLaTregua(Io));
+
+            // Rivale vivo 6: l'opera del quartiere, una per tipo (si rimette a zero quella gia' fatta).
+            typeof(Partita).GetProperty(nameof(Partita.Settimana)).SetValue(p, p.SettimanaDellOpera);
+            foreach (int i in new[] { 0, 3, 4 }) p.Quartiere.Isolati[i].PassaA(Io, p.SettimanaInCorso);
+            foreach (TipoAzione opera in new[] { TipoAzione.OperaPiazza, TipoAzione.OperaPoliambulatorio, TipoAzione.OperaMercatoCoperto })
+            {
+                p.Fazione(Io).OperaFatta = false;
+                Fai(new Azione(Io, opera, 0));
+            }
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
@@ -506,9 +515,9 @@ namespace Taito.Simulazione.Tests
                 + "_attivita,_difesoFinoA,_edifici,_limiteFinoA,_macerie,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
             Assert.That(Campi(typeof(Fazione)), Is.EqualTo(
                 "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<BancaChiusa>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"
-                + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<PresidiSospesiFinoA>k__BackingField,<Prestito>k__BackingField,"
+                + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<OperaFatta>k__BackingField,<PresidiSospesiFinoA>k__BackingField,<Prestito>k__BackingField,"
                 + "<SettimaneInVantaggio>k__BackingField,<SettimaneSenzaNessuno>k__BackingField,<SettimaneSenzaPagare>k__BackingField,<Sospetto>k__BackingField,"
-                + "<Tempo>k__BackingField,<UltimaDenuncia>k__BackingField,<UominiNonAssegnati>k__BackingField,_testimoniScoperti"));
+                + "<Tempo>k__BackingField,<UltimaDenuncia>k__BackingField,<UominiNonAssegnati>k__BackingField,_spesi,_testimoniScoperti"));
             // Fermento, parte 1 (Attivita.Copia, Prestito.Copia).
             Assert.That(Campi(typeof(Attivita)), Is.EqualTo(
                 "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"

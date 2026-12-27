@@ -244,6 +244,7 @@ namespace Taito.Simulazione
                 {
                     Abitante negoziante = Quartiere.Abitanti[evento.Abitante.Value];
                     giocatore.Denaro -= Parametri.CostoNegoziante;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoNegoziante); // rivale vivo 6
                     negoziante.Incontra(io);
                     Spinge(negoziante, io, Parametri.SostegnoNegoziante, Causa.PizzoAlNegoziante);
                     foreach (int id in Quartiere.Rete.Conoscenti(negoziante.Id))
@@ -270,6 +271,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.ComprareIlSilenzio:
                     giocatore.Denaro -= Parametri.CostoSilenzioRetata;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoSilenzioRetata); // rivale vivo 6
                     AggiungiSospetto(giocatore, -Parametri.CaloSospettoSilenzio);
                     break;
 
@@ -288,6 +290,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.AiutareLeFamiglie:
                     giocatore.Denaro -= Parametri.CostoFamiglie;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoFamiglie); // rivale vivo 6
                     foreach (int id in evento.Isolati)
                         foreach (Abitante abitante in Quartiere.Isolati[id].Abitanti)
                         {
@@ -299,6 +302,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.OffrireLavoro:
                     giocatore.Denaro -= Parametri.CostoLavoro;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoLavoro); // rivale vivo 6
                     giocatore.UominiNonAssegnati += Parametri.UominiLavoro;
                     break;
 

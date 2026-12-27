@@ -243,7 +243,16 @@ namespace Taito.Simulazione
         GiaLasciato,
 
         /// <summary>Rivale vivo 4a.3: li' non ha uomini e la sua voce non lo nomina.</summary>
-        NienteDaLasciare
+        NienteDaLasciare,
+
+        /// <summary>Rivale vivo 6: l'opera del quartiere l'hai gia' fatta (una per partita).</summary>
+        OperaGiaFatta,
+
+        /// <summary>Rivale vivo 6: l'opera si fa dalla meta' della partita.</summary>
+        OperaTroppoPresto,
+
+        /// <summary>Rivale vivo 6: per l'opera servono almeno 3 isolati tenuti.</summary>
+        IsolatiPerLOpera
     }
 
     /// <summary>

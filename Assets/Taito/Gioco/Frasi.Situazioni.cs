@@ -438,6 +438,7 @@ namespace Taito.Gioco
             if (FattoAscoltare(f, p, nomi) is string ascolto) return ascolto; // rivale vivo 3
             if (FattoTratta(f, p) is string tratta) return tratta; // rivale vivo 4
             if (FattoImprenditore(f, p, nomi) is string imprenditore) return imprenditore; // rivale vivo 5
+            if (FattoOpera(f, p) is string opera) return opera; // rivale vivo 6
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

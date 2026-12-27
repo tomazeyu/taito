@@ -43,7 +43,10 @@ namespace Taito.Simulazione
 
         // Rivale vivo 5
         BancarottaDelRivale,
-        OffertaAccettata
+        OffertaAccettata,
+
+        /// <summary>Rivale vivo 6: l'opera del quartiere ha aperto (Quanti: il TipoEdificio).</summary>
+        OperaAperta
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
@@ -618,6 +621,7 @@ namespace Taito.Simulazione
             (int tempo, int denaro) = CostoScelta(evento, scelta);
             giocatore.Tempo -= tempo;
             giocatore.Denaro -= denaro;
+            giocatore.Spende(VoceSpesa.Eventi, denaro); // rivale vivo 6
             Isolato isolato = Quartiere.Isolati[evento.Isolati[0]];
             int settimana = SettimanaInCorso;
             if (ApplicaSceltaDellaTrattativa(scelta)) return true; // rivale vivo 4

@@ -43,7 +43,8 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
             nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti),
             nameof(ParametriSimulazione.Ascoltare), nameof(ParametriSimulazione.Trattare),
-            nameof(ParametriSimulazione.RivaleImprenditore)
+            nameof(ParametriSimulazione.RivaleImprenditore),
+            nameof(ParametriSimulazione.OperaDelQuartiere)
         };
 
         /// <summary>Parte 3: costruire, quota e richieste. Spente, la partita e' quella della parte 2.</summary>

@@ -171,7 +171,7 @@ namespace Taito.Simulazione
 
         /// <summary>
         /// Aumento di sostegno da un'azione o da una scelta di un evento. Di solito come <see cref="AumentaSostegno"/>;
-        /// con le varianti C o D, tra due attivisti, l'altro perde la sua quota della spinta anche se l'aumento vero e' minore
+        /// con T36, tra due attivisti, l'altro perde la sua quota della spinta anche se l'aumento vero e' minore
         /// (per esempio a 100). Contagio, merito e voce del parco non passano da qui.
         /// </summary>
         private double Spinge(Abitante abitante, IdFazione fazione, double spinta, Causa causa, int? idOrigine = null)
@@ -183,9 +183,9 @@ namespace Taito.Simulazione
             return aumento;
         }
 
-        /// <summary>Varianti C e D: valgono solo tra due attivisti.</summary>
+        /// <summary>T36: vale solo tra due attivisti.</summary>
         internal bool SpintaPiena =>
-            Rivale == TipoRivale.AttivistaRivale && (Parametri.IdeePesanoAncheA100 || Parametri.SiSegueChiConvinceDiPiu);
+            Rivale == TipoRivale.AttivistaRivale && Parametri.SiSegueChiConvinceDiPiu;
 
         /// <summary>Aumento di sostegno che nasce dal convincere: lo frena la testardaggine (V23).</summary>
         private double Convince(Abitante abitante, IdFazione fazione, double quantita, Causa causa, int? idOrigine = null) =>

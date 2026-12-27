@@ -31,7 +31,7 @@ namespace Taito.Simulazione
 
         public bool StaCon(IdFazione fazione) => Segue(fazione) || SiPiega(fazione);
 
-        /// <param name="dueAttivisti">Il rivale e' l'attivista rivale: solo allora vale la variante D.</param>
+        /// <param name="dueAttivisti">Il rivale e' l'attivista rivale: solo allora vale T36.</param>
         internal static Posizione Calcola(Abitante abitante, Fazione[] fazioni, ParametriSimulazione p, bool dueAttivisti)
         {
             var risultato = new Posizione(TipoPosizione.Nessuno, default);
@@ -53,7 +53,7 @@ namespace Taito.Simulazione
             return risultato;
         }
 
-        /// <summary>Variante D: sostegno almeno SogliaSegue verso tutti e due; segue chi ha almeno DistanzaPerSeguire punti in piu'.</summary>
+        /// <summary>T36: sostegno almeno SogliaSegue verso tutti e due; segue chi ha almeno DistanzaPerSeguire punti in piu'.</summary>
         private static Posizione ChiConvinceDiPiu(Abitante abitante, IdFazione una, IdFazione altra, ParametriSimulazione p)
         {
             double distanza = abitante.Sostegno(una) - abitante.Sostegno(altra);

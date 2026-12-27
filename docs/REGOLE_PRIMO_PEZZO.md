@@ -79,6 +79,8 @@ Ogni settimana ogni abitante ha **una posizione**:
 
 Se segue una fazione e si piega all'altra conta come **diviso**: la paura non cancella le idee, ma le zittisce. [inventata per il gioco]
 
+**Tra due attivisti si segue chi convince di più** (V83, T36): chi ha sostegno ≥ 60 verso tutti e due **segue quello con almeno 15 punti in più**; sotto i 15 punti di distanza resta diviso. Conta solo la distanza, anche se ha paura di uno dei due. Chi segue una parte e teme l'altra resta diviso come sopra. Contro la banda non cambia niente. [inventata per il gioco]
+
 Un abitante che ti segue con sostegno ≥ 85 è un **militante**: può parlare ai vicini per te (§3.1, azione 4). [ispirata a: Centola e altri 2018, una minoranza impegnata fa ribaltare una convenzione]
 
 ---
@@ -202,13 +204,13 @@ Si sceglie a inizio partita, insieme alla durata: **la banda del mercato** o **u
 |---|---|
 | **Usa solo le azioni dell'attivista** (A1–A6), così resta riconoscibile. Quando le usa lui, "il rivale" nelle tabelle del §3 vuol dire te | [inventata per il gioco] |
 | **Inizio:** parte dall'angolo opposto al tuo, con 4 abitanti che lo seguono, 100 crediti, 0 uomini | [inventata per il gioco] |
-| **Idee in concorrenza:** quando il sostegno di un abitante verso un attivista sale, quello verso l'altro attivista scende di metà dell'aumento. Chi segue tutti e due (≥ 60 a entrambi) è **diviso** (§1.4) | [inventata per il gioco] |
+| **Idee in concorrenza:** quando il sostegno di un abitante verso un attivista sale, quello verso l'altro attivista scende di metà dell'aumento. Per le azioni e le scelte degli eventi scende di metà della **spinta** (dopo la testardaggine, prima del limite a 100), quindi anche su chi è già a 100 (V83). Chi ha ≥ 60 verso tutti e due segue chi ha almeno 15 punti in più, altrimenti è **diviso** (§1.4) | [inventata per il gioco] |
 | **Priorità, ogni settimana, in quest'ordine**, finché ha tempo: | [inventata per il gioco] |
 | 1. *Si difende:* se in un suo isolato i tuoi uomini fanno salire la paura, organizza la difesa (A5) lì | |
 | 2. *Ti denuncia:* se il tuo sospetto ≥ 40 e ha un testimone, A6 contro di te | |
 | 3. *Risponde:* se hai preso un isolato confinante con i suoi, assemblea (A2) in quell'isolato: è l'evento del §6 (V60). Se tieni 5 isolati, ogni settimana anche nel tuo isolato più debole (§5.1, V65) | |
-| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più alta** (dove l'attivista rende di più), assemblea e poi parla (A1) agli indecisi più socievoli | |
-| 5. *Cresce:* chiede ai suoi militanti di parlare ai vicini (A4); aiuta (A3) se ha più di 40 crediti | |
+| 4. *Si allarga:* sceglie l'isolato confinante con i suoi con la **coesione più alta** (dove l'attivista rende di più), assemblea e poi parla (A1) agli indecisi più socievoli; poi ai divisi, prima quelli dove il suo sostegno supera di più il tuo (V83) | |
+| 5. *Cresce:* chiede ai suoi militanti di parlare ai vicini (A4); aiuta (A3) se ha più di 40 crediti: l'indeciso che lo sostiene di più, o se non ce ne sono il diviso più vicino a passare con lui (V83) | |
 
 Con l'attivista rivale la partita cambia: contro di lui la banda è veloce ma lo aiuta (le tue punizioni in isolati coesi gli danno sostegno, B5), mentre una gara di sole assemblee premia chi sceglie meglio dove andare.
 
@@ -378,3 +380,11 @@ Regole del gioco dal 26 dicembre 2026 (scelte da Tommaso dopo le misure, `Misure
 | V80 | Anteprima del parco | dice quando sarà pronto, dove potrà arrivare la voce e il merito di oggi con quello stimato con il parco pronto, a parità del resto (`MeritoStimatoConIlParco`: è una stima, nelle settimane del cantiere ricchezza e salute si muovono) | [inventata per il gioco] |
 | V81 | La voce gira (`VoceDelParco`, variante A) | a ogni scatto, negli isolati che una fazione non tiene e che confinano con un suo isolato con il parco pronto e merito positivo: sostegno a tutti verso di lei pari al merito × 0,05, al massimo +1 (`MeritoPerVoceDelParco`, `SostegnoVoceDelParcoMassimo`). Conta solo il parco vicino migliore (a pari sostegno l'id più basso); un merito negativo non conta. Idee in concorrenza (V24), non testardaggine (V23) | [inventata per il gioco] |
 | V82 | Dove arriva la voce (`DoveArrivaLaVoce`) | per ogni confinante: arriva (con il sostegno previsto a persona, prima delle idee in concorrenza e del limite a 100) oppure perché no: regola spenta, parco non pronto, isolato di nessuno, merito non positivo, vicino già suo, arriva già da un altro parco. `VociDelParco` tiene ogni voce arrivata, con la settimana e il sostegno arrivato davvero | [inventata per il gioco] |
+
+### 10.2 Si segue chi convince di più (T36)
+
+Regola del gioco dal 27 dicembre 2026, scelta da Tommaso dopo le misure (`Misure/divisi/`, era la variante D). Interruttore `SiSegueChiConvinceDiPiu`, acceso per difetto; i test delle regole di prima lo spengono con gli altri cinque. Vale solo contro l'attivista rivale.
+
+| N. | Regola | Valore | Segno |
+|---|---|---|---|
+| V83 | Si segue chi convince di più | 1) per le azioni e le scelte degli eventi l'altro attivista perde metà della spinta (`QuotaIdeeInConcorrenza` 0,5, dopo la testardaggine e prima del limite a 100), non metà dell'aumento vero: Parlare su chi è già a 100 toglie comunque all'altro; contagio, merito e voce del parco restano come V24. 2) Chi ha sostegno ≥ `SogliaSegue` (60) verso tutti e due segue quello con almeno `DistanzaPerSeguire` (15) punti in più, altrimenti resta diviso; la paura non cambia. 3) Il rivale attivista parla (priorità 4) e aiuta (priorità 5) anche i divisi, dopo gli indecisi, prima quelli dove il suo sostegno supera di più il tuo (a parità l'id più basso). Misure su 300 semi, difficoltà 10: attivista contro attivista 36,7 → 28,0%, banda contro attivista 62,0 → 63,0%, partite con una contesa di almeno 10 settimane 38,7 → 7,0%, Parlare a vuoto 18 → 0%; contro la banda rivale nessun cambiamento | [inventata per il gioco] |

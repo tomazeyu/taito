@@ -29,6 +29,7 @@ namespace Taito.Gioco
             fissa.Add(dove);
             string diviso = DescriviBersaglio.PercheDiviso(a, p);
             if (diviso != null) fissa.Add(Testo(diviso, "piccolo", "frase-diviso"));
+            else if (DescriviBersaglio.ChiConvinceDiPiu(a, p) is string distanza) fissa.Add(Testo(distanza, "piccolo", "frase-diviso"));
             // T32: come cala la sua paura del rivale, se e' quella che lo tiene diviso.
             if (diviso != null && a.Paura(IdFazione.Rivale) >= p.Parametri.SogliaSiPiega)
                 fissa.Add(Testo(Frasi.PauraDelDiviso(p, a.Isolato), "piccolo", "frase-diviso"));

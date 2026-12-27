@@ -22,8 +22,8 @@ namespace Taito.Simulazione.Tests
             VuotaCon(RegoleDiPrima(), rivale, durata, seme, tratti, tempoRivale, legami);
 
         /// <summary>
-        /// Le regole di prima del Quartiere vivo: i parametri dati (o quelli di difetto) con le cinque regole nuove spente
-        /// (qualita' e merito, pizzo che impoverisce, parco, parco del rivale, voce del parco). I test delle regole di prima
+        /// Le regole di prima del Quartiere vivo: i parametri dati (o quelli di difetto) con le sei regole nuove spente
+        /// (qualita' e merito, pizzo che impoverisce, parco, parco del rivale, voce del parco, si segue chi convince di piu'). I test delle regole di prima
         /// le spengono cosi', per esteso, e restano uguali anche ora che nel gioco sono accese.
         /// </summary>
         internal static ParametriSimulazione RegoleDiPrima(ParametriSimulazione parametri = null)
@@ -38,7 +38,7 @@ namespace Taito.Simulazione.Tests
         {
             nameof(ParametriSimulazione.QualitaEMerito), nameof(ParametriSimulazione.PizzoImpoverisce),
             nameof(ParametriSimulazione.ParcoPossibile), nameof(ParametriSimulazione.ParcoDelRivale),
-            nameof(ParametriSimulazione.VoceDelParco)
+            nameof(ParametriSimulazione.VoceDelParco), nameof(ParametriSimulazione.SiSegueChiConvinceDiPiu)
         };
 
         /// <summary>Come <see cref="Vuota"/>, con altri Parametri.</summary>

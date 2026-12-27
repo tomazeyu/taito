@@ -418,7 +418,7 @@ namespace Taito.Simulazione
         }
 
         /// <summary>
-        /// Varianti C e D: i divisi, dopo gli indecisi. Prima chi e' piu' vicino a passare con lui (il suo vantaggio di sostegno
+        /// T36: i divisi, dopo gli indecisi. Prima chi e' piu' vicino a passare con lui (il suo vantaggio di sostegno
         /// su di te piu' alto), a parita' l'id piu' basso.
         /// </summary>
         private List<Abitante> Divisi(Isolato isolato)

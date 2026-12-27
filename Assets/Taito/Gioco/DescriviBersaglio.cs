@@ -63,6 +63,8 @@ namespace Taito.Gioco
         public static string PercheDiviso(Abitante a, Partita p)
         {
             if (p.PosizioneDi(a).Tipo != TipoPosizione.Diviso) return null;
+            string distanza = ChiConvinceDiPiu(a, p);
+            if (distanza != null) return distanza;
             ParametriSimulazione par = p.Parametri;
             var manca = new List<string>();
             double sostegno = a.Sostegno(IdFazione.Rivale), paura = a.Paura(IdFazione.Rivale);
@@ -71,6 +73,28 @@ namespace Taito.Gioco
             if (paura >= par.SogliaSiPiega)
                 manca.Add($"{Frasi.Minuscola(Frasi.PauraDelRivale(p.Rivale))} {Frasi.Intero(paura)}, deve scendere sotto {Frasi.Intero(par.SogliaSiPiega)}");
             return $"Non conta ancora per te: {string.Join("; ", manca)}.{ConLaDifesa(a, p)}";
+        }
+
+        /// <summary>
+        /// T36: contro l'attivista rivale, chi ha sostegno almeno SogliaSegue verso tutti e due segue chi ha almeno
+        /// DistanzaPerSeguire punti in piu'. Dice chi segue e di quanto, o quanti punti mancano; null negli altri casi.
+        /// I punti si arrotondano verso chi non segue: mai "15 punti" per chi ne ha 14,6.
+        /// </summary>
+        public static string ChiConvinceDiPiu(Abitante a, Partita p)
+        {
+            ParametriSimulazione par = p.Parametri;
+            if (!par.SiSegueChiConvinceDiPiu || p.Rivale != TipoRivale.AttivistaRivale || !p.Fazione(IdFazione.Rivale).InScena)
+                return null;
+            double tu = a.Sostegno(IdFazione.Giocatore), lui = a.Sostegno(IdFazione.Rivale);
+            if (tu < par.SogliaSegue || lui < par.SogliaSegue) return null;
+
+            double distanza = tu - lui;
+            if (distanza >= par.DistanzaPerSeguire)
+                return $"Ti segue: ti sostiene {Math.Floor(distanza):0} punti più dell'attivista rivale.";
+            if (-distanza >= par.DistanzaPerSeguire)
+                return $"Segue l'attivista rivale: lo sostiene {Math.Floor(-distanza):0} punti più di te.";
+            int mancano = Math.Max(1, (int)Math.Ceiling(par.DistanzaPerSeguire - distanza - 1e-9));
+            return $"Diviso: gliene mancano {mancano} per seguirti. Segue chi ha almeno {Frasi.Intero(par.DistanzaPerSeguire)} punti di sostegno più dell'altro.";
         }
 
         /// <summary>
@@ -113,7 +137,7 @@ namespace Taito.Gioco
                 Abitante a = p.Quartiere.Abitanti[id];
                 string titolo = $"{Frasi.Nome(nomi, id)} {Frasi.Minuscola(Frasi.Posizione(p.PosizioneDi(a), p.Rivale))}";
                 var righe = new List<string> { Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) };
-                string diviso = PercheDiviso(a, p);
+                string diviso = PercheDiviso(a, p) ?? ChiConvinceDiPiu(a, p);
                 if (diviso != null) righe.Add(diviso);
                 base_ = new Descrizione(titolo, righe, null, null, null);
             }

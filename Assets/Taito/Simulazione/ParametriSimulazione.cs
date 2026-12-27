@@ -69,21 +69,16 @@ namespace Taito.Simulazione
         public double QuotaIdeeInConcorrenza { get; init; } = 0.5;
 
         /// <summary>
-        /// Variante C, interruttore [inventata per il gioco]: tra due attivisti, per le azioni e le scelte degli eventi,
-        /// l'altro perde <see cref="QuotaIdeeInConcorrenza"/> della spinta (dopo la testardaggine, prima del limite a 100),
-        /// non dell'aumento vero: le idee pesano anche su chi e' gia' a 100. Contagio, merito e voce del parco restano come V24.
-        /// Il rivale attivista parla e aiuta anche i divisi, dopo gli indecisi.
+        /// Interruttore [inventata per il gioco] (T36): tra due attivisti si segue chi convince di piu'.
+        /// 1) Per le azioni e le scelte degli eventi l'altro perde <see cref="QuotaIdeeInConcorrenza"/> della spinta (dopo la
+        /// testardaggine, prima del limite a 100), non dell'aumento vero: le idee pesano anche su chi e' gia' a 100.
+        /// Contagio, merito e voce del parco restano come V24. 2) Chi ha sostegno almeno <see cref="SogliaSegue"/> verso tutti
+        /// e due segue quello con almeno <see cref="DistanzaPerSeguire"/> punti in piu'; sotto quella distanza resta diviso.
+        /// La paura non cambia. 3) Il rivale attivista parla e aiuta anche i divisi, dopo gli indecisi.
         /// </summary>
-        public bool IdeePesanoAncheA100 { get; init; } = false;
+        public bool SiSegueChiConvinceDiPiu { get; init; } = true;
 
-        /// <summary>
-        /// Variante D, interruttore [inventata per il gioco]: come la C, e in piu' tra due attivisti chi ha sostegno almeno
-        /// <see cref="SogliaSegue"/> verso tutti e due segue quello con almeno <see cref="DistanzaPerSeguire"/> punti in piu';
-        /// sotto quella distanza resta diviso. La paura non cambia.
-        /// </summary>
-        public bool SiSegueChiConvinceDiPiu { get; init; } = false;
-
-        /// <summary>Variante D: i punti di sostegno in piu' che servono per seguire uno dei due attivisti.</summary>
+        /// <summary>T36: i punti di sostegno in piu' che servono per seguire uno dei due attivisti.</summary>
         public double DistanzaPerSeguire { get; init; } = 15;
 
         // --- Paura, presidio, pizzo (§2.2, §3.3, V11) ---

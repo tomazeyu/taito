@@ -493,11 +493,18 @@ namespace Taito.Gioco
             return basi;
         }
 
+        /// <summary>T36 nelle basi della guida; con la regola spenta, la frase di prima sui divisi basta.</summary>
+        private static string ConChiConvinceDiPiu(ParametriSimulazione p) =>
+            p.SiSegueChiConvinceDiPiu
+                ? $"Contro l'attivista rivale, chi ha sostegno almeno {Numero(p.SogliaSegue)} verso tutti e due segue chi ha almeno {Numero(p.DistanzaPerSeguire)} punti in più; sotto i {Numero(p.DistanzaPerSeguire)} resta diviso. Chi segue una parte e teme l'altra resta diviso."
+                : "Chi segue una parte e teme l'altra, o le segue tutte e due, resta diviso.";
+
         private static List<string> GuidaBasiDiPrima(ParametriSimulazione p) => new List<string>
         {
             "Ogni persona ha sostegno, paura e rancore verso di te e verso il rivale, da 0 a 100.",
             $"Ti segue con sostegno almeno {Numero(p.SogliaSegue)}. Si piega a te con paura almeno {Numero(p.SogliaSiPiega)}, se non ti segue.",
             "Divisa: sta con te e col rivale insieme, e non conta per nessuno.",
+            ConChiConvinceDiPiu(p),
             $"Un isolato lo prendi a fine settimana quando almeno il {Numero(p.PercentualeConquista)}% sta con te; lo perdi sotto il {Numero(p.PercentualePerdita)}%.",
             $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
             ComeCalaLaPaura(p),
@@ -598,7 +605,9 @@ namespace Taito.Gioco
             $"Parlare e poi Difesa per sbloccare i divisi: chi arriva a sostegno {Numero(p.SogliaSegue)} ma ha paura del rivale perde {Numero(p.CaloPauraDifesa)} di paura e, se scende sotto {Numero(p.SogliaSiPiega)}, ti segue.",
             $"Presidiare, poi Pizzo: gli uomini fanno piegare, e chi si piega paga {p.CreditiPizzo} crediti a settimana.",
             "Favore a chi si piega con rancore alto: allontana la rivolta.",
-            $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
+            p.SiSegueChiConvinceDiPiu
+                ? $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} della spinta, anche a chi ti sostiene già al massimo: così i divisi tra voi due passano a chi convince di più."
+                : $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
         };
 
         public static List<string> GuidaSimboli(ParametriSimulazione p) => new List<string>

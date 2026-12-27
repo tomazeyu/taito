@@ -427,6 +427,7 @@ namespace Taito.Gioco
         /// <summary>Un fatto della parte 4 in una frase.</summary>
         public static string FattoSituazione(FattoSituazione f, Partita p, IReadOnlyList<string> nomi)
         {
+            if (FattoRivali(f, p) is string rivali) return rivali; // fermento 5
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

@@ -58,6 +58,14 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.StoriePossibili)
         };
 
+        /// <summary>Fermento, parte 5: uomini legati agli isolati, reazione piu' forte, il rivale usa le novita'.</summary>
+        internal static readonly string[] NovitaDellaParte5 =
+        {
+            nameof(ParametriSimulazione.UominiLegatiAgliIsolati),
+            nameof(ParametriSimulazione.ReazioneForte),
+            nameof(ParametriSimulazione.RivaleUsaLeNovita)
+        };
+
         /// <summary>I parametri dati (o quelli di difetto) con le novita' della parte 4 spente.</summary>
         internal static ParametriSimulazione SenzaParte4(ParametriSimulazione parametri = null)
         {
@@ -96,7 +104,7 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.PortareViaUnUomoPossibile),
             nameof(ParametriSimulazione.CaratteriPossibili),
             nameof(ParametriSimulazione.IncertiPossibili)
-        }.Concat(NovitaDellaParte4).ToArray();
+        }.Concat(NovitaDellaParte4).Concat(NovitaDellaParte5).ToArray();
 
         internal static readonly string[] Spente = new[]
         {

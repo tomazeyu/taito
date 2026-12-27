@@ -15,7 +15,13 @@ namespace Taito.Simulazione
         /// <summary>Le elezioni si sono tenute (Fazione: chi ha vinto; Quanti: 1 se a pari voti).</summary>
         Elezioni,
         /// <summary>Una storia si chiude prima della fine (Quanti: <see cref="FineStoria"/>; Abitante: il protagonista).</summary>
-        StoriaChiusa
+        StoriaChiusa,
+        /// <summary>Fermento 5a: un uomo se ne va perche' sono oltre il limite (Fazione: di chi; Quanti: il limite).</summary>
+        UomoOltreIlLimite,
+        /// <summary>Fermento 5b: il rivale annuncia il tuo isolato piu' debole (Isolato), da 4 isolati tuoi.</summary>
+        ReazioneAnnunciata,
+        /// <summary>Fermento 5b: il rivale mette tutto sul tuo isolato piu' debole (Isolato), da 5 isolati tuoi.</summary>
+        ReazioneForte
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,

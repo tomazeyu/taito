@@ -101,6 +101,7 @@ namespace Taito.Gioco
             VisualElement uomini = Colonna(barra, "Uomini");
             _uomini = Testo("", "barra-valore");
             uomini.Add(_uomini);
+            suggerimento.Collega(_uomini, () => avvio.Partita == null ? null : Frasi.SpiegaUomini(avvio.Partita)); // fermento 5a
             // T31: congedare un uomo libero, con il saldo di prima e di dopo al passaggio del mouse.
             _congeda = Pulsante(Frasi.NomeBreve(TipoAzione.Congedare), () =>
             {
@@ -195,7 +196,7 @@ namespace Taito.Gioco
             _denaro.text = Frasi.Crediti(previsione.DenaroOra);
             _gruppoDenaro.EnableInClassList("saldo-a-zero", previsione.Saldo <= 0 || previsione.NonPagati > 0);
             Saldo(previsione);
-            _uomini.text = $"{p.UominiTotali(IdFazione.Giocatore)} ({tu.UominiNonAssegnati} liberi)";
+            _uomini.text = Frasi.UominiInAlto(p); // fermento 5a: con il limite
             _congeda.EnableInClassList("spento", p.PuoFare(Azione.Congedare(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
             Riempi(_sospettoPieno, tu.Sospetto / p.Parametri.SospettoArresto);

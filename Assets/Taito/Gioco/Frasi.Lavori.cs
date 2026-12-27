@@ -338,9 +338,10 @@ namespace Taito.Gioco
                 case TipoFattoLavori.CollaboratoreNonPagato: return $"{a} questa settimana non ha lavorato: i crediti non bastavano per pagarlo.";
                 case TipoFattoLavori.CollaboratoreLascia: return $"{a} non sta più con {(tu ? "te" : IlRivale(p.Rivale))}: lascia l'incarico.";
                 case TipoFattoLavori.Festa:
-                    return f.Rovinata
-                        ? $"Festa nell'isolato {f.Isolato}: {f.Quanti} persone, ma la banda l'ha rovinata."
-                        : $"Festa nell'isolato {f.Isolato}: {f.Quanti} persone.";
+                {
+                    string festa = tu ? $"Festa nell'isolato {f.Isolato}" : $"{chi} ha fatto festa nell'isolato {f.Isolato}"; // fermento 5c
+                    return f.Rovinata ? $"{festa}: {f.Quanti} persone, ma la banda l'ha rovinata." : $"{festa}: {f.Quanti} persone.";
+                }
                 case TipoFattoLavori.UomoPortatoVia:
                     return f.Quanti > 0
                         ? $"{chi}: un uomo lascia la banda nell'isolato {f.Isolato} e passa con te."
@@ -375,12 +376,6 @@ namespace Taito.Gioco
             if (p.FestaPossibile) righe.Add("Bandierine colorate sopra l'isolato: c'è stata una festa questa settimana.");
             return righe;
         }
-
-        /// <summary>
-        /// Nel menu iniziale delle build di prova 1 e 2 del passo "Quartiere in fermento": il rivale gioca ancora con le
-        /// regole di prima. null quando il rivale usera' le novita'.
-        /// </summary>
-        public static readonly string NotaSulRivale = "Versione di prova: il rivale non usa ancora le novità (negozi, lavoro, edifici nuovi, feste, collaboratori).";
 
         public static string VoceCollaboratore(Partita p, VoceAffari v, IReadOnlyList<string> nomi = null) =>
             $"Collaboratore {Nome(nomi, v.Attivita)}, isolato {v.Isolato}";

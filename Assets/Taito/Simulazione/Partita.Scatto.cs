@@ -43,6 +43,7 @@ namespace Taito.Simulazione
             bool rovesciato = Rivolte(Posizioni());
             AggiornaIsolati(Posizioni());
             bool[] nonPagati = Stipendi(contributi, conti);
+            UominiOltreIlLimite(); // fermento 5a
             Ricarica();
             AssestaLaQualita(pizzoPagato);
             if (Parametri.Attivita) AttivitaNelloScatto();
@@ -313,7 +314,8 @@ namespace Taito.Simulazione
                 PerdeUnUomo(fazione);
 
                 Fazione altra = Fazione(Altra(fazione.Id));
-                if (altra.InScena && UominiTotali(altra.Id) > 0 && altra.Denaro >= Parametri.StipendioUomo)
+                if (altra.InScena && UominiTotali(altra.Id) > 0 && altra.Denaro >= Parametri.StipendioUomo
+                    && !OltreIlLimite(altra.Id, 1)) // fermento 5a
                     altra.UominiNonAssegnati++;
             }
 

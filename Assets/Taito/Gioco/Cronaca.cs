@@ -352,6 +352,8 @@ namespace Taito.Gioco
                 }
 
                 if (fatta.Azione.Chi != Lui) continue;
+                // Fermento 5c: la festa e l'uomo portato via li raccontano gia' i fatti dei lavori.
+                if (fatta.Azione.Tipo == TipoAzione.FestaDiQuartiere || fatta.Azione.Tipo == TipoAzione.PortareViaUnUomo) continue;
                 Azione azione = fatta.Azione;
                 int? isolato = IsolatoDi(p, azione);
                 int quanti = azione.Tipo == TipoAzione.Presidiare ? azione.Quanti : 1;

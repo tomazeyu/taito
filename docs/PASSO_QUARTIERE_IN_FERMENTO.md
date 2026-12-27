@@ -263,7 +263,7 @@ Storie (dal piano):
 | 1. Caselle, demolizioni, negozi, attività | fatta (T42, V103–V113); soglie dei negozi 67/40 dopo la misura | vedi git log |
 | 2. Edifici, lavori, azioni (build 1) | fatta (T43, V114–V123); build 1: `Builds\Taito_2026-12-27_14-41-23_580c2fb` | vedi git log |
 | 3. Le persone | fatta (T44, V124–V127) | vedi git log |
-| 4. Situazioni (build 2) | fatta (T45, V128–V137) | vedi git log |
-| 5. Rivali ed equilibrio | da fare | — |
+| 4. Situazioni (build 2) | fatta (T45, V128–V137); build 2: `Builds\Taito_2026-12-27_15-50-37_0ffec8b` | vedi git log |
+| 5. Rivali ed equilibrio | fatta (T46, V138–V142); tutti gli incontri tra 25 e 75; costruire ancora tra −5 e 0 | vedi git log |
 | 6. Capire, seguire, riprendere | da fare | — |
 | Chiusura (build 3, unione su main) | da fare | — |

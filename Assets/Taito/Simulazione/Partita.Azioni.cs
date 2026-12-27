@@ -169,7 +169,8 @@ namespace Taito.Simulazione
                         && abitante.Paura(altra) < Parametri.SogliaPauraTestimone;
                     return valido ? MotivoRifiuto.Nessuno : MotivoRifiuto.TestimoneNonValido;
 
-                case TipoAzione.Reclutare:
+                case TipoAzione.Reclutare: // fermento 5a: il limite degli uomini
+                    return OltreIlLimite(chi, 1) ? MotivoRifiuto.TroppiUomini : MotivoRifiuto.Nessuno;
                 case TipoAzione.ComprareIlSilenzio:
                     return MotivoRifiuto.Nessuno;
 
@@ -368,6 +369,7 @@ namespace Taito.Simulazione
             }
 
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
+            Sindacato(isolato, chi, partecipanti); // fermento 5c
             esito.ListaCoinvolti.AddRange(ids);
             _assemblee.Add(new Assemblea(chi, isolato.Id, SettimanaInCorso, ids));
         }

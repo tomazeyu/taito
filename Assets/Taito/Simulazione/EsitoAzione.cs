@@ -180,7 +180,10 @@ namespace Taito.Simulazione
         /// <summary>4: deve gia' seguirti.</summary>
         NonTiSegue,
         /// <summary>4: la scelta non si puo' fare in questo momento della storia.</summary>
-        SceltaNonPossibile
+        SceltaNonPossibile,
+
+        /// <summary>Fermento 5a: hai gia' tutti gli uomini che i tuoi isolati reggono.</summary>
+        TroppiUomini
     }
 
     /// <summary>

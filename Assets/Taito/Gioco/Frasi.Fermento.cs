@@ -142,7 +142,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.PrestitoNonPossibile:
                     return $"Un prestito per volta, non nelle ultime {p.SettimaneFinaliSenzaPrestito} settimane; la banca non presta più a chi ha perso un'attività per i debiti.";
                 case MotivoRifiuto.NessunIsolatoTuo: return "La banca presta solo a chi tiene almeno un isolato.";
-                default: return RifiutoLavori(motivo, p) ?? RifiutoSituazioni(motivo, p);
+                default: return RifiutoLavori(motivo, p) ?? RifiutoSituazioni(motivo, p) ?? RifiutoRivali(motivo, p);
             }
         }
 
@@ -170,7 +170,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.SenzaPizzo: return "senza pizzo";
                 case MotivoRifiuto.PrestitoNonPossibile: return "niente prestito";
                 case MotivoRifiuto.NessunIsolatoTuo: return "serve un isolato tuo";
-                default: return MotivoBreveLavori(motivo) ?? MotivoBreveSituazioni(motivo);
+                default: return MotivoBreveLavori(motivo) ?? MotivoBreveSituazioni(motivo) ?? MotivoBreveRivali(motivo);
             }
         }
 
@@ -181,7 +181,7 @@ namespace Taito.Gioco
                 case Simulazione.Causa.Lavoro: return "il lavoro";
                 case Simulazione.Causa.Supermercato: return "il supermercato che soffoca i piccoli";
                 case Simulazione.Causa.Prestito: return "un debito";
-                default: return CausaLavori(causa) ?? CausaSituazioni(causa);
+                default: return CausaLavori(causa) ?? CausaSituazioni(causa) ?? CausaRivali(causa);
             }
         }
 

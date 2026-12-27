@@ -563,7 +563,8 @@ namespace Taito.Simulazione
         public int CostoSupermercato { get; init; } = 150;
         public int TempoSupermercato { get; init; } = 2;
         public int SettimaneSupermercato { get; init; } = 3;
-        public int PostiSupermercato { get; init; } = 5;
+        /// <summary>Fermento 5d: da 5 a 9, il supermercato prende tutte le caselle (l'officina la meta': due per isolato).</summary>
+        public int PostiSupermercato { get; init; } = 9;
         public double RendeSupermercato { get; init; } = 22;
         public int CostoBottega { get; init; } = 25;
         public int TempoBottega { get; init; } = 1;
@@ -578,7 +579,8 @@ namespace Taito.Simulazione
         public int CostoOfficina { get; init; } = 100;
         public int TempoOfficina { get; init; } = 2;
         public int SettimaneOfficina { get; init; } = 3;
-        public int PostiOfficina { get; init; } = 4;
+        /// <summary>Fermento 5d: da 4 a 3 (con due officine per isolato l'artigianato vinceva sempre piu' del commercio).</summary>
+        public int PostiOfficina { get; init; } = 3;
         public double RendeOfficina { get; init; } = 17;
 
         /// <summary>Si ingrandisce al secondo livello dopo tante settimane aperta, al terzo dopo le altre.</summary>
@@ -905,6 +907,45 @@ namespace Taito.Simulazione
         public double CoesioneStoriaPiccola { get; init; } = 3;
         public double CoesioneStoria { get; init; } = 5;
         public double SospettoStoria { get; init; } = 5;
+
+        // --- Fermento, parte 5: rivali ed equilibrio. Tutto [inventata per il gioco]. ---
+
+        /// <summary>
+        /// 5a: al massimo <see cref="UominiBase"/> uomini, piu' <see cref="UominiPerIsolato"/> per ogni isolato tenuto
+        /// (<see cref="UominiPerIsolatoConCampo"/> dove c'e' un campo sportivo aperto, <see cref="UominiInPiuConCovo"/> in piu'
+        /// con il proprio covo aperto). Oltre il limite si perde un uomo a settimana, prima tra quelli liberi. Per tutti e due.
+        /// Sostituisce, per la banda rivale, la soglia di crediti di V55 e V63.
+        /// </summary>
+        public bool UominiLegatiAgliIsolati { get; init; } = true;
+        public int UominiBase { get; init; } = 3;
+        public int UominiPerIsolato { get; init; } = 3;
+        public int UominiPerIsolatoConCampo { get; init; } = 2;
+        public int UominiInPiuConCovo { get; init; } = 3;
+
+        /// <summary>5a: la banda rivale recluta se, dopo, le restano gli stipendi di queste settimane (per difficolta').</summary>
+        public int SettimaneStipendiReclutare { get; init; } = 4;
+        public int SettimaneStipendiReclutareFacile { get; init; } = 8;
+        public int SettimaneStipendiReclutareDifficile { get; init; } = 2;
+
+        /// <summary>
+        /// 5b: da <see cref="IsolatiPerAnnuncio"/> tuoi isolati il rivale annuncia il tuo isolato piu' debole; da
+        /// <see cref="IsolatiPerVittoria"/> ci mette tutto il suo tempo e i suoi crediti, prima di ogni altra priorita'
+        /// tranne nascondersi e spegnere una rivolta.
+        /// </summary>
+        public bool ReazioneForte { get; init; } = true;
+        public int IsolatiPerAnnuncio { get; init; } = 4;
+
+        /// <summary>5c: il rivale usa le novita' accese (edifici nuovi, lavori, attivita' della banda, corruzione).</summary>
+        public bool RivaleUsaLeNovita { get; init; } = true;
+
+        /// <summary>5c: l'assemblea dell'attivista rivale dove hai dipendenti: rancore verso di te a chi partecipa.</summary>
+        public double RancoreSindacato { get; init; } = 10;
+
+        /// <summary>5c: il rivale fa feste e corrompe solo se dopo gli restano questi crediti.</summary>
+        public int CreditiRestantiNovitaRivale { get; init; } = 60;
+
+        /// <summary>5c: l'attivista rivale nomina un collaboratore da questi isolati in su.</summary>
+        public int IsolatiCollaboratoreRivale { get; init; } = 3;
 
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;

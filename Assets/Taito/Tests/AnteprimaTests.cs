@@ -128,7 +128,7 @@ namespace Taito.Simulazione.Tests
             var difesePrima = p.Quartiere.Isolati.Select(i => i.DifesoFinoA(Io)).ToArray();
             Anteprima anteprima = controlla ? p.Anteprima(azione) : null;
             EsitoAzione esito = p.Esegui(azione);
-            Assert.That(esito.Fatta, Is.True, $"{azione}");
+            Assert.That(esito.Fatta, Is.True, $"{azione}: {esito.Motivo}");
             if (!controlla) return;
 
             provati.Add(tipo);
@@ -191,7 +191,7 @@ namespace Taito.Simulazione.Tests
             Fai(Azione.Ingrandisci(Io, 0, bottega));
             Avanza(p, 3);
             Assert.AreEqual(3, p.AttivitaConId(bottega).LivelloPronto(p.SettimanaInCorso), "officina");
-            for (int i = 5; i < 9; i++) Fai(Azione.Assumi(Io, i, bottega));
+            for (int i = 5; i < 5 + p.Parametri.PostiOfficina; i++) Fai(Azione.Assumi(Io, i, bottega));
             Fai(Azione.Cliente(Io, 9, bottega));
             foreach (int id in p.AttivitaConId(bottega).Dipendenti) p.Quartiere.Abitanti[id].Imposta(Grandezza.Rancore, Io, 90);
             Avanza(p, 1);
@@ -454,7 +454,7 @@ namespace Taito.Simulazione.Tests
                 + "<Settimana>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
+                + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_raccolta,_retataPronta,"
                 + "_richieste,_ricordi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));

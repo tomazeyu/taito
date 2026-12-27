@@ -470,6 +470,7 @@ namespace Taito.Gioco
             righe.AddRange(GuidaFermentoBasi(p));
             righe.AddRange(GuidaLavoriBasi(p));
             righe.AddRange(GuidaSituazioniBasi(p));
+            righe.AddRange(GuidaRivaliBasi(p));
             return righe;
         }
 
@@ -533,7 +534,7 @@ namespace Taito.Gioco
                 case TipoAzione.Demolire: return $"{chi} ha demolito{dove}.";
                 case TipoAzione.CambiareQuota: return $"{chi} ha cambiato la quota{dove}.";
                 case TipoAzione.Promettere: return $"{chi} ha promesso agli abitanti{dove}.";
-                default: return null;
+                default: return AzioneDelRivaleNovita(tipo, chi, dove);
             }
         }
 

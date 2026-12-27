@@ -115,7 +115,10 @@ namespace Taito.Simulazione
         Situazione,
 
         /// <summary>Fermento 4: un momento di una storia.</summary>
-        Storia
+        Storia,
+
+        /// <summary>Fermento 5c: l'assemblea dell'attivista rivale dove hai dipendenti.</summary>
+        Sindacato
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

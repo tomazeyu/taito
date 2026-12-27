@@ -24,7 +24,10 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.LottoContesoPossibile), nameof(ParametriSimulazione.NegoziantiPossibile),
                          nameof(ParametriSimulazione.IncendioPossibile), nameof(ParametriSimulazione.BlackoutPossibile),
                          nameof(ParametriSimulazione.PoliziottoPossibile), nameof(ParametriSimulazione.CorromperePossibile),
-                         nameof(ParametriSimulazione.ElezioniPossibili), nameof(ParametriSimulazione.StoriePossibili)
+                         nameof(ParametriSimulazione.ElezioniPossibili), nameof(ParametriSimulazione.StoriePossibili),
+                         // Fermento 5: il rivale e gli uomini di prima.
+                         nameof(ParametriSimulazione.UominiLegatiAgliIsolati), nameof(ParametriSimulazione.ReazioneForte),
+                         nameof(ParametriSimulazione.RivaleUsaLeNovita)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;
@@ -55,7 +58,10 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.LottoContesoPossibile), nameof(ParametriSimulazione.NegoziantiPossibile),
                          nameof(ParametriSimulazione.IncendioPossibile), nameof(ParametriSimulazione.BlackoutPossibile),
                          nameof(ParametriSimulazione.PoliziottoPossibile), nameof(ParametriSimulazione.CorromperePossibile),
-                         nameof(ParametriSimulazione.ElezioniPossibili), nameof(ParametriSimulazione.StoriePossibili)
+                         nameof(ParametriSimulazione.ElezioniPossibili), nameof(ParametriSimulazione.StoriePossibili),
+                         // Fermento 5: il rivale e gli uomini di prima.
+                         nameof(ParametriSimulazione.UominiLegatiAgliIsolati), nameof(ParametriSimulazione.ReazioneForte),
+                         nameof(ParametriSimulazione.RivaleUsaLeNovita)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

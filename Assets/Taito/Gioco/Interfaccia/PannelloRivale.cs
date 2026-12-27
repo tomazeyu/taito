@@ -30,6 +30,17 @@ namespace Taito.Gioco
             if (rivale.InScena && p.TemperamentoRivale != Temperamento.Nessuno) // rivale vivo 1b
                 _contenuto.Add(p.TemperamentoNoto ? Testo(Frasi.Temperamento(p.TemperamentoRivale), "piccolo")
                     : Testo(Frasi.TemperamentoIgnoto(p), "piccolo", "attenuato"));
+            if (Frasi.InformatoreDice(p) is { } dice) // rivale vivo 3: con un informatore, il piano esatto
+            {
+                foreach (string riga in dice) _contenuto.Add(Testo(riga, "piccolo"));
+                if (p.PianoDelRivale is PianoRivale piano)
+                {
+                    Label freccia = Testo($"Vai all'isolato {piano.Isolato}", "piccolo", "cliccabile");
+                    freccia.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(piano.Isolato));
+                    _contenuto.Add(freccia);
+                }
+            }
+
             if (rivale.InScena && Frasi.ReazioneNelPannello(p) is (string testo, int bersaglio)) // fermento 5b
             {
                 Label reazione = Testo(testo, "piccolo", "voce", "voce-nuova", "cliccabile");

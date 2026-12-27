@@ -14,12 +14,18 @@ namespace Taito.Simulazione
 
         private void CopiaLeMosseNuove(Partita o) => _rinforzi.AddRange(o._rinforzi);
 
-        internal static bool AzioneDelleMosseNuove(TipoAzione tipo) => tipo == TipoAzione.Sabotare || tipo == TipoAzione.Rinforzi;
+        internal static bool AzioneDelleMosseNuove(TipoAzione tipo) =>
+            tipo == TipoAzione.Sabotare || tipo == TipoAzione.Rinforzi || tipo == TipoAzione.Ascoltare;
 
         private (int Tempo, int Denaro) CostoMosseNuove(Azione azione)
         {
             ParametriSimulazione p = Parametri;
-            return azione.Tipo == TipoAzione.Sabotare ? (p.TempoSabotare, 0) : (p.TempoRinforzi, p.CostoRinforzi);
+            switch (azione.Tipo)
+            {
+                case TipoAzione.Sabotare: return (p.TempoSabotare, 0);
+                case TipoAzione.Ascoltare: return (p.TempoAscoltare, p.CostoAscoltare); // parte 3
+                default: return (p.TempoRinforzi, p.CostoRinforzi);
+            }
         }
 
         private MotivoRifiuto RequisitiMosseNuove(Azione azione)
@@ -27,6 +33,7 @@ namespace Taito.Simulazione
             ParametriSimulazione p = Parametri;
             IdFazione chi = azione.Chi;
             int settimana = SettimanaInCorso;
+            if (azione.Tipo == TipoAzione.Ascoltare) return RequisitiAscoltare(azione); // parte 3
             if (azione.Tipo == TipoAzione.Rinforzi)
             {
                 if (!p.Rinforzi) return MotivoRifiuto.BersaglioNonValido;
@@ -66,6 +73,12 @@ namespace Taito.Simulazione
             ParametriSimulazione p = Parametri;
             IdFazione chi = azione.Chi;
             Fazione fazione = Fazione(chi);
+            if (azione.Tipo == TipoAzione.Ascoltare) // parte 3
+            {
+                Ascolta(AbitanteValido(azione.Bersaglio));
+                return true;
+            }
+
             if (azione.Tipo == TipoAzione.Rinforzi)
             {
                 fazione.UominiNonAssegnati += p.UominiRinforzi;

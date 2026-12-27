@@ -101,6 +101,7 @@ namespace Taito.Gioco
                 case TipoAzione.Riparare: return p.IncendioPossibile || p.Sabotare; // rivale vivo 2: si ripara anche il sabotato
                 case TipoAzione.Sabotare: return p.Sabotare;
                 case TipoAzione.Rinforzi: return p.Rinforzi;
+                case TipoAzione.Ascoltare: return p.Ascoltare; // rivale vivo 3
                 default: return true;
             }
         }
@@ -123,6 +124,8 @@ namespace Taito.Gioco
 
             if (Accesa(partita.Parametri, TipoAzione.NominareCollaboratore) && partita.CollaboratoreDi(abitante) == null)
                 voci.Add(Voce(partita, new Azione(Tu, TipoAzione.NominareCollaboratore, abitante)));
+            if (Accesa(partita.Parametri, TipoAzione.Ascoltare)) // rivale vivo 3
+                voci.Add(Voce(partita, new Azione(Tu, TipoAzione.Ascoltare, abitante)));
             return voci;
         }
 
@@ -211,7 +214,7 @@ namespace Taito.Gioco
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
             foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori)
-                         .Append(TipoAzione.CorrompereLaPolizia).Append(TipoAzione.Sabotare))
+                         .Append(TipoAzione.CorrompereLaPolizia).Append(TipoAzione.Sabotare).Append(TipoAzione.Ascoltare))
                 if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
         }
@@ -240,7 +243,8 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DellePersone =
         {
             TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare, TipoAzione.Denunciare,
-            TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare
+            TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare,
+            TipoAzione.Ascoltare // rivale vivo 3
         };
 
         private static readonly TipoAzione[] DellIsolato =
@@ -300,10 +304,11 @@ namespace Taito.Gioco
 
         /// <summary>
         /// T48: le misure della fila in unita' del pannello (1920 di larghezza): lato del pulsante (56 in 16:9, 52 piu'
-        /// stretto), 2 di margine per lato (4 tra due pulsanti), 6 per lato tra i gruppi, 14 ai bordi della barra.
+        /// stretto), 1 di margine per lato (2 tra due pulsanti; rivale vivo 3: era 2, con 31 pulsanti non stava), 6 per lato
+        /// tra i gruppi, 14 ai bordi della barra.
         /// Il ripiego, se un giorno non ci stanno, e' una seconda fila, mai un menu nascosto.
         /// </summary>
-        public const float LatoPulsante = 56f, LatoPulsanteStretto = 52f, MarginePulsante = 2f, MargineGruppo = 6f, BordoBarra = 14f;
+        public const float LatoPulsante = 56f, LatoPulsanteStretto = 52f, MarginePulsante = 1f, MargineGruppo = 6f, BordoBarra = 14f;
 
         public const float LarghezzaPannello = 1920f;
 

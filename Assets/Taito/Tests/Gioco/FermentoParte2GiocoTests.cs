@@ -49,7 +49,7 @@ namespace Taito.Gioco.Tests
             CollectionAssert.AreEqual(new[]
             {
                 TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare, TipoAzione.Denunciare,
-                TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare
+                TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare, TipoAzione.Ascoltare // rivale vivo 3
             }, Tipi(GruppoBarra.Persone));
             CollectionAssert.AreEqual(new[]
             {

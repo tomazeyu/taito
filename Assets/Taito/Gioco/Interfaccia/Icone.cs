@@ -488,6 +488,16 @@ namespace Taito.Gioco
                         Linea(12, 2, 12, 7);
                         Linea(9.5f, 4.5f, 14.5f, 4.5f);
                         break;
+                    case TipoAzione.Ascoltare: // rivale vivo 3: un orecchio
+                        _p.BeginPath();
+                        _p.Arc(P(13, 9), 6 * _s, Angle.Degrees(180), Angle.Degrees(400));
+                        _p.Stroke();
+                        Curva(17.6f, 12.9f, 14, 15.5f, 12, 20.5f);
+                        _p.BeginPath();
+                        _p.Arc(P(13, 9), 2.5f * _s, Angle.Degrees(180), Angle.Degrees(360));
+                        _p.Stroke();
+                        Linea(15.5f, 9, 13, 13);
+                        break;
                 }
             }
         }

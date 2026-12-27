@@ -64,7 +64,9 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.RivaleUsaLeNovita),
                          // Rivale vivo, parte 2: le mosse nuove (Sabotare aggiunge un pulsante alla barra).
                          nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
-                         nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti)
+                         nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti),
+                         // Parte 3: Ascoltare aggiunge un pulsante alla barra.
+                         nameof(ParametriSimulazione.Ascoltare)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

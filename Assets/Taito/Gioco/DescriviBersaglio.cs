@@ -142,6 +142,7 @@ namespace Taito.Gioco
                 var righe = new List<string> { incerto ? Frasi.SostegnoDellIncerto(p, a) : Frasi.Soglia(PiuVicina(a, p.Parametri), p.Rivale) };
                 string diviso = incerto ? null : PercheDiviso(a, p) ?? ChiConvinceDiPiu(a, p);
                 if (diviso != null) righe.Add(diviso);
+                if (Frasi.InformatoreQui(p, a) is string informatore) righe.Add(informatore); // rivale vivo 3
                 base_ = new Descrizione(titolo, righe, null, null, null);
             }
             else if (isolato.HasValue)

@@ -225,6 +225,7 @@ namespace Taito.Simulazione
             CopiaLaParte4(o, dado);
             CopiaLaParte5(o);
             CopiaLeMosseNuove(o); // rivale vivo 2
+            CopiaLAscolto(o, dado); // rivale vivo 3
             IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;

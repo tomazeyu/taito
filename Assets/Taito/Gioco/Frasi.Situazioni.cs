@@ -434,6 +434,7 @@ namespace Taito.Gioco
         {
             if (FattoRivali(f, p) is string rivali) return rivali; // fermento 5
             if (FattoMosseNuove(f, p) is string mosse) return mosse; // rivale vivo 2
+            if (FattoAscoltare(f, p, nomi) is string ascolto) return ascolto; // rivale vivo 3
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

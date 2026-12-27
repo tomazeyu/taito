@@ -124,6 +124,11 @@ namespace Taito.Simulazione
                 bool salvo = piano.Tipo == TipoPiano.Difendere && vecchio.TenutoDa == Lui;
                 perche = preso || salvo ? PerchePiano.Raggiunto : PerchePiano.NonPiuPossibile;
             }
+            else if (_p.PianoScoperto) // rivale vivo 3: ha scoperto il tuo informatore, cambia isolato
+            {
+                candidati.Remove(attuale);
+                perche = PerchePiano.Scoperto;
+            }
             else if (_settimana >= piano.DallaSettimana && _settimana - _controlloDa >= PesiDelTemperamento.Pazienza)
             {
                 double ora = MancanoConLeFrazioni(attuale);

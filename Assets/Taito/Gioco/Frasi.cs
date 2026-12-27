@@ -518,6 +518,7 @@ namespace Taito.Gioco
             basi.AddRange(GuidaSeguire); // fermento 6
             basi.AddRange(GuidaRivaleVivo(p)); // rivale vivo
             basi.AddRange(GuidaMosseNuove(p)); // rivale vivo 2
+            basi.AddRange(GuidaAscoltare(p)); // rivale vivo 3
             return basi;
         }
 

@@ -947,6 +947,23 @@ namespace Taito.Simulazione
         /// <summary>2.4: il sindacato vale per tutti e due; il rivale risolve gli scioperi delle sue attivita'.</summary>
         public bool SindacatoPerTutti { get; init; } = true;
 
+        // --- Un rivale vivo, parte 3: Ascoltare. Tutto [inventata per il gioco].
+
+        /// <summary>3: una persona che ti segue o lavora per te, vicino al rivale, ti fa da informatore.</summary>
+        public bool Ascoltare { get; init; } = true;
+        public int TempoAscoltare { get; init; } = 1;
+        public int CostoAscoltare { get; init; } = 10;
+        public int SettimaneInformatore { get; init; } = 4;
+        /// <summary>3: con almeno tanti isolati tenuti, due informatori invece di uno.</summary>
+        public int IsolatiPerDueInformatori { get; init; } = 3;
+        public double ProbabilitaInformatoreScoperto { get; init; } = 0.15;
+        public double ProbabilitaInformatoreScopertoRiservato { get; init; } = 0.10;
+        public double ProbabilitaInformatoreScopertoFestaiolo { get; init; } = 0.20;
+        public double CaloSostegnoInformatoreScoperto { get; init; } = 8;
+        /// <summary>3: con la banda, paura di lei all'informatore scoperto.</summary>
+        public double PauraInformatoreScoperto { get; init; } = 15;
+        public int SettimaneInformatoreBruciato { get; init; } = 8;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

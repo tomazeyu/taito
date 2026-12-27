@@ -23,7 +23,11 @@ namespace Taito.Simulazione
         /// <summary>Fermento 5b: il rivale mette tutto sul tuo isolato piu' debole (Isolato), da 5 isolati tuoi.</summary>
         ReazioneForte,
         /// <summary>Rivale vivo 2.2: i rinforzi se ne vanno (Quanti: quanti uomini).</summary>
-        RinforziSeNeVanno
+        RinforziSeNeVanno,
+        /// <summary>Rivale vivo 3: il tuo informatore (Abitante, nell'Isolato) e' stato scoperto.</summary>
+        InformatoreScoperto,
+        /// <summary>Rivale vivo 3: il tuo informatore (Abitante) smette, finite le sue settimane.</summary>
+        InformatoreFinito
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,

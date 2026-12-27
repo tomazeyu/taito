@@ -482,10 +482,10 @@ namespace Taito.Simulazione.Tests
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<PianoDelRivale>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,"
-                + "_assembleaDelRivale,_assemblee,_azioni,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
+                + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_piani,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_raccolta,_retataPronta,"
-                + "_richieste,_ricordi,_rinforzi,_rng,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
+                + "_illuminatoFinoA,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_negoziChiusi,_negoziNati,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_raccolta,_retataPronta,"
+                + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(

@@ -49,6 +49,7 @@ namespace Taito.Simulazione
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
             Fazione(IdFazione.Rivale).Tempo = impostazioni.TempoRivale;
             ScegliIlTemperamento(); // rivale vivo 1b, con un generatore suo
+            PreparaLAscolto(); // rivale vivo 3, con un generatore suo
             Comportamento = new ComportamentoRivale();
         }
 
@@ -67,6 +68,7 @@ namespace Taito.Simulazione
             PreparaLaQualita();
             _rngNegozi = new Rng(impostazioni.Seme ^ SemeDeiNegozi);
             PreparaLaParte4();
+            PreparaLAscolto();
         }
 
         public ImpostazioniPartita Impostazioni { get; }

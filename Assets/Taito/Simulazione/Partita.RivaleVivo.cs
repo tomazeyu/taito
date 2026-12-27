@@ -51,6 +51,9 @@ namespace Taito.Simulazione
 
         /// <summary>L'isolato non si poteva piu' (chiuso, perso, lontano).</summary>
         NonPiuPossibile,
+
+        /// <summary>Rivale vivo 3: ha scoperto il tuo informatore, e cambia isolato.</summary>
+        Scoperto,
     }
 
     /// <summary>
@@ -82,6 +85,7 @@ namespace Taito.Simulazione
         internal void CambiaPiano(PianoRivale piano)
         {
             PianoDelRivale = piano;
+            _pianoScoperto = false; // rivale vivo 3: un piano nuovo, la scoperta e' consumata
             if (piano != null) _piani.Add(piano);
         }
 

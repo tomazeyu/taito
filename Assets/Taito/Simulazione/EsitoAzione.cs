@@ -192,7 +192,22 @@ namespace Taito.Simulazione
         NienteDaSabotare,
 
         /// <summary>Rivale vivo 2.3: chi lavora per l'altro e gli e' affezionato (sostegno almeno 60) non cambia padrone.</summary>
-        FedeleAlPadrone
+        FedeleAlPadrone,
+
+        /// <summary>Rivale vivo 3: e' gia' il tuo informatore.</summary>
+        GiaInformatore,
+
+        /// <summary>Rivale vivo 3: e' stato scoperto da poco: per qualche settimana non si riusa.</summary>
+        InformatoreBruciato,
+
+        /// <summary>Rivale vivo 3: deve seguirti o lavorare per te.</summary>
+        NeTiSegueNeLavora,
+
+        /// <summary>Rivale vivo 3: abita lontano dal rivale (non in un suo isolato, non accanto, non dove ha uomini).</summary>
+        LontanoDalRivale,
+
+        /// <summary>Rivale vivo 3: hai gia' tutti gli informatori che puoi avere.</summary>
+        TroppiInformatori
     }
 
     /// <summary>

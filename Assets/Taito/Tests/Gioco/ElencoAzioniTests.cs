@@ -22,6 +22,8 @@ namespace Taito.Gioco.Tests
                 .Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori).Concat(ElencoAzioni.EdificiNuovi)
                 .Concat(ElencoAzioni.DelCollaboratore).Append(TipoAzione.CorrompereLaPolizia).Concat(ElencoAzioni.NelMenuDiChiBrucia)
                 .Append(TipoAzione.Sabotare).Append(TipoAzione.Rinforzi).ToList(); // rivale vivo 2: barra; rinforzi accanto a «Congeda»
+            // Rivale vivo 3: Ascoltare, nella barra (Persone) e nel menu della persona.
+            tutte.Add(TipoAzione.Ascoltare);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

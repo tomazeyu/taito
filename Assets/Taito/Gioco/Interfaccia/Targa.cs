@@ -22,6 +22,7 @@ namespace Taito.Gioco
         private static readonly Color SenzaPadrone = new Color(0.33f, 0.45f, 0.43f);
 
         private readonly Label _numero, _differenza, _divisi, _uominiTuoi, _uominiRivale, _incerti;
+        private readonly Label _dubbio; // rivale vivo 3: "?" sui due isolati della voce
         private readonly VisualElement _tePieno, _teChiaro, _luiPieno, _luiChiaro, _tacca;
         private readonly Segno _freccia, _mezzoMezzo;
         private readonly VisualElement _simboli, _divisiBlocco, _uominiTuoiBlocco, _uominiRivaleBlocco;
@@ -111,6 +112,9 @@ namespace Taito.Gioco
             _simboli.Add(_divisiBlocco);
             _incerti = Testo("", "targa-piccolo", "targa-incerti"); // fermento 3c: "2?" quanti non si sa da che parte stanno
             _simboli.Add(_incerti);
+            _dubbio = Testo("?", "targa-dubbio");
+            Elementi.Mostra(_dubbio, false);
+            _simboli.Add(_dubbio);
             _uominiTuoiBlocco = Uomini(Colori.TuSeguaci, out _uominiTuoi);
             _uominiRivaleBlocco = Uomini(Colori.RivaleSeguaci, out _uominiRivale);
             _simboli.Add(_uominiTuoiBlocco);
@@ -198,6 +202,7 @@ namespace Taito.Gioco
             Elementi.Mostra(_divisiBlocco, d.Divisi > 0);
             _divisi.text = d.Divisi.ToString();
             Elementi.Mostra(_incerti, d.Incerti > 0);
+            Elementi.Mostra(_dubbio, d.Dubbio);
             _incerti.text = $"{d.Incerti}?";
             Elementi.Mostra(_uominiTuoiBlocco, d.UominiTuoi > 0);
             _uominiTuoi.text = d.UominiTuoi.ToString();

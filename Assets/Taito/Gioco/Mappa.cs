@@ -394,6 +394,7 @@ namespace Taito.Gioco
             }
 
             AggiornaIncerti(); // fermento 3c
+            AggiornaInformatori(); // rivale vivo 3
             IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(_partita);
             if (_tratteggio == null)
             {
@@ -464,6 +465,7 @@ namespace Taito.Gioco
             }
 
             MettiIncerti(camera); // fermento 3c
+            MettiInformatori(camera); // rivale vivo 3
         }
 
         /// <summary>In quanti passi si divide il giro dell'arco: la quota si arrotonda a 1/20.</summary>
@@ -547,6 +549,8 @@ namespace Taito.Gioco
             _anelliBersaglio.Clear();
             _archi.Clear();
             _stelle.Clear();
+            _informatori.Clear(); // rivale vivo 3
+            _gambo = _punta = null;
             _tratteggio = null;
             _abitantiConAnello.Clear();
             _corniciBersaglio.Clear();

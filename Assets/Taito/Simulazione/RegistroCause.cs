@@ -121,7 +121,10 @@ namespace Taito.Simulazione
         Sindacato,
 
         /// <summary>Rivale vivo 2.1: un sabotaggio nell'isolato.</summary>
-        Sabotaggio
+        Sabotaggio,
+
+        /// <summary>Rivale vivo 3: il tuo informatore e' stato scoperto.</summary>
+        Informatore
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

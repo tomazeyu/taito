@@ -269,5 +269,86 @@ namespace Taito.Gioco.Tests
             var spente = new ParametriSimulazione { Sabotare = false, Rinforzi = false, StrappareDipendenti = false, SindacatoPerTutti = false };
             Assert.That(Frasi.GuidaMosseNuove(spente), Is.Empty);
         }
+
+        // ------------------------------------------------------------------ parte 3: Ascoltare
+
+        /// <summary>
+        /// Senza informatore il "?" sta su tutti e due gli isolati della voce, e non c'e' freccia; con un informatore il "?"
+        /// sparisce, la freccia va sull'isolato del piano e il pannello dice il piano esatto e i crediti.
+        /// </summary>
+        [Test]
+        public void Informatore_IlDubbioSuTuttiEDue_PoiLaFrecciaSulVero()
+        {
+            bool visto = false;
+            for (int seme = 1; seme <= 30 && !visto; seme++)
+            {
+                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato));
+                for (int s = 0; s < 30 && p.Esito == EsitoPartita.InCorso && !visto; s++)
+                {
+                    while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[p.EventoInAttesa.Scelte.Count - 1]);
+                    IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(p);
+                    List<int> chi = ElencoAzioni.Bersagli(p, TipoAzione.Ascoltare);
+                    if (puntati.Count == 2 && !p.HaUnInformatore && chi.Count > 0 && p.PianoDelRivale != null)
+                    {
+                        visto = true;
+                        Assert.That(Targhe.InDubbio(p, puntati[0]) && Targhe.InDubbio(p, puntati[1]), Is.True, "il ? su tutti e due");
+                        Assert.That(Targhe.Di(p, puntati[0], 0).Dubbio, Is.True);
+                        Assert.That(Targhe.IsolatoVero(p), Is.Null, "senza informatore niente freccia");
+                        Assert.That(Frasi.InformatoreDice(p), Is.Null);
+
+                        Assert.That(p.Esegui(new Azione(IdFazione.Giocatore, TipoAzione.Ascoltare, chi[0])).Fatta, Is.True);
+                        Assert.That(Targhe.InDubbio(p, puntati[0]) || Targhe.InDubbio(p, puntati[1]), Is.False);
+                        Assert.That(Targhe.IsolatoVero(p), Is.EqualTo(p.PianoDelRivale.Isolato));
+                        List<string> dice = Frasi.InformatoreDice(p);
+                        StringAssert.Contains($"l'isolato {p.PianoDelRivale.Isolato}", dice[0]);
+                        Assert.That(dice.Any(r => r.Contains("Crediti del rivale")), Is.True);
+                        StringAssert.Contains("È il tuo informatore", Frasi.InformatoreQui(p, p.Quartiere.Abitanti[chi[0]]));
+                    }
+
+                    p.AvanzaScatto();
+                }
+            }
+
+            Assert.That(visto, Is.True, "serve una voce doppia con qualcuno da ascoltare");
+        }
+
+        [Test]
+        public void Informatore_UnIsolatoSolo_NienteDubbio()
+        {
+            var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato));
+            for (int s = 0; s < 40 && p.Esito == EsitoPartita.InCorso; s++)
+            {
+                while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[p.EventoInAttesa.Scelte.Count - 1]);
+                IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(p);
+                if (puntati.Count == 1) Assert.That(Targhe.InDubbio(p, puntati[0]), Is.False, "un isolato solo e' sicuro");
+                p.AvanzaScatto();
+            }
+        }
+
+        [Test]
+        public void Ascoltare_Frasi_ConINumeriDeiParametri_EIRifiuti()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52), new ParametriSimulazione());
+            Assert.That(Frasi.NomeAzione(TipoAzione.Ascoltare), Is.EqualTo("Ascoltare"));
+            StringAssert.Contains("4 settimane", Frasi.Effetto(TipoAzione.Ascoltare, p.Parametri));
+            string rischio = Frasi.Rischio(TipoAzione.Ascoltare, p.Parametri, p.Rivale);
+            StringAssert.Contains("15%", rischio);
+            StringAssert.Contains("10%", rischio);
+            StringAssert.Contains("20%", rischio);
+            StringAssert.Contains("-8", rischio);
+            foreach (MotivoRifiuto m in new[]
+                     {
+                         MotivoRifiuto.GiaInformatore, MotivoRifiuto.InformatoreBruciato, MotivoRifiuto.NeTiSegueNeLavora,
+                         MotivoRifiuto.LontanoDalRivale, MotivoRifiuto.TroppiInformatori
+                     })
+            {
+                Assert.That(Frasi.RifiutoAzione(TipoAzione.Ascoltare, m, p), Is.Not.Null.And.Not.Empty, m.ToString());
+                Assert.That(Frasi.MotivoBreve(TipoAzione.Ascoltare, m, p), Is.Not.Null.And.Not.Empty, m.ToString());
+            }
+
+            Assert.That(Frasi.GuidaAscoltare(p.Parametri).Any(r => r.Contains("Il rivale non ti spia")), Is.True);
+            Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaAscoltare(p.Parametri)));
+            Assert.That(Frasi.GuidaAscoltare(new ParametriSimulazione { Ascoltare = false }), Is.Empty);
+        }
     }
 }

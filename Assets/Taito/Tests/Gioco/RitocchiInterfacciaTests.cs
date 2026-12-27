@@ -27,8 +27,8 @@ namespace Taito.Gioco.Tests
                 Assert.That(posti.Count(x => x.Tipo == tipo), Is.EqualTo(tipo == TipoAzione.ChiedereUnPrestito ? 2 : 1), tipo.ToString());
             }
 
-            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(29), "29 azioni (rivale vivo 2: piu' Sabotare)");
-            Assert.That(posti.Count, Is.EqualTo(30), "30 pulsanti: il prestito e' due");
+            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(30), "30 azioni (rivale vivo 2: piu' Sabotare; 3: piu' Ascoltare)");
+            Assert.That(posti.Count, Is.EqualTo(31), "31 pulsanti: il prestito e' due");
             CollectionAssert.AreEqual(new TipoPrestito?[] { TipoPrestito.Banca, TipoPrestito.Strozzino },
                 posti.Where(x => x.Tipo == TipoAzione.ChiedereUnPrestito).Select(x => x.Prestito));
         }

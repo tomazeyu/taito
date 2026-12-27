@@ -12,6 +12,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.Sabotare: return "Sabotare";
                 case TipoAzione.Rinforzi: return "Chiamare rinforzi";
+                case TipoAzione.Ascoltare: return "Ascoltare";
                 default: return null;
             }
         }
@@ -22,6 +23,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.Sabotare: return "Sabota";
                 case TipoAzione.Rinforzi: return "Rinforzi";
+                case TipoAzione.Ascoltare: return "Ascolta";
                 default: return null;
             }
         }
@@ -34,6 +36,7 @@ namespace Taito.Gioco
                     return $"Un edificio o un'attività del rivale nell'isolato resta chiuso finché non viene riparato. Servono {Uomini(p.UominiSabotare)} lì (restano tuoi).";
                 case TipoAzione.Rinforzi:
                     return $"{Maiuscola(Uomini(p.UominiRinforzi))} in più per {Settimane(p.SettimaneRinforzi)}, anche oltre quelli che i tuoi isolati reggono, con lo stipendio di {Crediti(p.StipendioUomo)} a settimana. Poi se ne vanno. Solo se hai già avuto uomini.";
+                case TipoAzione.Ascoltare: return EffettoAscoltare(p); // parte 3
                 default: return null;
             }
         }
@@ -47,6 +50,7 @@ namespace Taito.Gioco
                            + $"Paura di te +{Numero(p.PauraSabotare)} a chi abita lì. Non si può dove il rivale ha organizzato la difesa. Uno ogni {Settimane(p.SettimaneTraSabotaggi)}.";
                 case TipoAzione.Rinforzi:
                     return $"Sospetto +{Numero(p.SospettoRinforzi)}. Una volta ogni {Settimane(p.SettimaneTraRinforzi)}.";
+                case TipoAzione.Ascoltare: return RischioAscoltare(p); // parte 3
                 default: return null;
             }
         }
@@ -77,7 +81,7 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NienteDaSabotare: return "Qui non c'è niente del rivale da sabotare, o è già fuori uso.";
                 case MotivoRifiuto.FedeleAlPadrone: return $"Sostiene chi gli dà lavoro (almeno {Numero(p.SostegnoFedele)}): non cambia padrone.";
-                default: return null;
+                default: return RifiutoAscoltare(motivo, p); // parte 3
             }
         }
 
@@ -87,16 +91,19 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NienteDaSabotare: return "niente da sabotare";
                 case MotivoRifiuto.FedeleAlPadrone: return "fedele al padrone";
-                default: return null;
+                default: return MotivoBreveAscoltare(motivo); // parte 3
             }
         }
 
-        private static string CausaMosseNuove(Causa causa) => causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : null;
+        private static string CausaMosseNuove(Causa causa) =>
+            causa == Simulazione.Causa.Sabotaggio ? "un sabotaggio" : causa == Simulazione.Causa.Informatore ? "un informatore scoperto" : null;
 
         private static VoceGuida GuidaMosseNuove(TipoAzione tipo, ParametriSimulazione p)
         {
             string effetto = EffettoMosseNuove(tipo, p);
             string rischio = RischioMosseNuove(tipo, p) ?? "";
+            if (tipo == TipoAzione.Ascoltare) // parte 3
+                return new VoceGuida(effetto, "Quando la voce nomina due isolati e non sai quale difendere, o vuoi sapere quanti crediti ha il rivale.", rischio);
             return tipo == TipoAzione.Sabotare
                 ? new VoceGuida(effetto, "Dove hai uomini e il rivale ha un'attività o un edificio che gli rende: finché non lo ripara, non gli serve.", rischio)
                 : new VoceGuida(effetto, "Quando hai un colpo da fare e i tuoi isolati non reggono altri uomini.", rischio);

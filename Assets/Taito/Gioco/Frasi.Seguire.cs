@@ -203,7 +203,7 @@ namespace Taito.Gioco
                         }),
                         ("Attento a", new[]
                         {
-                            "La banda chiede il pizzo sulle tue attività nei suoi isolati; l'attivista rivale fa sindacato dove hai dipendenti.",
+                            "La banda chiede il pizzo sulle tue attività nei suoi isolati; l'attivista rivale fa sindacato dove hai dipendenti; l'imprenditore te li strappa.",
                             "I prestiti aiutano a partire, ma se le uscite non si pagano per settimane arriva la bancarotta."
                         })
                     };

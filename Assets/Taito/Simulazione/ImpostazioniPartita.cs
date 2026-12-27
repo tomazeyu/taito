@@ -8,7 +8,10 @@ namespace Taito.Simulazione
         AttivistaRivale,
 
         /// <summary>Lo decide il seme.</summary>
-        ACaso
+        ACaso,
+
+        /// <summary>Un rivale vivo, parte 5: compra negozi e assume la gente (dopo ACaso, per non cambiare i numeri di oggi).</summary>
+        Imprenditore
     }
 
     /// <summary>Scelte fatte a inizio partita (§1.1, §4).</summary>

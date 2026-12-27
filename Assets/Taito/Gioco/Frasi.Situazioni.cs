@@ -125,7 +125,7 @@ namespace Taito.Gioco
                 case TipoEvento.StoriaNegoziante: return "Il negoziante minacciato";
                 case TipoEvento.StoriaFamiglie: return "Due famiglie in lite";
                 case TipoEvento.StoriaLavoro: return "Chi cerca lavoro";
-                default: return TitoloTratta(tipo); // rivale vivo 4
+                default: return TitoloTratta(tipo) ?? TitoloImprenditore(tipo); // rivale vivo 4 e 5
             }
         }
 
@@ -196,7 +196,7 @@ namespace Taito.Gioco
                         default: return $"{chi} deve decidere che cosa fare. Che cosa le proponi?";
                     }
 
-                default: return DescrizioneTratta(e, partita); // rivale vivo 4
+                default: return DescrizioneTratta(e, partita) ?? DescrizioneImprenditore(e, partita, nomi); // rivale vivo 4 e 5
             }
         }
 
@@ -263,6 +263,7 @@ namespace Taito.Gioco
         /// <summary>L'effetto di una scelta della parte 4, con i nomi delle persone e i numeri dei Parametri.</summary>
         public static string EffettoSceltaSituazione(Evento e, SceltaEvento s, Partita partita, IReadOnlyList<string> nomi)
         {
+            if (e.Tipo == TipoEvento.Offerta) return EffettoOfferta(e, s, partita, nomi); // rivale vivo 5
             ParametriSimulazione p = partita.Parametri;
             string chi = e.Abitante.HasValue ? Nome(nomi, e.Abitante.Value) : "";
             string secondo = e.Secondo.HasValue ? Nome(nomi, e.Secondo.Value) : "";
@@ -436,6 +437,7 @@ namespace Taito.Gioco
             if (FattoMosseNuove(f, p) is string mosse) return mosse; // rivale vivo 2
             if (FattoAscoltare(f, p, nomi) is string ascolto) return ascolto; // rivale vivo 3
             if (FattoTratta(f, p) is string tratta) return tratta; // rivale vivo 4
+            if (FattoImprenditore(f, p, nomi) is string imprenditore) return imprenditore; // rivale vivo 5
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

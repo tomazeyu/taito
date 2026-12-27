@@ -83,16 +83,16 @@ namespace Taito.Gioco
         public static string ChiConvinceDiPiu(Abitante a, Partita p)
         {
             ParametriSimulazione par = p.Parametri;
-            if (!par.SiSegueChiConvinceDiPiu || p.Rivale != TipoRivale.AttivistaRivale || !p.Fazione(IdFazione.Rivale).InScena)
+            if (!par.SiSegueChiConvinceDiPiu || p.Rivale == TipoRivale.BandaDelMercato || !p.Fazione(IdFazione.Rivale).InScena)
                 return null;
             double tu = a.Sostegno(IdFazione.Giocatore), lui = a.Sostegno(IdFazione.Rivale);
             if (tu < par.SogliaSegue || lui < par.SogliaSegue) return null;
 
             double distanza = tu - lui;
             if (distanza >= par.DistanzaPerSeguire)
-                return $"Ti segue: ti sostiene {Math.Floor(distanza):0} punti più dell'attivista rivale.";
+                return $"Ti segue: ti sostiene {Math.Floor(distanza):0} punti più {Frasi.DelRivale(p.Rivale)}.";
             if (-distanza >= par.DistanzaPerSeguire)
-                return $"Segue l'attivista rivale: lo sostiene {Math.Floor(-distanza):0} punti più di te.";
+                return $"Segue {Frasi.IlRivale(p.Rivale)}: lo sostiene {Math.Floor(-distanza):0} punti più di te.";
             int mancano = Math.Max(1, (int)Math.Ceiling(par.DistanzaPerSeguire - distanza - 1e-9));
             return $"Diviso: gliene mancano {mancano} per seguirti. Segue chi ha almeno {Frasi.Intero(par.DistanzaPerSeguire)} punti di sostegno più dell'altro.";
         }

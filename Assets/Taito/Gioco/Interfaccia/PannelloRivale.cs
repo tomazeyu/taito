@@ -32,6 +32,7 @@ namespace Taito.Gioco
             Fazione rivale = p.Fazione(IdFazione.Rivale);
             int uomini = p.UominiTotali(IdFazione.Rivale);
             string forza = uomini > 0 ? $" · {uomini} uomini" : "";
+            if (p.Rivale == TipoRivale.Imprenditore) forza = Frasi.ForzaDellImprenditore(p); // rivale vivo 5
             _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}{forza}", "piccolo"));
             if (!rivale.InScena) _contenuto.Add(Testo(Frasi.RivaleFuoriScena, "piccolo", "attenuato"));
             if (rivale.InScena && p.TemperamentoRivale != Temperamento.Nessuno) // rivale vivo 1b

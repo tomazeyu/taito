@@ -997,6 +997,23 @@ namespace Taito.Simulazione
         public double TradimentoCalcolatore { get; init; } = 0.6;
         public double TradimentoSenzaTemperamento { get; init; } = 0.08;
 
+        // --- Un rivale vivo, parte 5: il rivale imprenditore. Tutto [inventata per il gioco].
+
+        /// <summary>5: l'imprenditore anche con "A caso", la sua bancarotta e l'evento "L'offerta". Spento: i rivali di oggi.</summary>
+        public bool RivaleImprenditore { get; init; } = true;
+
+        /// <summary>5: i crediti in piu' di quelli dell'attivista rivale, alla partenza (con la bancarella aperta).</summary>
+        public int DenaroInPiuImprenditore { get; init; } = 60;
+
+        /// <summary>5: "A caso" sceglie l'imprenditore una volta su questo numero.</summary>
+        public int ImprenditoreACasoUnoSu { get; init; } = 3;
+
+        /// <summary>5: l'imprenditore ingrandisce, compra e apre solo se dopo gli restano questi crediti liberi.</summary>
+        public int CreditiRiservaImprenditore { get; init; } = 40;
+
+        /// <summary>5: nella bancarotta l'ultima attivita' e' venduta a questa quota della vendita solita.</summary>
+        public double QuotaVenditaBancarotta { get; init; } = 0.5;
+
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;
         public int SettimaneCampagna { get; init; } = 4;

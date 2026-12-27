@@ -127,7 +127,6 @@ namespace Taito.Gioco
                 : $"La difesa viene respinta: qui gli uomini {DelRivale(partita.Rivale)} sono più dei tuoi militanti. Niente protezione.";
         }
 
-        private static string DelRivale(TipoRivale rivale) => rivale == TipoRivale.BandaDelMercato ? "della banda" : "dell'attivista rivale";
 
         /// <summary>"Una persona comincia a seguirti.", "3 persone passano con la banda."</summary>
         /// Fermento 3c: degli incerti non si dice se cambiano, solo che non si sa.

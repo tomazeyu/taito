@@ -73,6 +73,7 @@ namespace Taito.Simulazione
 
             if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
             if (_p.Rivale == TipoRivale.BandaDelMercato) Banda(presiDaTe);
+            else if (_p.Rivale == TipoRivale.Imprenditore) Imprenditore(); // rivale vivo 5
             else Attivista(presiDaTe);
 
             _tuoiAlloScorso = tuoiOra;

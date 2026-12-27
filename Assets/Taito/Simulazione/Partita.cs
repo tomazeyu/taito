@@ -33,9 +33,7 @@ namespace Taito.Simulazione
 
             // Estratto sempre, cosi' la mappa di un seme e' la stessa con ogni rivale.
             bool bandaACaso = _rng.ProssimoIntero(2) == 0;
-            Rivale = impostazioni.Rivale != TipoRivale.ACaso ? impostazioni.Rivale
-                : bandaACaso ? TipoRivale.BandaDelMercato
-                : TipoRivale.AttivistaRivale;
+            Rivale = ScegliIlRivale(impostazioni, Parametri, bandaACaso); // rivale vivo 5: anche l'imprenditore
 
             Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
@@ -44,6 +42,7 @@ namespace Taito.Simulazione
             PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
             PreparaINegozi();
+            PreparaLImprenditore(); // rivale vivo 5: la sua bancarella
             PreparaLaParte4();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
             _prossimoEvento = TraEstremi(Parametri.PrimoEventoMinimo, Parametri.PrimoEventoMassimo);
@@ -118,7 +117,7 @@ namespace Taito.Simulazione
 
         /// <summary>Da che parte sta l'abitante in questo momento (§1.4).</summary>
         public Posizione PosizioneDi(Abitante abitante) =>
-            Posizione.Calcola(abitante, _fazioni, Parametri, Rivale == TipoRivale.AttivistaRivale);
+            Posizione.Calcola(abitante, _fazioni, Parametri, RivaleCheConvince);
 
         /// <summary>Segue la fazione con sostegno almeno 85 (§1.4).</summary>
         public bool EMilitante(Abitante abitante, IdFazione fazione) =>
@@ -184,7 +183,7 @@ namespace Taito.Simulazione
         private double AumentaSostegno(Abitante abitante, IdFazione fazione, double quantita, Causa causa, int? idOrigine = null)
         {
             double aumento = Varia(abitante, fazione, Grandezza.Sostegno, quantita, causa, idOrigine);
-            if (aumento > 0 && Rivale == TipoRivale.AttivistaRivale)
+            if (aumento > 0 && RivaleCheConvince)
                 Varia(abitante, Altra(fazione), Grandezza.Sostegno, -aumento * Parametri.QuotaIdeeInConcorrenza, Causa.IdeeInConcorrenza);
             return aumento;
         }
@@ -205,7 +204,7 @@ namespace Taito.Simulazione
 
         /// <summary>T36: vale solo tra due attivisti.</summary>
         internal bool SpintaPiena =>
-            Rivale == TipoRivale.AttivistaRivale && Parametri.SiSegueChiConvinceDiPiu;
+            RivaleCheConvince && Parametri.SiSegueChiConvinceDiPiu;
 
         /// <summary>Aumento di sostegno che nasce dal convincere: lo frena la testardaggine (V23).</summary>
         private double Convince(Abitante abitante, IdFazione fazione, double quantita, Causa causa, int? idOrigine = null) =>

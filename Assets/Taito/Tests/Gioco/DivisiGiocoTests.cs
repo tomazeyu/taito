@@ -97,7 +97,7 @@ namespace Taito.Gioco.Tests
         {
             var par = new ParametriSimulazione();
             Assert.That(Frasi.GuidaBasi(par), Does.Contain(
-                "Contro l'attivista rivale, chi ha sostegno almeno 60 verso tutti e due segue chi ha almeno 15 punti in più; sotto i 15 resta diviso. Chi segue una parte e teme l'altra resta diviso."));
+                "Contro l'attivista rivale o l'imprenditore, chi ha sostegno almeno 60 verso tutti e due segue chi ha almeno 15 punti in più; sotto i 15 resta diviso. Chi segue una parte e teme l'altra resta diviso."));
             Assert.That(Frasi.GuidaBasi(Prova.RegoleDiPrima()).Any(r => r.Contains("15 punti")), Is.False);
         }
     }

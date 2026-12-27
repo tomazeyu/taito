@@ -62,6 +62,8 @@ namespace Taito.Simulazione
                 ContaLaBancarotta(fazione, nonPagato);
             }
 
+            BancarottaDelRivale(); // rivale vivo 5: l'imprenditore perde l'ultima attivita'
+
             CollaboratoriAlLavoro(); // fermento 2e, dopo i pagamenti
             SituazioniNelloScatto(); // fermento 4: la corruzione
 
@@ -134,7 +136,7 @@ namespace Taito.Simulazione
                     aumenti[(int)fazione.Id] = variazione;
                 }
 
-                if (Rivale != TipoRivale.AttivistaRivale) continue;
+                if (!RivaleCheConvince) continue;
 
                 // §4.3: due attivisti si contendono le stesse idee.
                 foreach (Fazione fazione in _fazioni)

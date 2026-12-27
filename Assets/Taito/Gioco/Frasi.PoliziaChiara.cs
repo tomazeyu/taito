@@ -41,7 +41,6 @@ namespace Taito.Gioco
             return p.PoliziaProtettaFinoA > 0 ? $"Protetto fino alla settimana {p.PoliziaProtettaFinoA}" : "Pulito";
         }
 
-        private static string DalRivale(TipoRivale rivale) => rivale == TipoRivale.BandaDelMercato ? "dalla banda" : "dall'attivista rivale";
 
         /// <summary>Nel riquadro al passaggio sull'isolato del posto: "Posto di polizia: pulito". Null altrove.</summary>
         public static string PoliziaQui(Partita p, int isolato)
@@ -116,6 +115,7 @@ namespace Taito.Gioco
         public static string ContoDellaPaura(Partita p, int isolato)
         {
             if (!p.Fazione(IdFazione.Rivale).InScena) return null;
+            if (p.Rivale == TipoRivale.Imprenditore) return ImprenditoreSenzaPaura; // rivale vivo 5, correzione 6
             ContoPaura c = p.ContoDellaPaura(isolato, IdFazione.Rivale);
             if (c.Righe.Count == 0) return null;
             var parti = c.Righe.Select(r => $"{VocePaura(r, p.Rivale)} {ConSegno(System.Math.Round(r.Quanto, 1))}").ToList();

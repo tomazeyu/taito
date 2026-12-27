@@ -39,7 +39,11 @@ namespace Taito.Simulazione
         /// <summary>Rivale vivo 4a.3: il rivale lascia l'Isolato (Quanti: i crediti pagati).</summary>
         IsolatoLasciato,
         /// <summary>Rivale vivo 4: proposta rifiutata (Fazione: chi l'ha fatta; Quanti: il TipoProposta).</summary>
-        PropostaRifiutata
+        PropostaRifiutata,
+
+        // Rivale vivo 5
+        BancarottaDelRivale,
+        OffertaAccettata
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
@@ -539,7 +543,7 @@ namespace Taito.Simulazione
                     return new[] { SceltaEvento.SquadraPrivata, SceltaEvento.OrganizzareIViciniAlBuio, SceltaEvento.AspettareLaLuce };
                 case TipoEvento.PoliziottoChiudeUnOcchio:
                     return new[] { SceltaEvento.DenunciareIlPoliziotto, SceltaEvento.PagareDiPiu, SceltaEvento.LasciarCorrereIlPoliziotto };
-                default: return ScelteDellaTrattativa(e) ?? ScelteDelMomento(e); // rivale vivo 4
+                default: return ScelteDellaTrattativa(e) ?? ScelteDellOfferta(e) ?? ScelteDelMomento(e); // rivale vivo 4 e 5
             }
         }
 
@@ -617,6 +621,7 @@ namespace Taito.Simulazione
             Isolato isolato = Quartiere.Isolati[evento.Isolati[0]];
             int settimana = SettimanaInCorso;
             if (ApplicaSceltaDellaTrattativa(scelta)) return true; // rivale vivo 4
+            if (ApplicaSceltaDellOfferta(evento, scelta)) return true; // rivale vivo 5
 
             switch (scelta)
             {

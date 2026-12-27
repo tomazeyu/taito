@@ -107,6 +107,8 @@ namespace Taito.Simulazione
                 possibili.AddRange(StorieDaIniziare());
             }
 
+            if (CandidatiOfferta().Count > 0) possibili.Add(TipoEvento.Offerta); // rivale vivo 5: solo con l'imprenditore
+
             if (possibili.Count == 0) return; // slitta allo scatto dopo
             if (possibili.Count > 1 && _ultimoEvento.HasValue) possibili.Remove(_ultimoEvento.Value);
 
@@ -163,6 +165,7 @@ namespace Taito.Simulazione
 
         private Evento Crea(TipoEvento tipo)
         {
+            if (tipo == TipoEvento.Offerta) return CreaLOfferta(); // rivale vivo 5
             Fazione giocatore = Fazione(IdFazione.Giocatore);
             var scelte = new List<SceltaEvento>();
             int settimana = SettimanaInCorso;

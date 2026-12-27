@@ -30,7 +30,11 @@ namespace Taito.Simulazione
         TreguaDalRivale,
 
         /// <summary>4c: il rivale rompe la tregua.</summary>
-        TreguaRotta
+        TreguaRotta,
+
+        // Rivale vivo 5
+        /// <summary>5: l'imprenditore offre un lavoro ben pagato a un tuo militante.</summary>
+        Offerta
     }
 
     /// <summary>Le tre scelte di ogni evento.</summary>

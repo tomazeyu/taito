@@ -115,7 +115,7 @@ namespace Taito.Gioco
                 case Vista.Influenze:
                     _legenda.Add(Testo(Frasi.NomeVista(vista), "legenda-qualita-titolo"));
                     Segno(Colori.TuSeguaci, "Freccia blu: sostegno a te");
-                    Segno(Colori.RivaleSeguaci, $"Freccia arancio: sostegno {(rivale == TipoRivale.BandaDelMercato ? "alla banda" : "all'attivista rivale")}");
+                    Segno(Colori.RivaleSeguaci, $"Freccia arancio: sostegno {Frasi.AllRivale(rivale)}");
                     Riga(Frasi.LegendaInfluenzeAlberi);
                     Riga(Frasi.LegendaInfluenzeUomini);
                     break;

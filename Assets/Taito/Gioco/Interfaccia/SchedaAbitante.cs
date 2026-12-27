@@ -80,7 +80,7 @@ namespace Taito.Gioco
                 fissa.Add(BarraSoglia("Rancore", a.Rancore(IdFazione.Giocatore), null, Colori.TuSeguaci));
             }
             else Verso(fissa, "VERSO DI TE", a, IdFazione.Giocatore, par, Colori.TuSeguaci);
-            Verso(fissa, p.Rivale == TipoRivale.BandaDelMercato ? "VERSO LA BANDA" : "VERSO L'ATTIVISTA RIVALE", a, IdFazione.Rivale, par, Colori.RivaleSeguaci);
+            Verso(fissa, p.Rivale == TipoRivale.BandaDelMercato ? "VERSO LA BANDA" : p.Rivale == TipoRivale.Imprenditore ? "VERSO L'IMPRENDITORE" : "VERSO L'ATTIVISTA RIVALE", a, IdFazione.Rivale, par, Colori.RivaleSeguaci);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerAbitante(p, id), p, fai, suggerimento);
 

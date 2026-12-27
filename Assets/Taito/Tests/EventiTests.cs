@@ -271,7 +271,7 @@ namespace Taito.Simulazione.Tests
                     Assert.That(eventi[i].settimana - eventi[i - 1].settimana, Is.GreaterThanOrEqualTo(6));
                 Assert.That(eventi.Count(e => e.tipo == TipoEvento.ChiudeLaFabbrica), Is.LessThanOrEqualTo(2));
 
-                if (rivale == TipoRivale.AttivistaRivale)
+                if (rivale != TipoRivale.BandaDelMercato) // rivale vivo 5: l'imprenditore come l'attivista
                 {
                     Assert.AreEqual(2, eventi.Count, "solo la fabbrica, al massimo due volte");
                 }

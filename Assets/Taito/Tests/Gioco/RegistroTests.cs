@@ -295,7 +295,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Rigioco_RivaleACaso_StessoRivaleEStessaSituazione()
         {
-            // Due semi: uno da' la banda, l'altro l'attivista rivale.
+            // I semi danno la banda, l'attivista rivale e (rivale vivo 5) l'imprenditore.
             var rivali = new HashSet<TipoRivale>();
             foreach (int seme in new[] { 1, 2, 3, 4, 5 })
             {
@@ -308,7 +308,7 @@ namespace Taito.Gioco.Tests
                 rivali.Add(g.P.Rivale);
             }
 
-            Assert.That(rivali, Has.Count.EqualTo(2), "I semi devono coprire tutti e due i rivali.");
+            Assert.That(rivali, Has.Count.EqualTo(3), "I semi devono coprire tutti e tre i rivali.");
         }
 
         [Test]

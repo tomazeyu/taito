@@ -54,6 +54,7 @@ namespace Taito.Gioco
                     return $"Le linee sono le conoscenze tra isolati diversi. Cerchio: ha già {p.Parametri.ConoscentiPerContagio} conoscenti che ti seguono, il passaparola gli arriva. Stella: se la convinci, il passaparola arriva ad altri.";
                 case Vista.Consenso: return "Più scuro: sostegno medio verso di te più alto. Sulla targa il valore e come è cambiato nell'ultima settimana.";
                 case Vista.Paura:
+                    if (p.Rivale == TipoRivale.Imprenditore) return ImprenditoreSenzaPaura; // rivale vivo 5
                     return NessunoFaPaura(p)
                         ? "Per ora nessuno fa paura nel quartiere: non ci sono uomini in giro né minacce."
                         : $"Più scuro: paura media verso {IlRivale(p.Rivale)} più alta. A colori solo chi si piega o è diviso per paura.";
@@ -84,7 +85,11 @@ namespace Taito.Gioco
                 default: return "non tuo";
             }
         }
-        public static string TitoloLegendaPaura(TipoRivale rivale) => $"Paura media verso {IlRivale(rivale)}";
+        public static string TitoloLegendaPaura(TipoRivale rivale) =>
+            rivale == TipoRivale.Imprenditore ? "L'imprenditore non fa paura" : $"Paura media verso {IlRivale(rivale)}";
+
+        /// <summary>Rivale vivo 5, correzione 6: la vista Paura e il conto della paura contro l'imprenditore.</summary>
+        public const string ImprenditoreSenzaPaura = "L'imprenditore non ha uomini e non fa paura: qui non c'è niente da temere da lui.";
         public const string LegendaConsenso = "Sulla targa: ▼ il sostegno scende, ! vicino alla soglia per perderlo.";
         public const string LegendaPaura = "Grigio: chi non si piega e non è diviso per paura.";
         public const string LegendaPauraPolizia = "Edificio scuro con il lampeggiante: il posto di polizia; lì la paura cala di più.";
@@ -132,7 +137,7 @@ namespace Taito.Gioco
         /// <summary>Nella scheda del parco: "Dal parco finora +264 a te, questa settimana +13."</summary>
         public static string DalParco(double finora, double settimana, IdFazione chi, TipoRivale rivale)
         {
-            string a = chi == IdFazione.Giocatore ? "a te" : $"al{(rivale == TipoRivale.BandaDelMercato ? "la banda" : "l'attivista rivale")}";
+            string a = chi == IdFazione.Giocatore ? "a te" : AllRivale(rivale);
             return $"Dalla voce di questo parco finora {Punti(finora)} di sostegno {a}, nell'ultima settimana {(settimana > 0 ? Punti(settimana) : "niente")}.";
         }
 
@@ -209,6 +214,6 @@ namespace Taito.Gioco
         // --- Paura ---
 
         public static string TitoloPauraScheda(double media, TipoRivale rivale) =>
-            $"Paura media verso {IlRivale(rivale)}: {Math.Round(media):0}.";
+            rivale == TipoRivale.Imprenditore ? ImprenditoreSenzaPaura : $"Paura media verso {IlRivale(rivale)}: {Math.Round(media):0}.";
     }
 }

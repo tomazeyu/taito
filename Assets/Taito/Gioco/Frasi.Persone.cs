@@ -145,7 +145,7 @@ namespace Taito.Gioco
             return righe;
         }
 
-        private static string DiChi(TipoRivale rivale) => rivale == TipoRivale.BandaDelMercato ? "della banda" : "dell'attivista rivale";
+        private static string DiChi(TipoRivale rivale) => DelRivale(rivale);
 
         /// <summary>Le due cause che le hanno dato piu' sostegno verso di te nelle ultime 8 settimane.</summary>
         private static string PercheTiSegue(Partita p, Abitante a)

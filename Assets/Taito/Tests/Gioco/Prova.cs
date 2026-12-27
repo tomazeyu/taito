@@ -68,7 +68,9 @@ namespace Taito.Gioco.Tests
                          // Parte 3: Ascoltare aggiunge un pulsante alla barra.
                          nameof(ParametriSimulazione.Ascoltare),
                          // Parte 4: trattare (il rivale propone tregue con un evento).
-                         nameof(ParametriSimulazione.Trattare)
+                         nameof(ParametriSimulazione.Trattare),
+                         // Parte 5: l'imprenditore (A caso, bancarotta, L'offerta).
+                         nameof(ParametriSimulazione.RivaleImprenditore)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

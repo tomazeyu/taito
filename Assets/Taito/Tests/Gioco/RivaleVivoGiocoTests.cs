@@ -419,6 +419,69 @@ namespace Taito.Gioco.Tests
             Assert.That(prevista, Is.True);
         }
 
+        // ------------------------------------------------------------------ parte 5: l'imprenditore
+
+        /// <summary>
+        /// Una partita contro l'imprenditore: nomi, voci, cronaca, fatti, rischi e conti della paura parlano di lui, mai
+        /// dell'attivista rivale ne' della banda; L'offerta ha titolo, descrizione ed effetti.
+        /// </summary>
+        [Test]
+        public void Imprenditore_ITestiParlanoDiLui()
+        {
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.Imprenditore, 52));
+            string[] nomi = Nomi.Assegna(4, p.Quartiere.Abitanti.Count);
+            var testi = new List<string>
+            {
+                Frasi.NomeRivale(p.Rivale), Frasi.IlRivale(p.Rivale), Frasi.AllRivale(p.Rivale), Frasi.SostegnoAlRivale(p.Rivale),
+                Frasi.PauraDelRivale(p.Rivale), Frasi.RivaleArrestato(p.Rivale), Frasi.TitoloLegendaPaura(p.Rivale),
+                Frasi.ForzaDellImprenditore(p)
+            };
+            bool offerta = false;
+            for (int s = 0; s < 52 && p.Esito == EsitoPartita.InCorso; s++)
+            {
+                while (p.EventoInAttesa is Evento e)
+                {
+                    testi.Add(Frasi.TitoloEvento(e.Tipo));
+                    testi.Add(Frasi.DescrizioneEvento(e, p, nomi));
+                    if (e.Tipo == TipoEvento.Offerta)
+                    {
+                        offerta = true;
+                        foreach (SceltaEvento c in e.Scelte) testi.Add(Frasi.EffettoSceltaSituazione(e, c, p, nomi));
+                    }
+
+                    p.Scegli(e.Scelte[e.Scelte.Count - 1]);
+                }
+
+                foreach (Isolato i in p.Quartiere.Isolati)
+                    if (Frasi.ContoDellaPaura(p, i.Id) is string conto) testi.Add(conto);
+                p.AvanzaScatto();
+            }
+
+            foreach (Voce v in p.Voci) testi.Add(Frasi.Voce(v, p.Rivale));
+            foreach (FattoSituazione f in p.FattiSituazioni) testi.Add(Frasi.FattoSituazione(f, p, nomi) ?? "");
+            var rischi = new List<string>();
+            foreach (TipoAzione t in System.Enum.GetValues(typeof(TipoAzione)))
+            {
+                if (p.Azioni.Any(a => a.Fatta && a.Azione.Chi == IdFazione.Rivale && a.Azione.Tipo == t))
+                    testi.Add(Frasi.AzioneDelRivale(t, 2, 3, p.Rivale)); // la cronaca delle sue mosse
+                rischi.Add(Frasi.Rischio(t, p.Parametri, p.Rivale)); // le regole sulla banda restano scritte: valgono per ogni rivale
+            }
+
+            foreach (string r in rischi) Assert.That(r, Does.Not.Contain("attivista rivale").IgnoreCase, r);
+
+            Assert.That(offerta, Is.True, "in un anno l'imprenditore fa almeno un'offerta");
+            foreach (string t in testi)
+            {
+                Assert.That(t, Does.Not.Contain("attivista rivale").IgnoreCase, t);
+                Assert.That(t, Does.Not.Contain("la banda").IgnoreCase.And.Not.Contain("della banda").IgnoreCase, t);
+            }
+
+            StringAssert.Contains("imprenditore", Frasi.Voce(p.Voci.Last(), p.Rivale));
+            StringAssert.Contains("non fa paura", Frasi.ContoDellaPaura(p, 8));
+            Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaImprenditore(p.Parametri)));
+            Assert.That(Frasi.GuidaImprenditore(new ParametriSimulazione { RivaleImprenditore = false }), Is.Empty);
+        }
+
         [Test]
         public void Tratta_Frasi_ConINumeriDeiParametri_EIRifiuti()
         {

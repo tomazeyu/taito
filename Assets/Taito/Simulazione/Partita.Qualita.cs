@@ -36,6 +36,7 @@ namespace Taito.Simulazione
             if (ParcoProntoAccanto(isolato.Id)) ambiente += Parametri.AmbienteParcoVicino;
             ambiente -= AmbienteDalleMacerie(isolato) + AmbienteDalleOfficine(isolato); // fermento 1.0b, 1b
             ambiente += AmbienteIlluminato(isolato); // fermento 2b
+            ambiente += EffettoOpera(isolato, TipoEdificio.Piazza); // rivale vivo 6
             ambiente -= AmbienteAlBuio(isolato); // fermento 4
             return Entro100(ambiente);
         }
@@ -53,7 +54,7 @@ namespace Taito.Simulazione
         /// <summary>Dove va la salute: base + ambiente e ricchezza pesati.</summary>
         public double FondoSalute(Isolato isolato) =>
             Entro100(Parametri.SaluteBase + Parametri.SalutePerAmbiente * isolato.Ambiente + Parametri.SalutePerRicchezza * isolato.Ricchezza
-                     + AiutoSalute(isolato.Id));
+                     + AiutoSalute(isolato.Id) + EffettoOpera(isolato, TipoEdificio.Poliambulatorio)); // rivale vivo 6
 
         /// <summary>
         /// Se lo scatto cominciasse adesso, almeno una persona pagherebbe il pizzo a chi tiene l'isolato: allora la ricchezza
@@ -67,7 +68,8 @@ namespace Taito.Simulazione
 
         /// <summary>Il fondo della ricchezza questa settimana: senza pizzo, meno il calo se qualcuno l'ha pagato.</summary>
         public double FondoRicchezza(Isolato isolato, bool pizzoPagato) =>
-            Entro100(isolato.RicchezzaSenzaPizzo - (Parametri.PizzoImpoverisce && pizzoPagato ? Parametri.CaloRicchezzaPizzo : 0));
+            Entro100(isolato.RicchezzaSenzaPizzo - (Parametri.PizzoImpoverisce && pizzoPagato ? Parametri.CaloRicchezzaPizzo : 0)
+                     + EffettoOpera(isolato, TipoEdificio.MercatoCoperto)); // rivale vivo 6
 
         /// <summary>Quanto sostegno a settimana da' il merito a chi tiene l'isolato, entro i limiti.</summary>
         public double SostegnoDalMerito(double merito) =>

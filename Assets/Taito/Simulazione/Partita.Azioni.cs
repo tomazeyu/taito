@@ -26,6 +26,7 @@ namespace Taito.Simulazione
                 (int tempo, int denaro) = Costo(azione);
                 fazione.Tempo -= tempo;
                 fazione.Denaro -= denaro;
+                fazione.Spende(VoceDellAzione(azione.Tipo), denaro); // rivale vivo 6
                 Applica(azione, esito);
             }
             finally
@@ -37,6 +38,12 @@ namespace Taito.Simulazione
 
             ControllaArresto();
             return esito;
+        }
+
+        /// <summary>Rivale vivo 7: segna perche' il rivale ha fatto l'ultima azione (non cambia la partita).</summary>
+        internal void SegnaIlPerche(PercheMossa perche)
+        {
+            if (_azioni.Count > 0) _azioni[_azioni.Count - 1] = _azioni[_azioni.Count - 1] with { Perche = perche };
         }
 
         /// <summary>Tempo (mezze giornate) e denaro di un'azione: lo stesso costo che <see cref="Esegui"/> scala.</summary>
@@ -78,6 +85,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
                 case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto:
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire:
@@ -100,6 +110,8 @@ namespace Taito.Simulazione
                 default:
                     return AzioneDeiLavori(tipo) ? CostoLavori(azione)
                         : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
+                        : AzioneDelleMosseNuove(tipo) ? CostoMosseNuove(azione)
+                        : AzioneDellaTrattativa(tipo) ? CostoTrattativa(azione) // rivale vivo 4
                         : (p.TempoAzione, 0);
             }
         }
@@ -113,6 +125,8 @@ namespace Taito.Simulazione
             Fazione fazione = Fazione(azione.Chi);
             if (!fazione.InScena) return MotivoRifiuto.FuoriScena;
 
+            MotivoRifiuto tregua = VietatoDallaTrattativa(azione); // rivale vivo 4: tregua e promesse
+            if (tregua != MotivoRifiuto.Nessuno) return tregua;
             MotivoRifiuto requisito = Requisiti(azione);
             if (requisito != MotivoRifiuto.Nessuno) return requisito;
 
@@ -199,6 +213,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
                 case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto:
                     return RequisitiEdificio(azione, isolato);
 
                 case TipoAzione.ChiudereEdificio:
@@ -241,6 +258,8 @@ namespace Taito.Simulazione
                 default:
                     return AzioneDeiLavori(azione.Tipo) ? RequisitiLavori(azione)
                         : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
+                        : AzioneDelleMosseNuove(azione.Tipo) ? RequisitiMosseNuove(azione)
+                        : AzioneDellaTrattativa(azione.Tipo) ? RequisitiTrattativa(azione) // rivale vivo 4
                         : MotivoRifiuto.BersaglioNonValido;
             }
         }
@@ -308,7 +327,10 @@ namespace Taito.Simulazione
                 case TipoAzione.CampoSportivoAPagamento:
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento:
-                case TipoAzione.Covo: Costruisci(isolato, azione); break;
+                case TipoAzione.Covo:
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto: Costruisci(isolato, azione); break;
                 case TipoAzione.ChiudereEdificio:
                 case TipoAzione.RiaprireEdificio:
                 case TipoAzione.Demolire: Gestisci(azione, isolato); break;
@@ -316,7 +338,8 @@ namespace Taito.Simulazione
                 case TipoAzione.Promettere: Promette(chi); break;
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
                 default:
-                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione)) ApplicaAttivita(azione, esito);
+                    if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione) && !ApplicaMosseNuove(azione)
+                        && !ApplicaTrattativa(azione, esito)) ApplicaAttivita(azione, esito);
                     break;
             }
         }

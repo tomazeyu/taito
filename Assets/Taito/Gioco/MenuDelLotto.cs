@@ -43,7 +43,7 @@ namespace Taito.Gioco
         /// </summary>
         public static bool ConLotti(ParametriSimulazione p) =>
             p.AmbulatorioPossibile || p.ScuolaPossibile || p.PoliziaPossibile
-            || p.CentroSocialePossibile || p.CampoSportivoPossibile || p.MensaPossibile || p.CovoPossibile;
+            || p.CentroSocialePossibile || p.CampoSportivoPossibile || p.MensaPossibile || p.CovoPossibile || p.OperaDelQuartiere;
 
         /// <summary>Che cosa si puo' costruire in un lotto libero, nell'ordine del menu.</summary>
         public static readonly TipoAzione[] DaCostruire =
@@ -53,6 +53,9 @@ namespace Taito.Gioco
             TipoAzione.CentroSocialeConIVicini, TipoAzione.CentroSocialeAPagamento, TipoAzione.CampoSportivoConIVicini,
             TipoAzione.CampoSportivoAPagamento, TipoAzione.MensaConIVicini, TipoAzione.MensaAPagamento, TipoAzione.Covo
         };
+
+        /// <summary>Rivale vivo 6: le tre opere del quartiere, nel loro gruppo del menu.</summary>
+        public static readonly TipoAzione[] Opere = { TipoAzione.OperaPiazza, TipoAzione.OperaPoliambulatorio, TipoAzione.OperaMercatoCoperto };
 
         /// <summary>L'edificio che occupa la casella (anche partendo da quella prima), o null.</summary>
         public static Edificio EdificioNelLotto(Isolato isolato, int lotto)
@@ -110,6 +113,9 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo: return par.SettimaneCampo;
                 case TipoEdificio.Mensa: return par.SettimaneMensa;
                 case TipoEdificio.Covo: return par.SettimaneCovo;
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: return par.SettimaneOpera; // rivale vivo 6
                 default: return par.SettimanePolizia;
             }
         }
@@ -126,6 +132,9 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo: return par.MantenimentoCampo;
                 case TipoEdificio.Mensa: return par.MantenimentoMensa;
                 case TipoEdificio.Covo: return par.MantenimentoCovo;
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: return par.MantenimentoOpera; // rivale vivo 6
                 default: return 0;
             }
         }
@@ -162,9 +171,11 @@ namespace Taito.Gioco
             {
                 TipoEdificio tipo = e.Tipo(settimana);
                 righe.AddRange(Frasi.StatoEdificio(p, qui, e));
-                if (e.Incendiato && e.Di == Tu) // fermento 4
+                if (e.DaRiparare && p.RiparaChi(qui, e, Tu)) // fermento 4; rivale vivo 2: anche sabotato, e chi tiene l'isolato
                     voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.Riparare), ElencoAzioni.Voce(p, Azione.RiparaEdificio(Tu, isolato, e.Base)), 0, 0,
                         Frasi.Effetto(TipoAzione.Riparare, par)));
+                if (e.Di == IdFazione.Rivale && par.Sabotare) // rivale vivo 2.1
+                    voci.Add(Sabotare(p, Azione.SabotaEdificio(Tu, isolato, e.Base)));
                 if (e.Piccolo(settimana)) righe.Add(Frasi.EdificioPiccolo(e.AmpliamentoInCantiere(settimana) ? e.AmpliatoDa - settimana : 0));
                 if (e.NatoPiccolo && e.AmpliatoDa == 0 && par.CaselleEPiccoli) voci.Add(Ampliare(p, isolato, e.Base));
                 if (e.Base == TipoEdificio.Ambulatorio && tipo == TipoEdificio.Ambulatorio && !e.ClinicaInCantiere(settimana)
@@ -198,6 +209,11 @@ namespace Taito.Gioco
                 gruppi.Add(Gruppo(p, stesso.Key, versioni));
             }
 
+            // Rivale vivo 6: l'opera del quartiere, un gruppo con le tre scelte (si vede anche prima della meta', con il perche').
+            if (par.OperaDelQuartiere)
+                gruppi.Add(Gruppo(p, TipoEdificio.Piazza, Opere.Select(t => Costruire(p, isolato, t, lotto, false)).ToList())
+                    with { Nome = Frasi.NomeDellOpera });
+
             // Fermento 1b: le attivita' (anche negli isolati di nessuno). Bancarella e bottega vanno sul marciapiede.
             if (par.AttivitaPossibili)
             {
@@ -227,7 +243,7 @@ namespace Taito.Gioco
             }
             else if (a.Di == Tu)
             {
-                if (a.Incendiata) // fermento 4
+                if (a.DaRiparare) // fermento 4; rivale vivo 2: anche sabotata
                     voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.Riparare), ElencoAzioni.Voce(p, Azione.RiparaAttivita(Tu, isolato, a.Id)), 0, 0,
                         Frasi.Effetto(TipoAzione.Riparare, par)));
                 if (a.InSciopero)
@@ -253,8 +269,16 @@ namespace Taito.Gioco
                     Frasi.Effetto(TipoAzione.DemolireAttivita, par), Conferma: true));
             }
 
+            else if (a.Di == IdFazione.Rivale && par.Sabotare) // rivale vivo 2.1
+                voci.Add(Sabotare(p, Azione.SabotaAttivita(Tu, isolato, a.Id)));
+
             return new ContenutoLotto(Frasi.TitoloAttivita(p, a, lotto), righe, gruppi, voci);
         }
+
+        /// <summary>Rivale vivo 2.1: sabotare la cosa cliccata del rivale, con effetto e rischio.</summary>
+        private static VoceLotto Sabotare(Partita p, Azione azione) =>
+            new VoceLotto(Frasi.NomeAzione(TipoAzione.Sabotare), ElencoAzioni.Voce(p, azione), 0, 0,
+                $"{Frasi.Effetto(TipoAzione.Sabotare, p.Parametri)} {Frasi.Rischio(TipoAzione.Sabotare, p.Parametri, p.Rivale)}", Conferma: true);
 
         private static VoceLotto Attivita(Partita p, TipoAzione tipo, Azione azione, Ramo ramo, int livello)
         {

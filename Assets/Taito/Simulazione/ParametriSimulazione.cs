@@ -882,13 +882,167 @@ namespace Taito.Simulazione
         public int SettimaneProtettaDenuncia { get; init; } = 8;
         public int SettimaneProtettaPagando { get; init; } = 4;
 
+        // --- Un rivale vivo, parte 1 (docs/PASSO_RIVALE_VIVO.md) [inventate per il gioco] ---
+
         /// <summary>
-        /// Polizia chiara, variante da misurare (T50, spenta) [inventata per il gioco]: se dopo 6 settimane l'isolato dove
-        /// la banda rivale tiene piu' di 2 uomini non e' suo, ne lascia 2 e sposta gli altri verso il prossimo bersaglio.
+        /// 1a: al posto di "si allarga" il rivale ha un piano (prendere, togliermi, difendere) con un punteggio per isolato;
+        /// ogni <see cref="SettimaneControlloPiano"/> settimane guarda se la gente che gli manca e' diminuita, se no lascia
+        /// l'isolato per <see cref="SettimaneIsolatoLasciato"/> settimane; cambia prima solo per un isolato che vale
+        /// <see cref="FattoreCambioPiano"/> volte tanto. Gli uomini non restano dove non servono.
         /// </summary>
-        public bool UominiFermiSiSpostano { get; init; } = false;
-        public int SettimaneUominiFermi { get; init; } = 6;
-        public int UominiCheRestano { get; init; } = 2;
+        public bool PianoDelRivale { get; init; } = true;
+        public int SettimaneControlloPiano { get; init; } = 3;
+        public int SettimaneIsolatoLasciato { get; init; } = 6;
+        public double FattoreCambioPiano { get; init; } = 1.5;
+
+        /// <summary>
+        /// 1a: al controllo, il piano funziona se la gente che gli manca (contata con le frazioni: chi non sta con nessuno conta
+        /// per quanto gli manca alla soglia) e' calata almeno di tanto. Misurato su 300 semi: con 2,5 gli uomini fermi scendono
+        /// sotto il 30% e gli incontri restano tra 20 e 80. Rivale vivo 7: 3, con i pesi qui sotto (taratura sui 12 incontri).
+        /// </summary>
+        public double ProgressoMinimoPiano { get; init; } = 3.0;
+
+        /// <summary>
+        /// Rivale vivo 7 (taratura): i pesi dell'attivista rivale e dell'imprenditore nel piano. Quanto vale togliere a te un
+        /// isolato rispetto a prenderne uno libero, e quante settimane di pazienza in piu' (o in meno) prima del controllo.
+        /// La banda resta con 1 e 0. Misurato su 300 semi: con 1 e 0 l'attivista rivale vinceva 15-18 punti in piu' di prima
+        /// del piano e l'imprenditore perdeva l'85% contro il copione dell'imprenditore.
+        /// </summary>
+        public double PesoTogliereAttivista { get; init; } = 2.5;
+        public int PazienzaInPiuAttivista { get; init; } = 0;
+        public double PesoTogliereImprenditore { get; init; } = 0.25;
+        public int PazienzaInPiuImprenditore { get; init; } = 1;
+
+        /// <summary>1a: un isolato suo e' in bilico se ha al massimo questa gente in piu' della soglia per perderlo e tu ci sei.</summary>
+        public int MargineInBilico { get; init; } = 2;
+
+        /// <summary>1b: un temperamento per partita (prudente, impulsivo, calcolatore), dal seme con il suo generatore.</summary>
+        public bool Temperamento { get; init; } = true;
+
+        /// <summary>1c: tolti stipendi e spese fisse di queste settimane, i crediti che restano il rivale li usa.</summary>
+        public bool RivaleUsaICrediti { get; init; } = true;
+        public int SettimaneCreditiDaTenere { get; init; } = 4;
+
+        /// <summary>1d: la voce nomina due isolati possibili, in ordine di id (uno solo, sicuro, se non ce n'e' un altro credibile).</summary>
+        public bool VociDoppie { get; init; } = true;
+
+        // --- Un rivale vivo, parte 2: mosse nuove, per te e per il rivale. Tutto [inventata per il gioco].
+
+        /// <summary>2.1: Sabotare un edificio o un'attivita' dell'altro (resta chiuso finche' non si ripara).</summary>
+        public bool Sabotare { get; init; } = true;
+        public int TempoSabotare { get; init; } = 2;
+        public int UominiSabotare { get; init; } = 2;
+        public double SospettoSabotare { get; init; } = 15;
+        /// <summary>2.1: con un posto di polizia pulito nell'isolato o accanto.</summary>
+        public double SospettoSabotareConPolizia { get; init; } = 30;
+        public double PauraSabotare { get; init; } = 5;
+        public int SettimaneTraSabotaggi { get; init; } = 6;
+        /// <summary>2.1: la banda rivale sabota solo se il sospetto, dopo, resta sotto questo (l'arresto e' a 100).</summary>
+        public double SospettoMassimoSabotaggioRivale { get; init; } = 80;
+
+        /// <summary>2.2: i rinforzi, uomini in piu' per qualche settimana, oltre il limite.</summary>
+        public bool Rinforzi { get; init; } = true;
+        public int CostoRinforzi { get; init; } = 80;
+        public int TempoRinforzi { get; init; } = 1;
+        public int UominiRinforzi { get; init; } = 3;
+        public int SettimaneRinforzi { get; init; } = 4;
+        public double SospettoRinforzi { get; init; } = 10;
+        public int SettimaneTraRinforzi { get; init; } = 8;
+
+        /// <summary>2.3: Assumere chi lavora per l'altro nello stesso isolato.</summary>
+        public bool StrappareDipendenti { get; init; } = true;
+        public int CostoStrappare { get; init; } = 20;
+        /// <summary>2.3: con sostegno almeno questo per il padrone di oggi rifiuta.</summary>
+        public double SostegnoFedele { get; init; } = 60;
+
+        /// <summary>2.4: il sindacato vale per tutti e due; il rivale risolve gli scioperi delle sue attivita'.</summary>
+        public bool SindacatoPerTutti { get; init; } = true;
+
+        // --- Un rivale vivo, parte 3: Ascoltare. Tutto [inventata per il gioco].
+
+        /// <summary>3: una persona che ti segue o lavora per te, vicino al rivale, ti fa da informatore.</summary>
+        public bool Ascoltare { get; init; } = true;
+        public int TempoAscoltare { get; init; } = 1;
+        public int CostoAscoltare { get; init; } = 10;
+        public int SettimaneInformatore { get; init; } = 4;
+        /// <summary>3: con almeno tanti isolati tenuti, due informatori invece di uno.</summary>
+        public int IsolatiPerDueInformatori { get; init; } = 3;
+        public double ProbabilitaInformatoreScoperto { get; init; } = 0.15;
+        public double ProbabilitaInformatoreScopertoRiservato { get; init; } = 0.10;
+        public double ProbabilitaInformatoreScopertoFestaiolo { get; init; } = 0.20;
+        public double CaloSostegnoInformatoreScoperto { get; init; } = 8;
+        /// <summary>3: con la banda, paura di lei all'informatore scoperto.</summary>
+        public double PauraInformatoreScoperto { get; init; } = 15;
+        public int SettimaneInformatoreBruciato { get; init; } = 8;
+
+        // --- Un rivale vivo, parte 4: trattare. Tutto [inventata per il gioco].
+
+        /// <summary>4: tregua, scambio di isolati, pagare perche' il rivale lasci un isolato; anche lui propone e tradisce.</summary>
+        public bool Trattare { get; init; } = true;
+        public int TempoProposta { get; init; } = 1;
+        public int SettimaneTraProposte { get; init; } = 4;
+        public int SettimaneTregua { get; init; } = 6;
+        public int SettimaneScambioProtetto { get; init; } = 6;
+        /// <summary>4a.2: chi cede un isolato perde tanto di sostegno e di paura tra chi ci abita.</summary>
+        public double CaloScambio { get; init; } = 10;
+        public int CostoLasciare { get; init; } = 80;
+        public int AumentoLasciare { get; init; } = 40;
+        public int SettimaneLasciato { get; init; } = 8;
+        public int SettimaneTraProposteRivale { get; init; } = 8;
+        /// <summary>4b: quanto chiedi in piu' quando la tregua la propone lui.</summary>
+        public int CreditiInPiuChiesti { get; init; } = 50;
+        /// <summary>4c: chi rompe la tregua perde tanto di sostegno da chi lo segue.</summary>
+        public double CaloSostegnoTradimento { get; init; } = 5;
+        public int SettimaneSenzaTregue { get; init; } = 12;
+        /// <summary>4c: se la rompe il rivale, sostegno per te negli isolati accanto ai suoi.</summary>
+        public double SostegnoTradimentoRivale { get; init; } = 5;
+        /// <summary>4d: niente tregue ne' scambi se uno dei due tiene almeno tanti isolati.</summary>
+        public int IsolatiMassimiTrattare { get; init; } = 4;
+        /// <summary>4d: la tregua finisce se uno arriva a tanti isolati.</summary>
+        public int IsolatiFineTregua { get; init; } = 5;
+        public int SettimaneFinaliSenzaTrattative { get; init; } = 8;
+        /// <summary>4c: la probabilita' a settimana che il rivale decida di rompere la tregua, per temperamento.</summary>
+        public double TradimentoPrudente { get; init; } = 0.03;
+        public double TradimentoImpulsivo { get; init; } = 0.2;
+        /// <summary>4c: il calcolatore solo se ci guadagna un isolato.</summary>
+        public double TradimentoCalcolatore { get; init; } = 0.6;
+        public double TradimentoSenzaTemperamento { get; init; } = 0.08;
+
+        // --- Un rivale vivo, parte 5: il rivale imprenditore. Tutto [inventata per il gioco].
+
+        /// <summary>5: l'imprenditore anche con "A caso", la sua bancarotta e l'evento "L'offerta". Spento: i rivali di oggi.</summary>
+        public bool RivaleImprenditore { get; init; } = true;
+
+        /// <summary>5: i crediti in piu' di quelli dell'attivista rivale, alla partenza (con la bancarella aperta).</summary>
+        public int DenaroInPiuImprenditore { get; init; } = 60;
+
+        /// <summary>5: "A caso" sceglie l'imprenditore una volta su questo numero.</summary>
+        public int ImprenditoreACasoUnoSu { get; init; } = 3;
+
+        /// <summary>5: l'imprenditore ingrandisce, compra e apre solo se dopo gli restano questi crediti liberi.</summary>
+        public int CreditiRiservaImprenditore { get; init; } = 40;
+
+        /// <summary>5: nella bancarotta l'ultima attivita' e' venduta a questa quota della vendita solita.</summary>
+        public double QuotaVenditaBancarotta { get; init; } = 0.5;
+
+        // --- Un rivale vivo, parte 6: i crediti nella seconda meta'. Tutto [inventata per il gioco].
+
+        /// <summary>6: l'opera del quartiere (piazza, poliambulatorio, mercato coperto). Spento: non c'e'.</summary>
+        public bool OperaDelQuartiere { get; init; } = true;
+
+        public int CostoOpera { get; init; } = 250;
+        public int TempoOpera { get; init; } = 4;
+        public int SettimaneOpera { get; init; } = 6;
+        public int MantenimentoOpera { get; init; } = 6;
+
+        /// <summary>6: gli isolati da tenere per farla (e si fa dalla meta' della partita).</summary>
+        public int IsolatiPerOpera { get; init; } = 3;
+
+        /// <summary>6: ambiente, salute o ricchezza in piu', li' e nei confinanti, finche' e' aperta.</summary>
+        public double EffettoOpera { get; init; } = 10;
+
+        /// <summary>6: quando apre, sostegno in piu' a chi tiene l'isolato da tutti quelli che ci abitano e nei confinanti.</summary>
+        public double SostegnoAperturaOpera { get; init; } = 5;
 
         /// <summary>Elezioni di quartiere a meta' partita, annunciate 4 settimane prima.</summary>
         public bool ElezioniPossibili { get; init; } = true;

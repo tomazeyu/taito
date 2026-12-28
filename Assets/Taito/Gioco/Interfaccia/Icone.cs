@@ -475,6 +475,29 @@ namespace Taito.Gioco
                         Linea(9, 9, 9, 21);
                         Linea(14, 6, 19, 6);
                         break;
+                    case TipoAzione.Sabotare: // rivale vivo 2.1: chiave inglese di traverso su un ingranaggio spezzato
+                        Cerchio(8, 8, 3.5f);
+                        Linea(10.5f, 10.5f, 20, 20);
+                        Linea(4, 20, 9, 15, 7, 13, 12, 18);
+                        break;
+                    case TipoAzione.Rinforzi: // rivale vivo 2.2: tre teste in fila con un piu'
+                        Cerchio(6, 11, 2.4f);
+                        Cerchio(12, 11, 2.4f);
+                        Cerchio(18, 11, 2.4f);
+                        Linea(3, 19, 21, 19);
+                        Linea(12, 2, 12, 7);
+                        Linea(9.5f, 4.5f, 14.5f, 4.5f);
+                        break;
+                    case TipoAzione.Ascoltare: // rivale vivo 3: un orecchio
+                        _p.BeginPath();
+                        _p.Arc(P(13, 9), 6 * _s, Angle.Degrees(180), Angle.Degrees(400));
+                        _p.Stroke();
+                        Curva(17.6f, 12.9f, 14, 15.5f, 12, 20.5f);
+                        _p.BeginPath();
+                        _p.Arc(P(13, 9), 2.5f * _s, Angle.Degrees(180), Angle.Degrees(360));
+                        _p.Stroke();
+                        Linea(15.5f, 9, 13, 13);
+                        break;
                 }
             }
         }

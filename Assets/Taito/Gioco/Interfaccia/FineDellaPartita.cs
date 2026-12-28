@@ -23,6 +23,8 @@ namespace Taito.Gioco
             finestra.Add(Testo(Frasi.Esito(p), "testo-evento"));
             finestra.Add(Testo(Frasi.ComeEFinita(p), "piccolo"));
             finestra.Add(Testo(Frasi.Bilancio(p), "piccolo"));
+            // Rivale vivo 6: dove sono andati i crediti, tuoi e suoi.
+            finestra.Add(Testo(Frasi.RigaDelleSpese(p, IdFazione.Giocatore) + " " + Frasi.RigaDelleSpese(p, IdFazione.Rivale), "piccolo"));
             Storia(finestra, p, avvio.Storia);
             finestra.Add(Testo($"Settimana {System.Math.Min(p.SettimanaInCorso, p.Impostazioni.Durata)} di {p.Impostazioni.Durata} · "
                                + $"{Frasi.NomeRivale(p.Rivale)} · seme {p.Impostazioni.Seme}", "piccolo", "attenuato"));

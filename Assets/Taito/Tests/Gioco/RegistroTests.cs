@@ -295,7 +295,7 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Rigioco_RivaleACaso_StessoRivaleEStessaSituazione()
         {
-            // Due semi: uno da' la banda, l'altro l'attivista rivale.
+            // I semi danno la banda, l'attivista rivale e (rivale vivo 5) l'imprenditore.
             var rivali = new HashSet<TipoRivale>();
             foreach (int seme in new[] { 1, 2, 3, 4, 5 })
             {
@@ -308,7 +308,7 @@ namespace Taito.Gioco.Tests
                 rivali.Add(g.P.Rivale);
             }
 
-            Assert.That(rivali, Has.Count.EqualTo(2), "I semi devono coprire tutti e due i rivali.");
+            Assert.That(rivali, Has.Count.EqualTo(3), "I semi devono coprire tutti e tre i rivali.");
         }
 
         [Test]
@@ -554,6 +554,37 @@ namespace Taito.Gioco.Tests
             Assert.That(dopoUnaScelta, Is.True, "la partita deve avere un'azione del rivale dopo una scelta");
             Assert.That(righe.Count(r => Situazione(r, RegistroPartita.MomentoScelta)), Is.EqualTo(righe.Count(r => Tipo(r) == "scelta")));
             Assert.That(righe.Count(r => Tipo(r) == "evento"), Is.EqualTo(g.Scelte));
+        }
+
+        /// <summary>Rivale vivo 7: proposte e risposte, fatti (informatori, tregue, tradimenti) e il perche' delle sue mosse.</summary>
+        [Test]
+        public void RivaleVivo_ProposteFattiEPerche_NelRegistro()
+        {
+            using var scrittore = new StringWriter();
+            bool proposta = false;
+            Giocata g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), new RegistroPartita(scrittore), DelGioco)
+                .Gioca(x =>
+                {
+                    var tregua = Azione.Tratta(IdFazione.Giocatore, TipoProposta.Tregua);
+                    if (!proposta && x.P.SettimanaInCorso >= 3 && x.P.PuoFare(tregua) == MotivoRifiuto.Nessuno)
+                    {
+                        x.Esegui(tregua); // prima delle altre mosse, finche' c'e' tempo
+                        proposta = true;
+                    }
+
+                    Attivista(x);
+                }, Prima);
+            g.Esci();
+            List<Dictionary<string, object>> righe = Righe(scrittore);
+
+            Assert.That(proposta, Is.True);
+            Assert.That(righe.Count(r => Tipo(r) == "trattativa"), Is.EqualTo(g.P.Trattative.Count));
+            Assert.That(g.P.Trattative.Count, Is.GreaterThan(0));
+            Assert.That(righe.Count(r => Tipo(r) == "fatto"), Is.EqualTo(g.P.FattiSituazioni.Count));
+            Assert.That(righe.Where(r => Tipo(r) == "rivale").Count(r => r.ContainsKey("perche")),
+                Is.EqualTo(g.P.Azioni.Count(a => a.Azione.Chi == IdFazione.Rivale && a.Perche.HasValue)));
+            Assert.That(righe.Any(r => Tipo(r) == "rivale" && r.ContainsKey("perche")), Is.True);
+            Assert.That(righe.First(r => Tipo(r) == "inizio").ContainsKey("temperamento"), Is.True);
         }
 
         // ---------------------------------------------------------------- interruzioni ed errori

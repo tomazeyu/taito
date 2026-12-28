@@ -106,7 +106,29 @@ namespace Taito.Simulazione
         /// <summary>4: il posto di polizia; nessun bersaglio (ce n'e' uno solo).</summary>
         CorrompereLaPolizia,
         /// <summary>4: il bersaglio e' l'isolato; Quanti il tipo di edificio, oppure Da l'attivita' (Da &gt;= 0).</summary>
-        Riparare
+        Riparare,
+
+        // Un rivale vivo, parte 2
+        /// <summary>2.1: come Riparare: il bersaglio e' l'isolato; Quanti il tipo di edificio, oppure Da l'attivita' (Da &gt;= 0).</summary>
+        Sabotare,
+        /// <summary>2.2: tre uomini per qualche settimana; nessun bersaglio.</summary>
+        Rinforzi,
+
+        // Un rivale vivo, parte 3
+        /// <summary>3: il bersaglio e' la persona che diventa il tuo informatore.</summary>
+        Ascoltare,
+
+        // Un rivale vivo, parte 4
+        /// <summary>4: una proposta al rivale (<see cref="Azione.Tratta"/>): Quanti dice che cosa e con quanti crediti.</summary>
+        Trattare,
+
+        /// <summary>4c: rompi la tregua; nessun bersaglio.</summary>
+        RompereLaTregua,
+
+        // Un rivale vivo, parte 6: l'opera del quartiere. Bersaglio l'isolato, Quanti come per gli edifici (casella + 1).
+        OperaPiazza,
+        OperaPoliambulatorio,
+        OperaMercatoCoperto
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>
@@ -116,6 +138,21 @@ namespace Taito.Simulazione
 
         /// <summary>T32: per una Difesa fatta, come e' andata; null per le altre azioni.</summary>
         public EsitoDifesa Difesa { get; init; }
+
+        /// <summary>Rivale vivo 7: per una mossa del rivale, perche' l'ha fatta (per la cronaca e il registro); null per le tue.</summary>
+        public PercheMossa? Perche { get; init; }
+    }
+
+    /// <summary>Rivale vivo 7: il motivo di una mossa del rivale, dal passo del suo turno in cui l'ha fatta.</summary>
+    public enum PercheMossa
+    {
+        Piano,
+        Difesa,
+        Risposta,
+        Reazione,
+        Conti,
+        Crescita,
+        Crediti
     }
 
     /// <summary>
@@ -204,6 +241,30 @@ namespace Taito.Simulazione
             new Azione(chi, TipoAzione.Riparare, isolato, Quanti: (int)edificio);
         public static Azione RiparaAttivita(IdFazione chi, int isolato, int attivita) =>
             new Azione(chi, TipoAzione.Riparare, isolato, attivita);
+
+        // Un rivale vivo, parte 2
+        public static Azione SabotaEdificio(IdFazione chi, int isolato, TipoEdificio edificio) =>
+            new Azione(chi, TipoAzione.Sabotare, isolato, Quanti: (int)edificio);
+        public static Azione SabotaAttivita(IdFazione chi, int isolato, int attivita) =>
+            new Azione(chi, TipoAzione.Sabotare, isolato, attivita);
+        public static Azione Rinforzi(IdFazione chi) => new Azione(chi, TipoAzione.Rinforzi);
+        public static Azione Ascolta(IdFazione chi, int abitante) => new Azione(chi, TipoAzione.Ascoltare, abitante);
+
+        /// <summary>
+        /// Rivale vivo 4: una proposta. Tregua senza isolati; scambio con il tuo isolato (Bersaglio) e il suo (Da); lasciare
+        /// con l'isolato (Bersaglio). Crediti: 0, 50, 100 o 200, positivi se li dai tu, negativi se li chiedi a lui (lasciare: 0,
+        /// il prezzo e' fisso). In Quanti: il tipo piu' 10 per ogni 50 crediti.
+        /// </summary>
+        public static Azione Tratta(IdFazione chi, TipoProposta tipo, int crediti = 0, int isolato = Nessuno, int suo = Nessuno) =>
+            new Azione(chi, TipoAzione.Trattare, isolato, suo, (int)tipo + 10 * (crediti / 50));
+
+        public static Azione RompiLaTregua(IdFazione chi) => new Azione(chi, TipoAzione.RompereLaTregua);
+
+        /// <summary>Rivale vivo 4: che cosa propone un'azione Trattare.</summary>
+        public TipoProposta Proposta => Tipo == TipoAzione.Trattare ? (TipoProposta)(((Quanti % 10) + 10) % 10) : TipoProposta.Nessuna;
+
+        /// <summary>Rivale vivo 4: i crediti che chi propone da' (negativi: li chiede).</summary>
+        public int CreditiOfferti => Tipo == TipoAzione.Trattare ? (Quanti - (int)Proposta) / 10 * 50 : 0;
 
         public static Azione ApriBottega(IdFazione chi, int isolato) => new Azione(chi, TipoAzione.ApriBottega, isolato);
 

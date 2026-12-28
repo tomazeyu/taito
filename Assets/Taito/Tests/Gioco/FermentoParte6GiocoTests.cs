@@ -98,7 +98,10 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Ripresa_AllaSettimana52_InMenoDi2Secondi()
         {
-            (Partita giocata, List<string> righe) = GiocaESalva(7, TipoRivale.AttivistaRivale, p => p.SettimanaInCorso == 52);
+            // Il primo seme da 7 in su con una partita lunga (rivale vivo: chi vince e quando dipende dal suo piano).
+            (Partita giocata, List<string> righe) = (null, null);
+            for (int seme = 7; seme < 20 && (giocata == null || giocata.SettimanaInCorso < 40); seme++)
+                (giocata, righe) = GiocaESalva(seme, TipoRivale.AttivistaRivale, p => p.SettimanaInCorso == 52);
             Assert.That(giocata.SettimanaInCorso, Is.GreaterThanOrEqualTo(40), "una partita lunga");
             var orologio = Stopwatch.StartNew();
             Partita ripresa = Riprendi(righe);
@@ -367,7 +370,7 @@ namespace Taito.Gioco.Tests
         public void Guida_UnaPaginaPerOgniModoDiGiocare()
         {
             var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52));
-            Assert.AreEqual(7, Frasi.SchedeGuida.Length);
+            Assert.AreEqual(10, Frasi.SchedeGuida.Length); // rivale vivo 7: piu' le tre pagine del rivale
             for (int modo = 0; modo < 3; modo++)
             {
                 List<(string Titolo, string[] Righe)> pagina = Frasi.GuidaModo(modo, p);

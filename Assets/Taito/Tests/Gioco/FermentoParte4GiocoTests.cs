@@ -79,7 +79,10 @@ namespace Taito.Gioco.Tests
                 (int tempo, int denaro) = (io.Tempo, io.Denaro);
                 Assert.That(p.Scegli(voce.Scelta).Fatta, Is.True);
                 Assert.AreEqual(voce.Tempo, tempo - io.Tempo, voce.Scelta.ToString());
-                Assert.AreEqual(voce.Denaro, denaro - io.Denaro, voce.Scelta.ToString());
+                // Rivale vivo 4b: «Chiedere 50 crediti in più» non costa, porta 50 crediti se lui li ha.
+                if (voce.Scelta == SceltaEvento.ChiedereCinquanta)
+                    Assert.That(denaro - io.Denaro, Is.EqualTo(0).Or.EqualTo(-p.Parametri.CreditiInPiuChiesti));
+                else Assert.AreEqual(voce.Denaro, denaro - io.Denaro, voce.Scelta.ToString());
                 return null;
             });
 

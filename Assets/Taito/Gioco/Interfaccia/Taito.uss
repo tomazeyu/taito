@@ -134,6 +134,12 @@
 .finestra-evento { width: 700px; }
 .testo-evento { font-size: 18px; white-space: normal; margin-bottom: 4px; }
 .unity-button.scelta-evento { margin-top: 2px; }
+/* Rivale vivo 4: la tregua nel pannello del rivale e la finestra Tratta. */
+.tregua { padding: 3px 6px; border-left-width: 3px; border-left-color: rgb(250, 204, 21); background-color: rgb(27, 63, 60); }
+.unity-button.pulsante-tratta { align-self: flex-start; margin-top: 4px; padding: 0 12px; }
+.finestra-tratta { margin-top: 4px; padding: 6px 8px; border-width: 1px; border-radius: 4px; border-color: rgb(250, 204, 21); background-color: rgb(18, 48, 46); }
+.finestra-tratta .unity-button.velocita { margin: 0 4px 4px 0; padding: 0 8px; }
+.previsione { margin-top: 4px; -unity-font-style: bold; }
 .fine-vinta { border-color: rgb(96, 165, 250); }
 
 /* Reazioni sulla mappa e sotto la barra */
@@ -158,14 +164,18 @@
 /* ---------------------------------------------------------------- Passo A (T19) */
 
 /* Barra delle azioni in basso, sempre visibile. T48: tutte le azioni su una fila, solo icone con il tasto nell'angolo;
-   lato 56 in 16:9, 52 piu' stretto (ElencoAzioni.LatoPulsante), barra alta 94. */
+   lato 56 in 16:9, 52 piu' stretto (ElencoAzioni.LatoPulsante), barra alta 94. Rivale vivo 3: con Ascoltare (31 pulsanti)
+   2 px tra due pulsanti invece di 4, perche' la fila stia in 1920. */
 .barra-azioni { height: 94px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 0 14px 8px 14px;
     background-color: rgb(18, 48, 46); border-top-width: 1px; border-top-color: rgb(47, 86, 82); }
 .gruppo-azioni { margin: 0 6px; }
 .gruppo-azioni-titolo { font-size: 14px; -unity-font-style: bold; color: rgb(222, 213, 194); margin-bottom: 3px; margin-left: 2px; }
-.unity-button.azione-barra { width: 56px; height: 56px; margin: 0 2px; padding: 0; flex-direction: column; align-items: center; justify-content: center;
+.unity-button.azione-barra { width: 56px; height: 56px; margin: 0 1px; padding: 0; flex-direction: column; align-items: center; justify-content: center;
     color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 6px; }
 .barra-stretta .unity-button.azione-barra { width: 52px; height: 52px; }
+/* Rivale vivo 7: in 16:10 la fila sta in 1728 stringendo gli spazi (ElencoAzioni.LarghezzaFilaStretta). */
+.barra-azioni.barra-stretta { padding-left: 8px; padding-right: 8px; }
+.barra-stretta .gruppo-azioni { margin: 0 3px; }
 .unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); border-width: 2px; }
 .unity-button.azione-barra.in-mano { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); }
 .unity-button.azione-barra.in-attesa { color: rgb(250, 204, 21); background-color: rgb(66, 58, 30); border-color: rgb(250, 204, 21); border-width: 2px; }
@@ -276,6 +286,8 @@
 .targa-tacca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: rgb(250, 244, 230); }
 .targa-piccolo { font-size: 16px; color: rgb(243, 234, 215); margin-right: 4px; }
 .targa-incerti { -unity-font-style: bold; color: rgb(214, 205, 186); }
+/* Rivale vivo 3: il "?" sui due isolati che la voce nomina. */
+.targa-dubbio { font-size: 15px; -unity-font-style: bold; color: rgb(255, 255, 255); background-color: rgb(194, 65, 12); border-radius: 9px; padding: 0 6px; margin-left: 3px; }
 .targa-simboli { margin-left: 2px; }
 .targa-simboli > * { margin-right: 2px; }
 .segno { width: 14px; height: 14px; margin: 0 2px 0 4px; flex-shrink: 0; }

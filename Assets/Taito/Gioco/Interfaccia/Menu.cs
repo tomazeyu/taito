@@ -7,12 +7,15 @@ namespace Taito.Gioco
     /// <summary>Il menu di partenza: rivale (anche a caso), durata, difficolta', seme, registro della partita.</summary>
     public sealed class Menu
     {
-        private static readonly string[] Rivali = { "Banda del mercato", "Attivista rivale", "A caso" };
+        // Rivale vivo 5: l'imprenditore prima di "A caso" (nel nucleo viene dopo, per non cambiare i numeri di oggi).
+        private static readonly string[] Rivali = { "Banda del mercato", "Attivista rivale", "Imprenditore", "A caso" };
+        private static readonly TipoRivale[] TipiRivali =
+            { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale, TipoRivale.Imprenditore, TipoRivale.ACaso };
         private static readonly string[] Difficolta = { "Facile (8)", "Normale (10)", "Difficile (12)" };
 
         private readonly Avvio _avvio;
         private readonly VisualElement _schermo;
-        private readonly Button[] _rivali = new Button[3];
+        private readonly Button[] _rivali = new Button[4];
         private readonly Button[] _durate = new Button[Avvio.Durate.Length];
         private readonly Button[] _difficolta = new Button[Avvio.TempiDelRivale.Length];
         private readonly TextField _seme;
@@ -39,7 +42,7 @@ namespace Taito.Gioco
             VisualElement rivali = Blocco("riga", "scelte-menu");
             for (int i = 0; i < _rivali.Length; i++)
             {
-                var tipo = (TipoRivale)i;
+                TipoRivale tipo = TipiRivali[i];
                 _rivali[i] = Pulsante(Rivali[i], () => { _avvio.Rivale = tipo; Aggiorna(); }, "scelta-menu");
                 rivali.Add(_rivali[i]);
             }
@@ -145,7 +148,7 @@ namespace Taito.Gioco
 
         private void Aggiorna()
         {
-            for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", (int)_avvio.Rivale == i);
+            for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", _avvio.Rivale == TipiRivali[i]);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
             bool incerti = Avvio.IncertiNascosti;

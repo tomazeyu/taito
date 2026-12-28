@@ -144,7 +144,7 @@ namespace Taito.Simulazione.Tests
         [TestCase(12, 2)]
         public void Banda_Recluta_SeLeRestanoGliStipendiDelleSettimane(int tempoRivale, int settimane)
         {
-            var par = new ParametriSimulazione { RivaleUsaLeNovita = false };
+            var par = new ParametriSimulazione { RivaleUsaLeNovita = false, RivaleUsaICrediti = false };
             int serve = par.CostoUomo + 2 * par.StipendioUomo * settimane;
             foreach (int denaro in new[] { serve, serve - 1 })
             {
@@ -162,7 +162,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Banda_AlLimite_NonRecluta()
         {
-            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false });
+            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false, Rinforzi = false }); // rinforzi: RivaleVivoTests
             p.Fazione(Lui).UominiNonAssegnati = 5; // 6 su 6
             p.Fazione(Lui).Denaro = 5000;
             new ComportamentoRivale().Agisci(p);
@@ -241,7 +241,7 @@ namespace Taito.Simulazione.Tests
         {
             double Rancore(bool acceso)
             {
-                Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = acceso });
+                Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = acceso, SindacatoPerTutti = acceso });
                 Abitante dipendente = I(p, 5).Abitanti[9];
                 dipendente.Impiego = Impiego.Dipendente;
                 dipendente.ImpiegoDi = Io;
@@ -273,7 +273,8 @@ namespace Taito.Simulazione.Tests
             Assert.That(DelRivale(conUomo).Any(a => a.Fatta && a.Azione.Tipo == TipoAzione.PortareViaUnUomo && a.Azione.Bersaglio == 8),
                 Is.True, "prima ti porta via l'uomo dove lo seguono");
 
-            Partita povero = Attivista();
+            // Senza i crediti che avanzano (rivale vivo 1c), conta solo la soglia di 5c.
+            Partita povero = Attivista(new ParametriSimulazione { RivaleUsaICrediti = false });
             povero.Fazione(Lui).Denaro = povero.Parametri.CostoFesta + povero.Parametri.CreditiRestantiNovitaRivale - 1;
             new ComportamentoRivale().Agisci(povero);
             Assert.That(DelRivale(povero).Any(a => a.Azione.Tipo == TipoAzione.FestaDiQuartiere), Is.False, "senza i crediti, niente festa");

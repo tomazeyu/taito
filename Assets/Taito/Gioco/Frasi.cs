@@ -32,15 +32,27 @@ namespace Taito.Gioco
         // --- Fazioni e persone ---
 
         public static string NomeRivale(TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato ? "Banda del mercato" : "Attivista rivale";
+            rivale == TipoRivale.BandaDelMercato ? "Banda del mercato" : rivale == TipoRivale.Imprenditore ? "Imprenditore rivale" : "Attivista rivale";
 
-        /// <summary>Nel grafico di fine partita: "banda", "rivale".</summary>
+        /// <summary>Nel grafico di fine partita: "banda", "rivale", "imprenditore".</summary>
         public static string NomeBreveRivale(TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato ? "banda" : "rivale";
+            rivale == TipoRivale.BandaDelMercato ? "banda" : rivale == TipoRivale.Imprenditore ? "imprenditore" : "rivale";
 
-        /// <summary>Con l'articolo, dentro una frase: "la banda", "l'attivista rivale".</summary>
+        /// <summary>Con l'articolo, dentro una frase: "la banda", "l'attivista rivale", "l'imprenditore".</summary>
         public static string IlRivale(TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato ? "la banda" : "l'attivista rivale";
+            rivale == TipoRivale.BandaDelMercato ? "la banda" : rivale == TipoRivale.Imprenditore ? "l'imprenditore" : "l'attivista rivale";
+
+        /// <summary>Rivale vivo 5: "alla banda", "all'attivista rivale", "all'imprenditore".</summary>
+        public static string AllRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "alla banda" : rivale == TipoRivale.Imprenditore ? "all'imprenditore" : "all'attivista rivale";
+
+        /// <summary>Rivale vivo 5: "della banda", "dell'attivista rivale", "dell'imprenditore".</summary>
+        public static string DelRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "della banda" : rivale == TipoRivale.Imprenditore ? "dell'imprenditore" : "dell'attivista rivale";
+
+        /// <summary>Rivale vivo 5: "dalla banda", "dall'attivista rivale", "dall'imprenditore".</summary>
+        public static string DalRivale(TipoRivale rivale) =>
+            rivale == TipoRivale.BandaDelMercato ? "dalla banda" : rivale == TipoRivale.Imprenditore ? "dall'imprenditore" : "dall'attivista rivale";
 
         public static string Nome(IReadOnlyList<string> nomi, int id) =>
             nomi != null && id >= 0 && id < nomi.Count ? nomi[id] : $"Abitante {id}";
@@ -51,7 +63,7 @@ namespace Taito.Gioco
             switch (posizione.Tipo)
             {
                 case TipoPosizione.Segue: return tu ? "Ti segue" : $"Segue {IlRivale(rivale)}";
-                case TipoPosizione.SiPiega: return tu ? "Si piega a te" : $"Si piega {(rivale == TipoRivale.BandaDelMercato ? "alla banda" : "all'attivista rivale")}";
+                case TipoPosizione.SiPiega: return tu ? "Si piega a te" : $"Si piega {AllRivale(rivale)}";
                 case TipoPosizione.Diviso: return "Non sa da che parte stare";
                 default: return "Non sta con nessuno";
             }
@@ -215,17 +227,17 @@ namespace Taito.Gioco
             if (motivo == MotivoRifiuto.DenaroInsufficiente) return CreditiMancanti(partita, partita.CostoDi(tipo).Denaro);
             string perche = tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
                 ? "Nessun uomo libero."
-                : Rifiuto(motivo, partita, tipo);
+                : RifiutoMosseNuove(tipo, motivo, partita) ?? Rifiuto(motivo, partita, tipo); // rivale vivo 2
             string passo = ComeSbloccare(tipo, motivo, partita);
             return passo.Length > 0 ? $"{perche} {passo}" : perche;
         }
 
         /// <summary>"Sostegno 50 (ti segue a 60)": la grandezza piu' vicina alla sua soglia, nel riquadro della mappa.</summary>
         public static string SostegnoAlRivale(TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato ? "Sostegno alla banda" : "Sostegno all'attivista rivale";
+            "Sostegno " + AllRivale(rivale);
 
         public static string PauraDelRivale(TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato ? "Paura della banda" : "Paura dell'attivista rivale";
+            "Paura " + DelRivale(rivale);
 
         /// <summary>Un valore arrotondato all'intero, senza decimali.</summary>
         public static string Intero(double valore) => ((int)System.Math.Round(valore)).ToString();
@@ -236,7 +248,7 @@ namespace Taito.Gioco
         /// </summary>
         public static string Difeso(int settimane, IdFazione chi, TipoRivale rivale)
         {
-            string da = chi == IdFazione.Giocatore ? "" : rivale == TipoRivale.BandaDelMercato ? " dalla banda" : " dall'attivista rivale";
+            string da = chi == IdFazione.Giocatore ? "" : " " + DalRivale(rivale);
             return $"Difeso{da}: ancora {settimane} {(settimane == 1 ? "settimana" : "settimane")}";
         }
 
@@ -251,14 +263,13 @@ namespace Taito.Gioco
         public static string Soglia(SogliaVicina s, TipoRivale rivale)
         {
             bool tu = s.Fazione == IdFazione.Giocatore;
-            bool banda = rivale == TipoRivale.BandaDelMercato;
             bool sostegno = s.Grandezza == Simulazione.Grandezza.Sostegno;
             string nome = sostegno
                 ? (tu ? "Sostegno" : SostegnoAlRivale(rivale))
                 : (tu ? "Paura di te" : PauraDelRivale(rivale));
             string diventa = sostegno
                 ? (tu ? "ti segue" : $"segue {IlRivale(rivale)}")
-                : (tu ? "si piega a te" : banda ? "si piega alla banda" : "si piega all'attivista rivale");
+                : (tu ? "si piega a te" : "si piega " + AllRivale(rivale));
             string valore = Numero(System.Math.Round(s.Valore));
             return s.Valore < s.Soglia
                 ? $"{nome} {valore} ({diventa} a {Numero(s.Soglia)})"
@@ -384,11 +395,11 @@ namespace Taito.Gioco
         public static string Grandezza(Grandezza grandezza, IdFazione fazione, TipoRivale rivale)
         {
             bool tu = fazione == IdFazione.Giocatore;
-            string chi = tu ? "te" : (rivale == TipoRivale.BandaDelMercato ? "la banda" : "l'attivista rivale");
+            string chi = tu ? "te" : IlRivale(rivale);
             switch (grandezza)
             {
                 case Simulazione.Grandezza.Sostegno: return tu ? "sostegno a te" : $"sostegno a {chi}";
-                case Simulazione.Grandezza.Paura: return tu ? "paura di te" : (rivale == TipoRivale.BandaDelMercato ? "paura della banda" : "paura dell'attivista rivale");
+                case Simulazione.Grandezza.Paura: return tu ? "paura di te" : "paura " + DelRivale(rivale);
                 default: return tu ? "rancore verso di te" : $"rancore verso {chi}";
             }
         }
@@ -427,10 +438,28 @@ namespace Taito.Gioco
 
         // --- Quartiere, rivale, tempo ---
 
-        public static string Voce(Voce voce, TipoRivale rivale) =>
-            rivale == TipoRivale.BandaDelMercato
-                ? $"Al mercato si dice che la banda punti all'isolato {voce.Isolato}."
-                : $"L'attivista rivale sta preparando un'assemblea nell'isolato {voce.Isolato}.";
+        /// <summary>
+        /// La voce sul rivale. Rivale vivo 1d: con due isolati possibili li nomina in ordine di id e non dice quale e' il vero;
+        /// con le voci doppie e un isolato solo, dice che e' sicuro.
+        /// </summary>
+        public static string Voce(Voce voce, TipoRivale rivale)
+        {
+            IReadOnlyList<int> dove = voce.Possibili;
+            bool banda = rivale == TipoRivale.BandaDelMercato;
+            bool imprenditore = rivale == TipoRivale.Imprenditore; // rivale vivo 5
+            if (dove.Count == 2)
+                return banda
+                    ? $"Al mercato si dice che la banda punti all'isolato {dove[0]} o all'isolato {dove[1]}: non si sa quale."
+                    : imprenditore
+                        ? $"Si dice che l'imprenditore cerchi negozi e gente da assumere nell'isolato {dove[0]} o nell'isolato {dove[1]}: non si sa quale."
+                        : $"L'attivista rivale sta preparando un'assemblea nell'isolato {dove[0]} o nell'isolato {dove[1]}: non si sa quale.";
+            string sicura = voce.Sicura ? " È sicuro: non ha un altro isolato a portata." : "";
+            return (banda
+                ? $"Al mercato si dice che la banda punti all'isolato {dove[0]}."
+                : imprenditore
+                    ? $"Si dice che l'imprenditore cerchi negozi e gente da assumere nell'isolato {dove[0]}."
+                    : $"L'attivista rivale sta preparando un'assemblea nell'isolato {dove[0]}.") + sicura;
+        }
 
         public static string MotivoPausa(MotivoPausa motivo)
         {
@@ -451,9 +480,47 @@ namespace Taito.Gioco
         public static string RivaleArrestato(TipoRivale rivale) =>
             rivale == TipoRivale.BandaDelMercato
                 ? "La banda è stata arrestata: perde metà degli uomini."
-                : "L'attivista rivale è stato arrestato: perde metà degli uomini.";
+                : rivale == TipoRivale.Imprenditore
+                    ? "L'imprenditore è stato arrestato: per qualche settimana le sue attività vanno avanti da sole, e lui sta fermo."
+                    : "L'attivista rivale è stato arrestato: perde metà degli uomini.";
 
         /// <summary>Le azioni del rivale raggruppate: "La banda ha intimidito 2 persone nell'isolato 4".</summary>
+        /// <summary>
+        /// Rivale vivo 7: con da dove vengono gli uomini ("dall'isolato 4 all'isolato 5", "uomini nuovi") e il motivo
+        /// della mossa ("segue il suo piano").
+        /// </summary>
+        public static string AzioneDelRivale(TipoAzione tipo, int quanti, int? isolato, TipoRivale rivale, int? da, PercheMossa? perche)
+        {
+            string frase;
+            string chi = Maiuscola(IlRivale(rivale));
+            string uomini = quanti == 1 ? "un uomo" : $"{quanti} uomini";
+            if (tipo == TipoAzione.Presidiare && isolato.HasValue && da.HasValue)
+                frase = da.Value == Azione.NonAssegnati
+                    ? $"{chi} ha mandato {(quanti == 1 ? "un uomo nuovo" : $"{quanti} uomini nuovi")} nell'isolato {isolato.Value}."
+                    : $"{chi} ha spostato {uomini} dall'isolato {da.Value} all'isolato {isolato.Value}.";
+            else
+                frase = AzioneDelRivale(tipo, quanti, isolato, rivale);
+            return ConIlPerche(frase, perche);
+        }
+
+        /// <summary>Rivale vivo 7: "...: segue il suo piano." in fondo alla frase, se c'e' il motivo.</summary>
+        public static string ConIlPerche(string frase, PercheMossa? perche) =>
+            perche.HasValue ? $"{frase.TrimEnd('.')} ({PercheDellaMossa(perche.Value)})." : frase;
+
+        public static string PercheDellaMossa(PercheMossa perche)
+        {
+            switch (perche)
+            {
+                case PercheMossa.Piano: return "segue il suo piano";
+                case PercheMossa.Difesa: return "si difende";
+                case PercheMossa.Risposta: return "risponde a una tua mossa";
+                case PercheMossa.Reazione: return "vuole fermarti prima che tu vinca";
+                case PercheMossa.Conti: return "per i suoi conti";
+                case PercheMossa.Crescita: return "per crescere";
+                default: return "spende i crediti che gli avanzano";
+            }
+        }
+
         public static string AzioneDelRivale(TipoAzione tipo, int quanti, int? isolato, TipoRivale rivale)
         {
             string chi = Maiuscola(IlRivale(rivale));
@@ -477,6 +544,15 @@ namespace Taito.Gioco
                 case TipoAzione.PunizioneEsemplare: return $"{chi} ha punito {persone}{dove}.";
                 case TipoAzione.ComprareIlSilenzio: return $"{chi} ha comprato il silenzio.";
                 case TipoAzione.FareUnFavore: return $"{chi} ha fatto un favore a {persone}{dove}.";
+                // Rivale vivo 5: le mosse dell'imprenditore (anche la banda apre una copertura).
+                case TipoAzione.Assumere: return $"{chi} ha assunto {persone}{dove}.";
+                case TipoAzione.IngrandireAttivita:
+                    return quanti == 1 ? $"{chi} ha ingrandito un'attività{dove}." : $"{chi} ha ingrandito {quanti} attività{dove}.";
+                case TipoAzione.ComprareNegozio:
+                    return quanti == 1 ? $"{chi} ha comprato un negozio{dove}." : $"{chi} ha comprato {quanti} negozi{dove}.";
+                case TipoAzione.VendereAttivita: return $"{chi} ha venduto un'attività{dove}.";
+                case TipoAzione.RisolvereSciopero: return $"{chi} ha chiuso uno sciopero{dove}.";
+                case TipoAzione.ChiedereUnPrestito: return $"{chi} ha chiesto un prestito.";
                 default: return AzioneDelRivaleCostruire(tipo, chi, dove) ?? $"{chi}: {NomeAzione(tipo)}{dove}.";
             }
         }
@@ -488,7 +564,8 @@ namespace Taito.Gioco
 
         public static readonly string[] SchedeGuida =
         {
-            "Le basi", "Le azioni", "Come si combinano", "Colori e simboli", "Da attivista", "Con gli uomini", "Da imprenditore" // fermento 6
+            "Le basi", "Le azioni", "Come si combinano", "Colori e simboli", "Da attivista", "Con gli uomini", "Da imprenditore", // fermento 6
+            "Il rivale", "Spiare e trattare", "Contro l'imprenditore" // rivale vivo 7
         };
 
         public const string TitoloGuida = "Guida";
@@ -503,13 +580,19 @@ namespace Taito.Gioco
             basi.AddRange(GuidaQualita(p));
             basi.AddRange(GuidaCostruireBasi(p));
             basi.AddRange(GuidaSeguire); // fermento 6
+            basi.AddRange(GuidaRivaleVivo(p)); // rivale vivo
+            basi.AddRange(GuidaMosseNuove(p)); // rivale vivo 2
+            basi.AddRange(GuidaAscoltare(p)); // rivale vivo 3
+            basi.AddRange(GuidaTratta(p)); // rivale vivo 4
+            basi.AddRange(GuidaImprenditore(p)); // rivale vivo 5
+            basi.AddRange(GuidaOpera(p)); // rivale vivo 6
             return basi;
         }
 
         /// <summary>T36 nelle basi della guida; con la regola spenta, la frase di prima sui divisi basta.</summary>
         private static string ConChiConvinceDiPiu(ParametriSimulazione p) =>
             p.SiSegueChiConvinceDiPiu
-                ? $"Contro l'attivista rivale, chi ha sostegno almeno {Numero(p.SogliaSegue)} verso tutti e due segue chi ha almeno {Numero(p.DistanzaPerSeguire)} punti in più; sotto i {Numero(p.DistanzaPerSeguire)} resta diviso. Chi segue una parte e teme l'altra resta diviso."
+                ? $"Contro l'attivista rivale o l'imprenditore, chi ha sostegno almeno {Numero(p.SogliaSegue)} verso tutti e due segue chi ha almeno {Numero(p.DistanzaPerSeguire)} punti in più; sotto i {Numero(p.DistanzaPerSeguire)} resta diviso. Chi segue una parte e teme l'altra resta diviso."
                 : "Chi segue una parte e teme l'altra, o le segue tutte e due, resta diviso.";
 
         private static List<string> GuidaBasiDiPrima(ParametriSimulazione p) => new List<string>
@@ -619,8 +702,8 @@ namespace Taito.Gioco
             $"Presidiare, poi Pizzo: gli uomini fanno piegare, e chi si piega paga {p.CreditiPizzo} crediti a settimana.",
             "Favore a chi si piega con rancore alto: allontana la rivolta.",
             p.SiSegueChiConvinceDiPiu
-                ? $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} della spinta, anche a chi ti sostiene già al massimo: così i divisi tra voi due passano a chi convince di più."
-                : $"Contro l'attivista rivale, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
+                ? $"Contro l'attivista rivale o l'imprenditore, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} della spinta, anche a chi ti sostiene già al massimo: così i divisi tra voi due passano a chi convince di più."
+                : $"Contro l'attivista rivale o l'imprenditore, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
         };
 
         public static List<string> GuidaSimboli(ParametriSimulazione p) => new List<string>
@@ -643,7 +726,7 @@ namespace Taito.Gioco
             $"Arco ai piedi di chi non sta con nessuno: quanto è vicino alla soglia, azzurro verso di te, arancio verso il rivale. Sotto il {Percento(QuotaAnello.Minima)} non c'è.",
             $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
             "Anello o filo giallo: la selezione e i bersagli dell'azione in mano.",
-            "Bordo arancio tratteggiato: l'isolato dove il rivale ha detto che colpirà. Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
+            "Bordo arancio tratteggiato: l'isolato dove si dice che il rivale colpirà (due, se la voce ne nomina due). Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
             "Viste (linguette sopra la mappa, F2-F8): ognuna risponde a una domanda e ha la sua legenda in basso a sinistra. Influenze: frecce tra gli isolati, alberello sulla targa dove è arrivata la voce di un parco. Legami: cerchio a chi ha già il passaparola verso di te, stella a chi lo porterebbe ad altri. Consenso e Paura: il terreno più scuro dove il valore medio è più alto."
         };
 
@@ -803,12 +886,12 @@ namespace Taito.Gioco
                 return $"{nome} {quanto}";
             }
 
-            bool banda = rivale == TipoRivale.BandaDelMercato;
+            bool banda = rivale == TipoRivale.BandaDelMercato, imprenditore = rivale == TipoRivale.Imprenditore;
             switch (grandezza)
             {
-                case Simulazione.Grandezza.Sostegno: return $"Sostegno {(banda ? "alla banda" : "all'attivista")} {quanto}";
-                case Simulazione.Grandezza.Paura: return $"Paura {(banda ? "della banda" : "dell'attivista")} {quanto}";
-                default: return $"Rancore verso {(banda ? "la banda" : "l'attivista")} {quanto}";
+                case Simulazione.Grandezza.Sostegno: return $"Sostegno {(banda ? "alla banda" : imprenditore ? "all'imprenditore" : "all'attivista")} {quanto}";
+                case Simulazione.Grandezza.Paura: return $"Paura {(banda ? "della banda" : imprenditore ? "dell'imprenditore" : "dell'attivista")} {quanto}";
+                default: return $"Rancore verso {(banda ? "la banda" : imprenditore ? "l'imprenditore" : "l'attivista")} {quanto}";
             }
         }
 
@@ -926,7 +1009,9 @@ namespace Taito.Gioco
                 case EsitoPartita.BattutoDalRivale:
                     return partita.Rivale == TipoRivale.BandaDelMercato
                         ? "Adesso il quartiere lo comanda la banda del mercato. Anche chi ti seguiva ha cominciato a pagare."
-                        : "Il quartiere ha scelto l'attivista rivale. Alle assemblee il tuo nome non lo fa più nessuno.";
+                        : partita.Rivale == TipoRivale.Imprenditore
+                            ? "Il quartiere lavora per l'imprenditore. Anche chi ti seguiva adesso timbra il cartellino da lui."
+                            : "Il quartiere ha scelto l'attivista rivale. Alle assemblee il tuo nome non lo fa più nessuno.";
                 case EsitoPartita.Arrestato: return "Ti hanno arrestato davanti al bar. Il quartiere ha guardato, poi è tornato al lavoro.";
                 case EsitoPartita.RovesciatoDaUnaRivolta: return "Il tuo isolato si è ribellato e ti ha cacciato. Troppa paura, troppo rancore.";
                 case EsitoPartita.Abbandonato: return "Nessuno sta più con te. Il quartiere va avanti come se non ci fossi mai stato.";

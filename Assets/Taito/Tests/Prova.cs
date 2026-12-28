@@ -35,6 +35,18 @@ namespace Taito.Simulazione.Tests
             return parametri;
         }
 
+        /// <summary>Un rivale vivo (docs/PASSO_RIVALE_VIVO.md): spente, la partita e' quella di T50.</summary>
+        internal static readonly string[] NovitaDelRivaleVivo =
+        {
+            nameof(ParametriSimulazione.PianoDelRivale), nameof(ParametriSimulazione.Temperamento),
+            nameof(ParametriSimulazione.RivaleUsaICrediti), nameof(ParametriSimulazione.VociDoppie),
+            nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
+            nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti),
+            nameof(ParametriSimulazione.Ascoltare), nameof(ParametriSimulazione.Trattare),
+            nameof(ParametriSimulazione.RivaleImprenditore),
+            nameof(ParametriSimulazione.OperaDelQuartiere)
+        };
+
         /// <summary>Parte 3: costruire, quota e richieste. Spente, la partita e' quella della parte 2.</summary>
         internal static readonly string[] NovitaDellaParte3 =
         {
@@ -105,7 +117,7 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.CaratteriPossibili),
             nameof(ParametriSimulazione.IncertiPossibili),
             nameof(ParametriSimulazione.PoliziaProtettaDopoLaPulizia) // T50
-        }.Concat(NovitaDellaParte4).Concat(NovitaDellaParte5).ToArray();
+        }.Concat(NovitaDelRivaleVivo).Concat(NovitaDellaParte4).Concat(NovitaDellaParte5).ToArray();
 
         internal static readonly string[] Spente = new[]
         {

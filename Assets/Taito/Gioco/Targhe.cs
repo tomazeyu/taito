@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -31,7 +32,8 @@ namespace Taito.Gioco
         int? Qualita = null,
         int CambioQualita = 0,
         int Incerti = 0,
-        string Voti = null);
+        string Voti = null,
+        bool Dubbio = false);
 
     /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
     public static class Targhe
@@ -62,8 +64,22 @@ namespace Taito.Gioco
                 p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
                 i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza,
                 p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(i.Qualita) : (int?)null,
-                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti, Voti(p, isolato));
+                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti, Voti(p, isolato), InDubbio(p, isolato));
         }
+
+        /// <summary>
+        /// Rivale vivo 3: il "?" sulla targa dei due isolati che la voce nomina, finche' non hai un informatore (allora
+        /// la freccia va su quello vero, <see cref="IsolatoVero"/>). Con un isolato solo, sicuro, niente "?".
+        /// </summary>
+        public static bool InDubbio(Partita p, int isolato)
+        {
+            IReadOnlyList<int> puntati = IsolatiPuntati(p);
+            return puntati.Count == 2 && !p.HaUnInformatore && (puntati[0] == isolato || puntati[1] == isolato);
+        }
+
+        /// <summary>Rivale vivo 3: con un informatore, l'isolato del piano del rivale (la freccia); senza, null.</summary>
+        public static int? IsolatoVero(Partita p) =>
+            p.HaUnInformatore && p.Fazione(IdFazione.Rivale).InScena ? p.PianoDelRivale?.Isolato : null;
 
         /// <summary>Fermento 4: la stima del voto in campagna, il risultato dopo; null senza elezioni.</summary>
         private static string Voti(Partita p, int isolato)
@@ -74,16 +90,17 @@ namespace Taito.Gioco
         }
 
         /// <summary>
-        /// L'isolato puntato dal rivale: l'ultima voce, finche' la settimana in corso non supera quella in cui
-        /// il rivale colpisce (<see cref="Voce.DallaSettimana"/>) [inventata per il gioco, T20].
+        /// Gli isolati puntati dal rivale: quelli che l'ultima voce nomina (rivale vivo 1d: uno o due, in ordine di id, mai
+        /// quale e' il vero), finche' la settimana in corso non supera quella in cui il rivale colpisce
+        /// (<see cref="Voce.DallaSettimana"/>) [inventata per il gioco, T20].
         /// </summary>
-        public static int? IsolatoPuntato(Partita p)
+        public static IReadOnlyList<int> IsolatiPuntati(Partita p)
         {
-            if (!p.Fazione(IdFazione.Rivale).InScena) return null;
+            if (!p.Fazione(IdFazione.Rivale).InScena) return Array.Empty<int>();
             Voce ultima = null;
             foreach (Voce v in p.Voci)
                 if (v.Fazione == IdFazione.Rivale) ultima = v;
-            return ultima != null && p.SettimanaInCorso <= ultima.DallaSettimana ? ultima.Isolato : (int?)null;
+            return ultima != null && p.SettimanaInCorso <= ultima.DallaSettimana ? ultima.Possibili : Array.Empty<int>();
         }
 
         /// <summary>La quota piu' alta verso una fazione: sostegno su SogliaSegue o paura su SogliaSiPiega.</summary>

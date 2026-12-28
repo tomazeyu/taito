@@ -27,8 +27,8 @@ namespace Taito.Gioco.Tests
                 Assert.That(posti.Count(x => x.Tipo == tipo), Is.EqualTo(tipo == TipoAzione.ChiedereUnPrestito ? 2 : 1), tipo.ToString());
             }
 
-            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(28), "28 azioni");
-            Assert.That(posti.Count, Is.EqualTo(29), "29 pulsanti: il prestito e' due");
+            Assert.That(posti.Select(x => x.Tipo).Distinct().Count(), Is.EqualTo(30), "30 azioni (rivale vivo 2: piu' Sabotare; 3: piu' Ascoltare)");
+            Assert.That(posti.Count, Is.EqualTo(31), "31 pulsanti: il prestito e' due");
             CollectionAssert.AreEqual(new TipoPrestito?[] { TipoPrestito.Banca, TipoPrestito.Strozzino },
                 posti.Where(x => x.Tipo == TipoAzione.ChiedereUnPrestito).Select(x => x.Prestito));
         }
@@ -41,6 +41,8 @@ namespace Taito.Gioco.Tests
             int gruppi = ElencoAzioni.Gruppi.Count(g => ElencoAzioni.DelGruppo(par, g).Count > 0);
             Assert.That(ElencoAzioni.LarghezzaFila(pulsanti, gruppi, ElencoAzioni.LatoPulsante), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello));
             Assert.That(ElencoAzioni.LarghezzaFila(pulsanti, gruppi, ElencoAzioni.LatoPulsanteStretto), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello));
+            // Rivale vivo 7: in 16:10 il pannello e' largo 1728; tutte le icone, senza "···".
+            Assert.That(ElencoAzioni.LarghezzaFilaStretta(pulsanti, gruppi), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello1610));
         }
 
         [Test]
@@ -56,7 +58,7 @@ namespace Taito.Gioco.Tests
             }
 
             // Gli uomini stanno a vista anche senza uomini (prima c'era solo Reclutare).
-            Assert.That(ElencoAzioni.DelGruppo(tutte, GruppoBarra.Uomini).Count, Is.EqualTo(9));
+            Assert.That(ElencoAzioni.DelGruppo(tutte, GruppoBarra.Uomini).Count, Is.EqualTo(10)); // rivale vivo 2: piu' Sabotare
         }
 
         [Test]

@@ -580,6 +580,7 @@ namespace Taito.Simulazione
                         List<Abitante> chi = PiuViciniASeguire(isolato, c, 1);
                         if (chi.Count == 0) break;
                         fazione.Denaro -= p.CostoAiuto;
+                        fazione.Spende(VoceSpesa.Persone, p.CostoAiuto); // rivale vivo 6
                         Aiuta(chi[0], c.Di, resa);
                         c.UltimoAiuto = settimana;
                         _fattiLavori.Add(new FattoLavori(settimana, TipoFattoLavori.CollaboratoreHaAiutato, c.Di, c.Isolato, c.Abitante, chi[0].Id));
@@ -622,6 +623,7 @@ namespace Taito.Simulazione
             if (fazione.Denaro >= dovuto)
             {
                 fazione.Denaro -= dovuto;
+                fazione.Spende(VoceSpesa.Persone, dovuto); // rivale vivo 6
                 return true;
             }
 

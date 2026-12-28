@@ -97,6 +97,12 @@ namespace Taito.Simulazione
         /// <summary>Fermento 4: bruciata, resta chiusa finche' non si ripara.</summary>
         public bool Incendiata { get; internal set; }
 
+        /// <summary>Rivale vivo 2.1: sabotata, resta chiusa finche' non si ripara.</summary>
+        public bool Sabotata { get; internal set; }
+
+        /// <summary>Bruciata o sabotata: fuori uso finche' non si ripara.</summary>
+        public bool DaRiparare => Incendiata || Sabotata;
+
         /// <summary>Fermento 4: senza luce (blackout) fino a questa settimana compresa.</summary>
         public int SpentaFinoA { get; internal set; }
 
@@ -105,7 +111,7 @@ namespace Taito.Simulazione
 
         /// <summary>Chiusa in quella settimana (copertura scoperta, ascolto; fermento 4: incendio, blackout): non rende.</summary>
         public bool Chiusa(int settimana) =>
-            settimana <= ChiusaFinoA || settimana <= AscoltoFinoA || Incendiata || settimana <= SpentaFinoA;
+            settimana <= ChiusaFinoA || settimana <= AscoltoFinoA || Incendiata || Sabotata || settimana <= SpentaFinoA;
 
         internal void Assume(int abitante) => _dipendenti.Add(abitante);
 
@@ -131,6 +137,7 @@ namespace Taito.Simulazione
                 TreguaFinoA = TreguaFinoA,
                 SettimaneSoffocata = SettimaneSoffocata,
                 Incendiata = Incendiata,
+                Sabotata = Sabotata,
                 SpentaFinoA = SpentaFinoA,
                 Accordo = Accordo
             };

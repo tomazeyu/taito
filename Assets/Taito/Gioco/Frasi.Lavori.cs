@@ -56,7 +56,7 @@ namespace Taito.Gioco
                 case TipoEdificio.CampoSportivo: return "campo sportivo";
                 case TipoEdificio.Mensa: return "mensa";
                 case TipoEdificio.Covo: return "covo";
-                default: return null;
+                default: return NomeEdificioOpera(tipo); // rivale vivo 6
             }
         }
 
@@ -106,9 +106,11 @@ namespace Taito.Gioco
                 case TipoAzione.Covo:
                     return $"Sospetto +{Numero(p.SospettoCovo)} a settimana; una denuncia contro di te vale +{Numero(p.SospettoDenunciaCovo)}. Non può stare con il posto di polizia.";
                 case TipoAzione.FestaDiQuartiere:
-                    return (rivale == TipoRivale.BandaDelMercato
+                    return rivale == TipoRivale.BandaDelMercato
                                ? $"Con uomini della banda nell'isolato, {Percento(p.ProbabilitaFestaRovinata)} che la rovinino: metà effetto e paura della banda +{Numero(p.PauraFestaRovinata)}. "
-                               : $"Con l'attivista rivale in scena, chi viene dà +{Numero(p.SostegnoFestaAttivistaRivale)} anche a lui.");
+                               : rivale == TipoRivale.Imprenditore
+                                   ? "" // rivale vivo 5: l'imprenditore non rovina feste e non ne prende sostegno
+                                   : $"Con l'attivista rivale in scena, chi viene dà +{Numero(p.SostegnoFestaAttivistaRivale)} anche a lui.";
                 case TipoAzione.NominareCollaboratore:
                     return "Se smette di stare con te, l'incarico finisce. Se non puoi pagarlo, quella settimana non lavora.";
                 case TipoAzione.PortareViaUnUomo:

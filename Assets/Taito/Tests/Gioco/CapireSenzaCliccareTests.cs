@@ -19,7 +19,9 @@ namespace Taito.Gioco.Tests
                 for (int seme = 1; seme <= 6; seme++)
                 {
                     bool banda = seme % 2 == 0;
-                    yield return new Giocata(new ImpostazioniPartita(seme, rivale, 52), null)
+                    // Rivale vivo 7: queste partite guardano le frasi, non il rivale: il suo piano spento, come prima del passo.
+                    yield return new Giocata(new ImpostazioniPartita(seme, rivale, 52), null,
+                            Prova.RegoleDiPrima(new ParametriSimulazione { PianoDelRivale = false }))
                         .Gioca(banda ? g => Banda(g, true) : Attivista, Prima, 20);
                 }
         }
@@ -102,20 +104,21 @@ namespace Taito.Gioco.Tests
             - p.Quartiere.Isolati[isolato].Abitanti.Count(a => p.PosizioneDi(a).StaCon(Lui));
 
         [Test]
-        public void IsolatoPuntato_FinoAllaSettimanaInCuiColpisce()
+        public void IsolatiPuntati_FinoAllaSettimanaInCuiColpisce()
         {
             var g = new Giocata(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52), null);
             bool vista = false;
             g.Gioca(x =>
             {
                 Partita p = x.P;
-                int? puntato = Targhe.IsolatoPuntato(p);
-                if (p.Voci.Count == 0) Assert.That(puntato, Is.Null);
+                IReadOnlyList<int> puntati = Targhe.IsolatiPuntati(p);
+                if (p.Voci.Count == 0) Assert.That(puntati, Is.Empty);
                 else
                 {
                     Voce ultima = p.Voci[p.Voci.Count - 1];
                     bool attuale = p.SettimanaInCorso <= ultima.DallaSettimana;
-                    Assert.That(puntato, Is.EqualTo(attuale ? ultima.Isolato : (int?)null));
+                    // Rivale vivo 1d: i possibili in ordine di id, mai solo quello vero.
+                    Assert.That(puntati, Is.EqualTo(attuale ? ultima.Possibili : new int[0]));
                     vista |= attuale;
                 }
 
@@ -254,6 +257,8 @@ namespace Taito.Gioco.Tests
             foreach (AzioneFatta fatta in p.Azioni)
             {
                 if (fatta.Azione.Chi != Lui || fatta.Motivo != MotivoRifiuto.Nessuno) continue;
+                // La festa e l'uomo portato via li raccontano i fatti dei lavori, non le azioni del rivale.
+                if (fatta.Azione.Tipo == TipoAzione.FestaDiQuartiere || fatta.Azione.Tipo == TipoAzione.PortareViaUnUomo) continue;
                 int quanti = fatta.Azione.Tipo == TipoAzione.Presidiare ? fatta.Azione.Quanti : 1;
                 attese[fatta.Azione.Tipo] = attese.TryGetValue(fatta.Azione.Tipo, out int n) ? n + quanti : quanti;
             }
@@ -438,7 +443,7 @@ namespace Taito.Gioco.Tests
                 Assert.That(scheda.All(r => r.Length > 0 && !r.Contains("{")), Is.True);
             }
 
-            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(7)); // fermento 6: piu' le tre pagine dei modi di giocare
+            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(10)); // fermento 6: piu' le tre pagine dei modi di giocare; rivale vivo 7: piu' tre
         }
 
         [Test]

@@ -70,7 +70,8 @@ namespace Taito.Simulazione
             var avversario = new Fazione(IdFazione.Rivale, IsolatoDelRivale)
             {
                 Tempo = p.TempoSettimanale,
-                Denaro = banda ? p.DenaroInizialeBanda : p.DenaroInizialeAttivista
+                Denaro = banda ? p.DenaroInizialeBanda
+                    : p.DenaroInizialeAttivista + (rivale == TipoRivale.Imprenditore ? p.DenaroInPiuImprenditore : 0) // rivale vivo 5
             };
             if (banda)
                 PartenzaBanda(quartiere.Isolati[IsolatoDelRivale], avversario.Id, p);

@@ -28,7 +28,7 @@ namespace Taito.Gioco
 
         private TextWriter _scrittore;
         private readonly Action<string> _avviso;
-        private int _azioniLette, _vociLette;
+        private int _azioniLette, _vociLette, _pianiLetti, _trattativeLette, _fattiLetti;
         private Evento _ultimoEvento;
 
         public RegistroPartita(TextWriter scrittore, Action<string> avviso = null, string percorso = null)
@@ -122,6 +122,7 @@ namespace Taito.Gioco
                 .Campo("rivale", p.Rivale.ToString())
                 .Campo("durata", p.Impostazioni.Durata)
                 .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+                .Campo("temperamento", p.TemperamentoRivale.ToString()) // rivale vivo 1b
                 .Campo("parametri", ParametriJson(p.Parametri))
                 .Campo("abitanti", abitanti));
             Situazione(p, MomentoInizio, t, vel);
@@ -244,7 +245,36 @@ namespace Taito.Gioco
                     .Campo("azione", DellAzione(fatta.Azione))
                     .Campo("motivo", fatta.Motivo.ToString());
                 if (fatta.Difesa != null) riga.Campo("difesa", DellaDifesa(fatta.Difesa)); // T32
+                if (fatta.Perche.HasValue) riga.Campo("perche", fatta.Perche.Value.ToString()); // rivale vivo 7
                 Scrivi(riga);
+            }
+
+            // Rivale vivo 7: proposte e risposte (le tue e le sue), con la probabilita' che aveva di passare.
+            for (; _trattativeLette < p.Trattative.Count; _trattativeLette++)
+            {
+                Trattativa tr = p.Trattative[_trattativeLette];
+                Scrivi(Riga("trattativa", p, t, vel)
+                    .Campo("settimanaProposta", tr.Settimana)
+                    .Campo("chi", tr.Chi.ToString())
+                    .Campo("proposta", tr.Tipo.ToString())
+                    .Campo("isolato", tr.Isolato)
+                    .Campo("suo", tr.Suo)
+                    .Campo("crediti", tr.Crediti)
+                    .Campo("accettata", tr.Accettata)
+                    .Campo("probabilita", Math.Round(tr.Probabilita, 3)));
+            }
+
+            // Rivale vivo 7: i fatti (informatori scoperti o finiti, tregue firmate, rotte e finite, scambi, bancarotta, opere).
+            for (; _fattiLetti < p.FattiSituazioni.Count; _fattiLetti++)
+            {
+                FattoSituazione f = p.FattiSituazioni[_fattiLetti];
+                Scrivi(Riga("fatto", p, t, vel)
+                    .Campo("settimanaFatto", f.Settimana)
+                    .Campo("fatto", f.Tipo.ToString())
+                    .Campo("fazione", f.Fazione.ToString())
+                    .Campo("isolato", f.Isolato)
+                    .Campo("abitante", f.Abitante)
+                    .Campo("quanti", f.Quanti));
             }
 
             for (; _vociLette < p.Voci.Count; _vociLette++)
@@ -254,7 +284,23 @@ namespace Taito.Gioco
                     .Campo("fazione", voce.Fazione.ToString())
                     .Campo("isolato", voce.Isolato)
                     .Campo("settimanaVoce", voce.Settimana)
-                    .Campo("dallaSettimana", voce.DallaSettimana));
+                    .Campo("dallaSettimana", voce.DallaSettimana)
+                    .Campo("altro", voce.Altro) // rivale vivo 1d: "isolato" e' quello vero
+                    .Campo("doppia", voce.Doppia));
+            }
+
+            // Rivale vivo 1a: ogni piano nuovo del rivale, con il perche' del cambio.
+            for (; _pianiLetti < p.Piani.Count; _pianiLetti++)
+            {
+                PianoRivale piano = p.Piani[_pianiLetti];
+                Scrivi(Riga("piano", p, t, vel)
+                    .Campo("piano", piano.Tipo.ToString())
+                    .Campo("isolato", piano.Isolato)
+                    .Campo("settimanaPiano", piano.Settimana)
+                    .Campo("dallaSettimana", piano.DallaSettimana)
+                    .Campo("perche", piano.Perche.ToString())
+                    .Campo("mancano", piano.Mancano)
+                    .Campo("punteggio", Math.Round(piano.Punteggio, 3)));
             }
 
             Evento evento = p.EventoInAttesa;

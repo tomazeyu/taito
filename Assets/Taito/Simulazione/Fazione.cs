@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Taito.Simulazione
@@ -72,6 +73,19 @@ namespace Taito.Simulazione
         /// <summary>Fermento 1e: settimane di fila senza riuscire a pagare le uscite fisse.</summary>
         public int SettimaneSenzaPagare { get; internal set; }
 
+        /// <summary>Rivale vivo 6: ha gia' aperto il cantiere dell'opera del quartiere (una per partita).</summary>
+        public bool OperaFatta { get; internal set; }
+
+        private readonly int[] _spesi = new int[(int)VoceSpesa.Altro + 1];
+
+        /// <summary>Rivale vivo 6: i crediti spesi per questa voce dall'inizio della partita.</summary>
+        public int Spesi(VoceSpesa voce) => _spesi[(int)voce];
+
+        internal void Spende(VoceSpesa voce, int crediti)
+        {
+            if (crediti > 0) _spesi[(int)voce] += crediti;
+        }
+
         /// <summary>Una copia indipendente, per l'anteprima delle azioni (T29).</summary>
         internal Fazione Copia()
         {
@@ -90,9 +104,11 @@ namespace Taito.Simulazione
                 SettimaneSenzaNessuno = SettimaneSenzaNessuno,
                 Prestito = Prestito?.Copia(),
                 BancaChiusa = BancaChiusa,
-                SettimaneSenzaPagare = SettimaneSenzaPagare
+                SettimaneSenzaPagare = SettimaneSenzaPagare,
+                OperaFatta = OperaFatta
             };
             copia._testimoniScoperti.AddRange(_testimoniScoperti);
+            Array.Copy(_spesi, copia._spesi, _spesi.Length);
             return copia;
         }
     }

@@ -71,6 +71,8 @@ namespace Taito.Simulazione
                 return;
             }
 
+            if (EventiDellaTrattativa()) return; // rivale vivo 4: la tregua rotta o la sua proposta
+
             // Fermento 4: nessun evento nelle ultime 3 settimane.
             if (Parametri.EventiPiuFitti && SettimanaInCorso > Impostazioni.Durata - Parametri.SettimaneFinaliSenzaEventi) return;
 
@@ -104,6 +106,8 @@ namespace Taito.Simulazione
                 possibili.AddRange(SituazioniACaso());
                 possibili.AddRange(StorieDaIniziare());
             }
+
+            if (CandidatiOfferta().Count > 0) possibili.Add(TipoEvento.Offerta); // rivale vivo 5: solo con l'imprenditore
 
             if (possibili.Count == 0) return; // slitta allo scatto dopo
             if (possibili.Count > 1 && _ultimoEvento.HasValue) possibili.Remove(_ultimoEvento.Value);
@@ -161,6 +165,7 @@ namespace Taito.Simulazione
 
         private Evento Crea(TipoEvento tipo)
         {
+            if (tipo == TipoEvento.Offerta) return CreaLOfferta(); // rivale vivo 5
             Fazione giocatore = Fazione(IdFazione.Giocatore);
             var scelte = new List<SceltaEvento>();
             int settimana = SettimanaInCorso;
@@ -239,6 +244,7 @@ namespace Taito.Simulazione
                 {
                     Abitante negoziante = Quartiere.Abitanti[evento.Abitante.Value];
                     giocatore.Denaro -= Parametri.CostoNegoziante;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoNegoziante); // rivale vivo 6
                     negoziante.Incontra(io);
                     Spinge(negoziante, io, Parametri.SostegnoNegoziante, Causa.PizzoAlNegoziante);
                     foreach (int id in Quartiere.Rete.Conoscenti(negoziante.Id))
@@ -265,6 +271,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.ComprareIlSilenzio:
                     giocatore.Denaro -= Parametri.CostoSilenzioRetata;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoSilenzioRetata); // rivale vivo 6
                     AggiungiSospetto(giocatore, -Parametri.CaloSospettoSilenzio);
                     break;
 
@@ -283,6 +290,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.AiutareLeFamiglie:
                     giocatore.Denaro -= Parametri.CostoFamiglie;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoFamiglie); // rivale vivo 6
                     foreach (int id in evento.Isolati)
                         foreach (Abitante abitante in Quartiere.Isolati[id].Abitanti)
                         {
@@ -294,6 +302,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.OffrireLavoro:
                     giocatore.Denaro -= Parametri.CostoLavoro;
+                    giocatore.Spende(VoceSpesa.Eventi, Parametri.CostoLavoro); // rivale vivo 6
                     giocatore.UominiNonAssegnati += Parametri.UominiLavoro;
                     break;
 

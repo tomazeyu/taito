@@ -33,6 +33,11 @@ namespace Taito.Gioco
 
         public bool Visibile => _riquadro.resolvedStyle.display != DisplayStyle.None;
 
+        /// <summary>Rivale vivo, parte 0: il riquadro e il suo angolo, per non coprire legenda e riquadro al passaggio.</summary>
+        public VisualElement Elemento => _riquadro;
+
+        public bool ADestra => _aDestra;
+
         public RiquadroObiettivo(VisualElement centro)
         {
             _riquadro = Blocco("obiettivo-guidato");

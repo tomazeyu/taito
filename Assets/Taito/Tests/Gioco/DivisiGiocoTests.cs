@@ -69,21 +69,26 @@ namespace Taito.Gioco.Tests
         [Test]
         public void ControLaBanda_LeFrasiDiPrima()
         {
-            var g = new Giocata(new ImpostazioniPartita(2, TipoRivale.BandaDelMercato, 52), null, new ParametriSimulazione());
-            g.P.IncertiNascosti = false; // fermento 3c: le frasi dei divisi si vedono senza incerti
             int divisi = 0;
-            g.DopoOgniPasso = p =>
+            // Dal seme 2 in su, finche' compare un diviso (rivale vivo: dove va la banda dipende dal suo piano).
+            for (int seme = 2; seme < 12 && divisi == 0; seme++)
             {
-                foreach (Abitante a in p.Quartiere.Abitanti)
+                var g = new Giocata(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato, 52), null, new ParametriSimulazione());
+                g.P.IncertiNascosti = false; // fermento 3c: le frasi dei divisi si vedono senza incerti
+                g.DopoOgniPasso = p =>
                 {
-                    Assert.That(DescriviBersaglio.ChiConvinceDiPiu(a, p), Is.Null);
-                    string frase = DescriviBersaglio.PercheDiviso(a, p);
-                    if (frase == null) continue;
-                    divisi++;
-                    Assert.That(frase, Does.StartWith("Non conta ancora per te: "));
-                }
-            };
-            g.Gioca(g2 => Banda(g2, true), Prima, 30);
+                    foreach (Abitante a in p.Quartiere.Abitanti)
+                    {
+                        Assert.That(DescriviBersaglio.ChiConvinceDiPiu(a, p), Is.Null);
+                        string frase = DescriviBersaglio.PercheDiviso(a, p);
+                        if (frase == null) continue;
+                        divisi++;
+                        Assert.That(frase, Does.StartWith("Non conta ancora per te: "));
+                    }
+                };
+                g.Gioca(g2 => Banda(g2, true), Prima, 30);
+            }
+
             Assert.That(divisi, Is.GreaterThan(0));
         }
 
@@ -92,7 +97,7 @@ namespace Taito.Gioco.Tests
         {
             var par = new ParametriSimulazione();
             Assert.That(Frasi.GuidaBasi(par), Does.Contain(
-                "Contro l'attivista rivale, chi ha sostegno almeno 60 verso tutti e due segue chi ha almeno 15 punti in più; sotto i 15 resta diviso. Chi segue una parte e teme l'altra resta diviso."));
+                "Contro l'attivista rivale o l'imprenditore, chi ha sostegno almeno 60 verso tutti e due segue chi ha almeno 15 punti in più; sotto i 15 resta diviso. Chi segue una parte e teme l'altra resta diviso."));
             Assert.That(Frasi.GuidaBasi(Prova.RegoleDiPrima()).Any(r => r.Contains("15 punti")), Is.False);
         }
     }

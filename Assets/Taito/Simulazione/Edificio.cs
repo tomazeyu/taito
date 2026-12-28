@@ -13,7 +13,12 @@ namespace Taito.Simulazione
         CentroSociale,
         CampoSportivo,
         Mensa,
-        Covo
+        Covo,
+
+        // Un rivale vivo, parte 6: l'opera del quartiere (una per parte, due caselle).
+        Piazza,
+        Poliambulatorio,
+        MercatoCoperto
     }
 
     /// <summary>Parte 3, quota per la cassa comune, isolato per isolato.</summary>
@@ -97,13 +102,20 @@ namespace Taito.Simulazione
         public bool ClinicaInCantiere(int settimana) => ClinicaProntaDa > 0 && settimana < ClinicaProntaDa;
 
         /// <summary>Aperto in quella settimana: pronto e pagato per quella settimana.</summary>
-        public bool Aperto(int settimana) => Pronto(settimana) && PagatoPer == settimana && !Incendiato && settimana > SpentoFinoA; // fermento 4
+        public bool Aperto(int settimana) =>
+            Pronto(settimana) && PagatoPer == settimana && !Incendiato && !Sabotato && settimana > SpentoFinoA; // fermento 4, rivale vivo 2.1
 
         /// <summary>Ambulatorio o clinica: lo stesso lotto.</summary>
         public bool Sanitario => Base == TipoEdificio.Ambulatorio;
 
         /// <summary>Fermento 4: bruciato, resta chiuso finche' non si ripara.</summary>
         public bool Incendiato { get; internal set; }
+
+        /// <summary>Rivale vivo 2.1: sabotato, resta chiuso finche' non si ripara.</summary>
+        public bool Sabotato { get; internal set; }
+
+        /// <summary>Bruciato o sabotato: fuori uso finche' non si ripara.</summary>
+        public bool DaRiparare => Incendiato || Sabotato;
 
         /// <summary>Fermento 4: senza luce (blackout) fino a questa settimana compresa.</summary>
         public int SpentoFinoA { get; internal set; }
@@ -115,6 +127,7 @@ namespace Taito.Simulazione
             ClinicaDi = ClinicaDi,
             ChiusoDaChiTiene = ChiusoDaChiTiene,
             Incendiato = Incendiato,
+            Sabotato = Sabotato,
             SpentoFinoA = SpentoFinoA,
             PagatoPer = PagatoPer,
             SettimaneAperto = SettimaneAperto,

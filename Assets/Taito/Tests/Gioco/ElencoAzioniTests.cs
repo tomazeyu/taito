@@ -20,7 +20,15 @@ namespace Taito.Gioco.Tests
                 .Concat(ElencoAzioni.Costruire).Append(TipoAzione.Presidiare)
                 .Concat(ElencoAzioni.Lavoro).Concat(ElencoAzioni.AffariSuIsolato).Concat(ElencoAzioni.NelMenuDelleCaselle)
                 .Concat(ElencoAzioni.Prestiti).Concat(ElencoAzioni.Lavori).Concat(ElencoAzioni.EdificiNuovi)
-                .Concat(ElencoAzioni.DelCollaboratore).Append(TipoAzione.CorrompereLaPolizia).Concat(ElencoAzioni.NelMenuDiChiBrucia).ToList();
+                .Concat(ElencoAzioni.DelCollaboratore).Append(TipoAzione.CorrompereLaPolizia).Concat(ElencoAzioni.NelMenuDiChiBrucia)
+                .Append(TipoAzione.Sabotare).Append(TipoAzione.Rinforzi).ToList(); // rivale vivo 2: barra; rinforzi accanto a «Congeda»
+            // Rivale vivo 3: Ascoltare, nella barra (Persone) e nel menu della persona.
+            tutte.Add(TipoAzione.Ascoltare);
+            // Rivale vivo 4: Tratta e Rompi la tregua, nel pannello del rivale.
+            tutte.Add(TipoAzione.Trattare);
+            tutte.Add(TipoAzione.RompereLaTregua);
+            // Rivale vivo 6: l'opera del quartiere, nel menu delle caselle.
+            tutte.AddRange(MenuDelLotto.Opere);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

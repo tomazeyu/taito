@@ -18,6 +18,8 @@ namespace Taito.Gioco
         Attivita,
         Assumere,
         Grafici,
+        Informatore, // rivale vivo 7
+        Tregua,
         TreIsolati
     }
 
@@ -90,6 +92,8 @@ namespace Taito.Gioco
                 case IdObiettivo.Presidiare: return UsaGliUomini(p);
                 case IdObiettivo.Attivita: return p.Parametri.AttivitaPossibili;
                 case IdObiettivo.Assumere: return p.Parametri.AttivitaPossibili && HaAttivita(p);
+                case IdObiettivo.Informatore: return p.Parametri.Ascoltare; // rivale vivo 7
+                case IdObiettivo.Tregua: return p.Parametri.Trattare;
                 default: return true;
             }
         }
@@ -112,6 +116,10 @@ namespace Taito.Gioco
                 case IdObiettivo.Attivita: return HaAttivita(p);
                 case IdObiettivo.Assumere: return p.Quartiere.Abitanti.Any(a => p.PosizioneDi(a).LavoraPer(Tu)) || Fatta(p, t => t == TipoAzione.Assumere);
                 case IdObiettivo.Grafici: return c.GraficiAperti;
+                case IdObiettivo.Informatore: return Fatta(p, t => t == TipoAzione.Ascoltare);
+                case IdObiettivo.Tregua:
+                    return p.Azioni.Any(a => a.Azione.Chi == Tu && a.Azione.Tipo == TipoAzione.Trattare && a.Azione.Proposta == TipoProposta.Tregua
+                                             && a.Motivo == MotivoRifiuto.Nessuno);
                 case IdObiettivo.TreIsolati: return p.IsolatiTenuti(Tu) >= 3;
                 default: return false;
             }

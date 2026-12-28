@@ -37,7 +37,9 @@ namespace Taito.Gioco
                            + "non ti dà pallini di notorietà in più, e alle elezioni chi si piega a te vota per te. "
                            + $"Devi avere almeno {Uomini(p.UominiCorrompere)} (restano tuoi).";
                 case TipoAzione.Riparare:
-                    return $"L'edificio o l'attività bruciata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo.";
+                    return p.Sabotare
+                        ? $"L'edificio o l'attività bruciata o sabotata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo. Un'attività la ripara chi la possiede; un edificio chi tiene l'isolato, o chi l'ha costruito se l'isolato non è di nessuno."
+                        : $"L'edificio o l'attività bruciata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo.";
                 default: return null;
             }
         }
@@ -61,7 +63,8 @@ namespace Taito.Gioco
             {
                 case MotivoRifiuto.NessunaPolizia: return "Nel quartiere non c'è un posto di polizia aperto.";
                 case MotivoRifiuto.PoliziaGiaCorrotta: return "Il posto di polizia è già corrotto.";
-                case MotivoRifiuto.NienteDaRiparare: return "Qui non c'è niente di tuo bruciato.";
+                case MotivoRifiuto.NienteDaRiparare:
+                    return p.Sabotare ? "Qui non c'è niente bruciato o sabotato che tocchi a te riparare." : "Qui non c'è niente di tuo bruciato.";
                 case MotivoRifiuto.MaiAvutoUomini: return "Non hai mai avuto uomini: non sapresti dove metterla.";
                 case MotivoRifiuto.NonTiSegue: return "Deve già seguirti.";
                 case MotivoRifiuto.SceltaNonPossibile: return "Adesso non si può.";
@@ -122,7 +125,7 @@ namespace Taito.Gioco
                 case TipoEvento.StoriaNegoziante: return "Il negoziante minacciato";
                 case TipoEvento.StoriaFamiglie: return "Due famiglie in lite";
                 case TipoEvento.StoriaLavoro: return "Chi cerca lavoro";
-                default: return null;
+                default: return TitoloTratta(tipo) ?? TitoloImprenditore(tipo); // rivale vivo 4 e 5
             }
         }
 
@@ -193,7 +196,7 @@ namespace Taito.Gioco
                         default: return $"{chi} deve decidere che cosa fare. Che cosa le proponi?";
                     }
 
-                default: return null;
+                default: return DescrizioneTratta(e, partita) ?? DescrizioneImprenditore(e, partita, nomi); // rivale vivo 4 e 5
             }
         }
 
@@ -253,13 +256,14 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return "Assumerla";
                 case SceltaEvento.FarneUnaMilitante: return "Farne una militante";
                 case SceltaEvento.LasciarlaAndare: return "Lasciarla andare per la sua strada";
-                default: return null;
+                default: return NomeSceltaTratta(s); // rivale vivo 4
             }
         }
 
         /// <summary>L'effetto di una scelta della parte 4, con i nomi delle persone e i numeri dei Parametri.</summary>
         public static string EffettoSceltaSituazione(Evento e, SceltaEvento s, Partita partita, IReadOnlyList<string> nomi)
         {
+            if (e.Tipo == TipoEvento.Offerta) return EffettoOfferta(e, s, partita, nomi); // rivale vivo 5
             ParametriSimulazione p = partita.Parametri;
             string chi = e.Abitante.HasValue ? Nome(nomi, e.Abitante.Value) : "";
             string secondo = e.Secondo.HasValue ? Nome(nomi, e.Secondo.Value) : "";
@@ -343,7 +347,7 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return $"{chi} lavora per te.";
                 case SceltaEvento.FarneUnaMilitante: return $"{chi}: sostegno +{Numero(p.SostegnoStoriaGrande)}.";
                 case SceltaEvento.LasciarlaAndare: return $"{chi}: sostegno -{Numero(p.CaloStoria)}.";
-                default: return "";
+                default: return EffettoSceltaTratta(s, partita) ?? ""; // rivale vivo 4
             }
         }
 
@@ -430,6 +434,11 @@ namespace Taito.Gioco
         public static string FattoSituazione(FattoSituazione f, Partita p, IReadOnlyList<string> nomi)
         {
             if (FattoRivali(f, p) is string rivali) return rivali; // fermento 5
+            if (FattoMosseNuove(f, p) is string mosse) return mosse; // rivale vivo 2
+            if (FattoAscoltare(f, p, nomi) is string ascolto) return ascolto; // rivale vivo 3
+            if (FattoTratta(f, p) is string tratta) return tratta; // rivale vivo 4
+            if (FattoImprenditore(f, p, nomi) is string imprenditore) return imprenditore; // rivale vivo 5
+            if (FattoOpera(f, p) is string opera) return opera; // rivale vivo 6
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

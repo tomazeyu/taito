@@ -17,6 +17,11 @@ namespace Taito.Gioco
 
         private readonly Dictionary<(bool Edificio, int Id), List<Renderer>> _fiamme = new Dictionary<(bool, int), List<Renderer>>();
 
+        /// <summary>Rivale vivo 2.1: due assi incrociate rosse e bianche sopra cio' che e' sabotato, finche' non si ripara.</summary>
+        private readonly Dictionary<(bool Edificio, int Id), List<Renderer>> _sbarre = new Dictionary<(bool, int), List<Renderer>>();
+
+        private const int AsseRossa = 0xC0392B, AsseChiara = 0xF3EAD7;
+
         /// <summary>Il colore del blocco, scurito se l'isolato e' al buio.</summary>
         private Color ColoreConBuio(Isolato isolato)
         {
@@ -24,34 +29,77 @@ namespace Taito.Gioco
             return _partita != null && _partita.AlBuio(isolato.Id) ? Color.Lerp(c, Color.black, Buio) : c;
         }
 
+        /// <summary>
+        /// Rivale vivo 7: fiamme e sbarre sono figli degli edifici, che lo svuotamento distrugge; senza questo una partita
+        /// nuova dopo un incendio o un sabotaggio toccava oggetti distrutti.
+        /// </summary>
+        private void SvuotaSituazioni()
+        {
+            _fiamme.Clear();
+            _sbarre.Clear();
+        }
+
         private void AggiornaSituazioni()
         {
             if (_partita == null || _materialeParchi == null) return;
             foreach (List<Renderer> f in _fiamme.Values)
                 foreach (Renderer r in f) r.gameObject.SetActive(false);
-            if (!_partita.Parametri.IncendioPossibile) return;
+            foreach (List<Renderer> f in _sbarre.Values)
+                foreach (Renderer r in f) r.gameObject.SetActive(false);
+            if (!_partita.Parametri.IncendioPossibile && !_partita.Parametri.Sabotare) return;
 
             int settimana = _partita.SettimanaInCorso;
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
             {
                 foreach (Edificio e in isolato.Edifici)
                 {
-                    if (!e.Incendiato) continue;
+                    if (!e.DaRiparare) continue;
                     int chiave = e.Tipo(settimana) == TipoEdificio.Clinica ? -e.Id : e.Id;
                     if (_edifici.TryGetValue((chiave, EdificiSullaMappa.StatoDi(e, settimana)), out GameObject oggetto))
-                        MettiFiamme((true, e.Id), oggetto);
+                    {
+                        if (e.Incendiato) MettiFiamme((true, e.Id), oggetto);
+                        else MettiSbarre((true, e.Id), oggetto); // rivale vivo 2.1
+                    }
                 }
 
                 foreach (Attivita a in isolato.Attivita)
                 {
-                    if (!a.Incendiata) continue;
+                    if (!a.DaRiparare) continue;
                     foreach (KeyValuePair<(int Id, int Livello, EdificiSullaMappa.Stato Stato, bool Spenta, int Padrone), GameObject> kv in _attivita)
                         if (kv.Key.Id == a.Id && kv.Value.activeSelf)
                         {
-                            MettiFiamme((false, a.Id), kv.Value);
+                            if (a.Incendiata) MettiFiamme((false, a.Id), kv.Value);
+                            else MettiSbarre((false, a.Id), kv.Value); // rivale vivo 2.1
                             break;
                         }
                 }
+            }
+        }
+
+        /// <summary>Rivale vivo 2.1: due assi incrociate sopra il tetto (sbarrato), con un dado chiaro al centro.</summary>
+        private void MettiSbarre((bool, int) chiave, GameObject oggetto)
+        {
+            if (!_sbarre.TryGetValue(chiave, out List<Renderer> pezzi))
+            {
+                pezzi = new List<Renderer>
+                {
+                    PezzoDeiLavori("Sabotaggio: asse", Vector3.zero, new Vector3(0.46f, 0.05f, 0.07f), AsseRossa),
+                    PezzoDeiLavori("Sabotaggio: asse", Vector3.zero, new Vector3(0.46f, 0.05f, 0.07f), AsseRossa),
+                    PezzoDeiLavori("Sabotaggio: chiodo", Vector3.zero, new Vector3(0.09f, 0.07f, 0.09f), AsseChiara)
+                };
+                pezzi[0].transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+                pezzi[1].transform.localRotation = Quaternion.Euler(0f, -45f, 0f);
+                _sbarre[chiave] = pezzi;
+            }
+
+            Bounds b = new Bounds(oggetto.transform.position, Vector3.zero);
+            foreach (Renderer r in oggetto.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            Vector3 tetto = transform.InverseTransformPoint(new Vector3(b.center.x, b.max.y, b.center.z));
+            float[] quote = { 0.06f, 0.07f, 0.09f };
+            for (int i = 0; i < pezzi.Count; i++)
+            {
+                pezzi[i].gameObject.SetActive(true);
+                pezzi[i].transform.localPosition = tetto + Vector3.up * quote[i];
             }
         }
 

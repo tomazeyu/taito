@@ -25,7 +25,10 @@ namespace Taito.Simulazione
         Incendiato,
 
         /// <summary>Fermento 4: blackout.</summary>
-        AlBuio
+        AlBuio,
+
+        /// <summary>Rivale vivo 2.1: sabotato, finche' non si ripara.</summary>
+        Sabotato
     }
 
     /// <summary>
@@ -121,6 +124,9 @@ namespace Taito.Simulazione
                 case TipoEdificio.CampoSportivo: costo = Parametri.MantenimentoCampo; break;
                 case TipoEdificio.Mensa: costo = Parametri.MantenimentoMensa; break;
                 case TipoEdificio.Covo: costo = Parametri.MantenimentoCovo; break;
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: costo = Parametri.MantenimentoOpera; break; // rivale vivo 6
                 default: costo = Parametri.MantenimentoPolizia; break;
             }
 
@@ -135,10 +141,11 @@ namespace Taito.Simulazione
             || tipo == TipoAzione.ScuolaConIVicini || tipo == TipoAzione.ScuolaAPagamento || tipo == TipoAzione.PostoDiPolizia
             || tipo == TipoAzione.CentroSocialeConIVicini || tipo == TipoAzione.CentroSocialeAPagamento
             || tipo == TipoAzione.CampoSportivoConIVicini || tipo == TipoAzione.CampoSportivoAPagamento
-            || tipo == TipoAzione.MensaConIVicini || tipo == TipoAzione.MensaAPagamento || tipo == TipoAzione.Covo;
+            || tipo == TipoAzione.MensaConIVicini || tipo == TipoAzione.MensaAPagamento || tipo == TipoAzione.Covo
+            || AzioneDellOpera(tipo); // rivale vivo 6
 
         /// <summary>Fermento 2a: l'ultimo tipo di edificio (per i controlli di Quanti).</summary>
-        internal const TipoEdificio UltimoEdificio = TipoEdificio.Covo;
+        internal const TipoEdificio UltimoEdificio = TipoEdificio.MercatoCoperto; // rivale vivo 6
 
         /// <summary>Che cosa costruisce l'azione.</summary>
         public static TipoEdificio EdificioDi(TipoAzione tipo)
@@ -159,6 +166,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento: return TipoEdificio.Mensa;
                 case TipoAzione.Covo: return TipoEdificio.Covo;
+                case TipoAzione.OperaPiazza: return TipoEdificio.Piazza; // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio: return TipoEdificio.Poliambulatorio;
+                case TipoAzione.OperaMercatoCoperto: return TipoEdificio.MercatoCoperto;
                 default: return TipoEdificio.Parco;
             }
         }
@@ -181,6 +191,9 @@ namespace Taito.Simulazione
                 case TipoEdificio.CampoSportivo: return Parametri.CampoSportivoPossibile;
                 case TipoEdificio.Mensa: return Parametri.MensaPossibile;
                 case TipoEdificio.Covo: return Parametri.CovoPossibile;
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: return Parametri.OperaDelQuartiere; // rivale vivo 6
                 default: return Parametri.PoliziaPossibile;
             }
         }
@@ -242,6 +255,9 @@ namespace Taito.Simulazione
                 case TipoAzione.MensaConIVicini: return (p.TempoMensaVicini, p.CostoMensaVicini);
                 case TipoAzione.MensaAPagamento: return (p.TempoMensaPagata, p.CostoMensaPagata);
                 case TipoAzione.Covo: return (p.TempoCovo, p.CostoCovo);
+                case TipoAzione.OperaPiazza:
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto: return (p.TempoOpera, p.CostoOpera); // rivale vivo 6
                 default: return (0, 0);
             }
         }
@@ -257,6 +273,9 @@ namespace Taito.Simulazione
                 case TipoEdificio.CampoSportivo: return Parametri.SettimaneCampo;
                 case TipoEdificio.Mensa: return Parametri.SettimaneMensa;
                 case TipoEdificio.Covo: return Parametri.SettimaneCovo;
+                case TipoEdificio.Piazza:
+                case TipoEdificio.Poliambulatorio:
+                case TipoEdificio.MercatoCoperto: return Parametri.SettimaneOpera; // rivale vivo 6
                 default: return Parametri.SettimanePolizia;
             }
         }
@@ -266,6 +285,8 @@ namespace Taito.Simulazione
             TipoEdificio tipo = EdificioDi(azione.Tipo);
             if (!Possibile(tipo) || isolato == null) return MotivoRifiuto.BersaglioNonValido;
             if (isolato.TenutoDa != azione.Chi) return MotivoRifiuto.IsolatoNonTuo;
+            MotivoRifiuto opera = RequisitiOpera(azione); // rivale vivo 6
+            if (opera != MotivoRifiuto.Nessuno) return opera;
             if (azione.EPiccolo && (!Parametri.CaselleEPiccoli || !HaVersionePiccola(tipo))) return MotivoRifiuto.SenzaVersionePiccola;
             int settimana = SettimanaInCorso;
 
@@ -373,6 +394,7 @@ namespace Taito.Simulazione
                 NatoPiccolo = piccolo
             };
             isolato.Aggiungi(nuovo);
+            if (EOpera(edificio)) Fazione(chi).OperaFatta = true; // rivale vivo 6
             SgomberaSotto(isolato);
             VoceRichiesta? voce = VoceDi(edificio);
             if (voce.HasValue) Esaudisci(chi, isolato, voce.Value, nuovo.Id, piccolo);
@@ -642,6 +664,7 @@ namespace Taito.Simulazione
                     if (pagamento.Motivo == MotivoChiuso.CreditiInsufficienti) nonPagati[(int)fazione.Id] = true;
                     if (!pagamento.Pagato) continue;
                     fazione.Denaro -= pagamento.Costo;
+                    fazione.Spende(EOpera(pagamento.Tipo) ? VoceSpesa.Opera : VoceSpesa.Edifici, pagamento.Costo); // rivale vivo 6
                     EdificioConId(pagamento.Edificio).PagatoPer = prossima;
                 }
 
@@ -679,6 +702,7 @@ namespace Taito.Simulazione
                 if (bandaRivale) motivo = MotivoChiuso.BandaRivale;
                 else if (e.ChiusoDaChiTiene) motivo = MotivoChiuso.ChiusoDaChiTiene;
                 else if (e.Incendiato) motivo = MotivoChiuso.Incendiato; // fermento 4
+                else if (e.Sabotato) motivo = MotivoChiuso.Sabotato; // rivale vivo 2.1
                 else if (settimana <= e.SpentoFinoA) motivo = MotivoChiuso.AlBuio;
                 else if (bloccato || denaro < costo)
                 {

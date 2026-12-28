@@ -42,6 +42,9 @@ namespace Taito.Simulazione
 
             bool rovesciato = Rivolte(Posizioni());
             AggiornaIsolati(Posizioni());
+            RinforziCheSeNeVanno(); // rivale vivo 2.2: prima degli stipendi, non pagano la settimana dopo
+            GliInformatori(); // rivale vivo 3: il tiro della settimana, con un generatore suo
+            LaTregua(); // rivale vivo 4: finisce alla sua ultima settimana o a 5 isolati
             bool[] nonPagati = Stipendi(contributi, conti);
             UominiOltreIlLimite(); // fermento 5a
             Ricarica();
@@ -59,6 +62,8 @@ namespace Taito.Simulazione
                 ContaLaBancarotta(fazione, nonPagato);
             }
 
+            BancarottaDelRivale(); // rivale vivo 5: l'imprenditore perde l'ultima attivita'
+
             CollaboratoriAlLavoro(); // fermento 2e, dopo i pagamenti
             SituazioniNelloScatto(); // fermento 4: la corruzione
 
@@ -66,6 +71,7 @@ namespace Taito.Simulazione
             Contagi(); // fermento 4
             AggiornaAmbienti();
             Inaugurazioni();
+            OpereInaugurate(); // rivale vivo 6
             InauguraIlCampo(); // fermento 2a
             Vota(); // fermento 4: le elezioni a meta' partita
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
@@ -131,7 +137,7 @@ namespace Taito.Simulazione
                     aumenti[(int)fazione.Id] = variazione;
                 }
 
-                if (Rivale != TipoRivale.AttivistaRivale) continue;
+                if (!RivaleCheConvince) continue;
 
                 // §4.3: due attivisti si contendono le stesse idee.
                 foreach (Fazione fazione in _fazioni)
@@ -270,6 +276,12 @@ namespace Taito.Simulazione
             {
                 int abitanti = isolato.Abitanti.Count;
                 IdFazione? nuovo = null;
+                if (ProtettoPer(isolato, out IdFazione protetto)) // rivale vivo 4: lo scambio protegge per 6 settimane
+                {
+                    isolato.PassaA(protetto, SettimanaInCorso);
+                    continue;
+                }
+
                 foreach (Fazione fazione in _fazioni)
                 {
                     if (isolato.ChiusoA(fazione.Id, SettimanaInCorso)) continue; // V14
@@ -305,6 +317,7 @@ namespace Taito.Simulazione
                 int uomini = UominiTotali(fazione.Id);
                 int pagati = StipendiPagabili(fazione.Denaro, uomini);
                 fazione.Denaro -= pagati * Parametri.StipendioUomo;
+                fazione.Spende(VoceSpesa.Uomini, pagati * Parametri.StipendioUomo); // rivale vivo 6
                 nonPagati[(int)fazione.Id] = pagati < uomini;
             }
 

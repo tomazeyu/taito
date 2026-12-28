@@ -186,7 +186,73 @@ namespace Taito.Simulazione
         TroppiUomini,
 
         /// <summary>T50: il posto di polizia e' stato ripulito da poco e per qualche settimana nessuno lo corrompe.</summary>
-        PoliziaProtetta
+        PoliziaProtetta,
+
+        /// <summary>Rivale vivo 2.1: nell'isolato non c'e' niente dell'altro da sabotare (o e' gia' fuori uso).</summary>
+        NienteDaSabotare,
+
+        /// <summary>Rivale vivo 2.3: chi lavora per l'altro e gli e' affezionato (sostegno almeno 60) non cambia padrone.</summary>
+        FedeleAlPadrone,
+
+        /// <summary>Rivale vivo 3: e' gia' il tuo informatore.</summary>
+        GiaInformatore,
+
+        /// <summary>Rivale vivo 3: e' stato scoperto da poco: per qualche settimana non si riusa.</summary>
+        InformatoreBruciato,
+
+        /// <summary>Rivale vivo 3: deve seguirti o lavorare per te.</summary>
+        NeTiSegueNeLavora,
+
+        /// <summary>Rivale vivo 3: abita lontano dal rivale (non in un suo isolato, non accanto, non dove ha uomini).</summary>
+        LontanoDalRivale,
+
+        /// <summary>Rivale vivo 3: hai gia' tutti gli informatori che puoi avere.</summary>
+        TroppiInformatori,
+
+        /// <summary>Rivale vivo 4: siete in tregua, e l'azione tocca un isolato tenuto dall'altro.</summary>
+        InTregua,
+
+        /// <summary>Rivale vivo 4: il rivale ha promesso di non tornare in questo isolato.</summary>
+        PromessoDiNonTornare,
+
+        /// <summary>Rivale vivo 4: non c'e' nessuna tregua da rompere.</summary>
+        NonInTregua,
+
+        /// <summary>Rivale vivo 4: siete gia' in tregua.</summary>
+        GiaInTregua,
+
+        /// <summary>Rivale vivo 4d: uno dei due tiene almeno 4 isolati.</summary>
+        TroppiIsolatiPerTrattare,
+
+        /// <summary>Rivale vivo 4d: le ultime 8 settimane.</summary>
+        FinePartitaVicina,
+
+        /// <summary>Rivale vivo 4c: hai rotto una tregua da poco: per 12 settimane non ne accetta.</summary>
+        NonSiFida,
+
+        /// <summary>Rivale vivo 4a.2: serve un tuo isolato e uno suo.</summary>
+        ScambioNonValido,
+
+        /// <summary>Rivale vivo 4a.2: l'isolato di casa non si scambia.</summary>
+        IsolatoDiCasa,
+
+        /// <summary>Rivale vivo 4a.2: ognuno dei due deve confinare con un isolato di chi lo riceve.</summary>
+        ScambioLontano,
+
+        /// <summary>Rivale vivo 4a.3: ha gia' promesso di non tornarci.</summary>
+        GiaLasciato,
+
+        /// <summary>Rivale vivo 4a.3: li' non ha uomini e la sua voce non lo nomina.</summary>
+        NienteDaLasciare,
+
+        /// <summary>Rivale vivo 6: l'opera del quartiere l'hai gia' fatta (una per partita).</summary>
+        OperaGiaFatta,
+
+        /// <summary>Rivale vivo 6: l'opera si fa dalla meta' della partita.</summary>
+        OperaTroppoPresto,
+
+        /// <summary>Rivale vivo 6: per l'opera servono almeno 3 isolati tenuti.</summary>
+        IsolatiPerLOpera
     }
 
     /// <summary>

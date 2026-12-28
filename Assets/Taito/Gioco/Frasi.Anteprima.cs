@@ -109,6 +109,8 @@ namespace Taito.Gioco
                 testo.Add($"{Percento(a.Tiro.Probabilita)} che la banda la rovini: allora metà effetto e paura della banda +{Numero(partita.Parametri.PauraFestaRovinata)}; il conto sopra è quello sicuro.");
             if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.PortareViaUnUomo)
                 testo.Add(EsitiPortareVia(a.Tiro.Probabilita, azione.Bersaglio, partita));
+            if (a.Tiro != null && a.Tiro.Tipo == TipoTiro.Trattativa) // rivale vivo 4b
+                testo.Add($"Accetta con probabilità {Percento(a.Tiro.Probabilita)}: se accetta, {Minuscola(NomeProposta(azione.Proposta))} come sopra; se rifiuta, spendi solo la mezza giornata.");
             return string.Join(" ", testo);
         }
 
@@ -125,7 +127,6 @@ namespace Taito.Gioco
                 : $"La difesa viene respinta: qui gli uomini {DelRivale(partita.Rivale)} sono più dei tuoi militanti. Niente protezione.";
         }
 
-        private static string DelRivale(TipoRivale rivale) => rivale == TipoRivale.BandaDelMercato ? "della banda" : "dell'attivista rivale";
 
         /// <summary>"Una persona comincia a seguirti.", "3 persone passano con la banda."</summary>
         /// Fermento 3c: degli incerti non si dice se cambiano, solo che non si sa.

@@ -49,12 +49,15 @@ namespace Taito.Gioco.Tests
             CollectionAssert.AreEqual(new[]
                 {
                     TipoEdificio.Parco, TipoEdificio.Ambulatorio, TipoEdificio.Scuola, TipoEdificio.Polizia,
-                    TipoEdificio.CentroSociale, TipoEdificio.CampoSportivo, TipoEdificio.Mensa, TipoEdificio.Covo
+                    TipoEdificio.CentroSociale, TipoEdificio.CampoSportivo, TipoEdificio.Mensa, TipoEdificio.Covo,
+                    TipoEdificio.Piazza // rivale vivo 6: l'opera del quartiere, un gruppo con le tre scelte
                 }, menu.Gruppi.Select(g => g.Edificio).ToArray());
             foreach (GruppoLotto g in menu.Gruppi)
             {
                 Assert.AreEqual(g.Versioni.Min(v => v.Voce.Denaro), g.CostoMinimo, g.Nome);
-                Assert.That(g.Versioni.All(v => Partita.EdificioDi(v.Voce.Tipo) == g.Edificio), g.Nome);
+                Assert.That(g.Nome == Frasi.NomeDellOpera
+                    ? g.Versioni.All(v => Partita.EOpera(Partita.EdificioDi(v.Voce.Tipo)))
+                    : g.Versioni.All(v => Partita.EdificioDi(v.Voce.Tipo) == g.Edificio), g.Nome);
                 Assert.AreEqual(g.Versioni.Any(v => v.Voce.Possibile), g.Motivo == null, g.Nome);
             }
 

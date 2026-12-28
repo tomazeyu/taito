@@ -61,7 +61,17 @@ namespace Taito.Gioco.Tests
                          nameof(ParametriSimulazione.ElezioniPossibili), nameof(ParametriSimulazione.StoriePossibili),
                          // Fermento 5: il rivale e gli uomini di prima.
                          nameof(ParametriSimulazione.UominiLegatiAgliIsolati), nameof(ParametriSimulazione.ReazioneForte),
-                         nameof(ParametriSimulazione.RivaleUsaLeNovita)
+                         nameof(ParametriSimulazione.RivaleUsaLeNovita),
+                         // Rivale vivo, parte 2: le mosse nuove (Sabotare aggiunge un pulsante alla barra).
+                         nameof(ParametriSimulazione.Sabotare), nameof(ParametriSimulazione.Rinforzi),
+                         nameof(ParametriSimulazione.StrappareDipendenti), nameof(ParametriSimulazione.SindacatoPerTutti),
+                         // Parte 3: Ascoltare aggiunge un pulsante alla barra.
+                         nameof(ParametriSimulazione.Ascoltare),
+                         // Parte 4: trattare (il rivale propone tregue con un evento).
+                         nameof(ParametriSimulazione.Trattare),
+                         // Parte 5: l'imprenditore (A caso, bancarotta, L'offerta).
+                         nameof(ParametriSimulazione.RivaleImprenditore),
+                         nameof(ParametriSimulazione.OperaDelQuartiere)
                      })
                 typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
             return parametri;

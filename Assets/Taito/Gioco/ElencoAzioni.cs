@@ -97,8 +97,16 @@ namespace Taito.Gioco
                 case TipoAzione.MensaConIVicini:
                 case TipoAzione.MensaAPagamento: return p.MensaPossibile;
                 case TipoAzione.Covo: return p.CovoPossibile;
+                case TipoAzione.OperaPiazza: // rivale vivo 6
+                case TipoAzione.OperaPoliambulatorio:
+                case TipoAzione.OperaMercatoCoperto: return p.OperaDelQuartiere;
                 case TipoAzione.CorrompereLaPolizia: return p.CorromperePossibile; // fermento 4
-                case TipoAzione.Riparare: return p.IncendioPossibile;
+                case TipoAzione.Riparare: return p.IncendioPossibile || p.Sabotare; // rivale vivo 2: si ripara anche il sabotato
+                case TipoAzione.Sabotare: return p.Sabotare;
+                case TipoAzione.Rinforzi: return p.Rinforzi;
+                case TipoAzione.Ascoltare: return p.Ascoltare; // rivale vivo 3
+                case TipoAzione.Trattare:
+                case TipoAzione.RompereLaTregua: return p.Trattare; // rivale vivo 4: nel pannello del rivale
                 default: return true;
             }
         }
@@ -121,6 +129,8 @@ namespace Taito.Gioco
 
             if (Accesa(partita.Parametri, TipoAzione.NominareCollaboratore) && partita.CollaboratoreDi(abitante) == null)
                 voci.Add(Voce(partita, new Azione(Tu, TipoAzione.NominareCollaboratore, abitante)));
+            if (Accesa(partita.Parametri, TipoAzione.Ascoltare)) // rivale vivo 3
+                voci.Add(Voce(partita, new Azione(Tu, TipoAzione.Ascoltare, abitante)));
             return voci;
         }
 
@@ -209,7 +219,7 @@ namespace Taito.Gioco
             var tutte = new List<TipoAzione>(Tutte);
             if (p.ParcoPossibile) tutte.AddRange(Parchi);
             foreach (TipoAzione tipo in Lavoro.Concat(AffariSuIsolato).Append(TipoAzione.ChiedereUnPrestito).Concat(Lavori)
-                         .Append(TipoAzione.CorrompereLaPolizia))
+                         .Append(TipoAzione.CorrompereLaPolizia).Append(TipoAzione.Sabotare).Append(TipoAzione.Ascoltare))
                 if (Accesa(p, tipo)) tutte.Add(tipo);
             return tutte;
         }
@@ -238,7 +248,8 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DellePersone =
         {
             TipoAzione.Parlare, TipoAzione.Aiutare, TipoAzione.ChiedereAUnMilitante, TipoAzione.FarIncontrare, TipoAzione.Denunciare,
-            TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare
+            TipoAzione.Assumere, TipoAzione.PrendereCliente, TipoAzione.Licenziare,
+            TipoAzione.Ascoltare // rivale vivo 3
         };
 
         private static readonly TipoAzione[] DellIsolato =
@@ -253,7 +264,8 @@ namespace Taito.Gioco
         private static readonly TipoAzione[] DegliUomini =
         {
             TipoAzione.Reclutare, TipoAzione.Presidiare, TipoAzione.Intimidire, TipoAzione.ChiedereIlPizzo, TipoAzione.ComprareIlSilenzio,
-            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia
+            TipoAzione.PunizioneEsemplare, TipoAzione.FareUnFavore, TipoAzione.PortareViaUnUomo, TipoAzione.CorrompereLaPolizia,
+            TipoAzione.Sabotare // rivale vivo 2.1
         };
 
         /// <summary>
@@ -297,15 +309,25 @@ namespace Taito.Gioco
 
         /// <summary>
         /// T48: le misure della fila in unita' del pannello (1920 di larghezza): lato del pulsante (56 in 16:9, 52 piu'
-        /// stretto), 2 di margine per lato (4 tra due pulsanti), 6 per lato tra i gruppi, 14 ai bordi della barra.
+        /// stretto), 1 di margine per lato (2 tra due pulsanti; rivale vivo 3: era 2, con 31 pulsanti non stava), 6 per lato
+        /// tra i gruppi, 14 ai bordi della barra.
         /// Il ripiego, se un giorno non ci stanno, e' una seconda fila, mai un menu nascosto.
         /// </summary>
-        public const float LatoPulsante = 56f, LatoPulsanteStretto = 52f, MarginePulsante = 2f, MargineGruppo = 6f, BordoBarra = 14f;
+        public const float LatoPulsante = 56f, LatoPulsanteStretto = 52f, MarginePulsante = 1f, MargineGruppo = 6f, BordoBarra = 14f;
 
         public const float LarghezzaPannello = 1920f;
 
+        /// <summary>
+        /// Rivale vivo 7: in 16:10 il pannello (che segue l'altezza, 1080) e' largo 1728 e la fila da 31 con il lato 52 ne
+        /// prendeva 1750. Prima gli spazi: 3 per lato tra i gruppi e 8 ai bordi; le icone restano 52 (fila 1714).
+        /// </summary>
+        public const float LarghezzaPannello1610 = 1080f * 16f / 10f, MargineGruppoStretto = 3f, BordoBarraStretto = 8f;
+
         public static float LarghezzaFila(int pulsanti, int gruppi, float lato) =>
             pulsanti * (lato + 2f * MarginePulsante) + gruppi * 2f * MargineGruppo + 2f * BordoBarra;
+
+        public static float LarghezzaFilaStretta(int pulsanti, int gruppi) =>
+            pulsanti * (LatoPulsanteStretto + 2f * MarginePulsante) + gruppi * 2f * MargineGruppoStretto + 2f * BordoBarraStretto;
 
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) =>
@@ -317,7 +339,8 @@ namespace Taito.Gioco
             || System.Array.IndexOf(AffariSuIsolato, tipo) >= 0 || tipo == TipoAzione.Ampliare || tipo == TipoAzione.IngrandireAttivita
             || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero
             || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
-            || tipo == TipoAzione.PortareViaUnUomo || System.Array.IndexOf(EdificiNuovi, tipo) >= 0;
+            || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0
+            || System.Array.IndexOf(MenuDelLotto.Opere, tipo) >= 0; // rivale vivo 6
 
         /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
         public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;
@@ -388,8 +411,30 @@ namespace Taito.Gioco
                 case TipoAzione.Copertura:
                     return Azione.Copertura(Tu, bersaglio,
                         Scegli(partita, a => a.Di == Tu && a.Isolato == bersaglio, id => Azione.Copertura(Tu, bersaglio, id)));
+                case TipoAzione.Sabotare: return DaSabotare(partita, bersaglio);
                 default: return AzioneSu(tipo, bersaglio);
             }
+        }
+
+        /// <summary>
+        /// Rivale vivo 2.1: dalla barra, sull'isolato, il sabotaggio di quello che rende di piu' al rivale: l'attivita' di
+        /// livello piu' alto (a parita' la prima), poi gli edifici in ordine; la prima che si puo' fare, se no la prima. Il
+        /// menu del lotto sceglie quella cliccata.
+        /// </summary>
+        public static Azione DaSabotare(Partita partita, int isolato)
+        {
+            var possibili = new List<Azione>();
+            if (isolato >= 0 && isolato < partita.Quartiere.Isolati.Count)
+            {
+                Isolato qui = partita.Quartiere.Isolati[isolato];
+                possibili.AddRange(qui.Attivita.Where(a => a.Di == IdFazione.Rivale).OrderByDescending(a => a.Livello).ThenBy(a => a.Id)
+                    .Select(a => Azione.SabotaAttivita(Tu, isolato, a.Id)));
+                possibili.AddRange(qui.Edifici.Where(e => e.Di == IdFazione.Rivale).OrderBy(e => e.Id)
+                    .Select(e => Azione.SabotaEdificio(Tu, isolato, e.Base)));
+            }
+
+            return possibili.FirstOrDefault(a => partita.PuoFare(a) == MotivoRifiuto.Nessuno) ?? possibili.FirstOrDefault()
+                   ?? new Azione(Tu, TipoAzione.Sabotare, isolato);
         }
 
         /// <summary>La prima attivita' adatta dove l'azione si puo' fare; se nessuna, la prima adatta; se nessuna, -1.</summary>

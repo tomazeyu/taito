@@ -116,7 +116,7 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra, SelezionaIsolato);
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai); // rivale vivo 4: Tratta e Rompi la tregua
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
@@ -573,7 +573,35 @@ namespace Taito.Gioco
 
             if (_camera != null) _anteprima.Aggiorna(_camera, pannello);
 
-            _riquadro.Mostra(_ultimaDescrizione, punto, _centro.worldBound);
+            (float sinistra, float destra) = DisponiAngoli();
+            _riquadro.Mostra(_ultimaDescrizione, punto, _centro.worldBound, sinistra, destra);
+        }
+
+        /// <summary>
+        /// Rivale vivo, parte 0: la legenda della vista nell'angolo che l'obiettivo lascia libero; restituisce quanto e'
+        /// occupato in fondo a ogni angolo, per il riquadro al passaggio.
+        /// </summary>
+        private (float Sinistra, float Destra) DisponiAngoli()
+        {
+            bool obiettivo = _obiettivo.Visibile, obiettivoADestra = _obiettivo.ADestra;
+            VisualElement legenda = _viste.ElementoLegenda;
+            AngoliInBasso.Posto posto = AngoliInBasso.Legenda(obiettivo, obiettivoADestra);
+            legenda.style.left = posto.ADestra ? new StyleLength(StyleKeyword.Auto) : new StyleLength(AngoliInBasso.Margine);
+            legenda.style.right = posto.ADestra ? new StyleLength(AngoliInBasso.Margine) : new StyleLength(StyleKeyword.Auto);
+            float pilaObiettivo = AngoliInBasso.Pila(obiettivo, Altezza(_obiettivo.Elemento));
+            float pilaLegenda = AngoliInBasso.Pila(legenda.resolvedStyle.display != DisplayStyle.None, Altezza(legenda));
+            float sinistra = 0f, destra = 0f;
+            if (obiettivo && obiettivoADestra) destra = pilaObiettivo;
+            else sinistra = pilaObiettivo;
+            if (posto.ADestra) destra = Mathf.Max(destra, pilaLegenda);
+            else sinistra = Mathf.Max(sinistra, pilaLegenda);
+            return (sinistra, destra);
+        }
+
+        private static float Altezza(VisualElement e)
+        {
+            float alta = e.worldBound.height;
+            return float.IsNaN(alta) ? 0f : alta;
         }
 
         private Descrizione _ultimaDescrizione;

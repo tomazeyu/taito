@@ -22,8 +22,9 @@ namespace Taito.Gioco
     /// <see cref="ParteIlConto"/> se con questo arriva a <c>IsolatiPerVittoria</c>, <see cref="FermaIlConto"/> se ne scende
     /// sotto. <see cref="VoceDalla"/> e' la settimana della prima voce su questo isolato da quando era passato di mano.
     /// </summary>
-    /// <param name="Perche">Fermento 6c: la causa che ha spostato di piu' il sostegno verso <paramref name="Chi"/> in quell'isolato
-    /// (in su se lo prende, in giu' se lo perde) nella settimana del passaggio e in quella prima; null se nessuna.</param>
+    /// <param name="Perche">Fermento 6c: la causa che ha spostato di piu' le persone verso <paramref name="Chi"/> in quell'isolato
+    /// (in su se lo prende, in giu' se lo perde) nella settimana del passaggio e in quella prima; T59: il sostegno per chi lo
+    /// segue e la paura per chi gli si piega (perdendolo, per chi non lo segue e non gli si piega piu'); null se nessuna.</param>
     public sealed record PassaggioDiMano(
         int Settimana, int Isolato, IdFazione Chi, bool Preso, int Dopo, bool ParteIlConto, bool FermaIlConto, int? VoceDalla,
         Causa? Perche = null);
@@ -46,6 +47,12 @@ namespace Taito.Gioco
     {
         public bool Ha(TipoEdificio tipo) => (Edifici & (1 << (int)tipo)) != 0;
     }
+
+    /// <summary>
+    /// T59: una mossa contro il rivale che avresti potuto fare: dalla settimana <see cref="Da"/> (la prima in cui il nucleo la
+    /// accettava, a inizio settimana), quante volte l'hai fatta da allora. <see cref="Isolato"/> per l'assemblea nell'isolato decisivo.
+    /// </summary>
+    public sealed record MossaPotuta(TipoAzione Tipo, int Da, int Volte, int? Isolato = null);
 
     /// <summary>Quanto ha reso un tipo di azione: volte, mezze giornate spese, sostegno verso di te guadagnato.</summary>
     public sealed class Resa
@@ -86,6 +93,16 @@ namespace Taito.Gioco
         private readonly List<SegnoSulGrafico> _segni = new List<SegnoSulGrafico>();
         private Evento _ultimoEvento;
         private bool _elezioniSegnate;
+
+        /// <summary>T59: la prima settimana in cui si potevano fare Denunciare e Ascoltare, e l'Assemblea in ogni isolato (0: mai).</summary>
+        private int _denunciaDa, _ascoltoDa;
+        private int[] _assembleaDa;
+
+        /// <summary>T59: le settimane prima del passaggio (questa compresa) in cui si contano le tue azioni nell'isolato decisivo.</summary>
+        public const int SettimaneDecisive = 6;
+
+        /// <summary>Le volte che si conta come "poche": una mossa possibile fatta al massimo cosi' e' una mossa mancata.</summary>
+        public const int VoltePoche = 1;
 
         public IReadOnlyList<IsolatiDellaSettimana> Settimane => _settimane;
 
@@ -155,6 +172,8 @@ namespace Taito.Gioco
                 _isolati = new List<IsolatoNellaSettimana>[isolati];
                 for (int i = 0; i < isolati; i++) _isolati[i] = new List<IsolatoNellaSettimana>();
                 Fotografa(p, p.SettimanaInCorso - 1);
+                _assembleaDa = new int[isolati];
+                Possibili(p);
                 return;
             }
 
@@ -196,7 +215,106 @@ namespace Taito.Gioco
             {
                 _settimane.Add(new IsolatiDellaSettimana(chiusa, dopo[0], dopo[1]));
                 Fotografa(p, chiusa);
+                Possibili(p);
             }
+        }
+
+        /// <summary>T59, a inizio settimana: da quando il nucleo accetta Denunciare, Ascoltare e l'Assemblea in ogni isolato.</summary>
+        private void Possibili(Partita p)
+        {
+            if (p.Esito != EsitoPartita.InCorso || !p.Fazione(Lui).InScena) return;
+            int settimana = p.SettimanaInCorso;
+            if (_denunciaDa == 0 && QualcunoPer(p, TipoAzione.Denunciare)) _denunciaDa = settimana;
+            if (_ascoltoDa == 0 && !p.HaUnInformatore && QualcunoPer(p, TipoAzione.Ascoltare)) _ascoltoDa = settimana;
+            for (int i = 0; i < _assembleaDa.Length; i++)
+                if (_assembleaDa[i] == 0 && p.PuoFare(new Azione(Tu, TipoAzione.Assemblea, i)) == MotivoRifiuto.Nessuno) _assembleaDa[i] = settimana;
+        }
+
+        private static bool QualcunoPer(Partita p, TipoAzione tipo)
+        {
+            foreach (Abitante a in p.Quartiere.Abitanti)
+                if (p.PuoFare(new Azione(Tu, tipo, a.Id)) == MotivoRifiuto.Nessuno) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// T59: l'isolato che ha deciso la partita: quello con cui chi ha vinto ha fatto partire l'ultimo conto (vittoria per
+        /// controllo) o, altrimenti, l'ultimo che ha preso. Null se la partita non ha un vincitore o nessuno ha preso isolati.
+        /// </summary>
+        public PassaggioDiMano IsolatoDecisivo(Partita p)
+        {
+            IdFazione? vincitore = Vincitore(p);
+            if (!vincitore.HasValue) return null;
+            PassaggioDiMano ultimo = null;
+            for (int i = _passaggi.Count - 1; i >= 0; i--)
+            {
+                PassaggioDiMano m = _passaggi[i];
+                if (m.Chi != vincitore || !m.Preso) continue;
+                if (m.ParteIlConto) return m;
+                ultimo ??= m;
+            }
+
+            return ultimo;
+        }
+
+        /// <summary>
+        /// Chi ha vinto, se la partita si e' decisa con gli isolati: tu (per controllo o alla fine) o il rivale (con i suoi
+        /// isolati o alla fine). Null a partita in corso e per arresto, rivolta, abbandono o bancarotta.
+        /// </summary>
+        public static IdFazione? Vincitore(Partita p)
+        {
+            switch (p.Esito)
+            {
+                case EsitoPartita.VittoriaPerControllo:
+                case EsitoPartita.VittoriaAllaFine: return Tu;
+                case EsitoPartita.BattutoDalRivale:
+                case EsitoPartita.SconfittaAllaFine: return Lui;
+                default: return null;
+            }
+        }
+
+        /// <summary>T59: le tue azioni nell'isolato decisivo nelle <see cref="SettimaneDecisive"/> settimane fino al passaggio.</summary>
+        public static int AzioniPrima(Partita p, PassaggioDiMano m) =>
+            DoveSiDecide.AzioniTueNellIsolato(p, m.Isolato, m.Settimana - SettimaneDecisive + 1, m.Settimana);
+
+        /// <summary>
+        /// T59: la mossa da ricordare a fine partita, solo se e' un fatto. Persa: una che potevi fare (Denunciare, Ascoltare,
+        /// l'Assemblea nell'isolato decisivo) e hai fatto al massimo <see cref="VoltePoche"/> volta, la possibile da prima.
+        /// Vinta: quella che hai fatto piu' volte da quando si poteva. Null se nessuna.
+        /// </summary>
+        public MossaPotuta MossaDaRicordare(Partita p)
+        {
+            IdFazione? vincitore = Vincitore(p);
+            if (!vincitore.HasValue || _assembleaDa == null) return null;
+            var mosse = new List<MossaPotuta>();
+            if (_denunciaDa > 0) mosse.Add(new MossaPotuta(TipoAzione.Denunciare, _denunciaDa, Volte(p, TipoAzione.Denunciare, _denunciaDa, null)));
+            if (_ascoltoDa > 0) mosse.Add(new MossaPotuta(TipoAzione.Ascoltare, _ascoltoDa, Volte(p, TipoAzione.Ascoltare, _ascoltoDa, null)));
+            if (IsolatoDecisivo(p) is PassaggioDiMano decisivo && _assembleaDa[decisivo.Isolato] > 0 && _assembleaDa[decisivo.Isolato] <= decisivo.Settimana)
+            {
+                int da = _assembleaDa[decisivo.Isolato];
+                mosse.Add(new MossaPotuta(TipoAzione.Assemblea, da, Volte(p, TipoAzione.Assemblea, da, decisivo.Isolato), decisivo.Isolato));
+            }
+
+            MossaPotuta scelta = null;
+            foreach (MossaPotuta m in mosse)
+            {
+                if (vincitore == Tu)
+                {
+                    if (m.Volte > 0 && (scelta == null || m.Volte > scelta.Volte)) scelta = m;
+                }
+                else if (m.Volte <= VoltePoche && (scelta == null || m.Da < scelta.Da)) scelta = m;
+            }
+
+            return scelta;
+        }
+
+        private static int Volte(Partita p, TipoAzione tipo, int da, int? isolato)
+        {
+            int n = 0;
+            foreach (AzioneFatta f in p.Azioni)
+                if (f.Fatta && f.Azione.Chi == Tu && f.Azione.Tipo == tipo && f.Settimana >= da
+                    && (!isolato.HasValue || Cronaca.IsolatoDi(p, f.Azione) == isolato)) n++;
+            return n;
         }
 
         /// <summary>Fermento 6c: un evento nuovo (o il momento di una storia) e le elezioni, una volta sola ciascuno.</summary>
@@ -224,12 +342,20 @@ namespace Taito.Gioco
         {
             var somme = new Dictionary<Causa, double>();
             foreach (Abitante a in p.Quartiere.Isolati[isolato].Abitanti)
+            {
+                // T59: la banda prende gli isolati anche con la paura. Il sostegno conta per chi segue (o non segue piu'),
+                // la paura per chi si piega (o non si piega piu'): ciascuno per chi sta con lui grazie a quello.
+                Posizione pos = p.PosizioneDi(a);
+                bool sostegno = preso ? pos.Segue(chi) : !pos.Segue(chi);
+                bool paura = preso ? pos.SiPiega(chi) : !pos.SiPiega(chi);
                 foreach (Variazione v in p.Cause.Di(a.Id))
                 {
-                    if (v.Fazione != chi || v.Grandezza != Grandezza.Sostegno || v.Settimana < settimana - 1 || v.Settimana > settimana + 1) continue;
+                    if (v.Fazione != chi || v.Settimana < settimana - 1 || v.Settimana > settimana + 1) continue;
+                    if (!(v.Grandezza == Grandezza.Sostegno && sostegno) && !(v.Grandezza == Grandezza.Paura && paura)) continue;
                     somme.TryGetValue(v.Causa, out double s);
                     somme[v.Causa] = s + v.Quantita;
                 }
+            }
 
             Causa? migliore = null;
             double valore = 0;

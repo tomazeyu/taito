@@ -82,6 +82,9 @@ namespace Taito.Gioco
         /// <summary>Un clic non valido con l'azione in mano: l'interfaccia mostra il motivo sopra il bersaglio.</summary>
         public event Action<ClicMano> Rifiutato;
 
+        /// <summary>T59: il primo clic su una Difesa respinta: l'isolato e la frase (serve un secondo clic).</summary>
+        public event Action<int, string> DaConfermare;
+
         /// <summary>Fermento 2f: scelta la prima persona di Far incontrare.</summary>
         public event Action<int> PrimaPersonaScelta;
 
@@ -220,6 +223,12 @@ namespace Taito.Gioco
 
             if (clic.Azione != null)
             {
+                if (_avvio.DaConfermare(clic.Azione) is string avviso) // T59: Difesa respinta, serve un secondo clic
+                {
+                    DaConfermare?.Invoke(clic.Id, avviso);
+                    return;
+                }
+
                 EsitoAzione esito = _avvio.Esegui(clic.Azione);
                 if (!esito.Fatta) Rifiutato?.Invoke(clic with { Azione = null, Motivo = esito.Motivo });
                 return;

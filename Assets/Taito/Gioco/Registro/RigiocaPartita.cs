@@ -31,7 +31,7 @@ namespace Taito.Gioco
         public bool StessaSituazione =>
             UltimaSituazione != null && Json.Uguali(Json.Leggi(RegistroPartita.Stato(Partita).ToString()), UltimaSituazione);
 
-        public static RigiocaPartita DaFile(string percorso)
+        public static RigiocaPartita DaFile(string percorso, Action<Partita, Azione, EsitoAzione> dopo = null)
         {
             // Si legge anche un file ancora aperto dal gioco.
             using var file = new FileStream(percorso, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -39,10 +39,12 @@ namespace Taito.Gioco
             var righe = new List<string>();
             string riga;
             while ((riga = lettore.ReadLine()) != null) righe.Add(riga);
-            return Da(righe);
+            return Da(righe, dopo);
         }
 
-        public static RigiocaPartita Da(IEnumerable<string> righe)
+        /// <param name="dopo">T59: chiamata dopo ogni passo rigiocato, come fa il gioco (la storia della partita, la cronaca):
+        /// con l'azione e il suo esito dopo un'azione, con null dopo una scelta o uno scatto.</param>
+        public static RigiocaPartita Da(IEnumerable<string> righe, Action<Partita, Azione, EsitoAzione> dopo = null)
         {
             Partita p = null;
             Dictionary<string, object> situazione = null;
@@ -60,15 +62,22 @@ namespace Taito.Gioco
                 {
                     case "inizio":
                         p = Crea(riga);
+                        dopo?.Invoke(p, null, null);
                         break;
                     case "azione":
-                        p.Esegui(AzioneDa((Dictionary<string, object>)riga["azione"]));
+                    {
+                        Azione azione = AzioneDa((Dictionary<string, object>)riga["azione"]);
+                        EsitoAzione esito = p.Esegui(azione);
+                        dopo?.Invoke(p, azione, esito);
                         break;
+                    }
                     case "scelta":
                         p.Scegli(Enum<SceltaEvento>(riga["scelta"]));
+                        dopo?.Invoke(p, null, null);
                         break;
                     case "scatto":
                         p.AvanzaScatto();
+                        dopo?.Invoke(p, null, null);
                         break;
                     case "situazione":
                         situazione = (Dictionary<string, object>)riga["stato"];
@@ -96,6 +105,7 @@ namespace Taito.Gioco
 
             // A parita' di versione del codice: gli stessi Parametri e lo stesso rivale in campo.
             var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(p.Parametri).ToString());
+            TogliNuoviInerti(codice, inizio["parametri"] as Dictionary<string, object>);
             if (!Json.Uguali(codice, inizio["parametri"]))
                 throw new InvalidDataException(
                     "La partita e' stata registrata con regole diverse da quelle di questo codice, quindi non si rigioca uguale. "
@@ -103,6 +113,24 @@ namespace Taito.Gioco
             if (p.Rivale.ToString() != (string)inizio["rivale"])
                 throw new InvalidDataException($"Il rivale rigiocato ({p.Rivale}) non e' quello del file ({inizio["rivale"]}).");
             return p;
+        }
+
+        /// <summary>
+        /// T59: Parametri nuovi che, a questo valore, lasciano le regole come prima (una variante spenta; null: qualunque valore,
+        /// conta solo con la variante accesa). Se mancano nel file e qui hanno quel valore, la partita si rigioca lo stesso.
+        /// </summary>
+        internal static readonly Dictionary<string, string> NuoviInerti = new Dictionary<string, string>
+        {
+            [nameof(ParametriSimulazione.AssembleeControLaPaura)] = "False",
+            [nameof(ParametriSimulazione.PauraToltaDallAssemblea)] = null
+        };
+
+        private static void TogliNuoviInerti(Dictionary<string, object> codice, Dictionary<string, object> file)
+        {
+            if (file == null) return;
+            foreach (KeyValuePair<string, string> n in NuoviInerti)
+                if (!file.ContainsKey(n.Key) && codice.TryGetValue(n.Key, out object valore) && (n.Value == null || Testo(valore) == n.Value))
+                    codice.Remove(n.Key);
         }
 
         /// <summary>"Nuovi in questo codice: CreditiContributo (5). Cambiati: CostoUomo 30 nel file, 40 qui."</summary>

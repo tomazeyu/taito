@@ -252,7 +252,8 @@ namespace Taito.Gioco.Tests
         {
             var p = new Partita(new ImpostazioniPartita(2, TipoRivale.AttivistaRivale, 52));
             var avvisi = new Avvisi();
-            Assert.That(avvisi.Calcola(p, p.PrevisioneCrediti(Tu)), Is.Empty, "all'inizio niente");
+            // T59: all'inizio solo gli avvisi su dove si decide la partita (qui: l'attivista rivale ha meta' del suo isolato).
+            Assert.That(avvisi.Calcola(p, p.PrevisioneCrediti(Tu)).Where(a => a.Tipo > TipoAvviso.UominiSenzaDiTe), Is.Empty, "all'inizio niente");
 
             int isolato = p.Quartiere.Isolati.First(b => p.PuoFare(Azione.ApriBancarella(Tu, b.Id)) == MotivoRifiuto.Nessuno).Id;
             Assert.That(p.Esegui(Azione.ApriBancarella(Tu, isolato)).Fatta, Is.True);

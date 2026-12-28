@@ -95,6 +95,32 @@ namespace Taito.Gioco
 
             // Parte 4: gli edifici in fondo all'isolato (bianco con la croce verde come l'ambulatorio).
             if (par != null && MenuDelLotto.ConLotti(par)) Riga(colonna, Blocco("quadratino-legenda", "legenda-edificio"), par.CaselleEPiccoli ? Frasi.LegendaCaselle : Frasi.LegendaEdifici, classe);
+            // T59: i segni del rivale sulla mappa che prima andavano chiesti.
+            if (par != null && par.Ascoltare)
+            {
+                Riga(colonna, new FrecciaGiu(), Frasi.LegendaFreccia, classe);
+                Riga(colonna, Blocco("quadratino-legenda", "legenda-rombo"), Frasi.LegendaRombo, classe);
+            }
+
+            if (par != null && par.PianoDelRivale)
+            {
+                VisualElement anello = Blocco("icona-mossa-rivale", "legenda-anello-rivale");
+                anello.Add(new Icona(TipoAzione.Intimidire));
+                Riga(colonna, anello, Frasi.LegendaAnelloRivale, classe);
+                Label dubbio = Testo("?", "targa-dubbio", "legenda-dubbio");
+                Riga(colonna, dubbio, Frasi.LegendaDubbio, classe);
+            }
+
+            if (par != null && par.RichiestePossibili)
+            {
+                VisualElement richiesta = Blocco("riga", "riga-centrata", "targa-richiesta");
+                var icona = new Icona(TipoAzione.ParcoConIVicini);
+                icona.AddToClassList("targa-icona");
+                richiesta.Add(icona);
+                richiesta.Add(Testo(Frasi.SettimaneBrevi(8), "targa-richiesta-settimane"));
+                Riga(colonna, richiesta, Frasi.LegendaRichiesta, classe);
+            }
+
             // T50: il posto di polizia corrotto, con il lampeggiante spento.
             if (par != null && par.PoliziaPossibile && par.CorromperePossibile)
                 Riga(colonna, Blocco("quadratino-legenda", "legenda-polizia-corrotta"), Frasi.LegendaPoliziaCorrotta, classe);

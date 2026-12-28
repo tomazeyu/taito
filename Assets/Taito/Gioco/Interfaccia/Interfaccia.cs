@@ -22,6 +22,8 @@ namespace Taito.Gioco
         private Mappa _mappa;
         private ReazioniVisibili _reazioni;
         private IconeMosseDelRivale _iconeMosse; // T58
+        private SegniSullaMappa _segni; // T59: freccia dell'informatore e rombi che si spiegano
+        private LineeDelleTarghe _lineeTarghe; // T59: ogni targa legata al suo isolato
         private ArchiEFumetti _archi;
         private Partita _partitaArchi;
         private UIDocument _documento;
@@ -117,7 +119,7 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento); // rivale vivo 4: Tratta e Rompi la tregua
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento, PrendiMossa, () => _avvio.NomiAbitanti); // rivale vivo 4; T59
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
@@ -173,22 +175,29 @@ namespace Taito.Gioco
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
             _selezione.Rifiutato += Rifiuto;
+            _selezione.DaConfermare += DaConfermare;
             _selezione.PrimaPersonaScelta += PrimaPersona;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
-            _iconeMosse = new IconeMosseDelRivale(radice.Q("reazioni"), _mappa);
+            _iconeMosse = new IconeMosseDelRivale(radice.Q("reazioni"), _mappa, _suggerimento, () => _avvio.Partita);
+            _segni = new SegniSullaMappa(radice.Q("reazioni"), _mappa, _suggerimento, SelezionaIsolato, _selezione.SelezionaAbitante);
             _anteprima = new AnteprimaSullaMappa(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
             _archi = new ArchiEFumetti(radice.Q("archi"), radice.Q("fumetti"), _mappa);
             _avvio.NuoviArchi += NuoviArchi;
 
             VisualElement strato = radice.Q("numeri");
+            _lineeTarghe = new LineeDelleTarghe();
+            strato.Add(_lineeTarghe);
             _targhe = new Targa[Rete.NumeroIsolati];
             for (int id = 0; id < _targhe.Length; id++)
             {
                 _targhe[id] = new Targa(id);
                 _targhe[id].pickingMode = PickingMode.Ignore;
                 strato.Add(_targhe[id]);
+                int isolato = id;
+                _suggerimento.Collega(_targhe[id].Richiesta, () => RichiestaDi(isolato) is Richiesta r ? Frasi.SpiegaRichiesta(_avvio.Partita, r) : null);
+                _targhe[id].Richiesta.RegisterCallback<ClickEvent>(_ => SelezionaIsolato(isolato));
             }
 
             _selezione.TargaSotto = TargaSotto;
@@ -297,6 +306,33 @@ namespace Taito.Gioco
             Partita p = _avvio.Partita;
             if (p == null || !_selezione.Mano.Tipo.HasValue) return;
             MostraReazione(new Reazione(clic.SuAbitante, clic.Id, Frasi.RifiutoAzione(_selezione.Mano.Tipo.Value, clic.Motivo, p)));
+            _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+        }
+
+        /// <summary>
+        /// T59: una riga di "Che cosa posso fare": l'azione in mano (per il posto di polizia, che si costruisce da una casella,
+        /// si seleziona l'isolato). Se e' su un isolato, lo si seleziona anche, perche' si veda dove.
+        /// </summary>
+        private void PrendiMossa(MossaPossibile m)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null || _avvio.Fase != FaseGioco.InPartita) return;
+            if (m.Tipo != TipoAzione.PostoDiPolizia && _selezione.Mano.Tipo != m.Tipo) _selezione.Usa(m.Tipo);
+            if (m.Isolato is int isolato) _selezione.SelezionaIsolato(isolato);
+            RidisegnaOra();
+        }
+
+        /// <summary>T59: la richiesta aperta nell'isolato, se c'e'.</summary>
+        private Richiesta RichiestaDi(int isolato)
+        {
+            Richiesta r = _avvio.Partita?.RichiestaAperta(IdFazione.Giocatore);
+            return r != null && r.Isolato == isolato ? r : null;
+        }
+
+        /// <summary>T59: la Difesa respinta al primo clic: la frase sopra l'isolato, come un rifiuto.</summary>
+        private void DaConfermare(int isolato, string avviso)
+        {
+            MostraReazione(new Reazione(false, isolato, avviso));
             _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
         }
 
@@ -415,6 +451,7 @@ namespace Taito.Gioco
             _reazioni.Animazioni = _avvio.Animazioni;
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
             _iconeMosse.Aggiorna(_fase == FaseGioco.Fine ? null : _camera, _documento.rootVisualElement.panel);
+            _segni.Aggiorna(_avvio.Partita, _fase == FaseGioco.Fine ? null : _camera, _documento.rootVisualElement.panel);
             if (_camera != null)
                 _archi.Aggiorna(Time.unscaledDeltaTime, _guida.Aperta, _avvio.Animazioni, _avvio.Partita, _camera,
                     _documento.rootVisualElement.panel, _selezione.SottoAbitante ?? _selezione.Abitante, _reazioni.Riquadri,
@@ -674,6 +711,7 @@ namespace Taito.Gioco
         {
             // Fermento 2f: dalla scheda si sceglie solo la prima persona; la seconda sulla mappa.
             if (azione.Tipo == TipoAzione.FarIncontrare && azione.Da < 0) _selezione.IniziaIncontro(azione.Bersaglio);
+            else if (_avvio.DaConfermare(azione) is string avviso) DaConfermare(azione.Bersaglio, avviso); // T59
             else _avvio.Esegui(azione);
         }
 
@@ -720,13 +758,17 @@ namespace Taito.Gioco
                 {
                     _targhe[id].Mostra(Targhe.Di(p, id, _avvio.Cronaca?.Differenza(id) ?? 0, _avvio.Cronaca?.CambioQualita(id) ?? 0));
                     _targhe[id].MostraVista(DatiViste.SullaTarga(p, id, _vistaTarghe, _avvio.Crediti?.Previsione), qualita);
-                    _targhe[id].MostraRichiesta(richiesta != null && richiesta.Isolato == id ? Frasi.SegnoRichiesta(p, richiesta) : null);
+                    bool chiesta = richiesta != null && richiesta.Isolato == id;
+                    _targhe[id].MostraRichiesta(chiesta ? Frasi.AzioneDellaRichiesta(richiesta.Voce) : (TipoAzione?)null,
+                        chiesta ? Frasi.SegnoRichiesta(p, richiesta) : null);
                 }
             }
 
             int? sotto = _selezione.SottoIsolato
                          ?? (_selezione.SottoAbitante.HasValue ? p.Quartiere.Abitanti[_selezione.SottoAbitante.Value].Isolato : (int?)null);
             for (int id = 0; id < _targhe.Length; id++) _targhe[id].Attenua(sotto == id);
+            // T59: passando sulla targa (o sull'isolato) si illumina l'isolato; con un'azione in mano c'e' gia' la cornice spessa.
+            _mappa.AlPassaggio(_selezione.Mano.Tipo.HasValue || _selezione.SottoIsolato == _selezione.Isolato ? null : _selezione.SottoIsolato);
 
             if (_camera == null) _camera = Camera.main;
             IPanel pannello = _documento.rootVisualElement.panel;
@@ -738,6 +780,9 @@ namespace Taito.Gioco
             // Centrata sullo spigolo con la sua misura vera: lo spostamento del -50% non seguiva la targa quando
             // cresceva con i simboli, e la targa si allargava solo verso destra, sopra l'isolato accanto.
             _riquadriTarghe.Clear();
+            _lineeTarghe.Svuota();
+            float mezzo = Mappa.LatoBlocco / 2f;
+            var angolo = new Vector3(Mathf.Sign(spigolo.x) * mezzo, Mappa.AltezzaBlocco, (spigolo.z + ScartoTarga) >= 0 ? mezzo : -mezzo);
             for (int id = 0; id < _targhe.Length; id++)
             {
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + spigolo, _camera);
@@ -747,8 +792,15 @@ namespace Taito.Gioco
                 _targhe[id].style.top = punto.y - alta / 2f;
                 _targhe[id].style.scale = new Scale(new Vector3(scala, scala, 1f));
                 if (larga > 0f && _targhe[id].resolvedStyle.display != DisplayStyle.None)
-                    _riquadriTarghe.Add(new Rect(punto.x - larga * scala / 2f, punto.y - alta * scala / 2f, larga * scala, alta * scala));
+                {
+                    var riquadro = new Rect(punto.x - larga * scala / 2f, punto.y - alta * scala / 2f, larga * scala, alta * scala);
+                    _riquadriTarghe.Add(riquadro);
+                    Vector2 suo = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, Mappa.CentroIsolato(id) + angolo, _camera);
+                    _lineeTarghe.Aggiungi(riquadro, suo, sotto == id, _targhe[id].resolvedStyle.borderTopColor);
+                }
             }
+
+            _lineeTarghe.Ridisegna();
         }
     }
 }

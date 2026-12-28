@@ -391,10 +391,25 @@ namespace Taito.Simulazione
                 Convince(abitante, chi, (sostegno + BonusAssembleaCentro(isolato)) * FattoreRiunioni(abitante), Causa.Assemblea); // fermento 2a, 3a
             }
 
+            if (ControLaPaura(isolato, chi)) // T59, variante spenta
+                foreach (Abitante abitante in partecipanti)
+                    Varia(abitante, IdFazione.Rivale, Grandezza.Paura, -Math.Min(abitante.Paura(IdFazione.Rivale), Parametri.PauraToltaDallAssemblea),
+                        Causa.Assemblea);
+
             isolato.Coesione = Math.Min(100, isolato.Coesione + Parametri.CoesioneAssemblea);
             Sindacato(isolato, chi, partecipanti); // fermento 5c
             esito.ListaCoinvolti.AddRange(ids);
             _assemblee.Add(new Assemblea(chi, isolato.Id, SettimanaInCorso, ids));
+        }
+
+        /// <summary>T59: la tua Assemblea toglie anche paura del rivale: variante accesa, conto del rivale che corre, isolato accanto a uno tuo.</summary>
+        private bool ControLaPaura(Isolato isolato, IdFazione chi)
+        {
+            if (!Parametri.AssembleeControLaPaura || chi != IdFazione.Giocatore) return false;
+            if (IsolatiTenuti(IdFazione.Rivale) < Parametri.IsolatiPerVittoria) return false;
+            foreach (Isolato mio in Quartiere.Isolati)
+                if (mio.TenutoDa == IdFazione.Giocatore && Rete.Confinanti(mio.Id, isolato.Id)) return true;
+            return false;
         }
 
         /// <summary>A3. Fermento 3a: a meta' all'orgoglioso, doppio all'altruista che lo conosce; <paramref name="quota"/> per il collaboratore.</summary>

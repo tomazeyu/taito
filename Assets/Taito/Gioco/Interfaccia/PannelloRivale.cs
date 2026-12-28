@@ -15,16 +15,23 @@ namespace Taito.Gioco
         private readonly System.Action<int> _seleziona;
         private readonly System.Action<Azione> _fai;
         private readonly Suggerimento _suggerimento; // T58: le frasi intere al passaggio
+        private readonly System.Action<MossaPossibile> _scegliMossa; // T59: "Che cosa posso fare"
+        private readonly System.Func<System.Collections.Generic.IReadOnlyList<string>> _nomi;
+        private bool _cosaAperta;
 
         /// <param name="seleziona">Clic sulla voce: seleziona l'isolato di cui parla (T20).</param>
         /// <param name="fai">Rivale vivo 4: esegue la proposta o la rottura della tregua.</param>
         /// <param name="suggerimento">T58: il riquadro al passaggio (temperamento, piano, ultime mosse).</param>
+        /// <param name="scegliMossa">T59: clic su una riga di "Che cosa posso fare".</param>
         public PannelloRivale(VisualElement colonna, System.Action<int> seleziona, System.Action<Azione> fai = null,
-            Suggerimento suggerimento = null)
+            Suggerimento suggerimento = null, System.Action<MossaPossibile> scegliMossa = null,
+            System.Func<System.Collections.Generic.IReadOnlyList<string>> nomi = null)
         {
             _seleziona = seleziona;
             _fai = fai;
             _suggerimento = suggerimento;
+            _scegliMossa = scegliMossa;
+            _nomi = nomi;
             colonna.Add(Testo("IL RIVALE", "sezione"));
             _contenuto = Blocco();
             colonna.Add(_contenuto);
@@ -91,7 +98,8 @@ namespace Taito.Gioco
             {
                 // La voce di questa settimana si nota: dice dove il rivale colpira' la settimana dopo.
                 bool nuova = ultima.Settimana >= p.SettimanaInCorso;
-                string forse = dice == null ? Frasi.Forse : ""; // 7: senza informatore e' solo una voce
+                // 7: senza informatore e' solo una voce. T59: con un isolato solo la voce e' certa, niente "Forse".
+                string forse = dice == null && ultima.Possibili.Count > 1 ? Frasi.Forse : "";
                 Label voce = Testo(nuova ? $"<b>Voce nuova</b> · {forse}{Frasi.Voce(ultima, p.Rivale)}"
                         : $"Settimana {ultima.Settimana}: {forse}{Frasi.Voce(ultima, p.Rivale)}",
                     "piccolo", "voce");
@@ -102,8 +110,56 @@ namespace Taito.Gioco
                 _contenuto.Add(voce);
             }
 
+            CosaPossoFare(p); // T59: accanto al piano o alla voce
             UltimeMosse(p); // rivale vivo 7
             Trattativa(p); // rivale vivo 4
+        }
+
+        /// <summary>
+        /// T59: una riga che si apre con al massimo 3 mosse possibili adesso contro cio' che il rivale sta facendo (costo e
+        /// perche'; l'anteprima intera al passaggio). Clic su una: prendi in mano l'azione.
+        /// </summary>
+        private void CosaPossoFare(Partita p)
+        {
+            if (!p.Fazione(IdFazione.Rivale).InScena) return;
+            System.Collections.Generic.List<MossaPossibile> mosse = Gioco.CosaPossoFare.Calcola(p, _nomi?.Invoke());
+            if (mosse.Count == 0) return;
+            Label titolo = Testo($"{(_cosaAperta ? "▾" : "▸")} {Frasi.TitoloCosaPossoFare} ({mosse.Count})", "piccolo", "cliccabile", "cosa-posso-fare");
+            titolo.RegisterCallback<ClickEvent>(_ => ApriOChiudiCosaPossoFare());
+            _contenuto.Add(titolo);
+            if (!_cosaAperta) return;
+            foreach (MossaPossibile m in mosse)
+            {
+                Label riga = Testo(m.Riga, "piccolo", "cliccabile", "mossa-possibile");
+                Spiega(riga, m.Dettaglio);
+                MossaPossibile questa = m;
+                riga.RegisterCallback<ClickEvent>(_ => Scegli(questa));
+                _contenuto.Add(riga);
+            }
+        }
+
+        /// <summary>T59: apre o chiude "Che cosa posso fare" (il clic sulla riga del titolo).</summary>
+        public void ApriOChiudiCosaPossoFare()
+        {
+            _cosaAperta = !_cosaAperta;
+            if (_p != null) Ridisegna(_p);
+        }
+
+        /// <summary>T59: la Tratta si apre qui con la proposta gia' scelta; le altre le prende in mano chi ha creato il pannello.</summary>
+        public void Scegli(MossaPossibile m)
+        {
+            if (m.Tipo == TipoAzione.Trattare)
+            {
+                _aperta = true;
+                _tipo = m.Azione.Proposta;
+                _mio = m.Azione.Proposta == TipoProposta.Lasciare ? m.Azione.Bersaglio : Azione.Nessuno;
+                _suo = Azione.Nessuno;
+                _crediti = 0;
+                Ridisegna(_p);
+                return;
+            }
+
+            _scegliMossa?.Invoke(m);
         }
 
         /// <summary>Rivale vivo 7: le sue ultime 4 mosse; clic su una, seleziona l'isolato.</summary>

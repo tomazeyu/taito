@@ -341,7 +341,8 @@ namespace Taito.Gioco
         public static int SettimanePerRispondere(Partita p, Richiesta r) => Math.Max(1, r.Scadenza - p.SettimanaInCorso + 1);
 
         /// <summary>Sulla targa: "chiedono · 3".</summary>
-        public static string SegnoRichiesta(Partita p, Richiesta r) => $"chiedono · {SettimanePerRispondere(p, r)}";
+        /// <summary>T59: sulla targa, accanto all'icona della cosa chiesta: "8 sett.".</summary>
+        public static string SegnoRichiesta(Partita p, Richiesta r) => SettimaneBrevi(SettimanePerRispondere(p, r));
 
         /// <summary>Nel riquadro della scheda.</summary>
         public static string TestoRichiesta(Partita p, Richiesta r)
@@ -491,7 +492,7 @@ namespace Taito.Gioco
                 righe.Add("Soletta grigia con pali e mattoni: il cantiere, con le settimane che mancano. Colori spenti e assi sulla porta: chiuso.");
             }
 
-            if (p.RichiestePossibili) righe.Add("«chiedono · 3» sulla targa: una richiesta degli abitanti e le settimane che restano per rispondere.");
+            if (p.RichiestePossibili) righe.Add("Icona di un edificio e «3 sett.» sulla targa: una richiesta degli abitanti e le settimane che restano per rispondere."); // T59
             if (MenuDelLotto.ConLotti(p) || p.QuotaPossibile)
                 righe.Add("Barretta accanto a Denaro: il saldo della settimana, zero al centro; verde verso destra se guadagni, rossa verso sinistra se perdi. Le spese di un'azione non la spostano.");
             righe.AddRange(GuidaFermentoSimboli(p));

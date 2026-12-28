@@ -5,16 +5,28 @@ using UnityEngine;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// Rivale vivo 3: con un informatore, una freccia arancio che scende sull'isolato vero del piano del rivale; sopra la
-    /// testa dell'informatore un rombo blu col bordo scuro, accanto alla stella (lo vedi solo tu: il rivale non lo sa).
+    /// Rivale vivo 3: sopra la testa dell'informatore un rombo blu col bordo scuro, accanto alla stella (lo vedi solo tu: il
+    /// rivale non lo sa). T59: la freccia sull'isolato vero del piano la disegna l'interfaccia (<see cref="SegniSullaMappa"/>),
+    /// uguale in tutte e 4 le viste e con la scritta; qui restano i rombi, con il loro punto per il riquadro al passaggio.
     /// Senza informatore, niente freccia: i due isolati della voce hanno il "?" sulla targa. [inventata per il gioco]
     /// </summary>
     public sealed partial class Mappa
     {
-        private const float LatoRombo = 0.075f, BordoRombo = 0.02f, AltezzaFreccia = 1.15f;
+        private const float LatoRombo = 0.075f, BordoRombo = 0.02f;
+
+        /// <summary>T59: a che altezza sopra il blocco sta la punta della freccia dell'informatore.</summary>
+        public const float AltezzaFreccia = 0.35f;
 
         private readonly Dictionary<int, (Renderer Rombo, Renderer Bordo)> _informatori = new Dictionary<int, (Renderer, Renderer)>();
-        private Renderer _gambo, _punta;
+
+        /// <summary>T59: dove sono adesso i rombi degli informatori (nel mondo), per il riquadro al passaggio.</summary>
+        public void PuntiDegliInformatori(List<(int Abitante, Vector3 Punto)> punti)
+        {
+            punti.Clear();
+            foreach (KeyValuePair<int, (Renderer Rombo, Renderer Bordo)> inf in _informatori)
+                if (inf.Value.Rombo != null && inf.Value.Rombo.gameObject.activeSelf)
+                    punti.Add((inf.Key, inf.Value.Rombo.transform.position));
+        }
 
         private void AggiornaInformatori()
         {
@@ -38,24 +50,6 @@ namespace Taito.Gioco
                     r.Bordo.gameObject.SetActive(informatore);
                 }
             }
-
-            int? vero = Targhe.IsolatoVero(_partita);
-            if (_gambo == null)
-            {
-                _gambo = Crea(PrimitiveType.Cube, "Freccia del piano: gambo", _materialeCornici, transform, false);
-                _punta = Crea(PrimitiveType.Cube, "Freccia del piano: punta", _materialeCornici, transform, false);
-                Colora(_gambo, Colori.RivaleSeguaci);
-                Colora(_punta, Colori.RivaleSeguaci);
-            }
-
-            _gambo.gameObject.SetActive(vero.HasValue);
-            _punta.gameObject.SetActive(vero.HasValue);
-            if (!vero.HasValue) return;
-            // Un gambo verticale e, sotto, un cubo girato di 45 gradi di cui si vede la meta' bassa: una punta verso il blocco.
-            Vector3 centro = CentroIsolato(vero.Value) + Vector3.up * (AltezzaBlocco + AltezzaFreccia);
-            Metti(_gambo, centro + Vector3.up * 0.22f, new Vector3(0.09f, 0.42f, 0.09f));
-            _punta.transform.localRotation = Quaternion.Euler(0f, 45f, 45f);
-            Metti(_punta, centro - Vector3.up * 0.02f, new Vector3(0.26f, 0.26f, 0.26f));
         }
 
         private void MettiInformatori(Camera camera)

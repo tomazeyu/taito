@@ -38,8 +38,15 @@ namespace Taito.Gioco
         private readonly Segno[] _alberelli = new Segno[2];
         private bool _qualitaNellaVista = true;
 
-        /// <summary>Parte 4: la richiesta degli abitanti, con le settimane che restano.</summary>
-        private readonly Label _richiesta;
+        /// <summary>Parte 4: la richiesta degli abitanti, con le settimane che restano. T59: l'icona della cosa chiesta
+        /// (la stessa del menu di costruzione) e "8 sett."; prende il mouse per il riquadro al passaggio.</summary>
+        private readonly VisualElement _richiesta;
+        private readonly Label _settimaneRichiesta;
+        private Icona _iconaRichiesta;
+        private TipoAzione? _tipoRichiesta;
+
+        /// <summary>T59: la richiesta sotto il mouse ha il riquadro e il clic (assegnati da chi crea le targhe).</summary>
+        public VisualElement Richiesta => _richiesta;
         private DatiTarga _ultimi;
 
         /// <summary>Fermento 4: i voti dell'isolato, in campagna e dopo il voto.</summary>
@@ -126,7 +133,9 @@ namespace Taito.Gioco
             _simboli.Add(_pizzo);
             _simboli.Add(_difesa);
             riga.Add(_simboli);
-            _richiesta = Testo("", "targa-richiesta");
+            _richiesta = Blocco("riga", "riga-centrata", "targa-richiesta");
+            _settimaneRichiesta = Testo("", "targa-richiesta-settimane");
+            _richiesta.Add(_settimaneRichiesta);
             Elementi.Mostra(_richiesta, false);
             riga.Add(_richiesta);
             _voti = Testo("", "targa-piccolo", "targa-voti");
@@ -135,6 +144,7 @@ namespace Taito.Gioco
 
             // Non prende i clic: la selezione la trova con TargaSotto, dopo le persone (una persona sotto ha la precedenza).
             this.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
+            _richiesta.pickingMode = PickingMode.Position; // T59: la richiesta si spiega al passaggio
         }
 
         private static VisualElement Parte(VisualElement barra, Color colore)
@@ -156,12 +166,26 @@ namespace Taito.Gioco
             return blocco;
         }
 
-        /// <summary>Parte 4: il segno della richiesta (null: nessuna).</summary>
-        public void MostraRichiesta(string testo)
+        /// <summary>Parte 4: il segno della richiesta (null: nessuna). T59: l'icona di cio' che chiedono e le settimane.</summary>
+        public void MostraRichiesta(TipoAzione? icona, string settimane)
         {
-            Elementi.Mostra(_richiesta, testo != null);
-            if (testo != null && _richiesta.text != testo) _richiesta.text = testo;
+            bool c = icona.HasValue && settimane != null;
+            Elementi.Mostra(_richiesta, c);
+            if (!c) return;
+            if (_tipoRichiesta != icona)
+            {
+                _iconaRichiesta?.RemoveFromHierarchy();
+                _iconaRichiesta = new Icona(icona.Value);
+                _iconaRichiesta.AddToClassList("targa-icona");
+                _richiesta.Insert(0, _iconaRichiesta);
+                _tipoRichiesta = icona;
+            }
+
+            if (_settimaneRichiesta.text != settimane) _settimaneRichiesta.text = settimane;
         }
+
+        /// <summary>T59: le settimane mostrate sulla richiesta ("8 sett."), null senza (per i test).</summary>
+        public string TestoRichiesta => _richiesta.style.display == DisplayStyle.None ? null : _settimaneRichiesta.text;
 
         public void Mostra(DatiTarga d)
         {

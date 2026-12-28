@@ -139,6 +139,9 @@ namespace Taito.Simulazione
             return c != null && c.Ordine == OrdineCollaboratore.Difendere ? Parametri.QuotaIntimidireDifeso : 1;
         }
 
+        /// <summary>T59, sola lettura: di quanto salirebbe il sospetto di <paramref name="denunciata"/> con una denuncia adesso.</summary>
+        public double SospettoDaUnaDenuncia(IdFazione denunciata) => Parametri.SospettoDenuncia + SospettoDelCovo(denunciata);
+
         /// <summary>2a: con un covo aperto nei suoi isolati, una denuncia contro la fazione vale di piu'.</summary>
         private double SospettoDelCovo(IdFazione denunciata)
         {

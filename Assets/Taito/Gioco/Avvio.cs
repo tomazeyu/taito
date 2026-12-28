@@ -333,6 +333,12 @@ namespace Taito.Gioco
             Versione++;
         }
 
+        /// <summary>T59: la conferma della Difesa respinta, una per partita in corso (vale per la mappa e per le schede).</summary>
+        public ConfermaDifesa Conferma { get; } = new ConfermaDifesa();
+
+        /// <summary>T59: la frase se l'azione va confermata con un secondo clic (Difesa respinta); null se si puo' fare subito.</summary>
+        public string DaConfermare(Azione azione) => Fase == FaseGioco.InPartita ? Conferma.Controlla(Partita, azione) : null;
+
         /// <summary>Un'azione del giocatore: il nucleo decide se si puo' fare.</summary>
         public EsitoAzione Esegui(Azione azione)
         {

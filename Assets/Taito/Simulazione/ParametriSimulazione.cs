@@ -1042,6 +1042,16 @@ namespace Taito.Simulazione
         /// </summary>
         public bool CovoDellaBandaRivale { get; init; } = true;
 
+        /// <summary>
+        /// Capire e reagire (T59), variante da provare, spenta: finche' il conto del rivale corre (ha almeno
+        /// <see cref="IsolatiPerVittoria"/> isolati), le tue Assemblee in un isolato che confina con uno tuo tolgono anche
+        /// <see cref="PauraToltaDallAssemblea"/> di paura del rivale a chi viene. Spenta: partite identiche a prima. [inventata per il gioco]
+        /// </summary>
+        public bool AssembleeControLaPaura { get; init; } = false;
+
+        /// <summary>T59: quanta paura del rivale toglie un'Assemblea a chi viene, con <see cref="AssembleeControLaPaura"/>.</summary>
+        public double PauraToltaDallAssemblea { get; init; } = 10;
+
         /// <summary>6: gli isolati da tenere per farla (e si fa dalla meta' della partita).</summary>
         public int IsolatiPerOpera { get; init; } = 3;
 

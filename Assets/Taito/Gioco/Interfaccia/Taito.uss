@@ -480,3 +480,24 @@
 .obiettivo-guidato-icona { width: 24px; height: 24px; margin: 0 8px 0 0; flex-shrink: 0; color: rgb(250, 204, 21); }
 .obiettivo-guidato-testo { flex-shrink: 1; }
 .obiettivo-guidato.ridotto .obiettivo-guidato-testo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* T59: capire e reagire */
+.freccia-informatore { align-items: center; }
+.freccia-informatore-scritta { font-size: 12px; -unity-font-style: bold; color: rgb(255, 255, 255); background-color: rgba(194, 65, 12, 0.95);
+    border-radius: 6px; padding: 1px 6px; margin-bottom: 2px; white-space: nowrap; }
+.freccia-giu { width: 24px; height: 30px; }
+.zona-rombo { background-color: rgba(0, 0, 0, 0); }
+.icona-mossa-numero { font-size: 12px; -unity-font-style: bold; color: rgb(249, 115, 22); margin: 0 2px 0 1px; padding: 0; }
+.targa-richiesta-settimane { font-size: 13px; -unity-font-style: bold; color: rgb(18, 48, 46); margin: 0 2px 0 0; padding: 0; }
+.targa-richiesta .icona.targa-icona { color: rgb(18, 48, 46); margin: 0 3px 0 0; }
+.targa-richiesta { padding: 1px 6px 1px 4px; }
+.legenda-rombo { background-color: rgb(59, 130, 246); border-width: 2px; border-color: rgb(28, 25, 23); rotate: 45deg; width: 10px; height: 10px; }
+.legenda-anello-rivale { padding: 1px; }
+.legenda-anello-rivale .icona { width: 12px; height: 12px; }
+.riga-legenda .freccia-giu { width: 14px; height: 18px; }
+.legenda-dubbio { margin-left: 0; }
+/* T59: in fondo alla finestra finale "Grafici" e "Nuova partita" alla stessa altezza, sulla stessa linea, 8 px tra i due. */
+.piede-fine { align-items: center; }
+.piede-fine > .unity-button.scelta-menu { height: 36px; margin: 0; }
+.piede-fine > .unity-button.principale { height: 36px; margin: 0 0 0 8px; }
+.perche-fine { white-space: normal; margin-bottom: 4px; }

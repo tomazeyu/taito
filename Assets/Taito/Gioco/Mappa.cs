@@ -86,6 +86,28 @@ namespace Taito.Gioco
         private readonly Dictionary<int, Pedina> _pedinaDi = new Dictionary<int, Pedina>();
         private Renderer _anello;
         private Renderer[] _cornice;
+        private Renderer[] _corniceAlPassaggio; // T59: l'isolato (o la sua targa) sotto il mouse
+        private int? _alPassaggio;
+
+        /// <summary>T59: il colore della cornice al passaggio: chiara, diversa dal giallo della selezione.</summary>
+        public static readonly Color ColoreAlPassaggio = new Color(1f, 1f, 1f, 1f);
+
+        /// <summary>
+        /// T59: una cornice chiara e sottile intorno all'isolato sotto il mouse o sotto la sua targa (null la toglie): passando
+        /// sulla targa si illumina il suo isolato. Non sopra la selezione.
+        /// </summary>
+        public void AlPassaggio(int? isolato)
+        {
+            if (_materialeCornici == null || isolato == _alPassaggio) return;
+            _alPassaggio = isolato;
+            if (_corniceAlPassaggio == null)
+            {
+                _corniceAlPassaggio = CreaCornice("Al passaggio");
+                foreach (Renderer barra in _corniceAlPassaggio) Colora(barra, ColoreAlPassaggio);
+            }
+
+            MettiCornice(_corniceAlPassaggio, isolato, LarghezzaCornice * 0.6f, AltezzaCornice * 0.8f);
+        }
 
         /// <summary>Le cornici degli isolati coinvolti nell'evento in attesa (§6, passo 5b).</summary>
         private readonly List<Renderer[]> _corniciEvento = new List<Renderer[]>();
@@ -553,7 +575,8 @@ namespace Taito.Gioco
             _informatori.Clear(); // rivale vivo 3
             SvuotaMosseDelRivale(); // rivale vivo 7
             SvuotaSituazioni(); // rivale vivo 7: fiamme e sbarre della partita di prima
-            _gambo = _punta = null;
+            _corniceAlPassaggio = null; // T59
+            _alPassaggio = null;
             _tratteggio = null;
             _abitantiConAnello.Clear();
             _corniciBersaglio.Clear();

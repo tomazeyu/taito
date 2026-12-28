@@ -28,7 +28,7 @@ namespace Taito.Gioco
             Storia(finestra, p, avvio.Storia);
             finestra.Add(Testo($"Settimana {System.Math.Min(p.SettimanaInCorso, p.Impostazioni.Durata)} di {p.Impostazioni.Durata} · "
                                + $"{Frasi.NomeRivale(p.Rivale)} · seme {p.Impostazioni.Seme}", "piccolo", "attenuato"));
-            VisualElement piede = Blocco("riga", "riga-centrata");
+            VisualElement piede = Blocco("riga", "riga-centrata", "piede-fine"); // T59: stessa altezza e linea, 8 pixel tra i due
             if (apriGrafici != null && avvio.Storia != null) piede.Add(Pulsante(Frasi.PulsanteGrafici, apriGrafici, "scelta-menu")); // fermento 6c
             piede.Add(Pulsante("Nuova partita", avvio.NuovaPartita, "principale"));
             finestra.Add(piede);
@@ -41,6 +41,7 @@ namespace Taito.Gioco
         private static void Storia(VisualElement finestra, Partita p, StoriaDellaPartita storia)
         {
             if (storia == null || storia.Settimane.Count == 0) return;
+            PercheEFinita(finestra, p, storia); // T59: sopra il grafico
             var riga = new VisualElement();
             riga.AddToClassList("fine-storia");
             var grafico = new GraficoIsolati();
@@ -70,6 +71,15 @@ namespace Taito.Gioco
             var elenco = new List<string>();
             foreach (Resa r in rese) elenco.Add(Frasi.Resa(r));
             finestra.Add(Testo(string.Join(" · ", elenco), "piccolo"));
+        }
+
+        /// <summary>T59: l'isolato che ha deciso la partita, con le tue azioni lì, e una mossa da ricordare (solo se e' un fatto).</summary>
+        private static void PercheEFinita(VisualElement finestra, Partita p, StoriaDellaPartita storia)
+        {
+            if (storia.IsolatoDecisivo(p) is PassaggioDiMano decisivo)
+                finestra.Add(Testo(Frasi.RigaIsolatoDecisivo(decisivo, StoriaDellaPartita.AzioniPrima(p, decisivo), p.Rivale), "piccolo", "perche-fine"));
+            if (storia.MossaDaRicordare(p) is MossaPotuta mossa)
+                finestra.Add(Testo(Frasi.RigaMossaDaRicordare(mossa, p.Rivale, Frasi.Vinta(p.Esito)), "piccolo", "perche-fine"));
         }
     }
 }

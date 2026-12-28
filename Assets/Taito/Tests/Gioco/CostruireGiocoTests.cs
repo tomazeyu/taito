@@ -240,7 +240,7 @@ namespace Taito.Gioco.Tests
 
             Assume.That(r, Is.Not.Null, "in 30 settimane arriva una richiesta");
             Assert.AreEqual(r.Scadenza - p.SettimanaInCorso + 1, Frasi.SettimanePerRispondere(p, r));
-            Assert.That(Frasi.SegnoRichiesta(p, r), Does.EndWith(Frasi.SettimanePerRispondere(p, r).ToString()));
+            Assert.That(Frasi.SegnoRichiesta(p, r), Is.EqualTo(Frasi.SettimanePerRispondere(p, r) + " sett.")); // T59: accanto all'icona
         }
     }
 }

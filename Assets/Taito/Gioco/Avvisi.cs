@@ -7,6 +7,12 @@ namespace Taito.Gioco
     /// <summary>Fermento 6b: i tipi di avviso, dal piu' urgente.</summary>
     public enum TipoAvviso
     {
+        /// <summary>T59: al rivale manca un isolato per far partire il conto.</summary>
+        RivaleAUnIsolato,
+        /// <summary>T59: in un isolato non suo il rivale ha almeno meta' delle persone che gli servono.</summary>
+        RivaleVicinoAPrendere,
+        /// <summary>T59: uomini suoi dove tu non hai nessuno e non hai fatto niente da 2 settimane.</summary>
+        UominiSenzaDiTe,
         Crediti,
         IsolatoInPericolo,
         Richiesta,
@@ -33,6 +39,9 @@ namespace Taito.Gioco
         /// <summary>Una richiesta si segnala quando mancano al piu' queste settimane alla scadenza.</summary>
         public const int SettimanePerLaRichiesta = 2;
 
+        /// <summary>T59: gli uomini del rivale si segnalano se non hai fatto niente nell'isolato da queste settimane (questa compresa).</summary>
+        public const int SettimaneSenzaAzioni = 2;
+
         private const IdFazione Tu = IdFazione.Giocatore;
         private readonly HashSet<string> _chiusi = new HashSet<string>();
 
@@ -42,6 +51,7 @@ namespace Taito.Gioco
         {
             var tutti = new List<Avviso>();
             int settimana = p.SettimanaInCorso;
+            DoveSiDecideLaPartita(p, tutti);
 
             if (previsione != null && previsione.NonPagati > 0)
                 tutti.Add(new Avviso(TipoAvviso.Crediti, $"crediti:{settimana}", Frasi.AvvisoCrediti(previsione), -1));
@@ -85,6 +95,37 @@ namespace Taito.Gioco
             }
 
             return tutti.Where(a => !_chiusi.Contains(a.Chiave)).OrderBy(a => a.Tipo).Take(Massimo).ToList();
+        }
+
+        /// <summary>
+        /// T59: dove si decide la partita, solo con cio' che vedi. Gli isolati che il rivale puo' prendere sono tutti quelli che
+        /// puo' raggiungere, mai quello vero del suo piano; le persone con lui si contano come sulla targa (gli incerti no).
+        /// </summary>
+        private static void DoveSiDecideLaPartita(Partita p, List<Avviso> tutti)
+        {
+            if (!p.Fazione(IdFazione.Rivale).InScena) return;
+            int settimana = p.SettimanaInCorso;
+            int suoi = p.IsolatiTenuti(IdFazione.Rivale);
+            if (suoi == p.Parametri.IsolatiPerVittoria - 1)
+            {
+                List<int> dove = DoveSiDecide.Raggiungibili(p);
+                var tenuti = p.Quartiere.Isolati.Where(b => b.TenutoDa == IdFazione.Rivale).Select(b => b.Id);
+                tutti.Add(new Avviso(TipoAvviso.RivaleAUnIsolato, $"auno:{string.Join(",", tenuti)}",
+                    Frasi.AvvisoRivaleAUnIsolato(p, suoi, dove), dove.Count > 0 ? dove[0] : -1));
+            }
+
+            foreach (Isolato b in p.Quartiere.Isolati)
+            {
+                if (b.TenutoDa == IdFazione.Rivale) continue;
+                int visti = DoveSiDecide.VisteCon(p, b.Id, IdFazione.Rivale), servono = DoveSiDecide.Servono(p, b.Id);
+                if (visti < servono && 2 * visti >= servono)
+                    tutti.Add(new Avviso(TipoAvviso.RivaleVicinoAPrendere, $"vicino:{b.Id}:{visti}", Frasi.AvvisoRivaleVicino(p, b.Id, visti, servono), b.Id));
+
+                int uomini = b.Uomini(IdFazione.Rivale);
+                if (uomini > 0 && DoveSiDecide.NonHaiNessuno(p, b.Id)
+                    && DoveSiDecide.AzioniTueNellIsolato(p, b.Id, settimana - SettimaneSenzaAzioni + 1, settimana) == 0)
+                    tutti.Add(new Avviso(TipoAvviso.UominiSenzaDiTe, $"uomini:{b.Id}:{settimana}", Frasi.AvvisoUominiSenzaDiTe(p, b.Id, uomini), b.Id));
+            }
         }
     }
 }

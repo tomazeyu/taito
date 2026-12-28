@@ -75,7 +75,9 @@ namespace Taito.Gioco.Tests
             }
 
             string[] righe = Righe(p, out VisualElement colonna);
-            Assert.That(righe.Any(r => r.Contains(Frasi.Forse)), Is.True, "senza informatore resta la voce, con «Forse»");
+            Voce ultima = p.Voci.Last(v => v.Fazione == IdFazione.Rivale);
+            // T59: con due isolati e' solo una voce ("Forse"); con uno solo e' sicura, e il "Forse" sparisce.
+            Assert.That(righe.Any(r => r.Contains(Frasi.Forse)), Is.EqualTo(ultima.Possibili.Count > 1), "senza informatore resta la voce");
             Assert.That(colonna.Query<Label>(className: "piano-esatto").ToList(), Is.Empty);
             Assert.That(righe.Single(r => r.StartsWith("Temperamento: ")), Is.EqualTo("Temperamento: ancora ignoto"));
         }

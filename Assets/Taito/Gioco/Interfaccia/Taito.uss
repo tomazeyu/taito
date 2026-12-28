@@ -173,6 +173,9 @@
 .unity-button.azione-barra { width: 56px; height: 56px; margin: 0 1px; padding: 0; flex-direction: column; align-items: center; justify-content: center;
     color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 1px; border-color: rgb(64, 105, 100); border-radius: 6px; }
 .barra-stretta .unity-button.azione-barra { width: 52px; height: 52px; }
+/* Rivale vivo 7: in 16:10 la fila sta in 1728 stringendo gli spazi (ElencoAzioni.LarghezzaFilaStretta). */
+.barra-azioni.barra-stretta { padding-left: 8px; padding-right: 8px; }
+.barra-stretta .gruppo-azioni { margin: 0 3px; }
 .unity-button.azione-barra:hover { border-color: rgb(250, 204, 21); border-width: 2px; }
 .unity-button.azione-barra.in-mano { color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); border-color: rgb(250, 204, 21); }
 .unity-button.azione-barra.in-attesa { color: rgb(250, 204, 21); background-color: rgb(66, 58, 30); border-color: rgb(250, 204, 21); border-width: 2px; }

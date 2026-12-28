@@ -317,8 +317,17 @@ namespace Taito.Gioco
 
         public const float LarghezzaPannello = 1920f;
 
+        /// <summary>
+        /// Rivale vivo 7: in 16:10 il pannello (che segue l'altezza, 1080) e' largo 1728 e la fila da 31 con il lato 52 ne
+        /// prendeva 1750. Prima gli spazi: 3 per lato tra i gruppi e 8 ai bordi; le icone restano 52 (fila 1714).
+        /// </summary>
+        public const float LarghezzaPannello1610 = 1080f * 16f / 10f, MargineGruppoStretto = 3f, BordoBarraStretto = 8f;
+
         public static float LarghezzaFila(int pulsanti, int gruppi, float lato) =>
             pulsanti * (lato + 2f * MarginePulsante) + gruppi * 2f * MargineGruppo + 2f * BordoBarra;
+
+        public static float LarghezzaFilaStretta(int pulsanti, int gruppi) =>
+            pulsanti * (LatoPulsanteStretto + 2f * MarginePulsante) + gruppi * 2f * MargineGruppoStretto + 2f * BordoBarraStretto;
 
         /// <summary>Reclutare, Comprare il silenzio e Congedare: si fanno subito, senza bersaglio.</summary>
         public static bool SenzaBersaglioDa(TipoAzione tipo) =>

@@ -138,7 +138,7 @@ Nell'ultima partita ne ho lasciati 603, in quella di ieri sera 415. Rinforzi, tr
 | 4. Trattare (build 1) | fatta (V168–V175, T54): Tratta nel pannello del rivale, tregua, scambio, lasciare, previsione, tregua del rivale, tradimenti | vedi git |
 | 5. Il rivale imprenditore | fatta (V176–V181, T55): terzo rivale, L'offerta, bancarotta, testi suoi; da tarare nella parte 7: imprenditore contro imprenditore 84% | vedi git |
 | 6. I crediti nella seconda metà | fatta (V182–V184, T56): opera del quartiere, la fa anche il rivale (l'attivista rivale non arriva mai ai crediti), riga delle spese | vedi git |
-| 7. Capire, provare, misurare (build finale) | da fare | – |
+| 7. Capire, provare, misurare (build finale) | fatta (V185–V189, T57): pannello del rivale, mosse visibili con il motivo, barra in 16:10, guida e obiettivi, registro, misure e taratura (attivista rivale e imprenditore) | vedi git |
 
 ## Piano confermato (27 dicembre 2026)
 

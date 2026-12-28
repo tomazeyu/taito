@@ -40,11 +40,16 @@ namespace Taito.Gioco
 
         // ------------------------------------------------------------------ cronaca
 
-        /// <summary>Le mosse nuove del rivale in cronaca (la festa e l'uomo portato via sono gia' nei fatti dei lavori).</summary>
+        /// <summary>
+        /// Le mosse nuove del rivale in cronaca (la festa e l'uomo portato via sono gia' nei fatti dei lavori; rivale vivo 7:
+        /// la loro frase serve alle ultime mosse del pannello).
+        /// </summary>
         private static string AzioneDelRivaleNovita(TipoAzione tipo, string chi, string dove)
         {
             switch (tipo)
             {
+                case TipoAzione.FestaDiQuartiere: return $"{chi} ha organizzato una festa{dove}.";
+                case TipoAzione.PortareViaUnUomo: return $"{chi} ha portato via un uomo alla banda{dove}.";
                 case TipoAzione.Volantini: return $"{chi} ha distribuito volantini{dove}.";
                 case TipoAzione.NominareCollaboratore: return $"{chi} ha un collaboratore nuovo{dove}.";
                 case TipoAzione.ApriBancarella: return $"{chi} ha aperto una bancarella{dove}.";

@@ -8,6 +8,12 @@ namespace Taito.Gioco
     {
         public const string NomeDellOpera = "Opera del quartiere";
 
+        // Rivale vivo 7: il pannello del rivale.
+        public const string TitoloUltimeMosse = "Le sue ultime mosse (settimana: che cosa)";
+        public const string Forse = "Forse · ";
+
+        public static string IsolatiDelRivale(int quanti) => quanti == 1 ? "1 isolato" : $"{quanti} isolati";
+
         private static bool AzioneOpera(TipoAzione tipo) =>
             tipo == TipoAzione.OperaPiazza || tipo == TipoAzione.OperaPoliambulatorio || tipo == TipoAzione.OperaMercatoCoperto;
 

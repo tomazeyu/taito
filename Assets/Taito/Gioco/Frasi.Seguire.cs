@@ -62,6 +62,14 @@ namespace Taito.Gioco
                     return new Obiettivo(id, "Guarda i grafici.",
                         "Isolati, crediti, sostegno e persone con te, settimana per settimana, tuoi e del rivale.",
                         "Pulsante «Grafici» nella barra in alto, oppure F10.");
+                case IdObiettivo.Informatore: // rivale vivo 7
+                    return new Obiettivo(id, $"Usa un informatore contro {IlRivale(p.Rivale)}.",
+                        "Una persona che lo segue ti dice il suo piano vero: sulla mappa compare una freccia arancio sull'isolato.",
+                        "Barra in basso: «Ascoltare», poi clic su una persona che segue il rivale.", TipoAzione.Ascoltare);
+                case IdObiettivo.Tregua:
+                    return new Obiettivo(id, "Proponi una tregua.",
+                        "Per qualche settimana nessuno dei due agisce negli isolati dell'altro: tempo per rinforzarti dove sei debole.",
+                        "Pannello del rivale, a destra: pulsante «Tratta», poi «Tregua».");
                 default:
                     return new Obiettivo(id, "Tieni 3 isolati.",
                         $"Sei a metà strada: con {perVincere} isolati tenuti per {p.Parametri.SettimanePerVittoria} settimane vinci.",

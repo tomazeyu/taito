@@ -14,19 +14,26 @@ namespace Taito.Simulazione
         {
             if (Arrestato)
             {
+                _perche = PercheMossa.Crescita;
                 Assume(null); // arrestato, le sue attivita' vanno avanti da sole (come Cresce per l'attivista)
+                _perche = null;
                 return;
             }
 
+            _perche = PercheMossa.Conti; // rivale vivo 7: il motivo di ogni passo
             MetteInSalvoIConti();
             RisolveGliScioperi();
             Ripara();
+            _perche = PercheMossa.Reazione;
             bool forte = ReazioneForteImprenditore();
+            _perche = PercheMossa.Difesa;
             SiDifende();
             DifendeInBilico();
             TiDenuncia();
+            _perche = PercheMossa.Crescita;
             Assume(null);
             Ingrandisce();
+            _perche = PercheMossa.Piano;
             if (!forte && DoveSiAllarga() is Isolato verso)
             {
                 CompraNegozi(verso);
@@ -40,7 +47,9 @@ namespace Taito.Simulazione
                 ParlaNellIsolato(suo, Par.ParlatePerAllargarsi); // aspettando il piano, si fa conoscere dove e' piu' debole
             }
 
+            _perche = PercheMossa.Crediti;
             UsaICrediti(); // la festa pagata e l'aiuto, come l'attivista (1c)
+            _perche = null;
         }
 
         /// <summary>L'isolato dove si allarga: quello del piano, dalla settimana dopo la voce; senza piano, il bersaglio di V49.</summary>

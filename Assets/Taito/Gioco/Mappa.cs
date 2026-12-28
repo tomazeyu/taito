@@ -344,6 +344,7 @@ namespace Taito.Gioco
             AggiornaLavoro();
             AggiornaLavori();
             AggiornaSituazioni();
+            AggiornaMosseDelRivale(); // rivale vivo 7
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
@@ -550,6 +551,8 @@ namespace Taito.Gioco
             _archi.Clear();
             _stelle.Clear();
             _informatori.Clear(); // rivale vivo 3
+            SvuotaMosseDelRivale(); // rivale vivo 7
+            SvuotaSituazioni(); // rivale vivo 7: fiamme e sbarre della partita di prima
             _gambo = _punta = null;
             _tratteggio = null;
             _abitantiConAnello.Clear();
@@ -594,6 +597,7 @@ namespace Taito.Gioco
             AlzaStaccionate(dt);
             MettiSedi();
             Lampeggia();
+            AnimaMosseDelRivale(Time.unscaledDeltaTime); // rivale vivo 7: tempo vero, come le reazioni
         }
 
         private void Disegna(float t)

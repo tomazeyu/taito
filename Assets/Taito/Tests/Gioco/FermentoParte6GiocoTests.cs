@@ -370,7 +370,7 @@ namespace Taito.Gioco.Tests
         public void Guida_UnaPaginaPerOgniModoDiGiocare()
         {
             var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52));
-            Assert.AreEqual(7, Frasi.SchedeGuida.Length);
+            Assert.AreEqual(10, Frasi.SchedeGuida.Length); // rivale vivo 7: piu' le tre pagine del rivale
             for (int modo = 0; modo < 3; modo++)
             {
                 List<(string Titolo, string[] Righe)> pagina = Frasi.GuidaModo(modo, p);

@@ -138,6 +138,21 @@ namespace Taito.Simulazione
 
         /// <summary>T32: per una Difesa fatta, come e' andata; null per le altre azioni.</summary>
         public EsitoDifesa Difesa { get; init; }
+
+        /// <summary>Rivale vivo 7: per una mossa del rivale, perche' l'ha fatta (per la cronaca e il registro); null per le tue.</summary>
+        public PercheMossa? Perche { get; init; }
+    }
+
+    /// <summary>Rivale vivo 7: il motivo di una mossa del rivale, dal passo del suo turno in cui l'ha fatta.</summary>
+    public enum PercheMossa
+    {
+        Piano,
+        Difesa,
+        Risposta,
+        Reazione,
+        Conti,
+        Crescita,
+        Crediti
     }
 
     /// <summary>

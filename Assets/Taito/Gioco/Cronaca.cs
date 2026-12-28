@@ -323,10 +323,10 @@ namespace Taito.Gioco
         /// <summary>Le azioni riuscite del rivale non ancora lette, raggruppate per tipo e isolato.</summary>
         private void AzioniDelRivale(Partita p)
         {
-            var gruppi = new List<(int Settimana, TipoAzione Tipo, int? Isolato, int Quanti)>();
+            var gruppi = new List<(int Settimana, TipoAzione Tipo, int? Isolato, int Quanti, int? Da, PercheMossa? Perche)>();
             var difese = new List<(int Settimana, EsitoDifesa Difesa, IdFazione Chi)>();
             var parchi = new List<(int Settimana, IdFazione Chi, int Isolato)>();
-            var edifici = new List<(int Settimana, IdFazione Chi, int Isolato, TipoAzione Tipo)>();
+            var edifici = new List<(int Settimana, IdFazione Chi, int Isolato, TipoAzione Tipo, PercheMossa? Perche)>();
             for (int i = _azioniLette; i < p.Azioni.Count; i++)
             {
                 AzioneFatta fatta = p.Azioni[i];
@@ -344,10 +344,9 @@ namespace Taito.Gioco
                     continue;
                 }
 
-                if (Array.IndexOf(MenuDelLotto.DaCostruire, fatta.Azione.Tipo) >= 0 || fatta.Azione.Tipo == TipoAzione.ClinicaConIVicini
-                    || fatta.Azione.Tipo == TipoAzione.ClinicaAPagamento)
+                if (MosseVisibili.Cantiere(fatta.Azione.Tipo))
                 {
-                    edifici.Add((fatta.Settimana, fatta.Azione.Chi, fatta.Azione.Bersaglio, fatta.Azione.Tipo));
+                    edifici.Add((fatta.Settimana, fatta.Azione.Chi, fatta.Azione.Bersaglio, fatta.Azione.Tipo, fatta.Perche));
                     continue;
                 }
 
@@ -357,15 +356,19 @@ namespace Taito.Gioco
                 Azione azione = fatta.Azione;
                 int? isolato = IsolatoDi(p, azione);
                 int quanti = azione.Tipo == TipoAzione.Presidiare ? azione.Quanti : 1;
-                int g = gruppi.FindIndex(x => x.Settimana == fatta.Settimana && x.Tipo == azione.Tipo && x.Isolato == isolato);
-                if (g >= 0) gruppi[g] = (fatta.Settimana, azione.Tipo, isolato, gruppi[g].Quanti + quanti);
-                else gruppi.Add((fatta.Settimana, azione.Tipo, isolato, quanti));
+                // Rivale vivo 7: gli uomini spostati dicono da dove vengono; le mosse che si vedono, il motivo.
+                int? da = azione.Tipo == TipoAzione.Presidiare && azione.Bersaglio != Azione.NonAssegnati ? azione.Da : (int?)null;
+                PercheMossa? perche = MosseVisibili.Visibile(azione.Tipo) ? fatta.Perche : null;
+                int g = gruppi.FindIndex(x => x.Settimana == fatta.Settimana && x.Tipo == azione.Tipo && x.Isolato == isolato
+                                              && x.Da == da && x.Perche == perche);
+                if (g >= 0) gruppi[g] = (fatta.Settimana, azione.Tipo, isolato, gruppi[g].Quanti + quanti, da, perche);
+                else gruppi.Add((fatta.Settimana, azione.Tipo, isolato, quanti, da, perche));
             }
 
             _azioniLette = p.Azioni.Count;
-            foreach ((int settimana, TipoAzione tipo, int? isolato, int quanti) in gruppi)
+            foreach ((int settimana, TipoAzione tipo, int? isolato, int quanti, int? da, PercheMossa? perche) in gruppi)
                 Aggiungi(new FattoCronaca(settimana, GenereFatto.AzioneDelRivale, Lui, isolato, quanti, tipo,
-                    Frasi.AzioneDelRivale(tipo, quanti, isolato, p.Rivale)));
+                    Frasi.AzioneDelRivale(tipo, quanti, isolato, p.Rivale, da, perche)));
             foreach ((int settimana, EsitoDifesa d, IdFazione chi) in difese)
                 Aggiungi(chi == Lui
                     ? new FattoCronaca(settimana, GenereFatto.AzioneDelRivale, Lui, d.Isolato, 1, TipoAzione.OrganizzareLaDifesa,
@@ -379,14 +382,15 @@ namespace Taito.Gioco
                     Frasi.ParcoCominciato(chi, isolato, pronto - settimana, p.Rivale)));
             }
 
-            foreach ((int settimana, IdFazione chi, int isolato, TipoAzione tipo) in edifici)
-                // Quello del rivale resta tra le sue azioni (con la frase del cantiere).
+            foreach ((int settimana, IdFazione chi, int isolato, TipoAzione tipo, PercheMossa? perche) in edifici)
+                // Quello del rivale resta tra le sue azioni (con la frase del cantiere e, 7, il motivo).
                 Aggiungi(new FattoCronaca(settimana, chi == Lui ? GenereFatto.AzioneDelRivale : GenereFatto.EdificioCominciato, chi, isolato, 1, tipo,
-                    Frasi.EdificioCominciato(chi, tipo, isolato, MenuDelLotto.SettimaneDi(p.Parametri, tipo), p.Rivale)));
+                    Frasi.ConIlPerche(Frasi.EdificioCominciato(chi, tipo, isolato, MenuDelLotto.SettimaneDi(p.Parametri, tipo), p.Rivale),
+                        chi == Lui ? perche : null)));
         }
 
         /// <summary>Dove e' successa: l'isolato bersaglio, o quello della persona; per il presidio l'isolato d'arrivo.</summary>
-        private static int? IsolatoDi(Partita p, Azione azione)
+        internal static int? IsolatoDi(Partita p, Azione azione)
         {
             if (ElencoAzioni.SenzaBersaglioDa(azione.Tipo)) return null;
             if (azione.Tipo == TipoAzione.Presidiare)

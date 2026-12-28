@@ -136,6 +136,17 @@ namespace Taito.Gioco
                     }
 
                     break;
+                case Frasi.PrimaPaginaRivale:
+                case Frasi.PrimaPaginaRivale + 1:
+                case Frasi.PrimaPaginaRivale + 2:
+                    // Rivale vivo 7: il rivale, spiare e trattare, contro l'imprenditore.
+                    foreach ((string titolo, string[] righe) in Frasi.PagineDelRivale(scheda - Frasi.PrimaPaginaRivale, p))
+                    {
+                        _corpo.Add(Testo(titolo.ToUpperInvariant(), "sezione"));
+                        foreach (string riga in righe) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    }
+
+                    break;
                 default:
                     _corpo.Add(Testo(Frasi.ColoriDellePedine.ToUpperInvariant(), "sezione"));
                     PannelloQuartiere.RigheLegenda(_corpo, "guida-riga");

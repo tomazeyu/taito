@@ -65,13 +65,25 @@ namespace Taito.Simulazione
             get
             {
                 int pazienza = Par.SettimaneControlloPiano;
+                double togliere = 1.0;
+                if (_p.Rivale == TipoRivale.AttivistaRivale) // 7: i pesi di chi non ha uomini, tarati
+                {
+                    pazienza += Par.PazienzaInPiuAttivista;
+                    togliere = Par.PesoTogliereAttivista;
+                }
+                else if (_p.Rivale == TipoRivale.Imprenditore)
+                {
+                    pazienza += Par.PazienzaInPiuImprenditore;
+                    togliere = Par.PesoTogliereImprenditore;
+                }
+
                 double cambio = Par.FattoreCambioPiano;
                 switch (_p.TemperamentoRivale)
                 {
-                    case Temperamento.Prudente: return new Pesi(1.0, 0.7, 1.6, 1.5, pazienza + 1, cambio + 0.5);
-                    case Temperamento.Impulsivo: return new Pesi(1.0, 1.4, 0.7, 0.6, Math.Max(1, pazienza - 1), Math.Max(1.05, cambio - 0.25));
-                    case Temperamento.Calcolatore: return new Pesi(1.0, 1.2, 1.0, 2.0, pazienza, cambio);
-                    default: return new Pesi(1.0, 1.0, 1.0, 1.0, pazienza, cambio);
+                    case Temperamento.Prudente: return new Pesi(1.0, 0.7 * togliere, 1.6, 1.5, pazienza + 1, cambio + 0.5);
+                    case Temperamento.Impulsivo: return new Pesi(1.0, 1.4 * togliere, 0.7, 0.6, Math.Max(1, pazienza - 1), Math.Max(1.05, cambio - 0.25));
+                    case Temperamento.Calcolatore: return new Pesi(1.0, 1.2 * togliere, 1.0, 2.0, pazienza, cambio);
+                    default: return new Pesi(1.0, togliere, 1.0, 1.0, pazienza, cambio);
                 }
             }
         }

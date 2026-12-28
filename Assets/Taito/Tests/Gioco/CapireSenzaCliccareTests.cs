@@ -19,7 +19,9 @@ namespace Taito.Gioco.Tests
                 for (int seme = 1; seme <= 6; seme++)
                 {
                     bool banda = seme % 2 == 0;
-                    yield return new Giocata(new ImpostazioniPartita(seme, rivale, 52), null)
+                    // Rivale vivo 7: queste partite guardano le frasi, non il rivale: il suo piano spento, come prima del passo.
+                    yield return new Giocata(new ImpostazioniPartita(seme, rivale, 52), null,
+                            Prova.RegoleDiPrima(new ParametriSimulazione { PianoDelRivale = false }))
                         .Gioca(banda ? g => Banda(g, true) : Attivista, Prima, 20);
                 }
         }
@@ -441,7 +443,7 @@ namespace Taito.Gioco.Tests
                 Assert.That(scheda.All(r => r.Length > 0 && !r.Contains("{")), Is.True);
             }
 
-            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(7)); // fermento 6: piu' le tre pagine dei modi di giocare
+            Assert.That(Frasi.SchedeGuida, Has.Length.EqualTo(10)); // fermento 6: piu' le tre pagine dei modi di giocare; rivale vivo 7: piu' tre
         }
 
         [Test]

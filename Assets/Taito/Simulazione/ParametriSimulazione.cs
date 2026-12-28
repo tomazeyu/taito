@@ -898,9 +898,20 @@ namespace Taito.Simulazione
         /// <summary>
         /// 1a: al controllo, il piano funziona se la gente che gli manca (contata con le frazioni: chi non sta con nessuno conta
         /// per quanto gli manca alla soglia) e' calata almeno di tanto. Misurato su 300 semi: con 2,5 gli uomini fermi scendono
-        /// sotto il 30% e gli incontri restano tra 20 e 80.
+        /// sotto il 30% e gli incontri restano tra 20 e 80. Rivale vivo 7: 3, con i pesi qui sotto (taratura sui 12 incontri).
         /// </summary>
-        public double ProgressoMinimoPiano { get; init; } = 2.5;
+        public double ProgressoMinimoPiano { get; init; } = 3.0;
+
+        /// <summary>
+        /// Rivale vivo 7 (taratura): i pesi dell'attivista rivale e dell'imprenditore nel piano. Quanto vale togliere a te un
+        /// isolato rispetto a prenderne uno libero, e quante settimane di pazienza in piu' (o in meno) prima del controllo.
+        /// La banda resta con 1 e 0. Misurato su 300 semi: con 1 e 0 l'attivista rivale vinceva 15-18 punti in piu' di prima
+        /// del piano e l'imprenditore perdeva l'85% contro il copione dell'imprenditore.
+        /// </summary>
+        public double PesoTogliereAttivista { get; init; } = 2.5;
+        public int PazienzaInPiuAttivista { get; init; } = 0;
+        public double PesoTogliereImprenditore { get; init; } = 0.25;
+        public int PazienzaInPiuImprenditore { get; init; } = 1;
 
         /// <summary>1a: un isolato suo e' in bilico se ha al massimo questa gente in piu' della soglia per perderlo e tu ci sei.</summary>
         public int MargineInBilico { get; init; } = 2;

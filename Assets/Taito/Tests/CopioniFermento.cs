@@ -85,6 +85,9 @@ namespace Taito.Simulazione.Tests
                 case Copione.BandaNonCostruisce:
                     BandaFermento(p, bersagli, stile);
                     return true;
+                case Copione.BandaCheSiSposta:
+                    BandaFermento(p, SiSposta(p, PerCoesione(bersagli, false)), stile);
+                    return true;
                 case Copione.Imprenditore:
                 case Copione.ImprenditoreCommercio:
                 case Copione.ImprenditoreArtigianato:
@@ -261,6 +264,62 @@ namespace Taito.Simulazione.Tests
                 p.Esegui(Azione.Corrompere(Io));
 
             BandaPrudente(p, PerCoesione(bersagli, false), furba: true, conParchi: true);
+        }
+
+        /// <summary>Rivale vivo 7: dove la banda del copione ha lasciato perdere, e da quando controlla il primo bersaglio.</summary>
+        private sealed class Spostamenti
+        {
+            public int Bersaglio = -1, Da, Mancavano;
+            public readonly Dictionary<int, int> VietatoFinoA = new Dictionary<int, int>();
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Partita, Spostamenti> TabellaSpostamenti =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Partita, Spostamenti>();
+
+        /// <summary>Quanta gente manca per tenere l'isolato (la soglia di conquista meno chi sta con te).</summary>
+        private static int GenteCheManca(Partita p, Isolato b)
+        {
+            int serve = (b.Abitanti.Count * p.Parametri.PercentualeConquista + 99) / 100;
+            return System.Math.Max(0, serve - b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Io)));
+        }
+
+        /// <summary>
+        /// I bersagli senza quelli lasciati. Ogni 3 settimane sul primo: se la gente che manca non e' diminuita, ritira gli
+        /// uomini e lo lascia per 6 settimane (come il piano del rivale).
+        /// </summary>
+        private static List<Isolato> SiSposta(Partita p, List<Isolato> ordine)
+        {
+            Spostamenti s = TabellaSpostamenti.GetOrCreateValue(p);
+            int settimana = p.SettimanaInCorso;
+            for (int giro = 0; giro < ordine.Count; giro++)
+            {
+                List<Isolato> liberi = ordine.Where(b => !(s.VietatoFinoA.TryGetValue(b.Id, out int fino) && settimana < fino)).ToList();
+                Isolato primo = liberi.FirstOrDefault();
+                if (primo == null) return liberi;
+                int mancano = GenteCheManca(p, primo);
+                if (primo.Id != s.Bersaglio)
+                {
+                    s.Bersaglio = primo.Id;
+                    s.Da = settimana;
+                    s.Mancavano = mancano;
+                    return liberi;
+                }
+
+                if (settimana - s.Da < 3) return liberi;
+                if (mancano < s.Mancavano)
+                {
+                    s.Da = settimana;
+                    s.Mancavano = mancano;
+                    return liberi;
+                }
+
+                s.VietatoFinoA[primo.Id] = settimana + 6;
+                s.Bersaglio = -1;
+                if (primo.Uomini(Io) > 0 && primo.TenutoDa != Io)
+                    p.Esegui(Azione.Presidiare(Io, primo.Id, Azione.NonAssegnati, primo.Uomini(Io)));
+            }
+
+            return ordine;
         }
 
         // ------------------------------------------------------------------ imprenditore

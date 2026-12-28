@@ -485,6 +485,42 @@ namespace Taito.Gioco
                     : "L'attivista rivale è stato arrestato: perde metà degli uomini.";
 
         /// <summary>Le azioni del rivale raggruppate: "La banda ha intimidito 2 persone nell'isolato 4".</summary>
+        /// <summary>
+        /// Rivale vivo 7: con da dove vengono gli uomini ("dall'isolato 4 all'isolato 5", "uomini nuovi") e il motivo
+        /// della mossa ("segue il suo piano").
+        /// </summary>
+        public static string AzioneDelRivale(TipoAzione tipo, int quanti, int? isolato, TipoRivale rivale, int? da, PercheMossa? perche)
+        {
+            string frase;
+            string chi = Maiuscola(IlRivale(rivale));
+            string uomini = quanti == 1 ? "un uomo" : $"{quanti} uomini";
+            if (tipo == TipoAzione.Presidiare && isolato.HasValue && da.HasValue)
+                frase = da.Value == Azione.NonAssegnati
+                    ? $"{chi} ha mandato {(quanti == 1 ? "un uomo nuovo" : $"{quanti} uomini nuovi")} nell'isolato {isolato.Value}."
+                    : $"{chi} ha spostato {uomini} dall'isolato {da.Value} all'isolato {isolato.Value}.";
+            else
+                frase = AzioneDelRivale(tipo, quanti, isolato, rivale);
+            return ConIlPerche(frase, perche);
+        }
+
+        /// <summary>Rivale vivo 7: "...: segue il suo piano." in fondo alla frase, se c'e' il motivo.</summary>
+        public static string ConIlPerche(string frase, PercheMossa? perche) =>
+            perche.HasValue ? $"{frase.TrimEnd('.')} ({PercheDellaMossa(perche.Value)})." : frase;
+
+        public static string PercheDellaMossa(PercheMossa perche)
+        {
+            switch (perche)
+            {
+                case PercheMossa.Piano: return "segue il suo piano";
+                case PercheMossa.Difesa: return "si difende";
+                case PercheMossa.Risposta: return "risponde a una tua mossa";
+                case PercheMossa.Reazione: return "vuole fermarti prima che tu vinca";
+                case PercheMossa.Conti: return "per i suoi conti";
+                case PercheMossa.Crescita: return "per crescere";
+                default: return "spende i crediti che gli avanzano";
+            }
+        }
+
         public static string AzioneDelRivale(TipoAzione tipo, int quanti, int? isolato, TipoRivale rivale)
         {
             string chi = Maiuscola(IlRivale(rivale));
@@ -528,7 +564,8 @@ namespace Taito.Gioco
 
         public static readonly string[] SchedeGuida =
         {
-            "Le basi", "Le azioni", "Come si combinano", "Colori e simboli", "Da attivista", "Con gli uomini", "Da imprenditore" // fermento 6
+            "Le basi", "Le azioni", "Come si combinano", "Colori e simboli", "Da attivista", "Con gli uomini", "Da imprenditore", // fermento 6
+            "Il rivale", "Spiare e trattare", "Contro l'imprenditore" // rivale vivo 7
         };
 
         public const string TitoloGuida = "Guida";

@@ -40,6 +40,12 @@ namespace Taito.Simulazione
             return esito;
         }
 
+        /// <summary>Rivale vivo 7: segna perche' il rivale ha fatto l'ultima azione (non cambia la partita).</summary>
+        internal void SegnaIlPerche(PercheMossa perche)
+        {
+            if (_azioni.Count > 0) _azioni[_azioni.Count - 1] = _azioni[_azioni.Count - 1] with { Perche = perche };
+        }
+
         /// <summary>Tempo (mezze giornate) e denaro di un'azione: lo stesso costo che <see cref="Esegui"/> scala.</summary>
         /// <remarks>Il costo della versione intera, senza bersaglio: per i pulsanti e i suggerimenti.</remarks>
         public (int Tempo, int Denaro) CostoDi(TipoAzione tipo) => Costo(new Azione(IdFazione.Giocatore, tipo));

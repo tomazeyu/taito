@@ -113,7 +113,13 @@ namespace Taito.Simulazione.Tests
         /// T50: AttivistaFermento che apre subito il posto di polizia nel suo isolato con piu' paura della banda e al
         /// poliziotto che chiude un occhio risponde sempre «Denunciare» (se c'e' un testimone).
         /// </summary>
-        AttivistaPolizia
+        AttivistaPolizia,
+
+        /// <summary>
+        /// Rivale vivo 7: BandaFermento che si accorge se non funziona, come il rivale (1a): ogni 3 settimane controlla se
+        /// nel primo bersaglio la gente che le manca e' diminuita; se no, ritira gli uomini e per 6 settimane va altrove.
+        /// </summary>
+        BandaCheSiSposta
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,

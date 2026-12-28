@@ -29,6 +29,16 @@ namespace Taito.Gioco
             return _partita != null && _partita.AlBuio(isolato.Id) ? Color.Lerp(c, Color.black, Buio) : c;
         }
 
+        /// <summary>
+        /// Rivale vivo 7: fiamme e sbarre sono figli degli edifici, che lo svuotamento distrugge; senza questo una partita
+        /// nuova dopo un incendio o un sabotaggio toccava oggetti distrutti.
+        /// </summary>
+        private void SvuotaSituazioni()
+        {
+            _fiamme.Clear();
+            _sbarre.Clear();
+        }
+
         private void AggiornaSituazioni()
         {
             if (_partita == null || _materialeParchi == null) return;

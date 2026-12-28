@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using Taito.Simulazione;
@@ -549,6 +550,178 @@ namespace Taito.Gioco.Tests
             Assert.That(Frasi.EffettiCheContinuano(p), Is.Empty, "a inizio partita niente covi ne' attivita' tra isolati diversi");
             Assert.That(Frasi.GuidaBasi(p.Parametri), Is.SupersetOf(Frasi.GuidaTratta(p.Parametri)));
             Assert.That(Frasi.GuidaTratta(new ParametriSimulazione { Trattare = false }), Is.Empty);
+        }
+
+        // ------------------------------------------------------------------ parte 7: capire
+
+        private static Partita Giocata(TipoRivale rivale, int settimane)
+        {
+            var p = new Partita(new ImpostazioniPartita(3, rivale, 52));
+            for (int s = 0; s < settimane && p.Esito == EsitoPartita.InCorso; s++)
+            {
+                while (p.EventoInAttesa is Evento e) p.Scegli(e.Scelte[e.Scelte.Count - 1]);
+                p.AvanzaScatto();
+            }
+
+            return p;
+        }
+
+        /// <summary>Le mosse del rivale dicono perche', e gli uomini spostati da dove vengono; il pannello ne mostra 4.</summary>
+        [TestCase(TipoRivale.BandaDelMercato)]
+        [TestCase(TipoRivale.AttivistaRivale)]
+        [TestCase(TipoRivale.Imprenditore)]
+        public void MosseDelRivale_ConIlMotivo_EDaDoveVengono(TipoRivale rivale)
+        {
+            Partita p = Giocata(rivale, 30);
+            List<AzioneFatta> sue = p.Azioni.Where(a => a.Fatta && a.Azione.Chi == IdFazione.Rivale).ToList();
+            Assert.That(sue, Is.Not.Empty);
+            Assert.That(sue.Count(a => a.Perche.HasValue), Is.GreaterThan(sue.Count / 2), "quasi tutte le sue mosse hanno un motivo");
+            Assert.That(p.Azioni.Where(a => a.Azione.Chi == IdFazione.Giocatore).All(a => a.Perche == null), Is.True);
+
+            List<MossaVisibile> visibili = MosseVisibili.Dalla(p, 0);
+            Assert.That(visibili, Is.Not.Empty, "qualcosa si vede sulla mappa");
+            Assert.That(visibili.All(m => m.Isolato >= 0 && m.Isolato < p.Quartiere.Isolati.Count), Is.True);
+
+            List<MosseVisibili.Mossa> ultime = MosseVisibili.Ultime(p, 4);
+            Assert.That(ultime.Count, Is.InRange(1, 4));
+            for (int i = 1; i < ultime.Count; i++) Assert.That(ultime[i].Settimana, Is.LessThanOrEqualTo(ultime[i - 1].Settimana));
+            foreach (MosseVisibili.Mossa m in MosseVisibili.Ultime(Giocata(rivale, 52), 1000)) // ogni mossa di una partita intera
+            {
+                string frase = MosseVisibili.Frase(p, m);
+                Assert.That(frase, Does.EndWith("."));
+                Assert.That(frase, Does.Not.Contain("{"));
+                Assert.That(frase, Does.Not.Contain(": " + Frasi.NomeAzione(m.Tipo)), "niente frase di ripiego: " + frase);
+            }
+
+            if (rivale == TipoRivale.BandaDelMercato)
+            {
+                MossaVisibile spostati = visibili.FirstOrDefault(m => m.Tipo == TipoAzione.Presidiare && m.Da.HasValue);
+                Assert.That(spostati.Da.HasValue, Is.True, "la banda sposta uomini da un isolato a un altro");
+            }
+        }
+
+        [Test]
+        public void MosseDelRivale_LaFraseDiceDaDoveEPerche()
+        {
+            Assert.AreEqual("La banda ha spostato 2 uomini dall'isolato 4 all'isolato 5 (segue il suo piano).",
+                Frasi.AzioneDelRivale(TipoAzione.Presidiare, 2, 5, TipoRivale.BandaDelMercato, 4, PercheMossa.Piano));
+            Assert.AreEqual("La banda ha mandato un uomo nuovo nell'isolato 5 (si difende).",
+                Frasi.AzioneDelRivale(TipoAzione.Presidiare, 1, 5, TipoRivale.BandaDelMercato, Azione.NonAssegnati, PercheMossa.Difesa));
+            Assert.AreEqual(Frasi.AzioneDelRivale(TipoAzione.Sabotare, 1, 2, TipoRivale.BandaDelMercato),
+                Frasi.AzioneDelRivale(TipoAzione.Sabotare, 1, 2, TipoRivale.BandaDelMercato, null, null), "senza motivo, la frase di prima");
+            foreach (PercheMossa perche in System.Enum.GetValues(typeof(PercheMossa)))
+                Assert.That(Frasi.PercheDellaMossa(perche), Is.Not.Empty);
+        }
+
+        [Test]
+        public void Guida_LeTrePagineDelRivale_ConINumeriDeiParametri()
+        {
+            var p = new Partita(new ImpostazioniPartita(1, TipoRivale.Imprenditore, 52));
+            Assert.AreEqual("Il rivale", Frasi.SchedeGuida[Frasi.PrimaPaginaRivale]);
+            Assert.AreEqual("Contro l'imprenditore", Frasi.SchedeGuida[Frasi.PrimaPaginaRivale + 2]);
+            for (int pagina = 0; pagina < 3; pagina++)
+            {
+                List<(string Titolo, string[] Righe)> sezioni = Frasi.PagineDelRivale(pagina, p);
+                Assert.That(sezioni.Count, Is.GreaterThanOrEqualTo(2), Frasi.SchedeGuida[Frasi.PrimaPaginaRivale + pagina]);
+                foreach (string riga in sezioni.SelectMany(x => x.Righe))
+                {
+                    Assert.That(riga, Does.EndWith(".").Or.EndWith(")."), riga);
+                    Assert.That(riga, Does.Not.Contain("{"), riga);
+                }
+            }
+
+            string spiare = string.Join(" ", Frasi.PagineDelRivale(1, p).SelectMany(x => x.Righe));
+            Assert.That(spiare, Does.Contain($"{p.Parametri.CostoAscoltare} crediti"));
+            Assert.That(spiare, Does.Contain($"Tregua di {p.Parametri.SettimaneTregua} settimane"));
+            Assert.That(spiare, Does.Contain("15%"));
+            Assert.That(string.Join(" ", Frasi.PagineDelRivale(0, p).SelectMany(x => x.Righe)), Does.Contain("non spia"));
+        }
+
+        [Test]
+        public void Obiettivi_InformatoreETregua_SoloConLeRegoleAccese()
+        {
+            foreach (IdObiettivo id in new[] { IdObiettivo.Informatore, IdObiettivo.Tregua })
+            {
+                var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52));
+                Obiettivo o = Frasi.Obiettivo(id, p);
+                Assert.That(o.Testo, Does.EndWith("."));
+                Assert.That(o.Dove, Is.Not.Empty);
+            }
+
+            Assert.That(System.Array.IndexOf(ObiettiviGuidati.Ordine, IdObiettivo.Tregua),
+                Is.LessThan(System.Array.IndexOf(ObiettiviGuidati.Ordine, IdObiettivo.TreIsolati)), "prima di tenerne 3: dopo non si puo' piu'");
+
+            var spenti = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52),
+                new ParametriSimulazione { Ascoltare = false, Trattare = false });
+            var accesi = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52));
+            var con = new ObiettiviGuidati();
+            var senza = new ObiettiviGuidati();
+            con.Aggiorna(accesi, new ContestoObiettivi());
+            senza.Aggiorna(spenti, new ContestoObiettivi());
+            Assert.AreEqual(senza.Proposti + 2, con.Proposti);
+        }
+
+        /// <summary>Salva a meta' tregua, riprendi dal file: stessa tregua, stesse settimane che restano, stesse azioni spente.</summary>
+        [Test]
+        public void Salvataggio_AMetaTregua_LaRipresaEUguale()
+        {
+            for (int seme = 1; seme <= 40; seme++)
+            {
+                var testo = new StringWriter { NewLine = "\n" };
+                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato, 52));
+                Salvataggio s = Salvataggio.Su(testo, p, false, "test");
+                int firmata = -1;
+                while (p.Esito == EsitoPartita.InCorso && p.SettimanaInCorso < 30)
+                {
+                    if (p.EventoInAttesa is Evento e)
+                    {
+                        s.Scelta(e.Scelte[0], p.Scegli(e.Scelte[0]).Fatta);
+                        continue;
+                    }
+
+                    if (firmata < 0)
+                    {
+                        var tregua = Azione.Tratta(IdFazione.Giocatore, TipoProposta.Tregua, 100);
+                        if (p.PuoFare(tregua) == MotivoRifiuto.Nessuno) s.Azione(tregua, p.Esegui(tregua).Fatta);
+                        if (p.InTregua) firmata = p.SettimanaInCorso;
+                    }
+
+                    if (firmata >= 0 && p.SettimanaInCorso >= firmata + 3) break;
+                    foreach (Abitante a in p.Quartiere.Abitanti.Where(a => !p.PosizioneDi(a).Segue(IdFazione.Giocatore)).Take(6))
+                        if (p.EventoInAttesa == null) s.Azione(Azione.Parlare(IdFazione.Giocatore, a.Id), p.Esegui(Azione.Parlare(IdFazione.Giocatore, a.Id)).Fatta);
+                    if (p.EventoInAttesa != null) continue;
+                    p.AvanzaScatto();
+                    s.Scatto();
+                }
+
+                if (!p.InTregua) continue;
+                int fino = p.TreguaFinoA;
+                SalvataggioLetto letto = Salvataggio.Leggi(testo.ToString().Split('\n').Where(r => r.Length > 0).ToList());
+                Assert.IsNull(letto.Errore, letto.Errore);
+                Partita ripresa = Salvataggio.Crea(letto);
+                foreach (Mossa m in letto.Mosse) Assert.That(Salvataggio.Rigioca(ripresa, m, out _), Is.True, m.ToString());
+
+                Assert.That(ripresa.InTregua, Is.True);
+                Assert.That(ripresa.TreguaFinoA, Is.EqualTo(p.TreguaFinoA));
+                Assert.That(ripresa.SettimanaInCorso, Is.EqualTo(p.SettimanaInCorso));
+                Assert.That(Frasi.TreguaInCorso(ripresa), Is.EqualTo(Frasi.TreguaInCorso(p)));
+                foreach (Isolato i in p.Quartiere.Isolati)
+                    Assert.That(ripresa.PuoFare(Azione.Assemblea(IdFazione.Giocatore, i.Id)), Is.EqualTo(p.PuoFare(Azione.Assemblea(IdFazione.Giocatore, i.Id))));
+                for (int k = 0; k < 4; k++)
+                {
+                    p.AvanzaScatto();
+                    ripresa.AvanzaScatto();
+                    while (p.EventoInAttesa is Evento e) p.Scegli(e.Scelte[0]);
+                    while (ripresa.EventoInAttesa is Evento e) ripresa.Scegli(e.Scelte[0]);
+                }
+
+                Assert.That(ripresa.InTregua, Is.EqualTo(p.InTregua), "dopo la tregua le due partite vanno avanti uguali");
+                Assert.That(ripresa.Fazione(IdFazione.Rivale).Denaro, Is.EqualTo(p.Fazione(IdFazione.Rivale).Denaro));
+                TestContext.WriteLine($"seme {seme}: salvata alla settimana {p.SettimanaInCorso - 4}, tregua fino alla {fino}");
+                return;
+            }
+
+            Assert.Fail("in 40 partite nessuna tregua firmata");
         }
     }
 }

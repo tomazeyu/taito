@@ -92,11 +92,17 @@ namespace Taito.Simulazione
         private void Banda(List<int> presiDaTe)
         {
             var calmi = new List<int>();
+            _perche = PercheMossa.Difesa; // rivale vivo 7: il motivo di ogni passo
             if (!Arrestato) SiNasconde();
+            _perche = PercheMossa.Conti;
             if (!Arrestato) RisolveGliScioperi(); // rivale vivo 2.4: prima che gli uomini liberi vadano altrove
+            _perche = PercheMossa.Difesa;
             if (!Arrestato) SpegneLeRivolte(calmi);
+            _perche = PercheMossa.Reazione;
             bool forte = !Arrestato && ReazioneForteBanda(calmi); // fermento 5b
+            _perche = PercheMossa.Risposta;
             if (!Arrestato) RispondeBanda(presiDaTe, calmi);
+            _perche = PercheMossa.Piano;
             if (!Arrestato) Sabota(); // rivale vivo 2.1: prima che il piano sposti gli uomini
             if (!Arrestato && !forte && !ReagisceBanda())
             {
@@ -105,8 +111,11 @@ namespace Taito.Simulazione
             }
 
             if (!Arrestato && Par.RivaleUsaLeNovita) NovitaBanda(); // fermento 5c
+            _perche = PercheMossa.Crescita;
             IncassaECresce();
+            _perche = PercheMossa.Crediti;
             if (!Arrestato) UsaICrediti(); // rivale vivo 1c
+            _perche = null;
         }
 
         /// <summary>Priorita' 1, V51.</summary>
@@ -334,14 +343,20 @@ namespace Taito.Simulazione
 
         private void Attivista(List<int> presiDaTe)
         {
+            _perche = PercheMossa.Conti; // rivale vivo 7: il motivo di ogni passo
             if (!Arrestato) RisolveGliScioperi(); // rivale vivo 2.4
+            _perche = PercheMossa.Reazione;
             bool forte = !Arrestato && ReazioneForteAttivista(); // fermento 5b
+            _perche = PercheMossa.Difesa;
             if (!Arrestato) SiDifende();
             if (!Arrestato) TiDenuncia();
+            _perche = PercheMossa.Risposta;
             if (!Arrestato && !forte) ReagisceAttivista();
             if (!Arrestato) RispondeAttivista(presiDaTe);
+            _perche = PercheMossa.Crescita;
             if (!Arrestato) FaIlParco();
             if (!Arrestato) Costruisce();
+            _perche = PercheMossa.Piano;
             if (!Arrestato)
             {
                 if (Par.PianoDelRivale) SeguiIlPiano(); // rivale vivo 1a
@@ -349,8 +364,11 @@ namespace Taito.Simulazione
             }
 
             if (!Arrestato && Par.RivaleUsaLeNovita) NovitaAttivista(); // fermento 5c
+            _perche = PercheMossa.Crescita;
             Cresce();
+            _perche = PercheMossa.Crediti;
             if (!Arrestato) UsaICrediti(); // rivale vivo 1c
+            _perche = null;
         }
 
         /// <summary>Priorita' 1, V56.</summary>
@@ -914,9 +932,13 @@ namespace Taito.Simulazione
         private bool Prova(Azione azione)
         {
             MotivoRifiuto motivo = _p.PuoFare(azione);
-            if (motivo == MotivoRifiuto.Nessuno) return _p.Esegui(azione).Fatta;
-            return ProvaIlPiccolo(azione, motivo);
+            bool fatta = motivo == MotivoRifiuto.Nessuno ? _p.Esegui(azione).Fatta : ProvaIlPiccolo(azione, motivo);
+            if (fatta && _perche.HasValue) _p.SegnaIlPerche(_perche.Value); // rivale vivo 7
+            return fatta;
         }
+
+        /// <summary>Rivale vivo 7: il passo del turno in corso, per il motivo delle mosse.</summary>
+        private PercheMossa? _perche;
 
         /// <summary>
         /// Fermento 1.0: l'intero non si puo' (crediti, tempo o spazio)? Il piccolo, se l'edificio ce l'ha. Senza

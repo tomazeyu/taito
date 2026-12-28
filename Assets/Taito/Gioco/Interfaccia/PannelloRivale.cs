@@ -33,9 +33,11 @@ namespace Taito.Gioco
             int uomini = p.UominiTotali(IdFazione.Rivale);
             string forza = uomini > 0 ? $" · {uomini} uomini" : "";
             if (p.Rivale == TipoRivale.Imprenditore) forza = Frasi.ForzaDellImprenditore(p); // rivale vivo 5
-            _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}{forza}", "piccolo"));
+            // Rivale vivo 7, in ordine: chi e', uomini, isolati; che cosa fa; le ultime mosse; la tregua e Tratta.
+            _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}{forza} · {Frasi.IsolatiDelRivale(p.IsolatiTenuti(IdFazione.Rivale))}", "piccolo"));
             if (!rivale.InScena) _contenuto.Add(Testo(Frasi.RivaleFuoriScena, "piccolo", "attenuato"));
-            if (rivale.InScena && p.TemperamentoRivale != Temperamento.Nessuno) // rivale vivo 1b
+            // rivale vivo 1b; parte 7: con un informatore il temperamento lo dice lui, più sotto (niente «non lo sai ancora»)
+            if (rivale.InScena && p.TemperamentoRivale != Temperamento.Nessuno && (p.TemperamentoNoto || !p.HaUnInformatore))
                 _contenuto.Add(p.TemperamentoNoto ? Testo(Frasi.Temperamento(p.TemperamentoRivale), "piccolo")
                     : Testo(Frasi.TemperamentoIgnoto(p), "piccolo", "attenuato"));
             if (Frasi.InformatoreDice(p) is { } dice) // rivale vivo 3: con un informatore, il piano esatto
@@ -63,20 +65,43 @@ namespace Taito.Gioco
             if (ultima == null)
             {
                 _contenuto.Add(Testo(Frasi.NessunaVoce, "piccolo", "attenuato"));
+                UltimeMosse(p); // rivale vivo 7
                 Trattativa(p); // rivale vivo 4
                 return;
             }
 
             // La voce di questa settimana si nota: dice dove il rivale colpira' la settimana dopo.
             bool nuova = ultima.Settimana >= p.SettimanaInCorso;
-            Label voce = Testo(nuova ? $"<b>Voce nuova</b> · {Frasi.Voce(ultima, p.Rivale)}" : $"Settimana {ultima.Settimana}: {Frasi.Voce(ultima, p.Rivale)}",
+            string forse = Frasi.InformatoreDice(p) == null ? Frasi.Forse : ""; // 7: senza informatore e' solo una voce
+            Label voce = Testo(nuova ? $"<b>Voce nuova</b> · {forse}{Frasi.Voce(ultima, p.Rivale)}"
+                    : $"Settimana {ultima.Settimana}: {forse}{Frasi.Voce(ultima, p.Rivale)}",
                 "piccolo", "voce");
             voce.EnableInClassList("voce-nuova", nuova);
             voce.AddToClassList("cliccabile");
             int isolato = ultima.Possibili[0]; // rivale vivo 1d: il primo per id, mai quello vero
             voce.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(isolato));
             _contenuto.Add(voce);
+            UltimeMosse(p); // rivale vivo 7
             Trattativa(p); // rivale vivo 4
+        }
+
+        /// <summary>Rivale vivo 7: le sue ultime 4 mosse; clic su una, seleziona l'isolato.</summary>
+        private void UltimeMosse(Partita p)
+        {
+            var mosse = MosseVisibili.Ultime(p, 4);
+            if (mosse.Count == 0) return;
+            _contenuto.Add(Testo(Frasi.TitoloUltimeMosse, "piccolo", "attenuato"));
+            foreach (MosseVisibili.Mossa m in mosse)
+            {
+                Label riga = Testo($"{m.Settimana}: {MosseVisibili.Frase(p, m)}", "piccolo", "mossa-rivale");
+                if (m.Isolato is int isolato)
+                {
+                    riga.AddToClassList("cliccabile");
+                    riga.RegisterCallback<ClickEvent>(_ => _seleziona?.Invoke(isolato));
+                }
+
+                _contenuto.Add(riga);
+            }
         }
     }
 }

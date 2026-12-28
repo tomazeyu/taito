@@ -41,6 +41,8 @@ namespace Taito.Gioco.Tests
             int gruppi = ElencoAzioni.Gruppi.Count(g => ElencoAzioni.DelGruppo(par, g).Count > 0);
             Assert.That(ElencoAzioni.LarghezzaFila(pulsanti, gruppi, ElencoAzioni.LatoPulsante), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello));
             Assert.That(ElencoAzioni.LarghezzaFila(pulsanti, gruppi, ElencoAzioni.LatoPulsanteStretto), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello));
+            // Rivale vivo 7: in 16:10 il pannello e' largo 1728; tutte le icone, senza "···".
+            Assert.That(ElencoAzioni.LarghezzaFilaStretta(pulsanti, gruppi), Is.LessThanOrEqualTo(ElencoAzioni.LarghezzaPannello1610));
         }
 
         [Test]

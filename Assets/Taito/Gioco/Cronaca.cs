@@ -286,10 +286,23 @@ namespace Taito.Gioco
                     TipoEdificio tipo = e.Tipo(ora);
                     IdFazione chi = b.TenutoDa ?? e.Di;
                     if ((!prima.Pronto && e.Pronto(ora)) || (prima.Tipo != tipo && tipo == TipoEdificio.Clinica))
-                        Aggiungi(new FattoCronaca(settimana, GenereFatto.EdificioPronto, chi, b.Id, 1, null, Frasi.EdificioPronto(tipo, b.Id)));
+                        Aggiungi(new FattoCronaca(settimana, GenereFatto.EdificioPronto, chi, b.Id, 1, null,
+                            e.Aperto(ora) ? Frasi.EdificioPronto(tipo, b.Id) : Frasi.EdificioProntoMaChiuso(tipo, b.Id, PercheChiuso(p, b, e, ora))));
                     else if (prima.Aperto && !e.Aperto(ora) && !e.ChiusoDaChiTiene && b.TenutoDa == Tu)
                         Aggiungi(new FattoCronaca(settimana, GenereFatto.EdificioChiuso, Tu, b.Id, 1, null, Frasi.EdificioChiusoPerICrediti(tipo, b.Id)));
                 }
+        }
+
+        /// <summary>
+        /// T58: perche' un edificio appena pronto resta chiuso. Il mantenimento di questa settimana e' gia' pagato: i motivi
+        /// fissi vengono dai pagamenti con crediti senza limite; se nessuno lo tiene chiuso, sono stati i crediti.
+        /// </summary>
+        private static MotivoChiuso PercheChiuso(Partita p, Isolato b, Edificio e, int ora)
+        {
+            if (b.TenutoDa == null) return MotivoChiuso.IsolatoDiNessuno;
+            foreach (PagamentoEdificio pag in p.Pagamenti(b.TenutoDa.Value, int.MaxValue, ora))
+                if (pag.Edificio == e.Id && pag.Motivo != MotivoChiuso.Aperto) return pag.Motivo;
+            return MotivoChiuso.CreditiInsufficienti;
         }
 
         /// <summary>Parte 4: le tue richieste nuove e quelle che si sono chiuse (esaudite subito con un'azione, o allo scatto).</summary>

@@ -1035,6 +1035,13 @@ namespace Taito.Simulazione
         public int SettimaneOpera { get; init; } = 6;
         public int MantenimentoOpera { get; init; } = 6;
 
+        /// <summary>
+        /// Ritocchi (T58): il covo che la banda rivale si costruisce si paga e si apre come quello del giocatore (V117); gli
+        /// altri edifici nei suoi isolati restano chiusi (V95). Spento: anche il suo covo resta chiuso, come prima.
+        /// [inventata per il gioco]
+        /// </summary>
+        public bool CovoDellaBandaRivale { get; init; } = true;
+
         /// <summary>6: gli isolati da tenere per farla (e si fa dalla meta' della partita).</summary>
         public int IsolatiPerOpera { get; init; } = 3;
 

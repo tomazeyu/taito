@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// Rivale vivo 7: le mosse del rivale si vedono. Dove sposta uomini, attacca, sabota, apre o compra, un anello arancio
+    /// Rivale vivo 7: le mosse del rivale si vedono (T58: anche assemblee, feste, volantini e assunzioni, con un'icona per tipo
+    /// disegnata dall'interfaccia, <see cref="IconeMosseDelRivale"/>). Dove sposta uomini, attacca, sabota, apre o compra, un anello arancio
     /// si allarga sull'isolato per un momento; gli uomini spostati lasciano una scia dall'isolato da cui vengono, che si
     /// assottiglia. Solo le mosse nuove: una partita caricata non ripete quelle vecchie. [inventata per il gioco]
     /// </summary>
@@ -18,6 +19,7 @@ namespace Taito.Gioco
             public Renderer Anello, Scia;
             public Vector3 Centro, Da;
             public float Tempo;
+            public TipoAzione Tipo; // T58: per l'icona sopra l'anello
         }
 
         private readonly List<SegnoMossa> _segniMosse = new List<SegnoMossa>();
@@ -39,6 +41,7 @@ namespace Taito.Gioco
                 SegnoMossa segno = SegnoLibero();
                 segno.Centro = CentroIsolato(m.Isolato) + Vector3.up * (AltezzaBlocco + 0.03f);
                 segno.Tempo = 0f;
+                segno.Tipo = m.Tipo;
                 segno.Anello.gameObject.SetActive(true);
                 bool conScia = m.Da.HasValue && m.Da.Value != m.Isolato;
                 segno.Scia.gameObject.SetActive(conScia);
@@ -90,6 +93,14 @@ namespace Taito.Gioco
                 s.Scia.transform.localRotation = Quaternion.LookRotation(verso.normalized, Vector3.up);
                 s.Scia.transform.localScale = new Vector3(LargoScia * (1f - t), 0.02f, verso.magnitude);
             }
+        }
+
+        /// <summary>T58: i segni accesi adesso, per le icone dell'interfaccia: centro dell'isolato, tipo, e a che punto sono (0-1).</summary>
+        public void SegniDelleMosse(List<(Vector3 Centro, TipoAzione Tipo, float Punto)> segni)
+        {
+            segni.Clear();
+            foreach (SegnoMossa s in _segniMosse)
+                if (s.Anello != null && s.Anello.gameObject.activeSelf) segni.Add((s.Centro, s.Tipo, Mathf.Clamp01(s.Tempo / DurataMossa)));
         }
 
         private void SvuotaMosseDelRivale()

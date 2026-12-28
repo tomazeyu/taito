@@ -119,7 +119,14 @@ namespace Taito.Simulazione.Tests
         /// Rivale vivo 7: BandaFermento che si accorge se non funziona, come il rivale (1a): ogni 3 settimane controlla se
         /// nel primo bersaglio la gente che le manca e' diminuita; se no, ritira gli uomini e per 6 settimane va altrove.
         /// </summary>
-        BandaCheSiSposta
+        BandaCheSiSposta,
+
+        /// <summary>
+        /// T58: AttivistaFermento che dalla meta' della partita mette da parte i crediti dell'opera del quartiere: prova
+        /// prima l'opera (piazza, poliambulatorio, mercato coperto, nel suo isolato con l'id piu' basso), poi gioca la
+        /// settimana vedendo solo i crediti oltre il costo dell'opera. Fatta l'opera, torna AttivistaFermento.
+        /// </summary>
+        AttivistaOpera
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,

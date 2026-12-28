@@ -21,6 +21,7 @@ namespace Taito.Gioco
         private Selezione _selezione;
         private Mappa _mappa;
         private ReazioniVisibili _reazioni;
+        private IconeMosseDelRivale _iconeMosse; // T58
         private ArchiEFumetti _archi;
         private Partita _partitaArchi;
         private UIDocument _documento;
@@ -116,7 +117,7 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai); // rivale vivo 4: Tratta e Rompi la tregua
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento); // rivale vivo 4: Tratta e Rompi la tregua
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
@@ -175,6 +176,7 @@ namespace Taito.Gioco
             _selezione.PrimaPersonaScelta += PrimaPersona;
             _menu = new Menu(radice.Q("menu"), _avvio);
             _reazioni = new ReazioniVisibili(radice.Q("reazioni"), _mappa);
+            _iconeMosse = new IconeMosseDelRivale(radice.Q("reazioni"), _mappa);
             _anteprima = new AnteprimaSullaMappa(radice.Q("reazioni"), _mappa);
             _avvio.DopoUnaMossa += Reagisci;
             _archi = new ArchiEFumetti(radice.Q("archi"), radice.Q("fumetti"), _mappa);
@@ -412,6 +414,7 @@ namespace Taito.Gioco
 
             _reazioni.Animazioni = _avvio.Animazioni;
             if (_camera != null) _reazioni.Aggiorna(Time.unscaledDeltaTime, _camera, _documento.rootVisualElement.panel);
+            _iconeMosse.Aggiorna(_fase == FaseGioco.Fine ? null : _camera, _documento.rootVisualElement.panel);
             if (_camera != null)
                 _archi.Aggiorna(Time.unscaledDeltaTime, _guida.Aperta, _avvio.Animazioni, _avvio.Partita, _camera,
                     _documento.rootVisualElement.panel, _selezione.SottoAbitante ?? _selezione.Abitante, _reazioni.Riquadri,

@@ -505,6 +505,10 @@ namespace Taito.Gioco
         public static string EdificioPronto(TipoEdificio tipo, int isolato) =>
             EdificioFemminile(tipo) ? $"Nell'isolato {isolato} {Articolo(tipo)} è pronta." : $"Nell'isolato {isolato} {Articolo(tipo)} è pronto.";
 
+        /// <summary>T58: pronto ma chiuso, con il motivo ("Nell'isolato 7 la scuola è pronta, ma resta chiusa: la banda non paga.").</summary>
+        public static string EdificioProntoMaChiuso(TipoEdificio tipo, int isolato, MotivoChiuso motivo) =>
+            $"Nell'isolato {isolato} {Articolo(tipo)} è {(EdificioFemminile(tipo) ? "pronta, ma resta chiusa" : "pronto, ma resta chiuso")}: {MotivoChiusoBreve(motivo)}.";
+
         public static string EdificioChiusoPerICrediti(TipoEdificio tipo, int isolato) =>
             $"{Maiuscola(Articolo(tipo))} dell'isolato {isolato} resta chiuso: i crediti non bastano per il mantenimento.";
 

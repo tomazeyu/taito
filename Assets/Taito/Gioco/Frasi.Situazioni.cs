@@ -402,7 +402,7 @@ namespace Taito.Gioco
             }
 
             RisultatoElezioni r = p.Elezioni;
-            if (r == null || p.SettimanaInCorso >= r.Settimana + p.Parametri.SettimaneEdificiAMeta) return "";
+            if (!RisultatoInVista(p, r)) return "";
             string chi = r.Vincitore == IdFazione.Giocatore ? "Hai vinto le elezioni"
                 : r.Vincitore == IdFazione.Rivale ? $"Le elezioni le ha vinte {Rivale(p)}"
                 : "Elezioni alla pari: non vince nessuno";
@@ -414,6 +414,16 @@ namespace Taito.Gioco
 
         private static string Rivale(Partita p) => p.Rivale == TipoRivale.BandaDelMercato ? "la banda" : "il rivale";
 
+        /// <summary>
+        /// T58: il risultato del voto resta sul banner e sulle targhe fino a 2 settimane dopo il voto (prima restava per
+        /// tutto lo sconto sugli edifici, 8 settimane, e copriva la mappa). Solo interfaccia. [inventata per il gioco]
+        /// </summary>
+        public const int SettimaneRisultatoVoto = 2;
+
+        public static bool RisultatoInVista(Partita p, RisultatoElezioni r) =>
+            r != null && p.SettimanaInCorso <= r.Settimana + SettimaneRisultatoVoto
+            && p.SettimanaInCorso < r.Settimana + p.Parametri.SettimaneEdificiAMeta;
+
         /// <summary>Sulla targa dell'isolato: la stima in campagna, il risultato per qualche settimana dopo il voto.</summary>
         public static string VotiDellIsolato(Partita p, int isolato)
         {
@@ -424,7 +434,7 @@ namespace Taito.Gioco
             }
 
             RisultatoElezioni r = p.Elezioni;
-            if (r == null || p.SettimanaInCorso >= r.Settimana + p.Parametri.SettimaneEdificiAMeta) return "";
+            if (!RisultatoInVista(p, r)) return "";
             return $"votato {r.Voti(isolato, IdFazione.Giocatore)}-{r.Voti(isolato, IdFazione.Rivale)}";
         }
 
@@ -501,7 +511,7 @@ namespace Taito.Gioco
             var righe = new List<string>();
             if (p.IncendioPossibile) righe.Add("Fiamme sul tetto: bruciato, chiuso finché non lo ripari.");
             if (p.BlackoutPossibile) righe.Add("Isolato più scuro: senza corrente, tutto chiuso.");
-            if (p.ElezioniPossibili) righe.Add("«voti 5-3 +2?» sulla targa: la stima del voto nell'isolato (tu-rivale, più gli incerti); dopo il voto, «votato 5-3».");
+            if (p.ElezioniPossibili) righe.Add("«voti 5-3 +2?» sulla targa: la stima del voto nell'isolato (tu-rivale, più gli incerti); dopo il voto, per 2 settimane, «votato 5-3».");
             return righe;
         }
     }

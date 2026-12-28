@@ -51,6 +51,11 @@ namespace Taito.Gioco
                 case TipoAzione.OperaPiazza:
                 case TipoAzione.OperaPoliambulatorio:
                 case TipoAzione.OperaMercatoCoperto:
+                // T58: anche le mosse dell'attivista e dell'imprenditore (parlare e aiutare no: bastano gli archi)
+                case TipoAzione.Assemblea:
+                case TipoAzione.FestaDiQuartiere:
+                case TipoAzione.Volantini:
+                case TipoAzione.Assumere:
                     return true;
                 default: // "apre" vale anche per edifici e parchi: e' cosi' che si vede l'attivista rivale
                     return System.Array.IndexOf(MenuDelLotto.DaCostruire, tipo) >= 0 || System.Array.IndexOf(ElencoAzioni.Parchi, tipo) >= 0;

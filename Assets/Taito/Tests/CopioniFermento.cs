@@ -85,6 +85,16 @@ namespace Taito.Simulazione.Tests
                 case Copione.BandaNonCostruisce:
                     BandaFermento(p, bersagli, stile);
                     return true;
+                case Copione.AttivistaOpera:
+                    if (OperaDaParte(p))
+                    {
+                        int daParte = System.Math.Min(p.Fazione(Io).Denaro, p.Parametri.CostoOpera);
+                        p.Fazione(Io).Denaro -= daParte; // il copione non vede i crediti messi da parte
+                        try { AttivistaFermento(p, bersagli, stile, false, conAttivita: false); }
+                        finally { p.Fazione(Io).Denaro += daParte; }
+                    }
+                    else AttivistaFermento(p, bersagli, stile, false, conAttivita: false);
+                    return true;
                 case Copione.BandaCheSiSposta:
                     BandaFermento(p, SiSposta(p, PerCoesione(bersagli, false)), stile);
                     return true;
@@ -96,6 +106,23 @@ namespace Taito.Simulazione.Tests
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// T58: dalla meta' della partita, finche' l'opera non e' fatta: prova a farla; vero se resta da fare (e allora i
+        /// crediti si mettono da parte).
+        /// </summary>
+        private static bool OperaDaParte(Partita p)
+        {
+            if (!p.Parametri.OperaDelQuartiere || p.Fazione(Io).OperaFatta || p.SettimanaInCorso < p.SettimanaDellOpera) return false;
+            foreach (TipoAzione tipo in new[] { TipoAzione.OperaPiazza, TipoAzione.OperaPoliambulatorio, TipoAzione.OperaMercatoCoperto })
+                foreach (Isolato b in p.Quartiere.Isolati.Where(b => b.TenutoDa == Io))
+                {
+                    Azione azione = Azione.Costruisci(Io, tipo, b.Id);
+                    if (p.PuoFare(azione) == MotivoRifiuto.Nessuno && p.Esegui(azione).Fatta) return false;
+                }
+
+            return true;
         }
 
         // ------------------------------------------------------------------ attivista

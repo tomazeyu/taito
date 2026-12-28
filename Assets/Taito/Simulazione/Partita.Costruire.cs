@@ -699,7 +699,7 @@ namespace Taito.Simulazione
             {
                 int costo = Mantenimento(e, settimana);
                 MotivoChiuso motivo;
-                if (bandaRivale) motivo = MotivoChiuso.BandaRivale;
+                if (bandaRivale && !CovoDellaBanda(e, chi)) motivo = MotivoChiuso.BandaRivale;
                 else if (e.ChiusoDaChiTiene) motivo = MotivoChiuso.ChiusoDaChiTiene;
                 else if (e.Incendiato) motivo = MotivoChiuso.Incendiato; // fermento 4
                 else if (e.Sabotato) motivo = MotivoChiuso.Sabotato; // rivale vivo 2.1
@@ -720,6 +720,10 @@ namespace Taito.Simulazione
 
             return pagamenti;
         }
+
+        /// <summary>T58: il covo che la banda rivale si e' costruita, l'unico edificio che paga e apre nei suoi isolati.</summary>
+        internal bool CovoDellaBanda(Edificio e, IdFazione chi) =>
+            Parametri.CovoDellaBandaRivale && e.Base == TipoEdificio.Covo && e.Di == chi;
 
         /// <summary>Gli edifici pronti in isolati di nessuno: restano chiusi (per il bilancio e la mappa).</summary>
         public List<PagamentoEdificio> EdificiDiNessuno(int settimana)

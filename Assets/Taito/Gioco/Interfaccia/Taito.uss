@@ -143,6 +143,8 @@
 .fine-vinta { border-color: rgb(96, 165, 250); }
 
 /* Reazioni sulla mappa e sotto la barra */
+.icona-mossa-rivale { padding: 3px; border-radius: 15px; border-width: 2px; border-color: rgb(249, 115, 22); background-color: rgba(18, 48, 46, 0.9); }
+.icona-mossa-rivale .icona { width: 20px; height: 20px; margin: 0; color: rgb(249, 115, 22); }
 .reazione { align-items: center; padding: 3px 8px; border-radius: 4px; background-color: rgba(18, 48, 46, 0.88); }
 .reazione-frase { font-size: 16px; color: rgb(250, 244, 230); }
 .reazione-numero { font-size: 18px; -unity-font-style: bold; }

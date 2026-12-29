@@ -30,6 +30,8 @@ namespace Taito.Gioco
         [SerializeField] private Material _piattoMateriale;
         [SerializeField] private Material _fantasmaMateriale; // fermento 0.2: l'edificio in trasparenza
         [SerializeField] private Material _legnoMateriale; // paese di legno
+        [SerializeField] private Material _sfocaturaMateriale; // paese di legno: la sfocatura ai bordi
+        private SfocaturaBordi _sfocatura;
 
         private Mappa _mappa;
         private Telecamera _telecamera;
@@ -330,6 +332,8 @@ namespace Taito.Gioco
         private void Mostra()
         {
             _mappa.MaterialeLegno = _legnoMateriale; // paese di legno
+            if (_sfocatura == null && _sfocaturaMateriale != null)
+                _sfocatura = new SfocaturaBordi(_sfocaturaMateriale, () => MappaDiLegno.Accesa && MappaDiLegno.Sfocatura);
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale, _piattoMateriale);
             _mappa.MaterialeFantasma = _fantasmaMateriale;
             if (_telecamera != null)
@@ -585,6 +589,7 @@ namespace Taito.Gioco
         {
             ChiudiRegistro();
             _salvataggio?.Dispose();
+            _sfocatura?.Dispose();
         }
 
         private void ChiudiRegistro()

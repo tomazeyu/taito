@@ -243,7 +243,12 @@ namespace Taito.Gioco
 
             float lunghezza = Nastri.Frazioni(_punti, _frazioni);
             const float partenza = 1f, arrivo = 4.6f;
-            if (_tratteggiato)
+            if (MappaDiLegno.Accesa)
+            {
+                Nastri.Perle(p, _punti, _frazioni, lunghezza, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo, _tratteggiato);
+                Nastri.Perle(p, _punti, _frazioni, lunghezza, 0f, 1f, partenza, arrivo, Colori.TuSeguaci, 0f, _tratteggiato);
+            }
+            else if (_tratteggiato)
             {
                 // Nell'icona le schegge sono piu' corte, perche' se ne vedano almeno tre.
                 Nastri.Schegge(p, _punti, _frazioni, lunghezza * 2f, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo);

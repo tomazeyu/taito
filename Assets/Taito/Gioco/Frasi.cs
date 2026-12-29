@@ -83,6 +83,8 @@ namespace Taito.Gioco
         public const string LegendaSede = "bandierina: la sede, da cui partono le azioni";
         public const string LegendaArcoPieno = "nastro pieno: convince, nel colore di chi agisce";
         public const string LegendaArcoTratteggiato = "nastro a schegge: spaventa";
+        public const string LegendaPerle = "filo di perle: convince, nel colore di chi agisce";
+        public const string LegendaRombi = "filo di rombi: spaventa";
         public const string Animazioni = "Animazioni";
 
         /// <summary>
@@ -720,8 +722,12 @@ namespace Taito.Gioco
                 : "Bordo colorato: segue una parte ma teme l'altra; il bordo è del colore di chi teme.",
             "Metà e metà: segue tutte e due le parti, oppure le teme tutte e due (e allora è anche curva).",
             $"Staccionata intorno all'isolato: la difesa, nel colore di chi l'ha organizzata. Dura questa settimana e le {p.SettimaneDifesa} dopo; nell'ultima è più bassa e con qualche asse mancante.",
-            "Blocco color sabbia: l'isolato non lo tiene nessuno.",
-            "Arco tra due persone: chi influenza chi, nel colore di chi agisce. Nastro pieno, che si allarga verso chi riceve: convince. A schegge appuntite: spaventa. Le onde ai piedi segnano chi lo riceve; poi l'arco si ritira verso di lui.",
+            legno
+                ? "Assi tinte d'azzurro o d'arancio: l'isolato lo tiene quella parte (più scure se lo tiene con la paura). Legno chiaro: non lo tiene nessuno. Assi mancanti e grigie: isolato trascurato; fioriere: curato."
+                : "Blocco color sabbia: l'isolato non lo tiene nessuno.",
+            legno
+                ? "Filo tra due persone: chi influenza chi, nel colore di chi agisce. Perle tonde: convince. Rombi: spaventa. Le onde ai piedi segnano chi lo riceve; poi il filo si ritira verso di lui."
+                : "Arco tra due persone: chi influenza chi, nel colore di chi agisce. Nastro pieno, che si allarga verso chi riceve: convince. A schegge appuntite: spaventa. Le onde ai piedi segnano chi lo riceve; poi l'arco si ritira verso di lui.",
             "Bandierina sull'angolo di un isolato: la sede. Da lì partono gli archi delle azioni dirette (parlare, aiutare, intimidire, favore, difesa); l'assemblea va dai partecipanti al centro dell'isolato.",
             $"Dopo ogni settimana gli archi arrivano uno dopo l'altro: le azioni del rivale tutte, il passaparola al massimo {CalendarioArchi.ContagiPerSettimana}, prima chi ha cambiato parte. Scorrono anche in pausa.",
             "Linee sottili punteggiate da una persona selezionata o sotto il mouse: i suoi conoscenti. Lì arrivano l'aiuto e l'intimidazione ai conoscenti.",

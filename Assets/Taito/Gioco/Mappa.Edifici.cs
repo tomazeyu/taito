@@ -90,9 +90,10 @@ namespace Taito.Gioco
                     int chiave = tipo == TipoEdificio.Clinica ? -e.Id : e.Id;
                     if (!_edifici.TryGetValue((chiave, stato), out GameObject oggetto))
                     {
-                        oggetto = CreaEdificio(isolato.Id, e.Lotto, $"{Frasi.NomeEdificio(tipo)} {stato}",
-                            EdificiSullaMappa.Di(tipo, stato));
+                        List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.Di(tipo, stato);
+                        oggetto = CreaEdificio(isolato.Id, e.Lotto, $"{Frasi.NomeEdificio(tipo)} {stato}", pezzi);
                         _edifici[(chiave, stato)] = oggetto;
+                        RegistraLegno(oggetto, isolato.Id, e.Lotto, $"{tipo} {stato}", LegnoDi(tipo, stato, pezzi)); // paese di legno
                     }
 
                     Attiva(oggetto, true);
@@ -104,8 +105,10 @@ namespace Taito.Gioco
                         // I lavori dell'ampliamento: pali sulla meta' intera, il piccolo intanto funziona.
                         if (!_lavoriClinica.TryGetValue(-1000 - e.Id, out GameObject amplia))
                         {
-                            amplia = CreaEdificio(isolato.Id, e.Lotto, "lavori dell'ampliamento", EdificiSullaMappa.LavoriAmpliamento(tipo));
+                            List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.LavoriAmpliamento(tipo);
+                            amplia = CreaEdificio(isolato.Id, e.Lotto, "lavori dell'ampliamento", pezzi);
                             _lavoriClinica[-1000 - e.Id] = amplia;
+                            RegistraLegno(amplia, isolato.Id, e.Lotto, $"ampliamento {tipo}", _ => EdificiDiLegno.DaiPezzi(pezzi));
                         }
 
                         Attiva(amplia, true);
@@ -115,8 +118,10 @@ namespace Taito.Gioco
                     if (!e.ClinicaInCantiere(settimana)) continue;
                     if (!_lavoriClinica.TryGetValue(e.Id, out GameObject lavori))
                     {
-                        lavori = CreaEdificio(isolato.Id, e.Lotto, "lavori della clinica", EdificiSullaMappa.LavoriClinica());
+                        List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.LavoriClinica();
+                        lavori = CreaEdificio(isolato.Id, e.Lotto, "lavori della clinica", pezzi);
                         _lavoriClinica[e.Id] = lavori;
+                        RegistraLegno(lavori, isolato.Id, e.Lotto, "lavori della clinica", _ => EdificiDiLegno.DaiPezzi(pezzi));
                     }
 
                     Attiva(lavori, true);
@@ -124,6 +129,7 @@ namespace Taito.Gioco
                 }
 
             AggiornaMacerieEAttivita(altezza);
+            AggiornaLegnoEdifici();
         }
 
         /// <summary>Mette un oggetto disegnato al centro del lotto nella sua casella, largo la meta' se e' piccolo.</summary>
@@ -173,6 +179,7 @@ namespace Taito.Gioco
             _edifici.Clear();
             _lavoriClinica.Clear();
             _lampeggianti.Clear();
+            SvuotaLegnoEdifici();
             _lottoDi.Clear();
             SvuotaAttivita();
             _segniLavoro.Clear();

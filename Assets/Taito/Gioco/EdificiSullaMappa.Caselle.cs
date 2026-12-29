@@ -118,10 +118,14 @@ namespace Taito.Gioco
 
         private const int RosaTenda = 0xE07FA6, BiancoTenda = 0xF7EEF2, Muro = 0xEDE3D3, Vetrina = 0xB9D3DA, VetrinaSpenta = 0x4C5157;
         private const int MuroOfficina = 0xB7ADA0, TettoOfficina = 0x5B5752, Lucernario = 0xD8E2E4, Ciminiera = 0x7E7770;
-        private const int Legno = 0x9A7350, Insegna = 0xC45C88, Ferro = 0x55514C, BandieraNessuno = 0xD6D3D1;
+        private const int Legno = 0x9A7350, Insegna = 0xC45C88, Ferro = 0x55514C;
+
+        /// <summary>La bandierina di un'attivita' indipendente.</summary>
+        public const int BandieraNessuno = 0xD6D3D1;
 
         /// <summary>Le misure del corpo di un'attivita': larghezza, davanti, dietro, altezza (piu' grandi a ogni livello).</summary>
-        private static (float Largo, float Davanti, float Dietro, float Alto) CorpoAttivita(Ramo ramo, int livello)
+        /// <summary>Il corpo di un'attivita' su una casella (paese di legno: la pianta dell'edificio di legno).</summary>
+        public static (float Largo, float Davanti, float Dietro, float Alto) CorpoAttivita(Ramo ramo, int livello)
         {
             switch (livello)
             {

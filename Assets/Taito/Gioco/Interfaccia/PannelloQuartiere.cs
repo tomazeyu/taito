@@ -81,8 +81,8 @@ namespace Taito.Gioco
             colonna.Add(staccionata);
 
             Riga(colonna, new IconaSede(), Frasi.LegendaSede, classe);
-            Riga(colonna, new IconaArco(false), Frasi.LegendaArcoPieno, classe);
-            Riga(colonna, new IconaArco(true), Frasi.LegendaArcoTratteggiato, classe);
+            Riga(colonna, new IconaArco(false), MappaDiLegno.Accesa ? Frasi.LegendaPerle : Frasi.LegendaArcoPieno, classe);
+            Riga(colonna, new IconaArco(true), MappaDiLegno.Accesa ? Frasi.LegendaRombi : Frasi.LegendaArcoTratteggiato, classe);
 
             // T35: il parco (prato con il bordo di ghiaia) e il nastro sottile della sua voce.
             VisualElement prato = Blocco("quadratino-legenda", "legenda-parco");

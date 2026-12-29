@@ -143,7 +143,7 @@ namespace Taito.Gioco
             foreach (Staccionata s in _staccionate.Values)
             {
                 float voluta = s.Fase == FaseStaccionata.Alta ? 1f : s.Fase == FaseStaccionata.Ultima ? QuotaUltimaSettimana : 0f;
-                s.Altezza = Mathf.MoveTowards(s.Altezza, voluta, dt / DurataStaccionata);
+                s.Altezza = Animazioni ? Mathf.MoveTowards(s.Altezza, voluta, dt / DurataStaccionata) : voluta; // T23
                 bool rotta = s.Fase == FaseStaccionata.Ultima || (s.Fase == FaseStaccionata.Nessuna && s.Rotta.gameObject.activeSelf);
                 bool visibile = s.Altezza > 0.001f;
                 s.Piena.gameObject.SetActive(visibile && !rotta);

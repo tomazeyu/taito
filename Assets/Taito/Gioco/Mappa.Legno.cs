@@ -38,6 +38,8 @@ namespace Taito.Gioco
             public PersonaFatta Fatta;
             public bool HaChiave;
             public float Giro = -1f; // < 0: fermo
+            public float Attesa; // il giro aspetta (l'uomo in cappotto deve ancora arrivare)
+            public IdFazione? Piega; // a chi si piega: chi comincia a piegarsi riceve l'uomo in cappotto
 
             public MeshFilter FiltroSimbolo;
             public MeshRenderer Simbolo;
@@ -129,10 +131,20 @@ namespace Taito.Gioco
             if (!_legnoAcceso || _partita == null) return;
 
             bool gira = durata > 0f && Animazioni; // T23: spente, cambia subito
+            var piegati = new Dictionary<(int, IdFazione), List<Pedina>>();
             foreach (Pedina pedina in _pedine)
             {
                 if (!_legnoDi.TryGetValue(pedina.Abitante.Id, out Legno legno)) continue;
+                Posizione posizione = _partita.PosizioneVista(pedina.Abitante);
+                IdFazione? piega = posizione.SiPiega(IdFazione.Rivale) ? IdFazione.Rivale : posizione.SiPiega(IdFazione.Giocatore) ? IdFazione.Giocatore : (IdFazione?)null;
+                if (gira && legno.HaChiave && piega.HasValue && piega != legno.Piega)
+                {
+                    var k = (pedina.Abitante.Isolato, piega.Value);
+                    if (!piegati.TryGetValue(k, out List<Pedina> l)) piegati[k] = l = new List<Pedina>();
+                    l.Add(pedina);
+                }
 
+                legno.Piega = piega;
                 bool grigia = Vista == Vista.Paura && !DatiViste.PerPaura(_partita, pedina.Abitante);
                 ChiavePersona chiave = PersonaDiLegno.Chiave(_partita, pedina.Abitante, grigia);
                 if (!legno.HaChiave || !gira) MettiForma(legno, chiave);
@@ -151,6 +163,9 @@ namespace Taito.Gioco
                     legno.FiltroSimbolo.sharedMesh = FormaSimbolo(segno);
                 }
             }
+
+            foreach (KeyValuePair<(int Isolato, IdFazione Fazione), List<Pedina>> p in piegati) MandaCappotto(p.Key.Isolato, p.Key.Fazione, p.Value);
+            MuoviFeste();
         }
 
         private void MettiForma(Legno legno, ChiavePersona chiave)
@@ -218,12 +233,20 @@ namespace Taito.Gioco
             Quaternion verso = camera != null ? Quaternion.Inverse(transform.rotation) * camera.transform.rotation : Quaternion.identity;
             var guarda = Quaternion.Euler(0f, verso.eulerAngles.y, 0f);
             float scala = ScalaDeiSimboli(camera);
+            MettiLegnoEdifici(camera);
+            MettiTavola(dt);
+            _oraLegno += dt;
+            MuoviCappotti(dt, guarda);
+            MuoviVoli(dt);
             foreach (Pedina pedina in _pedine)
             {
                 if (!_legnoDi.TryGetValue(pedina.Abitante.Id, out Legno legno)) continue;
                 pedina.Radice.localRotation = guarda;
-                if (legno.Giro >= 0f)
+                float su = Sollevata(pedina.Abitante.Id);
+                if (legno.Attesa > 0f) legno.Attesa -= dt;
+                else if (legno.Giro >= 0f)
                 {
+                    su += Mathf.Sin(Mathf.Clamp01(legno.Giro / DurataGiro) * Mathf.PI) * 0.12f;
                     float prima = legno.Giro;
                     legno.Giro += dt;
                     if (prima < DurataGiro / 2f && legno.Giro >= DurataGiro / 2f) MettiForma(legno, legno.Prossima);
@@ -235,12 +258,13 @@ namespace Taito.Gioco
                     else legno.Perno.localRotation = Quaternion.Euler(0f, 360f * Mathf.SmoothStep(0f, 1f, legno.Giro / DurataGiro), 0f);
                 }
 
+                legno.Perno.localPosition = Vector3.up * su;
                 bool visibile = legno.SimboloVisibile && !SimboloNascosto(pedina.Abitante.Id);
                 if (legno.Simbolo.gameObject.activeSelf != visibile) legno.Simbolo.gameObject.SetActive(visibile);
                 if (!visibile) continue;
                 Transform t = legno.Simbolo.transform;
                 float alto = legno.Fatta.Cima + SopraLaCima + LatoSimbolo * (legno.Segno.Grande ? SimboloPersona.ScalaGrande : 1f) * scala / 2f;
-                t.localPosition = pedina.Radice.localPosition + Vector3.up * alto;
+                t.localPosition = pedina.Radice.localPosition + Vector3.up * (alto + su);
                 t.localRotation = verso;
                 t.localScale = Vector3.one * scala;
             }

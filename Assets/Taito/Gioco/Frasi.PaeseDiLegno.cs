@@ -9,6 +9,9 @@ namespace Taito.Gioco
         public static string VoceMappaDiLegno(bool accesa) =>
             accesa ? "Mappa di legno: accesa" : "Mappa di legno: spenta (l'aspetto di prima)";
 
+        public static string VoceSfocatura(bool accesa) =>
+            accesa ? "Sfocatura in alto e in basso: accesa" : "Sfocatura in alto e in basso: spenta";
+
         /// <summary>Le persone di legno della legenda, nello stesso ordine di <see cref="AspettoPersona.Legenda"/>.</summary>
         public static readonly string[] LegendaLegno =
         {

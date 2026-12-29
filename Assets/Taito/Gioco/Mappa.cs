@@ -165,6 +165,7 @@ namespace Taito.Gioco
                 marciapiede.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaMarciapiede / 2f);
                 marciapiede.transform.localScale = new Vector3(LatoBlocco, AltezzaMarciapiede, LatoBlocco);
                 Colora(marciapiede, Colori.Marciapiede);
+                _marciapiedi.Add(marciapiede);
 
                 Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform, true);
                 _sottoIlClic[r.GetComponent<Collider>()] = (false, isolato.Id);
@@ -353,6 +354,7 @@ namespace Taito.Gioco
             if (_partita == null) return;
 
             _previsioneSoldi = null;
+            _giraOra = durata > 0f && Animazioni; // paese di legno: i movimenti partono solo cosi'
             for (int i = 0; i < _blocchi.Count; i++)
                 _blocchi[i].Verso(ColoreConBuio(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
@@ -370,6 +372,7 @@ namespace Taito.Gioco
             AggiornaSituazioni();
             AggiornaMosseDelRivale(); // rivale vivo 7
             AggiornaLegno(durata); // paese di legno
+            AggiornaTavola(durata);
             NascondiSegniDiPrima();
         }
 
@@ -573,6 +576,8 @@ namespace Taito.Gioco
             for (int i = transform.childCount - 1; i >= 0; i--)
                 Togli(transform.GetChild(i).gameObject);
             _blocchi.Clear();
+            SvuotaTavola(); // paese di legno
+            SvuotaMovimenti();
             _pedine.Clear();
             _pedinaDi.Clear();
             _sottoIlClic.Clear();
@@ -647,6 +652,8 @@ namespace Taito.Gioco
                 if (_isolatiValidi != null && !_isolatiValidi.Contains(i)) colore = Scurito(colore);
                 Colora(_blocchi[i].Renderer, colore);
             }
+
+            ColoraTavola(); // paese di legno
 
             foreach (Pedina pedina in _pedine)
             {

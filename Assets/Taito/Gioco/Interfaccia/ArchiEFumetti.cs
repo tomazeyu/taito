@@ -767,7 +767,7 @@ namespace Taito.Gioco
                     if (t.Punti.Count < 2) continue;
                     Forma(p, t, t.Punti, Trasparente(Nastri.BordoScuro, t.Alfa), Nastri.Bordo);
                     Forma(p, t, t.Punti, Trasparente(t.Colore, t.Alfa), 0f);
-                    if (!t.Schegge && !t.Leggero) Nastri.Filo(p, t.Punti, t.Frazioni, t.Da, t.A, Nastri.FiloChiaro, t.Partenza < Nastri.LargaPartenza ? 0.6f : 1f);
+                    if (!t.Schegge && !t.Leggero && !MappaDiLegno.Accesa) Nastri.Filo(p, t.Punti, t.Frazioni, t.Da, t.A, Nastri.FiloChiaro, t.Partenza < Nastri.LargaPartenza ? 0.6f : 1f);
                 }
 
                 for (int i = 0; i < _usate; i++)
@@ -785,7 +785,12 @@ namespace Taito.Gioco
 
             private static void Forma(Painter2D p, Tratto t, List<Vector2> punti, Color colore, float allarga)
             {
-                if (t.Schegge)
+                if (MappaDiLegno.Accesa)
+                {
+                    // Paese di legno: perle al posto del nastro, rombi al posto delle schegge.
+                    Nastri.Perle(p, punti, t.Frazioni, t.Lunghezza, t.Da, t.A, t.Partenza, t.Arrivo, colore, allarga, t.Schegge);
+                }
+                else if (t.Schegge)
                 {
                     // Le schegge dell'ombra seguono quelle dell'arco: stessa lunghezza.
                     Nastri.Schegge(p, punti, t.Frazioni, t.Lunghezza, t.Da, t.A, t.Partenza, t.Arrivo, colore, allarga);

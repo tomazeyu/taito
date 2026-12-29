@@ -361,6 +361,7 @@ namespace Taito.Simulazione
                 && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
             double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1) * FattoreParlare(abitante); // 3a
             sostegno *= QuotaParlareRipetuto(ultima); // T61, variante spenta
+            sostegno *= QuotaParlareDellaPartenza(abitante, chi); // T63: dalla strada, con i prudenti
             Convince(abitante, chi, sostegno, Causa.Parlare);
         }
 
@@ -383,10 +384,10 @@ namespace Taito.Simulazione
             chi == IdFazione.Rivale && Rivale == TipoRivale.AttivistaRivale && isolato.TenutoDa == IdFazione.Giocatore
             && !(Parametri.EventiPiuFitti && _settimanaUltimoEvento == SettimanaInCorso); // fermento 4: un evento a settimana
 
-        private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1) // T62: QuotaRiunioniDelQuartiere
+        private void FaiAssemblea(Isolato isolato, IdFazione chi, EsitoAzione esito, double quota = 1) // T62 e T63: quartiere e partenza
         {
             List<Abitante> partecipanti = Partecipanti(isolato, chi);
-            double sostegno = quota * QuotaCampagna * QuotaRiunioniDelQuartiere * Math.Min(Parametri.SostegnoAssembleaMassimo, // fermento 4: elezioni
+            double sostegno = quota * QuotaCampagna * QuotaRiunioniDelQuartiere * QuotaAssembleaDellaPartenza(chi) * Math.Min(Parametri.SostegnoAssembleaMassimo, // fermento 4: elezioni
                 Parametri.SostegnoAssemblea + partecipanti.Count / Parametri.PartecipantiPerPunto);
 
             var ids = new List<int>();

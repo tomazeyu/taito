@@ -61,14 +61,16 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Mette in campo le due fazioni (§4.2, §4.3).</summary>
-        internal static Fazione[] Schiera(Quartiere quartiere, TipoRivale rivale, ParametriSimulazione p, IRng rng)
+        /// <remarks>T63: la partenza cambia i tuoi seguaci e i crediti; le estrazioni sono le stesse.</remarks>
+        internal static Fazione[] Schiera(Quartiere quartiere, TipoRivale rivale, ParametriSimulazione p, IRng rng,
+            TipoPartenza partenza = TipoPartenza.Attivista)
         {
             var giocatore = new Fazione(IdFazione.Giocatore, IsolatoDiCasa)
             {
                 Tempo = p.TempoSettimanale,
-                Denaro = p.DenaroInizialeAttivista
+                Denaro = Partita.DenaroDiPartenza(p, partenza)
             };
-            PartenzaAttivista(quartiere.Isolati[IsolatoDiCasa], giocatore.Id, p.SeguaciInizialiGiocatore, p, rng);
+            PartenzaAttivista(quartiere.Isolati[IsolatoDiCasa], giocatore.Id, Partita.SeguaciDiPartenza(p, partenza), p, rng);
 
             bool banda = rivale == TipoRivale.BandaDelMercato;
             var avversario = new Fazione(IdFazione.Rivale, IsolatoDelRivale)

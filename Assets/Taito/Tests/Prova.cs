@@ -39,7 +39,8 @@ namespace Taito.Simulazione.Tests
         internal static readonly string[] NovitaDeiQuartieri =
         {
             nameof(ParametriSimulazione.Affidare), // T61
-            nameof(ParametriSimulazione.RegoleDeiQuartieri) // T62
+            nameof(ParametriSimulazione.RegoleDeiQuartieri), // T62
+            nameof(ParametriSimulazione.RegoleDellePartenze) // T63
         };
 
         /// <summary>I parametri dati (o quelli di difetto) con le regole di T60 e seguenti spente.</summary>

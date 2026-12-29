@@ -498,7 +498,7 @@ namespace Taito.Simulazione.Tests
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<PianoDelRivale>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
-                + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,<TipoDiQuartiere>k__BackingField,"
+                + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,<TipoDiPartenza>k__BackingField,<TipoDiQuartiere>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiIncarichi,_fattiLavori,_fattiSituazioni,_fazioni,"
                 + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_meritoDoppioFinoA,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"

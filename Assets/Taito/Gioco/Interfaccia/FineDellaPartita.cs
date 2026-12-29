@@ -21,6 +21,7 @@ namespace Taito.Gioco
             finestra.EnableInClassList("fine-con-storia", avvio.Storia != null);
             finestra.Add(Testo(vinta ? "Hai vinto" : "Hai perso", "titolo-grande"));
             finestra.Add(Testo(Frasi.Esito(p), "testo-evento"));
+            finestra.Add(Testo(Frasi.ChiEri(p), "piccolo")); // T63
             finestra.Add(Testo(Frasi.ComeEFinita(p), "piccolo"));
             finestra.Add(Testo(Frasi.Bilancio(p), "piccolo"));
             // Rivale vivo 6: dove sono andati i crediti, tuoi e suoi.

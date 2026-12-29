@@ -1205,6 +1205,27 @@ namespace Taito.Simulazione
         public double QuotaMeritoCrisi { get; init; } = 2;
         public int SettimaneMeritoCrisi { get; init; } = 8;
 
+        // --- Quartieri diversi, parte 3 (T63): chi sei. Valori di prova. [inventata per il gioco] ---
+        // I valori di partenza seguono la partenza scelta (attivista: come prima); l'interruttore accende le regole di ognuna.
+
+        /// <summary>T63: le regole delle partenze (assemblee del negoziante, Parlare di chi viene dalla strada).</summary>
+        public bool RegoleDellePartenze { get; init; } = true;
+
+        public int SeguaciNegoziante { get; init; } = 1;
+        public int DenaroNegoziante { get; init; } = 140;
+        /// <summary>T63: per le prime settimane le assemblee del negoziante rendono 1/4 in meno.</summary>
+        public int SettimaneAssembleaNegoziante { get; init; } = 12;
+        public double QuotaAssembleaNegoziante { get; init; } = 0.75;
+
+        public int SeguaciDallaStrada { get; init; } = 2;
+        public int DenaroDallaStrada { get; init; } = 60;
+        /// <summary>T63: uomini non assegnati, pagati come gli altri.</summary>
+        public int UominiDallaStrada { get; init; } = 2;
+        public int SospettoDallaStrada { get; init; } = 15;
+        /// <summary>T63: chi viene dalla strada, parlando con chi ha almeno questa prudenza, convince 1/4 in meno.</summary>
+        public int PrudenzaPrudenti { get; init; } = 60;
+        public double QuotaParlarePrudenti { get; init; } = 0.75;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

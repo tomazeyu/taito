@@ -578,6 +578,7 @@ namespace Taito.Gioco
         {
             List<string> basi = GuidaBasiDiPrima(p);
             basi.AddRange(GuidaQuartieri(p)); // T62
+            basi.AddRange(GuidaPartenze(p)); // T63
             basi.AddRange(GuidaQualita(p));
             basi.AddRange(GuidaCostruireBasi(p));
             basi.AddRange(GuidaSeguire); // fermento 6

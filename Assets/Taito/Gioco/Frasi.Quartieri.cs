@@ -73,6 +73,58 @@ namespace Taito.Gioco
         public static string RigaQuartiere(Partita p) =>
             $"Quartiere {NomeQuartiere(p.TipoDiQuartiere).ToLowerInvariant()}. {RegolaQuartiere(p.TipoDiQuartiere, p.Parametri)}";
 
+        // ---------------------------------------------------------------- T63: chi sei
+
+        public static string NomePartenza(TipoPartenza tipo)
+        {
+            switch (tipo)
+            {
+                case TipoPartenza.Negoziante: return "Negoziante";
+                case TipoPartenza.DallaStrada: return "Dalla strada";
+                case TipoPartenza.ACaso: return "A caso";
+                default: return "Attivista";
+            }
+        }
+
+        /// <summary>"un negoziante", per la finestra finale.</summary>
+        public static string UnaPartenza(TipoPartenza tipo) =>
+            tipo == TipoPartenza.Negoziante ? "un negoziante" : tipo == TipoPartenza.DallaStrada ? "uno che viene dalla strada" : "un attivista";
+
+        /// <summary>Con che cosa parti e la regola della partenza, in una riga.</summary>
+        public static string RegolaPartenza(TipoPartenza tipo, ParametriSimulazione p)
+        {
+            bool regole = p.RegoleDellePartenze;
+            switch (tipo)
+            {
+                case TipoPartenza.Negoziante:
+                    return $"{Seguaci(p.SeguaciNegoziante)}, {Crediti(p.DenaroNegoziante)} e una bancarella nel tuo isolato."
+                           + (regole ? $" Per le prime {p.SettimaneAssembleaNegoziante} settimane le assemblee rendono {QuotaDetta(p.QuotaAssembleaNegoziante)}." : "");
+                case TipoPartenza.DallaStrada:
+                    return $"{Seguaci(p.SeguaciDallaStrada)}, {Crediti(p.DenaroDallaStrada)}, {p.UominiDallaStrada} uomini da mettere (stipendio {p.StipendioUomo} a testa) e sospetto {p.SospettoDallaStrada}."
+                           + (regole ? $" Parlare con chi ha prudenza almeno {p.PrudenzaPrudenti} rende {QuotaDetta(p.QuotaParlarePrudenti)}." : "");
+                case TipoPartenza.ACaso: return "Lo decide il seme: una delle tre.";
+                default: return $"{Seguaci(p.SeguaciInizialiGiocatore)} e {Crediti(p.DenaroInizialeAttivista)}: come sempre.";
+            }
+        }
+
+        private static string Seguaci(int n) => n == 1 ? "1 seguace" : $"{n} seguaci";
+
+        /// <summary>Nel pannello "Il quartiere": "Sei un negoziante. ..."</summary>
+        public static string RigaPartenza(Partita p) =>
+            $"Sei {UnaPartenza(p.TipoDiPartenza)}. {RegolaPartenza(p.TipoDiPartenza, p.Parametri)}";
+
+        /// <summary>Nella finestra finale: "Eri un negoziante, in un quartiere povero."</summary>
+        public static string ChiEri(Partita p) => $"Eri {UnaPartenza(p.TipoDiPartenza)}, in {UnQuartiere(p.TipoDiQuartiere)}.";
+
+        /// <summary>Nella guida, "Le basi".</summary>
+        public static List<string> GuidaPartenze(ParametriSimulazione p)
+        {
+            var righe = new List<string> { "Chi sei si sceglie nel menu, accanto al quartiere:" };
+            foreach (TipoPartenza tipo in new[] { TipoPartenza.Attivista, TipoPartenza.Negoziante, TipoPartenza.DallaStrada })
+                righe.Add($"{NomePartenza(tipo)}: {RegolaPartenza(tipo, p)}");
+            return righe;
+        }
+
         /// <summary>Nella guida, "Le basi".</summary>
         public static List<string> GuidaQuartieri(ParametriSimulazione p)
         {

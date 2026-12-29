@@ -198,6 +198,7 @@ namespace Taito.Simulazione
             Parametri = o.Parametri;
             Rivale = o.Rivale;
             TipoDiQuartiere = o.TipoDiQuartiere; // T62
+            TipoDiPartenza = o.TipoDiPartenza; // T63
             _rng = dado;
 
             var abitanti = new Abitante[o.Quartiere.Abitanti.Count];

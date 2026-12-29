@@ -190,6 +190,7 @@ namespace Taito.Gioco
         public int Durata { get; set; } = 52;
         public int TempoRivale { get; set; } = 10;
         public TipoQuartiere Quartiere { get; set; } = TipoQuartiere.Misto; // T62
+        public TipoPartenza Partenza { get; set; } = TipoPartenza.Attivista; // T63
         public int Seme { get; set; }
 
         /// <summary>Fermento 6e: effetti e sottofondo, generati dal codice.</summary>
@@ -207,7 +208,7 @@ namespace Taito.Gioco
         public void Inizia()
         {
             // "A caso" lo risolve il nucleo con il seme: lo stesso seme da' sempre lo stesso rivale.
-            Partita p = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale, Quartiere)) { IncertiNascosti = IncertiNascosti };
+            Partita p = new Partita(new ImpostazioniPartita(Seme, Rivale, Durata, TempoRivale, Quartiere, Partenza)) { IncertiNascosti = IncertiNascosti };
             Osserva(p);
             _salvataggio = Salvataggio.Nuovo(CartellaSalvataggio, p, p.IncertiNascosti, Application.version, Debug.LogWarning);
             Mostra();
@@ -230,6 +231,7 @@ namespace Taito.Gioco
             Durata = letto.Impostazioni.Durata;
             TempoRivale = letto.Impostazioni.TempoRivale;
             Quartiere = letto.Impostazioni.Quartiere; // T62
+            Partenza = letto.Impostazioni.Partenza; // T63
             Osserva(p);
             foreach (Mossa m in letto.Mosse)
             {

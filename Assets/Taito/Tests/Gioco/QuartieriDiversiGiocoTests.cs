@@ -227,6 +227,79 @@ namespace Taito.Gioco.Tests
             Assert.That(rigiocata.TipoDiQuartiere, Is.EqualTo(p.TipoDiQuartiere));
         }
 
+        // ------------------------------------------------------------------ T63: chi sei
+
+        [Test]
+        public void T63_SalvataggioConQuartiereEPartenzaDiversi_SiRiprendeUguale()
+        {
+            foreach ((TipoQuartiere q, TipoPartenza s) in new[] { (TipoQuartiere.InCrisi, TipoPartenza.Negoziante), (TipoQuartiere.Diviso, TipoPartenza.DallaStrada), (TipoQuartiere.ACaso, TipoPartenza.ACaso) })
+            {
+                var testo = new System.IO.StringWriter { NewLine = "\n" };
+                var p = new Partita(new ImpostazioniPartita(21, TipoRivale.BandaDelMercato, 52, 10, q, s));
+                Salvataggio salva = Salvataggio.Su(testo, p, true, "test");
+                for (int settimana = 0; settimana < 3; settimana++)
+                {
+                    foreach (Abitante a in p.Quartiere.Isolati[0].Abitanti.Take(3))
+                    {
+                        var azione = Azione.Parlare(Tu, a.Id);
+                        salva.Azione(azione, p.Esegui(azione).Fatta);
+                    }
+
+                    while (p.EventoInAttesa is Evento e) salva.Scelta(e.Scelte[0], p.Scegli(e.Scelte[0]).Fatta);
+                    p.AvanzaScatto();
+                    salva.Scatto();
+                }
+
+                SalvataggioLetto letto = Salvataggio.Leggi(testo.ToString().Split('\n').Where(r => r.Length > 0).ToList());
+                Assert.IsNull(letto.Errore, letto.Errore);
+                Assert.That((letto.Impostazioni.Quartiere, letto.Impostazioni.Partenza), Is.EqualTo((q, s)));
+                Partita ripresa = Salvataggio.Crea(letto);
+                foreach (Mossa m in letto.Mosse) Assert.That(Salvataggio.Rigioca(ripresa, m, out _), Is.True, m.ToString());
+                Assert.That((ripresa.TipoDiQuartiere, ripresa.TipoDiPartenza), Is.EqualTo((p.TipoDiQuartiere, p.TipoDiPartenza)));
+                Assert.That(RegistroPartita.Stato(ripresa).ToString(), Is.EqualTo(RegistroPartita.Stato(p).ToString()), $"{q} {s}");
+                Assert.That(ripresa.Fazione(Tu).Denaro, Is.EqualTo(p.Fazione(Tu).Denaro));
+            }
+
+            var senza = new Dictionary<string, object>();
+            Assert.That(Salvataggio.PartenzaDelFile(senza), Is.EqualTo(TipoPartenza.Attivista));
+        }
+
+        [Test]
+        public void T63_RegistroFrasiEObiettivi()
+        {
+            var scrittore = new System.IO.StringWriter { NewLine = "\n" };
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52, 10, TipoQuartiere.Povero, TipoPartenza.Negoziante));
+            new RegistroPartita(scrittore).Inizio(p, Nomi.Assegna(4, p.Quartiere.Abitanti.Count), "test", new System.DateTime(2026, 12, 29), 0, 1);
+            StringAssert.Contains("\"partenza\":\"Negoziante\"", scrittore.ToString());
+            StringAssert.Contains("\"partenzaInCampo\":\"Negoziante\"", scrittore.ToString());
+            Assert.That(RigiocaPartita.Da(scrittore.ToString().Split('\n').Where(r => r.Length > 0)).Partita.TipoDiPartenza, Is.EqualTo(TipoPartenza.Negoziante));
+
+            Assert.That(Frasi.ChiEri(p), Is.EqualTo("Eri un negoziante, in un quartiere povero."));
+            StringAssert.StartsWith("Sei un negoziante. 1 seguace, 140 crediti", Frasi.RigaPartenza(p));
+            StringAssert.Contains("prudenza almeno 60", Frasi.RegolaPartenza(TipoPartenza.DallaStrada, p.Parametri));
+            Assert.That(Frasi.GuidaBasi(p.Parametri), Has.Some.StartsWith("Dalla strada:"));
+
+            var obiettivi = new ObiettiviGuidati();
+            var contesto = new ContestoObiettivi();
+            obiettivi.Aggiorna(p, contesto);
+            Assert.That(obiettivi.Attuale.Testo, Is.EqualTo("Guarda il bilancio della tua bancarella."));
+            contesto.BilancioAperto = true;
+            obiettivi.Aggiorna(p, contesto);
+            Assert.That(obiettivi.Attuale.Id, Is.EqualTo(IdObiettivo.Parlare));
+
+            var strada = new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale, 52, 10, TipoQuartiere.Misto, TipoPartenza.DallaStrada));
+            var suoi = new ObiettiviGuidati();
+            suoi.Aggiorna(strada, new ContestoObiettivi());
+            Assert.That(suoi.Attuale.Testo, Is.EqualTo("Metti un uomo a presidio nell'isolato 0."));
+            Assert.That(strada.Esegui(Azione.Presidiare(Tu, Azione.NonAssegnati, 0, 1)).Fatta);
+            suoi.Aggiorna(strada, new ContestoObiettivi());
+            Assert.That(suoi.Attuale.Id, Is.EqualTo(IdObiettivo.Parlare));
+
+            var attivista = new ObiettiviGuidati();
+            attivista.Aggiorna(new Partita(new ImpostazioniPartita(4, TipoRivale.AttivistaRivale)), new ContestoObiettivi());
+            Assert.That(attivista.Attuale.Id, Is.EqualTo(IdObiettivo.Parlare));
+        }
+
         [Test]
         public void T62_AspettoConLeSoglieDelQuartiere()
         {

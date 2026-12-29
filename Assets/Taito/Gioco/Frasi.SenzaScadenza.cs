@@ -32,11 +32,12 @@ namespace Taito.Gioco
         public static string PremioTraguardo(int isolati, ParametriSimulazione p) =>
             isolati == Partita.IsolatiDeiTraguardi[0] ? $"+{Crediti(p.CreditiTraguardo)}"
             : isolati == Partita.IsolatiDeiTraguardi[1] ? $"sospetto -{Numero(p.SospettoTraguardo)}"
-            : $"chi abita nei tuoi isolati: sostegno +{Numero(p.SostegnoTraguardo)}, rancore -{Numero(p.RancoreTraguardo)}";
+            : $"sostegno +{Numero(p.SostegnoTraguardo)} e rancore -{Numero(p.RancoreTraguardo)} a chi abita nei tuoi isolati";
 
         /// <summary>Sotto le tue caselle: il prossimo traguardo, o che il resto del quartiere si unisce; vuota se non c'e' niente da dire.</summary>
         public static string RigaTraguardo(Partita p)
         {
+            if (p.GliIsolatiSiUniscono && p.IsolatiTenuti(IdFazione.Giocatore) == p.Quartiere.Isolati.Count) return "";
             if (p.GliIsolatiSiUniscono) return "Il rivale non c'è più: gli isolati rimasti si uniscono a te, uno a settimana.";
             return p.ProssimoTraguardo is int n ? $"Traguardo a {n} isolati: {PremioTraguardo(n, p.Parametri)}." : "";
         }

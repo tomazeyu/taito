@@ -38,6 +38,7 @@ namespace Taito.Simulazione
             ambiente += AmbienteIlluminato(isolato); // fermento 2b
             ambiente += EffettoOpera(isolato, TipoEdificio.Piazza); // rivale vivo 6
             ambiente -= AmbienteAlBuio(isolato); // fermento 4
+            ambiente -= isolato.CaselleConPalazzo * Parametri.AmbientePalazzo; // T64
             return Entro100(ambiente);
         }
 
@@ -84,7 +85,8 @@ namespace Taito.Simulazione
         {
             var meriti = new double?[Quartiere.Isolati.Count];
             if (!Parametri.QualitaEMerito) return meriti;
-            foreach (Isolato isolato in Quartiere.Isolati) meriti[isolato.Id] = isolato.Merito;
+            foreach (Isolato isolato in Quartiere.Isolati)
+                meriti[isolato.Id] = isolato.Merito is double m ? MeritoCheConta(isolato, m) : (double?)null; // T62: in crisi doppio
             return meriti;
         }
 

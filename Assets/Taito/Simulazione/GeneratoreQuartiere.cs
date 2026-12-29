@@ -10,17 +10,21 @@ namespace Taito.Simulazione
         internal const int IsolatoDiCasa = 0;
         internal const int IsolatoDelRivale = Rete.NumeroIsolati - 1;
 
-        /// <summary>La mappa dipende solo dal seme, non dal tipo di rivale.</summary>
-        internal static Quartiere Genera(ParametriSimulazione p, IRng rng)
+        /// <summary>
+        /// La mappa dipende solo dal seme, non dal tipo di rivale. T62: il tipo di quartiere cambia solo gli estremi di
+        /// coesione e ricchezza, con le stesse estrazioni.
+        /// </summary>
+        internal static Quartiere Genera(ParametriSimulazione p, IRng rng, TipoQuartiere tipo = TipoQuartiere.Misto)
         {
+            (int coesioneMin, int coesioneMax, int ricchezzaMin, int ricchezzaMax) = Partita.Estremi(p, tipo);
             var isolati = new Isolato[Rete.NumeroIsolati];
             var abitanti = new List<Abitante>();
             var isolatoDi = new List<int>();
 
             for (int b = 0; b < isolati.Length; b++)
             {
-                int coesione = TraEstremi(p.CoesioneMinima, p.CoesioneMassima, rng);
-                int ricchezza = TraEstremi(p.RicchezzaMinima, p.RicchezzaMassima, rng);
+                int coesione = TraEstremi(coesioneMin, coesioneMax, rng);
+                int ricchezza = TraEstremi(ricchezzaMin, ricchezzaMax, rng);
                 var residenti = new Abitante[TraEstremi(p.AbitantiMinimi, p.AbitantiMassimi, rng)];
                 for (int i = 0; i < residenti.Length; i++)
                 {
@@ -57,14 +61,16 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Mette in campo le due fazioni (§4.2, §4.3).</summary>
-        internal static Fazione[] Schiera(Quartiere quartiere, TipoRivale rivale, ParametriSimulazione p, IRng rng)
+        /// <remarks>T63: la partenza cambia i tuoi seguaci e i crediti; le estrazioni sono le stesse.</remarks>
+        internal static Fazione[] Schiera(Quartiere quartiere, TipoRivale rivale, ParametriSimulazione p, IRng rng,
+            TipoPartenza partenza = TipoPartenza.Attivista)
         {
             var giocatore = new Fazione(IdFazione.Giocatore, IsolatoDiCasa)
             {
                 Tempo = p.TempoSettimanale,
-                Denaro = p.DenaroInizialeAttivista
+                Denaro = Partita.DenaroDiPartenza(p, partenza)
             };
-            PartenzaAttivista(quartiere.Isolati[IsolatoDiCasa], giocatore.Id, p.SeguaciInizialiGiocatore, p, rng);
+            PartenzaAttivista(quartiere.Isolati[IsolatoDiCasa], giocatore.Id, Partita.SeguaciDiPartenza(p, partenza), p, rng);
 
             bool banda = rivale == TipoRivale.BandaDelMercato;
             var avversario = new Fazione(IdFazione.Rivale, IsolatoDelRivale)

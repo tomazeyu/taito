@@ -16,7 +16,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.Presidiare:
                     if (!m.Isolato.HasValue) return $"{m.Settimana} · {Uomini(m.Quanti)} ritirati";
-                    cosa = m.Da.HasValue
+                    cosa = m.Da.HasValue && m.Da.Value != Azione.NonAssegnati // T60: gli uomini nuovi non vengono "dal -1"
                         ? $"{Uomini(m.Quanti)} dal {m.Da.Value} al {m.Isolato.Value}"
                         : $"{(m.Quanti == 1 ? "1 uomo nuovo" : $"{m.Quanti} uomini nuovi")} nel {m.Isolato.Value}";
                     return $"{m.Settimana} · {cosa}";

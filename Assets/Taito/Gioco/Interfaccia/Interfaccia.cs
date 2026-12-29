@@ -119,7 +119,8 @@ namespace Taito.Gioco
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
             _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
-            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento, PrendiMossa, () => _avvio.NomiAbitanti); // rivale vivo 4; T59
+            _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento, PrendiMossa, () => _avvio.NomiAbitanti, // rivale vivo 4; T59
+                m => _avvio.ClicSuPannello(ClicNeiPannelli.CosaPossoFare, m.Riga, m.Tipo, m.Isolato)); // T60
             _cronaca = new PannelloCronaca(sinistra, SelezionaIsolato);
             _conto = new AvvisoDelConto(radice.Q("riga-mano-contenitore"), SelezionaIsolato);
             _elezioni = new AvvisoElezioni(radice.Q("riga-mano-contenitore"));
@@ -142,7 +143,14 @@ namespace Taito.Gioco
             _bilancio = new PannelloBilancio(sinistra, SelezionaIsolato);
             _barra.ApriBilancio = ApriBilancio;
             // Fermento 6: avvisi sopra il bilancio, obiettivo sulla mappa, grafici sopra tutto.
-            _avvisi = new PannelloAvvisi(sinistra, SelezionaIsolato, () => { if (!_bilancio.Aperto) ApriBilancio(); });
+            _avvisi = new PannelloAvvisi(sinistra, SelezionaIsolato, () => { if (!_bilancio.Aperto) ApriBilancio(); },
+                a =>
+                {
+                    _avvio.ClicSuPannello(ClicNeiPannelli.DaGuardare, a.Testo, null, a.Isolato >= 0 ? a.Isolato : (int?)null); // T60
+                    // T64: il poliziotto da denunciare mette in mano l'azione, sul posto di polizia.
+                    if (a.Tipo == TipoAvviso.PoliziottoDaDenunciare && _selezione.Mano.Tipo != TipoAzione.DenunciareIlPoliziotto)
+                        _selezione.Usa(TipoAzione.DenunciareIlPoliziotto);
+                });
             _obiettivo = new RiquadroObiettivo(radice.Q("centro"));
             _grafici = new PannelloGrafici(sopra, _avvio);
             // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.

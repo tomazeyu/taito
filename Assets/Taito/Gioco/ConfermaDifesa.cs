@@ -21,7 +21,8 @@ namespace Taito.Gioco
             }
 
             Anteprima a = p.Anteprima(azione);
-            if (!a.Possibile || a.Difesa == null || !a.Difesa.Respinta)
+            string inutile = a.Possibile ? Frasi.NonServeControIlRivale(p, azione.Tipo) : null; // T60: contro chi non ha uomini
+            if (!a.Possibile || (inutile == null && (a.Difesa == null || !a.Difesa.Respinta)))
             {
                 _attesa = null;
                 return null;
@@ -35,7 +36,7 @@ namespace Taito.Gioco
             }
 
             _attesa = chiave;
-            return Frasi.DifesaSaraRespinta(a.Difesa);
+            return inutile != null ? $"{inutile}. Clicca di nuovo per farla lo stesso." : Frasi.DifesaSaraRespinta(a.Difesa);
         }
     }
 }

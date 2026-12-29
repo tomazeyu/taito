@@ -118,6 +118,7 @@ namespace Taito.Gioco
                 _vociLette = p.VociDelParco.Count;
                 _lavoriLetti = p.FattiLavori.Count;
                 _situazioniLette = p.FattiSituazioni.Count;
+                _incarichiLetti = p.FattiIncarichi.Count;
                 foreach (Richiesta r in p.Richieste) _richieste.Add(r.Esito);
                 Fotografa(p);
                 _differenza = new int[isolati];
@@ -133,6 +134,7 @@ namespace Taito.Gioco
             Richieste(p, scatto);
             Lavori(p);
             Situazioni(p);
+            Incarichi(p); // T61
 
             int arresti = p.Fazione(Lui).Arresti;
             if (arresti > _arresti)
@@ -427,6 +429,23 @@ namespace Taito.Gioco
             }
 
             _lavoriLetti = fatti.Count;
+        }
+
+        private int _incarichiLetti;
+
+        /// <summary>T61: i fatti degli incarichi non ancora letti; del rivale solo se ha parlato o ha smesso.</summary>
+        private void Incarichi(Partita p)
+        {
+            IReadOnlyList<FattoIncarico> fatti = p.FattiIncarichi;
+            for (int i = _incarichiLetti; i < fatti.Count; i++)
+            {
+                FattoIncarico f = fatti[i];
+                if (f.Di == Lui && f.Tipo == TipoFattoIncarico.SenzaCrediti) continue;
+                Aggiungi(new FattoCronaca(f.Settimana, GenereFatto.Lavori, f.Di, f.Isolato, f.Ascoltati?.Count ?? 0, null,
+                    Frasi.FattoIncarico(p, f, Nomi)));
+            }
+
+            _incarichiLetti = fatti.Count;
         }
 
         /// <summary>Fermento 4: i fatti delle situazioni non ancora letti.</summary>

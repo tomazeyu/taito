@@ -103,6 +103,7 @@ namespace Taito.Gioco
             string effetto = EffettoMosseNuove(tipo, p);
             string rischio = RischioMosseNuove(tipo, p) ?? "";
             if (AzioneOpera(tipo)) return GuidaOpera(tipo, p); // parte 6
+            if (AzioneIncarichi(tipo)) return GuidaIncarichi(tipo, p); // T61
             if (tipo == TipoAzione.Trattare) // parte 4
                 return new VoceGuida(effetto, "Quando sei avanti e vuoi tenere quello che hai, o quando un isolato ti costa troppo difenderlo.", rischio);
             if (tipo == TipoAzione.RompereLaTregua)

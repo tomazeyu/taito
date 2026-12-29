@@ -46,7 +46,21 @@ namespace Taito.Simulazione
         OffertaAccettata,
 
         /// <summary>Rivale vivo 6: l'opera del quartiere ha aperto (Quanti: il TipoEdificio).</summary>
-        OperaAperta
+        OperaAperta,
+
+        // T64
+        /// <summary>La scelta fatta in una situazione (Storia: la situazione; Quanti: la SceltaEvento).</summary>
+        SceltaFatta,
+        /// <summary>Il poliziotto chiude un occhio, senza finestra: avviso e Denunciare il poliziotto (Isolato: il posto).</summary>
+        PoliziottoSenzaFinestra,
+        /// <summary>Il debito del fornitore pagato (Quanti: i crediti).</summary>
+        DebitoPagato,
+        /// <summary>Il debito del fornitore pagato solo in parte (Quanti: i crediti pagati): le attivita' non rendono per 4 settimane.</summary>
+        DebitoNonPagato,
+        /// <summary>Il vecchio amico mandato via ha parlato (sospetto).</summary>
+        AmicoHaParlato,
+        /// <summary>Il fornitore nuovo (Quanti 1: buono, 0: cattivo).</summary>
+        FornitoreNuovo
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
@@ -99,6 +113,7 @@ namespace Taito.Simulazione
             _ricordi.AddRange(o._ricordi);
             _testimone = o._testimone;
             _testimoneFinoA = o._testimoneFinoA;
+            CopiaLeSituazioniNuove(o); // T64
         }
 
         /// <summary>Il dado degli eventi: con le novita' della parte 4 il suo, senza quello di sempre.</summary>
@@ -178,7 +193,7 @@ namespace Taito.Simulazione
         // ------------------------------------------------------------------ azioni: corrompere e riparare
 
         internal static bool AzioneDelleSituazioni(TipoAzione tipo) =>
-            tipo == TipoAzione.CorrompereLaPolizia || tipo == TipoAzione.Riparare;
+            tipo == TipoAzione.CorrompereLaPolizia || tipo == TipoAzione.Riparare || tipo == TipoAzione.DenunciareIlPoliziotto;
 
         private (int Tempo, int Denaro) CostoSituazioni(Azione azione)
         {
@@ -186,6 +201,7 @@ namespace Taito.Simulazione
             switch (azione.Tipo)
             {
                 case TipoAzione.CorrompereLaPolizia: return (p.TempoCorrompere, p.CostoCorrompere);
+                case TipoAzione.DenunciareIlPoliziotto: return (p.TempoDenunciareIlPoliziotto, 0); // T64
                 case TipoAzione.Riparare:
                 {
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
@@ -220,18 +236,22 @@ namespace Taito.Simulazione
                     return UominiTotali(chi) < p.UominiCorrompere ? MotivoRifiuto.UominiInsufficienti : MotivoRifiuto.Nessuno;
                 }
 
+                case TipoAzione.DenunciareIlPoliziotto: return RequisitiDenunciaDelPoliziotto(azione); // T64
+
                 case TipoAzione.Riparare:
                 {
-                    if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
                     if (azione.Da >= 0)
                     {
                         Attivita a = AttivitaConId(azione.Da);
+                        if (a != null && a.Isolato == isolato.Id && RiapreChi(isolato, a, chi)) return MotivoRifiuto.Nessuno; // T62
+                        if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                         return a != null && a.Isolato == isolato.Id && a.Di == chi && a.DaRiparare
                             ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
                     }
 
+                    if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                     if (azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio) return MotivoRifiuto.BersaglioNonValido;
                     Edificio e = isolato.Edificio((TipoEdificio)azione.Quanti);
                     return e != null && e.DaRiparare && RiparaChi(isolato, e, chi) ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
@@ -256,6 +276,10 @@ namespace Taito.Simulazione
                         _poliziottoIn = SettimanaInCorso + Parametri.SettimanePoliziotto;
                     break;
 
+                case TipoAzione.DenunciareIlPoliziotto: // T64
+                    DenunciaIlPoliziotto();
+                    break;
+
                 case TipoAzione.Riparare:
                 {
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
@@ -264,6 +288,7 @@ namespace Taito.Simulazione
                         Attivita a = AttivitaConId(azione.Da);
                         a.Incendiata = false;
                         a.Sabotata = false; // rivale vivo 2.1
+                        a.ChiusaPerLaCrisi = false; // T62
                     }
                     else
                     {
@@ -305,6 +330,7 @@ namespace Taito.Simulazione
             _corrottoDa = null;
             _corrottoFinoA = 0;
             _poliziottoIn = 0;
+            _poliziottoDaDenunciare = false; // T64
         }
 
         /// <summary>All'inizio della settimana: l'influenza non curata passa ai confinanti deboli.</summary>
@@ -511,7 +537,7 @@ namespace Taito.Simulazione
                 }
 
                 default:
-                    return CreaMomento(tipo);
+                    return SituazioneNuova(tipo) ? CreaSituazioneNuova(tipo) : CreaMomento(tipo); // T64
             }
         }
 
@@ -546,7 +572,7 @@ namespace Taito.Simulazione
                     return new[] { SceltaEvento.SquadraPrivata, SceltaEvento.OrganizzareIViciniAlBuio, SceltaEvento.AspettareLaLuce };
                 case TipoEvento.PoliziottoChiudeUnOcchio:
                     return new[] { SceltaEvento.DenunciareIlPoliziotto, SceltaEvento.PagareDiPiu, SceltaEvento.LasciarCorrereIlPoliziotto };
-                default: return ScelteDellaTrattativa(e) ?? ScelteDellOfferta(e) ?? ScelteDelMomento(e); // rivale vivo 4 e 5
+                default: return ScelteDellaTrattativa(e) ?? ScelteDellOfferta(e) ?? ScelteNuove(e) ?? ScelteDelMomento(e); // rivale vivo 4 e 5, T64
             }
         }
 
@@ -576,7 +602,7 @@ namespace Taito.Simulazione
                 case SceltaEvento.OrganizzareIViciniAlBuio: return (p.TempoViciniBlackout, 0);
                 case SceltaEvento.DenunciareIlPoliziotto: return (p.TempoAzione, 0);
                 case SceltaEvento.PagareDiPiu: return (0, p.CostoPagareDiPiu);
-                default: return CostoDelMomento(s);
+                default: return SceltaNuova(s) ? CostoSceltaNuova(s) : CostoDelMomento(s); // T64
             }
         }
 
@@ -605,7 +631,7 @@ namespace Taito.Simulazione
                     return MetaLibera(Quartiere.Isolati[e.Isolati[0]]) < 0 ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
                 case SceltaEvento.NegozioSubito:
                     return PrimaCasellaPer(Quartiere.Isolati[e.Isolati[0]], 1) < 0 ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
-                default: return CondizioneDelMomento(e, s);
+                default: return SceltaNuova(s) ? CondizioneSceltaNuova(e, s) : CondizioneDelMomento(e, s); // T64
             }
         }
 
@@ -692,6 +718,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.RiparareSubito:
                 case SceltaEvento.RiparareConIVicini:
+                    if (Regola(TipoQuartiere.InCrisi)) SegnaMeritoDoppio(isolato.Id); // T62
                     if (evento.Edificio.HasValue) EdificioConId(evento.Edificio.Value).Incendiato = false;
                     else if (AttivitaConId(evento.Attivita.Value) is Attivita bruciata) bruciata.Incendiata = false;
                     break;
@@ -723,10 +750,12 @@ namespace Taito.Simulazione
                 case SceltaEvento.LasciarCorrereIlPoliziotto: break;
 
                 default:
-                    ApplicaMomento(evento, scelta, esito);
+                    if (SceltaNuova(scelta)) ApplicaSceltaDeiQuartieri(evento, scelta); // T64
+                    else ApplicaMomento(evento, scelta, esito);
                     break;
             }
 
+            ScriviLaScelta(evento, scelta); // T64
             return true;
         }
     }

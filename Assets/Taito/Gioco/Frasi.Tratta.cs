@@ -156,6 +156,21 @@ namespace Taito.Gioco
             }
         }
 
+        /// <summary>T60: il primo clic su «Proponi» quando la previsione e' 0.</summary>
+        public static string ProponiLoStesso(TipoRivale rivale) =>
+            $"Rifiuterà di sicuro: {IlRivale(rivale)} non accetta questa proposta. Clicca di nuovo per proporla lo stesso.";
+
+        /// <summary>
+        /// T60, nella tregua che propone lui: se ha i 50 crediti che chiedi. Con l'informatore lo sai ("Ha 80 crediti: può
+        /// pagarti."); senza, no.
+        /// </summary>
+        public static string SeHaICrediti(Partita p)
+        {
+            if (!p.HaUnInformatore) return "Non sai se li ha.";
+            int ha = p.Fazione(IdFazione.Rivale).Denaro;
+            return ha >= p.Parametri.CreditiInPiuChiesti ? $"Ha {Crediti(ha)}: può pagarti." : $"Ha {Crediti(ha)}: non può pagarti.";
+        }
+
         /// <summary>4b: la risposta prevista in una riga, con le due ragioni che pesano di piu'.</summary>
         public static string Previsione(PrevisioneTrattativa prevista, Partita p, TipoProposta tipo)
         {
@@ -273,7 +288,7 @@ namespace Taito.Gioco
             {
                 case SceltaEvento.AccettareLaTregua: return $"Tregua fino alla settimana {fino}.";
                 case SceltaEvento.ChiedereCinquanta:
-                    return $"Se può permetterselo ti paga {Crediti(p.Parametri.CreditiInPiuChiesti)} e la tregua comincia, fino alla settimana {fino}; se no, niente tregua.";
+                    return $"Se può permetterselo ti paga {Crediti(p.Parametri.CreditiInPiuChiesti)} e la tregua comincia, fino alla settimana {fino}; se no, niente tregua. {SeHaICrediti(p)}";
                 case SceltaEvento.RifiutareLaTregua: return "Niente tregua: si continua come prima.";
                 case SceltaEvento.PrenderneAtto: return "Si riprende.";
                 default: return null;

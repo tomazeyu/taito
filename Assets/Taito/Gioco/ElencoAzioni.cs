@@ -107,6 +107,9 @@ namespace Taito.Gioco
                 case TipoAzione.Ascoltare: return p.Ascoltare; // rivale vivo 3
                 case TipoAzione.Trattare:
                 case TipoAzione.RompereLaTregua: return p.Trattare; // rivale vivo 4: nel pannello del rivale
+                case TipoAzione.Affidare:
+                case TipoAzione.RevocareIncarico: return p.Affidare; // T61: dalla scheda del militante
+                case TipoAzione.DenunciareIlPoliziotto: return p.PoliziottoPiuRaro; // T64: dall'avviso
                 default: return true;
             }
         }
@@ -196,6 +199,9 @@ namespace Taito.Gioco
 
         /// <summary>Fermento 2e: nella scheda del collaboratore.</summary>
         public static readonly TipoAzione[] DelCollaboratore = { TipoAzione.OrdineCollaboratore, TipoAzione.RevocareCollaboratore };
+
+        /// <summary>T61: nella scheda del militante (affidare un isolato) e di chi ha un incarico (revocarlo).</summary>
+        public static readonly TipoAzione[] DellIncarico = { TipoAzione.Affidare, TipoAzione.RevocareIncarico };
 
         /// <summary>Fermento 2: gli edifici nuovi, nel menu delle caselle.</summary>
         public static readonly TipoAzione[] EdificiNuovi =
@@ -340,7 +346,8 @@ namespace Taito.Gioco
             || tipo == TipoAzione.VendereAttivita || tipo == TipoAzione.DemolireAttivita || tipo == TipoAzione.RisolvereSciopero
             || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
             || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0
-            || System.Array.IndexOf(MenuDelLotto.Opere, tipo) >= 0; // rivale vivo 6
+            || System.Array.IndexOf(MenuDelLotto.Opere, tipo) >= 0 // rivale vivo 6
+            || tipo == TipoAzione.DenunciareIlPoliziotto; // T64: sul posto di polizia
 
         /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
         public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;
@@ -355,6 +362,27 @@ namespace Taito.Gioco
                 if (ordine != c.Ordine)
                     voci.Add(Voce(partita, new Azione(Tu, TipoAzione.OrdineCollaboratore, abitante, Quanti: (int)ordine)));
             voci.Add(Voce(partita, new Azione(Tu, TipoAzione.RevocareCollaboratore, abitante)));
+            return voci;
+        }
+
+        /// <summary>
+        /// T61: le voci dell'incarico nella scheda di una persona. Con un tuo incarico: la revoca. Se e' un tuo militante senza
+        /// incarico: «Affida l'isolato N» per il suo isolato e quelli confinanti (Da: l'isolato). Vuoto con la regola spenta.
+        /// </summary>
+        public static List<VoceAzione> PerIncarico(Partita partita, int abitante)
+        {
+            var voci = new List<VoceAzione>();
+            if (!partita.Parametri.Affidare) return voci;
+            Incarico i = partita.IncaricoDi(abitante);
+            if (i != null)
+            {
+                if (i.Di == Tu) voci.Add(Voce(partita, new Azione(Tu, TipoAzione.RevocareIncarico, abitante)));
+                return voci;
+            }
+
+            if (!partita.EMilitante(partita.Quartiere.Abitanti[abitante], Tu)) return voci;
+            foreach (int isolato in partita.IsolatiDaAffidare(abitante))
+                voci.Add(Voce(partita, new Azione(Tu, TipoAzione.Affidare, abitante, isolato)));
             return voci;
         }
 

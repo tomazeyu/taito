@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Taito.Simulazione;
 
 namespace Taito.Gioco
 {
@@ -37,6 +38,22 @@ namespace Taito.Gioco
     public static class AspettoIsolato
     {
         public const int SogliaTrascurato = 45, SogliaCurato = 65;
+
+        /// <summary>T62: nel povero e in crisi i mucchi compaiono prima, nel benestante le aiuole.</summary>
+        public const int SogliaTrascuratoPovero = 55, SogliaCuratoBenestante = 55;
+
+        public static int SogliaTrascuratoDi(TipoQuartiere tipo) =>
+            tipo == TipoQuartiere.Povero || tipo == TipoQuartiere.InCrisi ? SogliaTrascuratoPovero : SogliaTrascurato;
+
+        public static int SogliaCuratoDi(TipoQuartiere tipo) => tipo == TipoQuartiere.Benestante ? SogliaCuratoBenestante : SogliaCurato;
+
+        /// <summary>T62: con le soglie del quartiere.</summary>
+        public static StatoAspetto Di(double qualita, bool regola, TipoQuartiere tipo)
+        {
+            if (!regola) return StatoAspetto.Normale;
+            int q = Frasi.QualitaIntera(qualita);
+            return q < SogliaTrascuratoDi(tipo) ? StatoAspetto.Trascurato : q >= SogliaCuratoDi(tipo) ? StatoAspetto.Curato : StatoAspetto.Normale;
+        }
 
         /// <summary>Con la qualita' spenta l'aspetto resta normale.</summary>
         public static StatoAspetto Di(double qualita, bool regola)

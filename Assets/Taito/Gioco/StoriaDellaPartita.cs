@@ -51,8 +51,10 @@ namespace Taito.Gioco
     /// <summary>
     /// T59: una mossa contro il rivale che avresti potuto fare: dalla settimana <see cref="Da"/> (la prima in cui il nucleo la
     /// accettava, a inizio settimana), quante volte l'hai fatta da allora. <see cref="Isolato"/> per l'assemblea nell'isolato decisivo.
+    /// T60: per Denunciare, <see cref="Sospetto"/> e' il sospetto del rivale nella settimana <see cref="Da"/>, la prima in cui una
+    /// denuncia lo portava alla soglia (nascondersi per la banda, arresto per gli altri).
     /// </summary>
-    public sealed record MossaPotuta(TipoAzione Tipo, int Da, int Volte, int? Isolato = null);
+    public sealed record MossaPotuta(TipoAzione Tipo, int Da, int Volte, int? Isolato = null, double? Sospetto = null);
 
     /// <summary>Quanto ha reso un tipo di azione: volte, mezze giornate spese, sostegno verso di te guadagnato.</summary>
     public sealed class Resa
@@ -96,6 +98,9 @@ namespace Taito.Gioco
 
         /// <summary>T59: la prima settimana in cui si potevano fare Denunciare e Ascoltare, e l'Assemblea in ogni isolato (0: mai).</summary>
         private int _denunciaDa, _ascoltoDa;
+
+        /// <summary>T60: il sospetto del rivale nella settimana <see cref="_denunciaDa"/>.</summary>
+        private double _sospettoDenuncia;
         private int[] _assembleaDa;
 
         /// <summary>T59: le settimane prima del passaggio (questa compresa) in cui si contano le tue azioni nell'isolato decisivo.</summary>
@@ -224,11 +229,26 @@ namespace Taito.Gioco
         {
             if (p.Esito != EsitoPartita.InCorso || !p.Fazione(Lui).InScena) return;
             int settimana = p.SettimanaInCorso;
-            if (_denunciaDa == 0 && QualcunoPer(p, TipoAzione.Denunciare)) _denunciaDa = settimana;
+            if (_denunciaDa == 0 && DenunciaServe(p) && QualcunoPer(p, TipoAzione.Denunciare))
+            {
+                _denunciaDa = settimana;
+                _sospettoDenuncia = p.Fazione(Lui).Sospetto;
+            }
             if (_ascoltoDa == 0 && !p.HaUnInformatore && QualcunoPer(p, TipoAzione.Ascoltare)) _ascoltoDa = settimana;
             for (int i = 0; i < _assembleaDa.Length; i++)
                 if (_assembleaDa[i] == 0 && p.PuoFare(new Azione(Tu, TipoAzione.Assemblea, i)) == MotivoRifiuto.Nessuno) _assembleaDa[i] = settimana;
         }
+
+        /// <summary>
+        /// T60: la soglia che una denuncia deve far raggiungere al sospetto del rivale perche' serva davvero: la banda si
+        /// nasconde (<see cref="ParametriSimulazione.SogliaNascondersi"/>), l'attivista e l'imprenditore vengono arrestati.
+        /// </summary>
+        public static double SogliaDenunciaUtile(Partita p) =>
+            p.Rivale == TipoRivale.BandaDelMercato ? p.Parametri.SogliaNascondersi : p.Parametri.SospettoArresto;
+
+        /// <summary>T60: una denuncia adesso porterebbe il sospetto del rivale alla soglia.</summary>
+        public static bool DenunciaServe(Partita p) =>
+            p.Fazione(Lui).Sospetto + p.SospettoDaUnaDenuncia(Lui) >= SogliaDenunciaUtile(p);
 
         private static bool QualcunoPer(Partita p, TipoAzione tipo)
         {
@@ -287,7 +307,8 @@ namespace Taito.Gioco
             IdFazione? vincitore = Vincitore(p);
             if (!vincitore.HasValue || _assembleaDa == null) return null;
             var mosse = new List<MossaPotuta>();
-            if (_denunciaDa > 0) mosse.Add(new MossaPotuta(TipoAzione.Denunciare, _denunciaDa, Volte(p, TipoAzione.Denunciare, _denunciaDa, null)));
+            if (_denunciaDa > 0)
+                mosse.Add(new MossaPotuta(TipoAzione.Denunciare, _denunciaDa, Volte(p, TipoAzione.Denunciare, _denunciaDa, null), null, _sospettoDenuncia));
             if (_ascoltoDa > 0) mosse.Add(new MossaPotuta(TipoAzione.Ascoltare, _ascoltoDa, Volte(p, TipoAzione.Ascoltare, _ascoltoDa, null)));
             if (IsolatoDecisivo(p) is PassaggioDiMano decisivo && _assembleaDa[decisivo.Isolato] > 0 && _assembleaDa[decisivo.Isolato] <= decisivo.Settimana)
             {

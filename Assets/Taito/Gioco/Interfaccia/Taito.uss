@@ -117,7 +117,10 @@
 
 /* Menu */
 .schermo-menu { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgb(18, 48, 46); }
-.menu { width: 660px; padding: 22px 26px; border-width: 1px; border-radius: 8px; border-color: rgb(47, 86, 82); background-color: rgb(27, 63, 60); }
+.menu-scorre { max-height: 100%; flex-shrink: 1; }
+.menu-scorre > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { align-items: center; padding: 10px 0; }
+.menu > * { flex-shrink: 0; }
+.menu { width: 760px; padding: 22px 26px; border-width: 1px; border-radius: 8px; border-color: rgb(47, 86, 82); background-color: rgb(27, 63, 60); }
 .scelte-menu { flex-wrap: wrap; }
 .unity-button.scelta-menu { height: 36px; padding: 0 14px; margin: 0 6px 6px 0; }
 .seme { font-size: 18px; margin: 0; }

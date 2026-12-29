@@ -16,6 +16,7 @@ namespace Taito.Gioco
         private readonly System.Action<Azione> _fai;
         private readonly Suggerimento _suggerimento; // T58: le frasi intere al passaggio
         private readonly System.Action<MossaPossibile> _scegliMossa; // T59: "Che cosa posso fare"
+        private readonly System.Action<MossaPossibile> _alClic; // T60: il registro dei clic
         private readonly System.Func<System.Collections.Generic.IReadOnlyList<string>> _nomi;
         private bool _cosaAperta;
 
@@ -25,8 +26,9 @@ namespace Taito.Gioco
         /// <param name="scegliMossa">T59: clic su una riga di "Che cosa posso fare".</param>
         public PannelloRivale(VisualElement colonna, System.Action<int> seleziona, System.Action<Azione> fai = null,
             Suggerimento suggerimento = null, System.Action<MossaPossibile> scegliMossa = null,
-            System.Func<System.Collections.Generic.IReadOnlyList<string>> nomi = null)
+            System.Func<System.Collections.Generic.IReadOnlyList<string>> nomi = null, System.Action<MossaPossibile> alClic = null)
         {
+            _alClic = alClic;
             _seleziona = seleziona;
             _fai = fai;
             _suggerimento = suggerimento;
@@ -148,6 +150,7 @@ namespace Taito.Gioco
         /// <summary>T59: la Tratta si apre qui con la proposta gia' scelta; le altre le prende in mano chi ha creato il pannello.</summary>
         public void Scegli(MossaPossibile m)
         {
+            _alClic?.Invoke(m); // T60: per il registro
             if (m.Tipo == TipoAzione.Trattare)
             {
                 _aperta = true;

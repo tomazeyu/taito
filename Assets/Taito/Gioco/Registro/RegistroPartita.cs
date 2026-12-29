@@ -122,6 +122,10 @@ namespace Taito.Gioco
                 .Campo("rivale", p.Rivale.ToString())
                 .Campo("durata", p.Impostazioni.Durata)
                 .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+                .Campo("quartiere", p.Impostazioni.Quartiere.ToString()) // T62: lo scelto (anche ACaso)
+                .Campo("quartiereInCampo", p.TipoDiQuartiere.ToString())
+                .Campo("partenza", p.Impostazioni.Partenza.ToString()) // T63: la scelta (anche ACaso)
+                .Campo("partenzaInCampo", p.TipoDiPartenza.ToString())
                 .Campo("temperamento", p.TemperamentoRivale.ToString()) // rivale vivo 1b
                 .Campo("parametri", ParametriJson(p.Parametri))
                 .Campo("abitanti", abitanti));
@@ -186,6 +190,28 @@ namespace Taito.Gioco
             Novita(p, t, vel);
             Situazione(p, MomentoScelta, t, vel);
             SeFinita(p, t, vel);
+        }
+
+        /// <summary>T60: un clic su una riga di «Da guardare» o di «Che cosa posso fare». Il replay non lo legge.</summary>
+        public void Clic(Partita p, ClicPannello c, double t, int vel)
+        {
+            if (!Attivo || Chiuso || c == null) return;
+            Scrivi(Riga("clic", p, t, vel)
+                .Campo("pannello", c.Pannello)
+                .Campo("riga", c.Riga)
+                .Campo("azione", c.Tipo?.ToString())
+                .Campo("isolato", c.Isolato));
+        }
+
+        /// <summary>T60: se dopo quel clic l'azione e' stata fatta (stessa settimana, prima del clic dopo o dello scatto).</summary>
+        public void EsitoClic(Partita p, ClicPannello c, bool fatta, double t, int vel)
+        {
+            if (!Attivo || Chiuso || c == null) return;
+            Scrivi(Riga("esitoClic", p, t, vel)
+                .Campo("pannello", c.Pannello)
+                .Campo("riga", c.Riga)
+                .Campo("settimanaClic", c.Settimana)
+                .Campo("fatta", fatta));
         }
 
         /// <summary>

@@ -413,6 +413,12 @@ namespace Taito.Gioco
                 {
                     segno.Stella.gameObject.SetActive(militante);
                     segno.Bordo.gameObject.SetActive(militante);
+                    // T61: il militante con un tuo incarico ha il bordo della stella del tuo colore, e la stella piu' grande.
+                    bool incaricato = militante && _partita.IncaricoDi(id)?.Di == IdFazione.Giocatore;
+                    Colora(segno.Bordo, incaricato ? Colori.TuSeguaci : ScuroStella);
+                    float scala = incaricato ? 1.35f : 1f;
+                    segno.Stella.transform.localScale = Vector3.one * scala;
+                    segno.Bordo.transform.localScale = Vector3.one * scala;
                 }
             }
 

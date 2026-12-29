@@ -14,6 +14,7 @@ namespace Taito.Gioco
         private const int BandieraTua = 0x3B82F6, BandieraRivale = 0xF97316;
 
         private readonly Dictionary<(int Isolato, int Casella), GameObject> _macerie = new Dictionary<(int, int), GameObject>();
+        private readonly Dictionary<(int Isolato, int Casella), GameObject> _palazzi = new Dictionary<(int, int), GameObject>(); // T64
 
         private readonly Dictionary<(int Id, int Livello, EdificiSullaMappa.Stato Stato, bool Spenta, int Padrone), GameObject> _attivita =
             new Dictionary<(int, int, EdificiSullaMappa.Stato, bool, int), GameObject>();
@@ -32,6 +33,15 @@ namespace Taito.Gioco
             {
                 for (int c = 0; c < caselle; c++)
                 {
+                    // T64: il palazzo dell'investitore, per sempre.
+                    if (isolato.Palazzo(c) && !_palazzi.ContainsKey((isolato.Id, c)))
+                    {
+                        GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", EdificiSullaMappa.Palazzo());
+                        Metti(palazzo, isolato.Id, c, 1, false, 1f);
+                        Attiva(palazzo, true); // CreaEdificio lo crea spento
+                        _palazzi[(isolato.Id, c)] = palazzo;
+                    }
+
                     bool ci = isolato.Macerie(c);
                     if (!ci && !_macerie.ContainsKey((isolato.Id, c))) continue;
                     if (!_macerie.TryGetValue((isolato.Id, c), out GameObject macerie))
@@ -94,6 +104,7 @@ namespace Taito.Gioco
         private void SvuotaAttivita()
         {
             _macerie.Clear();
+            _palazzi.Clear();
             _attivita.Clear();
             _attivitaAccese.Clear();
         }

@@ -188,6 +188,12 @@ namespace Taito.Simulazione
         /// <summary>T50: il posto di polizia e' stato ripulito da poco e per qualche settimana nessuno lo corrompe.</summary>
         PoliziaProtetta,
 
+        /// <summary>T64: il posto di polizia non e' comprato dalla banda (Denunciare il poliziotto).</summary>
+        PoliziaNonComprata,
+
+        /// <summary>T64: nessuna tua militante nell'isolato (la cassa comune).</summary>
+        NessunaMilitanteQui,
+
         /// <summary>Rivale vivo 2.1: nell'isolato non c'e' niente dell'altro da sabotare (o e' gia' fuori uso).</summary>
         NienteDaSabotare,
 
@@ -252,7 +258,19 @@ namespace Taito.Simulazione
         OperaTroppoPresto,
 
         /// <summary>Rivale vivo 6: per l'opera servono almeno 3 isolati tenuti.</summary>
-        IsolatiPerLOpera
+        IsolatiPerLOpera,
+
+        /// <summary>T61: questo militante ha gia' un incarico.</summary>
+        GiaIncaricato,
+
+        /// <summary>T61: hai gia' tutti gli incarichi che puoi dare (1, 2 con 2 isolati, 3 con 4).</summary>
+        TroppiIncarichi,
+
+        /// <summary>T61: si affida solo l'isolato del militante o uno confinante.</summary>
+        IsolatoLontano,
+
+        /// <summary>T61: questo militante non ha un tuo incarico da revocare.</summary>
+        NessunIncarico
     }
 
     /// <summary>

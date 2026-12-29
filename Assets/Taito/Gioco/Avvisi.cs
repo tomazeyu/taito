@@ -16,6 +16,8 @@ namespace Taito.Gioco
         Crediti,
         IsolatoInPericolo,
         Richiesta,
+        /// <summary>T64: il poliziotto ha chiuso un occhio senza finestra: il clic mette in mano Denunciare il poliziotto.</summary>
+        PoliziottoDaDenunciare,
         EdificioRotto,
         PostoVuoto,
         CantiereFinito
@@ -66,6 +68,12 @@ namespace Taito.Gioco
             if (r != null && !r.Promessa && r.Scadenza - settimana <= SettimanePerLaRichiesta)
                 tutti.Add(new Avviso(TipoAvviso.Richiesta, $"richiesta:{r.Isolato}:{r.Aperta}", Frasi.AvvisoRichiesta(p, r), r.Isolato));
 
+            if (p.PoliziottoDaDenunciare && p.PostoDiPolizia(out int posto) != null) // T64
+            {
+                int quando = p.FattiSituazioni.LastOrDefault(f => f.Tipo == TipoFattoSituazione.PoliziottoSenzaFinestra)?.Settimana ?? 0;
+                tutti.Add(new Avviso(TipoAvviso.PoliziottoDaDenunciare, $"poliziotto:{quando}", Frasi.AvvisoPoliziotto(p), posto));
+            }
+
             foreach (Isolato b in p.Quartiere.Isolati)
             {
                 // Rivale vivo 2: anche sabotato; l'edificio a chi tocca ripararlo (senza Sabotare: chi l'ha costruito, come prima).
@@ -111,7 +119,7 @@ namespace Taito.Gioco
                 List<int> dove = DoveSiDecide.Raggiungibili(p);
                 var tenuti = p.Quartiere.Isolati.Where(b => b.TenutoDa == IdFazione.Rivale).Select(b => b.Id);
                 tutti.Add(new Avviso(TipoAvviso.RivaleAUnIsolato, $"auno:{string.Join(",", tenuti)}",
-                    Frasi.AvvisoRivaleAUnIsolato(p, suoi, dove), dove.Count > 0 ? dove[0] : -1));
+                    Frasi.AvvisoRivaleAUnIsolato(p, suoi, dove), dove.Count > 0 ? DoveSiDecide.PerLAvviso(p, dove).Nominati[0] : -1));
             }
 
             foreach (Isolato b in p.Quartiere.Isolati)

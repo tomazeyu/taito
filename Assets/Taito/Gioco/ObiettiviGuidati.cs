@@ -20,7 +20,11 @@ namespace Taito.Gioco
         Grafici,
         Informatore, // rivale vivo 7
         Tregua,
-        TreIsolati
+        TreIsolati,
+
+        // T63: il primo obiettivo di chi non parte da attivista (in testa all'ordine).
+        BilancioBancarella,
+        PresidioPartenza
     }
 
     /// <summary>Un obiettivo: che cosa fare, perche' serve, dove cliccare, e il pulsante da indicare nella barra.</summary>
@@ -47,7 +51,10 @@ namespace Taito.Gioco
         private readonly HashSet<IdObiettivo> _raggiunti = new HashSet<IdObiettivo>();
         private readonly HashSet<IdObiettivo> _saltati = new HashSet<IdObiettivo>();
 
-        public static readonly IdObiettivo[] Ordine = (IdObiettivo[])Enum.GetValues(typeof(IdObiettivo));
+        /// <summary>T63: i due della partenza vengono prima di tutti.</summary>
+        public static readonly IdObiettivo[] Ordine = new[] { IdObiettivo.BilancioBancarella, IdObiettivo.PresidioPartenza }
+            .Concat(((IdObiettivo[])Enum.GetValues(typeof(IdObiettivo))).Where(id => id != IdObiettivo.BilancioBancarella && id != IdObiettivo.PresidioPartenza))
+            .ToArray();
 
         public IReadOnlyCollection<IdObiettivo> Raggiunti => _raggiunti;
 
@@ -94,6 +101,8 @@ namespace Taito.Gioco
                 case IdObiettivo.Assumere: return p.Parametri.AttivitaPossibili && HaAttivita(p);
                 case IdObiettivo.Informatore: return p.Parametri.Ascoltare; // rivale vivo 7
                 case IdObiettivo.Tregua: return p.Parametri.Trattare;
+                case IdObiettivo.BilancioBancarella: return p.TipoDiPartenza == TipoPartenza.Negoziante; // T63
+                case IdObiettivo.PresidioPartenza: return p.TipoDiPartenza == TipoPartenza.DallaStrada;
                 default: return true;
             }
         }
@@ -121,6 +130,8 @@ namespace Taito.Gioco
                     return p.Azioni.Any(a => a.Azione.Chi == Tu && a.Azione.Tipo == TipoAzione.Trattare && a.Azione.Proposta == TipoProposta.Tregua
                                              && a.Motivo == MotivoRifiuto.Nessuno);
                 case IdObiettivo.TreIsolati: return p.IsolatiTenuti(Tu) >= 3;
+                case IdObiettivo.BilancioBancarella: return c.BilancioAperto;
+                case IdObiettivo.PresidioPartenza: return p.Quartiere.Isolati[p.Fazione(Tu).IsolatoDiPartenza].Uomini(Tu) > 0;
                 default: return false;
             }
         }

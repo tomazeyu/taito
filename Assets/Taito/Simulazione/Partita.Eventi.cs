@@ -48,12 +48,15 @@ namespace Taito.Simulazione
         {
             EventoInAttesa = Crea(tipo) ?? throw new InvalidOperationException("Evento non possibile adesso.");
             _settimanaUltimoEvento = SettimanaInCorso;
+            SegnaLEvento(tipo); // T64
         }
 
         private void Apri(TipoEvento tipo)
         {
             EventoInAttesa = Crea(tipo);
-            if (EventoInAttesa != null) _settimanaUltimoEvento = SettimanaInCorso;
+            if (EventoInAttesa == null) return;
+            _settimanaUltimoEvento = SettimanaInCorso;
+            SegnaLEvento(tipo); // T64
         }
 
         /// <summary>Alla fine dello scatto: prima la retata (V43), poi un evento a caso (V42).</summary>
@@ -83,11 +86,7 @@ namespace Taito.Simulazione
                 if (EventoInAttesa != null) return;
             }
 
-            if (_poliziottoIn > 0 && SettimanaInCorso >= _poliziottoIn)
-            {
-                Apri(TipoEvento.PoliziottoChiudeUnOcchio);
-                if (EventoInAttesa != null) return;
-            }
+            if (_poliziottoIn > 0 && SettimanaInCorso >= _poliziottoIn && ApriIlPoliziotto()) return; // T64: al massimo ogni 10 settimane
 
             // Fermento 4: con una storia aperta, il suo momento prende il posto dell'evento a caso.
             if (_storia != null)
@@ -107,20 +106,25 @@ namespace Taito.Simulazione
                 possibili.AddRange(StorieDaIniziare());
             }
 
+            possibili.AddRange(SituazioniDeiQuartieriPossibili()); // T64
             if (CandidatiOfferta().Count > 0) possibili.Add(TipoEvento.Offerta); // rivale vivo 5: solo con l'imprenditore
 
             if (possibili.Count == 0) return; // slitta allo scatto dopo
             if (possibili.Count > 1 && _ultimoEvento.HasValue) possibili.Remove(_ultimoEvento.Value);
+            if (Parametri.SituazioniSenzaRipetere) possibili = SenzaRipetere(possibili); // T64
+            if (possibili.Count == 0) return;
 
             IRng dado = DadoEventi;
-            TipoEvento scelto = possibili[dado.ProssimoIntero(possibili.Count)];
+            TipoEvento scelto = Parametri.SituazioniDeiQuartieri ? PescaConIPesi(possibili, dado) : possibili[dado.ProssimoIntero(possibili.Count)];
             Apri(scelto);
             _ultimoEvento = scelto;
             _prossimoEvento = Settimana + ProssimoIntervallo(dado);
         }
 
         /// <summary>Le settimane fino al prossimo evento a caso: 6-8, o 4-6 con gli eventi piu' fitti (fermento 4).</summary>
-        private int ProssimoIntervallo(IRng dado) => Parametri.EventiPiuFitti
+        private int ProssimoIntervallo(IRng dado) => IntervalloDellaCrisi // T62
+            ? TraEstremi(dado, Parametri.IntervalloEventiMinimoCrisi, Parametri.IntervalloEventiMassimoCrisi)
+            : Parametri.EventiPiuFitti
             ? TraEstremi(dado, Parametri.IntervalloEventiMinimoFitti, Parametri.IntervalloEventiMassimoFitti)
             : TraEstremi(dado, Parametri.IntervalloEventiMinimo, Parametri.IntervalloEventiMassimo);
 

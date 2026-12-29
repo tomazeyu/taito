@@ -560,10 +560,27 @@ namespace Taito.Simulazione
                 if (aiutato != null) Prova(Azione.Aiutare(Lui, aiutato.Id));
             }
 
+            if (_annunciato.HasValue) AffidaUnIsolato(_p.Quartiere.Isolati[_annunciato.Value]); // T61
+
             foreach (Abitante abitante in _p.Quartiere.Abitanti)
             {
                 if (Io.Tempo < Par.TempoAzione) break;
                 if (_p.EMilitante(abitante, Lui)) Prova(Azione.ChiedereAUnMilitante(Lui, abitante.Id));
+            }
+        }
+
+        /// <summary>
+        /// T61: se non ha ancora un incarico, affida l'isolato al primo suo militante (per id) che ci arriva (il suo isolato o
+        /// uno confinante) e non ha gia' un incarico. Uno alla volta; la banda no (lo dice il nucleo).
+        /// </summary>
+        private void AffidaUnIsolato(Isolato dove)
+        {
+            if (!Par.Affidare || _p.IncarichiDi(Lui) >= _p.IncarichiPossibili(Lui)) return;
+            foreach (Abitante abitante in _p.Quartiere.Abitanti)
+            {
+                if (!_p.EMilitante(abitante, Lui) || _p.IncaricoDi(abitante.Id) != null) continue;
+                if (!_p.IsolatiDaAffidare(abitante.Id).Contains(dove.Id)) continue;
+                if (Prova(new Azione(Lui, TipoAzione.Affidare, abitante.Id, dove.Id))) return;
             }
         }
 

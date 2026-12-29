@@ -350,7 +350,7 @@ namespace Taito.Simulazione
             bool attivistaRivale = Rivale == TipoRivale.AttivistaRivale && Fazione(altra).InScena;
             foreach (Abitante a in invitati)
             {
-                Convince(a, chi, p.SostegnoFesta * quota * QuotaCampagna * FattoreRiunioni(a), Causa.Festa); // 3a, 4: elezioni
+                Convince(a, chi, p.SostegnoFesta * quota * QuotaCampagna * QuotaRiunioniDelQuartiere * FattoreRiunioni(a), Causa.Festa); // 3a, 4: elezioni; T62
                 if (attivistaRivale) Varia(a, altra, Grandezza.Sostegno, p.SostegnoFestaAttivistaRivale, Causa.Festa);
                 if (rovinata) Varia(a, altra, Grandezza.Paura, p.PauraFestaRovinata, Causa.Festa);
                 esito.ListaCoinvolti.Add(a.Id);

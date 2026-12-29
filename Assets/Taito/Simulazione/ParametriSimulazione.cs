@@ -1042,16 +1042,6 @@ namespace Taito.Simulazione
         /// </summary>
         public bool CovoDellaBandaRivale { get; init; } = true;
 
-        /// <summary>
-        /// Capire e reagire (T59), variante da provare, spenta: finche' il conto del rivale corre (ha almeno
-        /// <see cref="IsolatiPerVittoria"/> isolati), le tue Assemblee in un isolato che confina con uno tuo tolgono anche
-        /// <see cref="PauraToltaDallAssemblea"/> di paura del rivale a chi viene. Spenta: partite identiche a prima. [inventata per il gioco]
-        /// </summary>
-        public bool AssembleeControLaPaura { get; init; } = false;
-
-        /// <summary>T59: quanta paura del rivale toglie un'Assemblea a chi viene, con <see cref="AssembleeControLaPaura"/>.</summary>
-        public double PauraToltaDallAssemblea { get; init; } = 10;
-
         /// <summary>6: gli isolati da tenere per farla (e si fa dalla meta' della partita).</summary>
         public int IsolatiPerOpera { get; init; } = 3;
 
@@ -1134,6 +1124,212 @@ namespace Taito.Simulazione
 
         /// <summary>5c: l'attivista rivale nomina un collaboratore da questi isolati in su.</summary>
         public int IsolatiCollaboratoreRivale { get; init; } = 3;
+
+        // --- Quartieri diversi, parte 1 (T61): affidare un isolato. Valori di prova. [inventata per il gioco] ---
+
+        /// <summary>T61: un tuo militante parla ogni settimana con i vicini di un isolato al posto tuo.</summary>
+        public bool Affidare { get; init; } = true;
+
+        /// <summary>T61: mezze giornate per dare l'incarico, una volta.</summary>
+        public int TempoAffidare { get; init; } = 1;
+
+        /// <summary>T61: crediti a settimana per ogni incarico; senza, quella settimana non parla.</summary>
+        public int CostoIncarico { get; init; } = 5;
+
+        /// <summary>T61: con quante persone parla a settimana (misure 5.1: con 3 a +5 l'attivista contro l'attivista vinceva 25 punti in piu').</summary>
+        public int PersoneIncarico { get; init; } = 2;
+
+        /// <summary>T61: sostegno di base a testa (una tua Parlare: <see cref="SostegnoParlare"/>), con carattere e testardaggine.</summary>
+        public double SostegnoIncarico { get; init; } = 3;
+
+        /// <summary>T61: sotto questo sostegno il militante smette.</summary>
+        public double SostegnoMinimoIncarico { get; init; } = 70;
+
+        /// <summary>T61: paura del rivale a settimana per il militante, dove il rivale ha uomini.</summary>
+        public double PauraIncarico { get; init; } = 4;
+
+        /// <summary>T61: con questi isolati tenuti, 2 incarichi; con <see cref="IsolatiPerTerzoIncarico"/>, 3.</summary>
+        public int IsolatiPerSecondoIncarico { get; init; } = 3;
+        public int IsolatiPerTerzoIncarico { get; init; } = 5;
+
+        /// <summary>
+        /// T61, variante da misurare, spenta: Parlare di nuovo con la stessa persona entro <see cref="SettimaneParlareRipetuto"/>
+        /// settimane rende <see cref="QuotaParlareRipetuto"/>. [inventata per il gioco]
+        /// </summary>
+        public bool ParlareRipetuto { get; init; } = false;
+        public double QuotaParlareRipetuto { get; init; } = 0.75;
+        public int SettimaneParlareRipetuto { get; init; } = 2;
+
+        // --- Quartieri diversi, parte 2 (T62): i tipi di quartiere. Valori di prova. [inventata per il gioco] ---
+        // I valori di partenza seguono il tipo scelto (misto: come prima); l'interruttore accende le regole di ognuno.
+
+        /// <summary>T62: le regole dei quartieri (aiuti, riunioni, rancore, voce tra isolati, eventi e merito in crisi).</summary>
+        public bool RegoleDeiQuartieri { get; init; } = true;
+
+        public int RicchezzaMinimaPovero { get; init; } = 10;
+        public int RicchezzaMassimaPovero { get; init; } = 45;
+        /// <summary>T62: povero, Aiutare e i favori (anche il rancore tolto) rendono 1/4 in piu'.</summary>
+        public double QuotaAiutoPovero { get; init; } = 1.25;
+
+        public int RicchezzaMinimaBenestante { get; init; } = 55;
+        public int RicchezzaMassimaBenestante { get; init; } = 90;
+        public int CoesioneMinimaBenestante { get; init; } = 20;
+        public int CoesioneMassimaBenestante { get; init; } = 60;
+        /// <summary>T62: benestante, Aiutare e i favori rendono 1/4 in meno.</summary>
+        public double QuotaAiutoBenestante { get; init; } = 0.75;
+        /// <summary>T62: benestante, bancarella e bottega costano tanto (25 altrove).</summary>
+        public int CostoPiccolaAttivitaBenestante { get; init; } = 35;
+
+        /// <summary>T65: 40-70 (era 60-90): con 60-90 chi gioca contro la banda vinceva il 93-95%.</summary>
+        public int CoesioneMinimaUnito { get; init; } = 40;
+        public int CoesioneMassimaUnito { get; init; } = 70;
+        /// <summary>T62: molto unito, assemblee e feste rendono 1/4 in piu'.</summary>
+        public double QuotaRiunioniUnito { get; init; } = 1.25;
+        /// <summary>T62: molto unito, intimidire lascia 1/4 di rancore in piu'.</summary>
+        public double QuotaRancoreUnito { get; init; } = 1.25;
+
+        /// <summary>T65: 20-50 (era 10-40): con 10-40 la banda contro l'attivista vinceva il 95%.</summary>
+        public int CoesioneMinimaDiviso { get; init; } = 20;
+        public int CoesioneMassimaDiviso { get; init; } = 50;
+        /// <summary>T62: diviso, la quota delle conoscenze tra isolati tolte all'inizio (non e' una regola: la mappa).</summary>
+        public double QuotaConoscenzeTolteDiviso { get; init; } = 0.5;
+        /// <summary>T62: diviso, nella voce tra persone un conoscente di un altro isolato conta questa quota.</summary>
+        public double QuotaVoceTraIsolati { get; init; } = 0.5;
+
+        public int RicchezzaMinimaCrisi { get; init; } = 20;
+        public int RicchezzaMassimaCrisi { get; init; } = 50;
+        /// <summary>T62: in crisi, caselle con le macerie all'inizio, in un isolato che non e' di partenza.</summary>
+        public int MacerieCrisi { get; init; } = 2;
+        /// <summary>T62: in crisi, settimane tra un evento a caso e l'altro.</summary>
+        public int IntervalloEventiMinimoCrisi { get; init; } = 3;
+        public int IntervalloEventiMassimoCrisi { get; init; } = 5;
+        /// <summary>T62: in crisi, dopo una riparazione o una costruzione il merito (se positivo) dell'isolato conta tanto, per settimane.</summary>
+        public double QuotaMeritoCrisi { get; init; } = 2;
+        public int SettimaneMeritoCrisi { get; init; } = 8;
+
+        // --- Quartieri diversi, parte 3 (T63): chi sei. Valori di prova. [inventata per il gioco] ---
+        // I valori di partenza seguono la partenza scelta (attivista: come prima); l'interruttore accende le regole di ognuna.
+
+        /// <summary>T63: le regole delle partenze (assemblee del negoziante, Parlare di chi viene dalla strada).</summary>
+        public bool RegoleDellePartenze { get; init; } = true;
+
+        public int SeguaciNegoziante { get; init; } = 1;
+        /// <summary>T65: 110 (era 140): con 140 il negoziante era il migliore contro tutti e tre i rivali.</summary>
+        public int DenaroNegoziante { get; init; } = 110;
+        /// <summary>T63: per le prime settimane le assemblee del negoziante rendono 1/4 in meno.</summary>
+        public int SettimaneAssembleaNegoziante { get; init; } = 12;
+        public double QuotaAssembleaNegoziante { get; init; } = 0.75;
+
+        public int SeguaciDallaStrada { get; init; } = 2;
+        /// <summary>T65: 80 (era 60) e sospetto 10 (era 15): contro l'imprenditore vinceva il 6%.</summary>
+        public int DenaroDallaStrada { get; init; } = 80;
+        /// <summary>T63: uomini non assegnati, pagati come gli altri.</summary>
+        public int UominiDallaStrada { get; init; } = 2;
+        public int SospettoDallaStrada { get; init; } = 10;
+        /// <summary>T63: chi viene dalla strada, parlando con chi ha almeno questa prudenza, convince 1/4 in meno.</summary>
+        public int PrudenzaPrudenti { get; init; } = 60;
+        public double QuotaParlarePrudenti { get; init; } = 0.75;
+
+        // --- Quartieri diversi, parte 4 (T64): situazioni nuove. Valori di prova. [inventata per il gioco] ---
+
+        /// <summary>T64: le otto situazioni dei quartieri e delle partenze.</summary>
+        public bool SituazioniDeiQuartieri { get; init; } = true;
+        /// <summary>T64: nel misto le sei dei quartieri escono con questo peso (le altre 1).</summary>
+        public double PesoNelMisto { get; init; } = 0.5;
+
+        /// <summary>T64: la stessa situazione non torna prima di 12 settimane; prima quelle mai uscite (storie, retata e offerta escluse).</summary>
+        public bool SituazioniSenzaRipetere { get; init; } = true;
+        public int SettimaneSenzaRipetere { get; init; } = 12;
+        /// <summary>T64: se sono tutte uscite da poco, torna la piu' vecchia, se e' uscita almeno 6 settimane fa.</summary>
+        public int SettimaneRipetereComunque { get; init; } = 6;
+
+        /// <summary>T64: la finestra del poliziotto al massimo ogni 10 settimane; le altre volte cronaca, avviso e l'azione Denunciare il poliziotto.</summary>
+        public bool PoliziottoPiuRaro { get; init; } = true;
+        public int SettimaneTraIPoliziotti { get; init; } = 10;
+        public int TempoDenunciareIlPoliziotto { get; init; } = 1;
+
+        // Lo sfratto (povero, in crisi): una persona di un isolato con ricchezza sotto 50.
+        public int RicchezzaSfratto { get; init; } = 50;
+        public int CostoAffitto { get; init; } = 40;
+        public double SostegnoAffitto { get; init; } = 15;
+        public double SostegnoAffittoConoscenti { get; init; } = 3;
+        public int TempoPresidioSfratto { get; init; } = 2;
+        public double CoesionePresidioSfratto { get; init; } = 5;
+        public double SostegnoPresidioSfratto { get; init; } = 10;
+        public double SospettoPresidioSfratto { get; init; } = 5;
+        public double CoesioneSfratto { get; init; } = 3;
+        public double RancoreSfratto { get; init; } = 5;
+
+        // La cassa comune (povero, molto unito): un isolato.
+        public int CostoCassaComune { get; init; } = 30;
+        public double SostegnoCassaComune { get; init; } = 3;
+        public double CoesioneCassaComune { get; init; } = 3;
+        public int TempoCassaMilitante { get; init; } = 2;
+        public double SostegnoCassaMilitante { get; init; } = 5;
+        public double SostegnoCassaRivale { get; init; } = 5;
+
+        // L'investitore (benestante): una casella libera.
+        public int CreditiInvestitore { get; init; } = 60;
+        /// <summary>T64: ambiente in meno per sempre per ogni palazzo dell'investitore.</summary>
+        public double AmbientePalazzo { get; init; } = 10;
+        public int TempoAssembleaInvestitore { get; init; } = 2;
+        public double CoesioneAssembleaInvestitore { get; init; } = 5;
+        public double SostegnoAssembleaInvestitore { get; init; } = 4;
+
+        // La festa grande (molto unito): un isolato.
+        public int CostoFestaGrande { get; init; } = 40;
+        public int TempoFestaGrande { get; init; } = 3;
+        public double SostegnoFestaGrande { get; init; } = 8;
+        public int PersoneFestaGrande { get; init; } = 5;
+        public double CoesioneFestaGrande { get; init; } = 5;
+        public int CostoFestaDivisa { get; init; } = 20;
+        public int TempoFestaDivisa { get; init; } = 2;
+        public double CoesioneFestaDivisa { get; init; } = 3;
+        public double SostegnoFestaDivisa { get; init; } = 4;
+        public double SostegnoFestaDelRivale { get; init; } = 6;
+        public int PersoneFestaDelRivale { get; init; } = 3;
+
+        // Le due piazze (diviso): due isolati che confinano.
+        public int TempoMediare { get; init; } = 2;
+        public double CoesioneMediare { get; init; } = 5;
+        public int TempoDareRagione { get; init; } = 1;
+        public double SostegnoDareRagione { get; init; } = 8;
+        public double CaloDareRagione { get; init; } = 5;
+        public double CoesioneLitePiazze { get; init; } = 5;
+
+        // La fabbrica occupata (in crisi): un isolato.
+        public int TempoOperai { get; init; } = 2;
+        public double SostegnoOperai { get; init; } = 10;
+        public double SospettoOperai { get; init; } = 5;
+        public int TempoPadrone { get; init; } = 1;
+        public int CostoPadrone { get; init; } = 20;
+        public double RicchezzaPadrone { get; init; } = 5;
+        public double SostegnoPadrone { get; init; } = 4;
+        public double RicchezzaFabbricaOccupata { get; init; } = 10;
+
+        // Il vecchio amico (dalla strada).
+        public double SospettoVecchioAmico { get; init; } = 10;
+        public int CostoLavoroAmico { get; init; } = 30;
+        public int TempoLavoroAmico { get; init; } = 1;
+        public double ProbabilitaAmicoParla { get; init; } = 0.5;
+        public double SospettoAmicoParla { get; init; } = 15;
+
+        // Il fornitore (negoziante, o almeno 2 attivita').
+        public int AttivitaFornitore { get; init; } = 2;
+        public int CreditiACredito { get; init; } = 40;
+        public int DebitoFornitore { get; init; } = 50;
+        public int SettimaneDebitoFornitore { get; init; } = 6;
+        /// <summary>T64: senza i crediti per il debito si paga quello che c'e', e le attivita' non rendono per 4 settimane.</summary>
+        public int SettimaneSenzaResa { get; init; } = 4;
+        public int CostoSconto { get; init; } = 30;
+        public int ScontoPerAttivita { get; init; } = 2;
+        public int SettimaneSconto { get; init; } = 8;
+        public int TempoCambiareFornitore { get; init; } = 1;
+        public double ProbabilitaFornitoreBuono { get; init; } = 0.5;
+        public int CambioBuonoPerAttivita { get; init; } = 1;
+        public int SettimaneCambioBuono { get; init; } = 8;
+        public int CambioCattivoPerAttivita { get; init; } = 1;
+        public int SettimaneCambioCattivo { get; init; } = 4;
 
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;

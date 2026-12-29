@@ -14,6 +14,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.CorrompereLaPolizia: return "Corrompere il posto di polizia";
                 case TipoAzione.Riparare: return "Riparare";
+                case TipoAzione.DenunciareIlPoliziotto: return NomeDenunciareIlPoliziotto; // T64
                 default: return null;
             }
         }
@@ -24,6 +25,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.CorrompereLaPolizia: return "Corrompere";
                 case TipoAzione.Riparare: return "Ripara";
+                case TipoAzione.DenunciareIlPoliziotto: return "Denuncia"; // T64
                 default: return null;
             }
         }
@@ -40,6 +42,8 @@ namespace Taito.Gioco
                     return p.Sabotare
                         ? $"L'edificio o l'attività bruciata o sabotata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo. Un'attività la ripara chi la possiede; un edificio chi tiene l'isolato, o chi l'ha costruito se l'isolato non è di nessuno."
                         : $"L'edificio o l'attività bruciata riapre. Costa il {Percento(p.QuotaRiparare)} del suo prezzo.";
+                case TipoAzione.DenunciareIlPoliziotto: // T64
+                    return $"Come nella finestra del poliziotto: sospetto della banda +{Numero(p.SospettoPoliziotto)}, il posto torna pulito. Ci vuole un testimone (qualcuno che ti segue e non ha paura della banda).";
                 default: return null;
             }
         }
@@ -53,6 +57,7 @@ namespace Taito.Gioco
                            + "e il posto torna pulito. Altrimenti resta corrotto fino alla fine.";
                 case TipoAzione.Riparare:
                     return "Un edificio riapre dalla settimana dopo, se lo paghi.";
+                case TipoAzione.DenunciareIlPoliziotto: return "Nessuno."; // T64
                 default: return null;
             }
         }
@@ -68,6 +73,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.MaiAvutoUomini: return "Non hai mai avuto uomini: non sapresti dove metterla.";
                 case MotivoRifiuto.NonTiSegue: return "Deve già seguirti.";
                 case MotivoRifiuto.SceltaNonPossibile: return "Adesso non si può.";
+                case MotivoRifiuto.PoliziaNonComprata: return "Il posto di polizia non è comprato dalla banda (o l'hai già denunciato)."; // T64
+                case MotivoRifiuto.NessunaMilitanteQui: return "Nell'isolato non c'è una tua militante.";
                 default: return null;
             }
         }
@@ -83,6 +90,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.MaiAvutoUomini: return "mai avuto uomini";
                 case MotivoRifiuto.NonTiSegue: return "non ti segue";
                 case MotivoRifiuto.SceltaNonPossibile: return "non si può";
+                case MotivoRifiuto.PoliziaNonComprata: return "non comprato"; // T64
+                case MotivoRifiuto.NessunaMilitanteQui: return "nessuna militante";
                 default: return null;
             }
         }
@@ -125,7 +134,7 @@ namespace Taito.Gioco
                 case TipoEvento.StoriaNegoziante: return "Il negoziante minacciato";
                 case TipoEvento.StoriaFamiglie: return "Due famiglie in lite";
                 case TipoEvento.StoriaLavoro: return "Chi cerca lavoro";
-                default: return TitoloTratta(tipo) ?? TitoloImprenditore(tipo); // rivale vivo 4 e 5
+                default: return TitoloNuova(tipo) ?? TitoloTratta(tipo) ?? TitoloImprenditore(tipo); // rivale vivo 4 e 5, T64
             }
         }
 
@@ -196,7 +205,7 @@ namespace Taito.Gioco
                         default: return $"{chi} deve decidere che cosa fare. Che cosa le proponi?";
                     }
 
-                default: return DescrizioneTratta(e, partita) ?? DescrizioneImprenditore(e, partita, nomi); // rivale vivo 4 e 5
+                default: return DescrizioneNuova(e, partita, nomi) ?? DescrizioneTratta(e, partita) ?? DescrizioneImprenditore(e, partita, nomi); // rivale vivo 4 e 5, T64
             }
         }
 
@@ -256,7 +265,7 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return "Assumerla";
                 case SceltaEvento.FarneUnaMilitante: return "Farne una militante";
                 case SceltaEvento.LasciarlaAndare: return "Lasciarla andare per la sua strada";
-                default: return NomeSceltaTratta(s); // rivale vivo 4
+                default: return NomeSceltaNuova(s) ?? NomeSceltaTratta(s); // rivale vivo 4, T64
             }
         }
 
@@ -347,7 +356,7 @@ namespace Taito.Gioco
                 case SceltaEvento.Assumerla: return $"{chi} lavora per te.";
                 case SceltaEvento.FarneUnaMilitante: return $"{chi}: sostegno +{Numero(p.SostegnoStoriaGrande)}.";
                 case SceltaEvento.LasciarlaAndare: return $"{chi}: sostegno -{Numero(p.CaloStoria)}.";
-                default: return EffettoSceltaTratta(s, partita) ?? ""; // rivale vivo 4
+                default: return EffettoSceltaNuova(e, s, partita, nomi) ?? EffettoSceltaTratta(s, partita) ?? ""; // rivale vivo 4, T64
             }
         }
 
@@ -363,7 +372,7 @@ namespace Taito.Gioco
                 case SceltaEvento.DenunciareSubito:
                     return $"{Maiuscola(Probabilita(p.ProbabilitaDenunciaScoperta))} la banda scopre chi ha parlato.";
                 case SceltaEvento.Accettare: return "La banda si rafforza vicino a te.";
-                default: return "";
+                default: return RischioSceltaNuova(s, partita) ?? ""; // T64
             }
         }
 
@@ -379,9 +388,11 @@ namespace Taito.Gioco
                     return RifiutoScelta(voce, tu);
                 case MotivoRifiuto.PocheConTe: return $"Servono {p.PersoneRiparareConIVicini} persone dell'isolato che ti seguono.";
                 case MotivoRifiuto.TestimoneNonValido: return "Non c'è un testimone: qualcuno che ti segue e non ha paura della banda.";
+                case MotivoRifiuto.LottoOccupato when voce.Scelta == SceltaEvento.VendereLaCasella: return "La casella non è più libera."; // T64
                 case MotivoRifiuto.LottoOccupato: return "Non c'è più posto nell'isolato.";
                 case MotivoRifiuto.AttivitaNonValida: return "Il negozio non c'è più.";
                 case MotivoRifiuto.NessunPosto: return "Nessun posto libero in una tua attività lì.";
+                case MotivoRifiuto.NessunaMilitanteQui: return "Nell'isolato non c'è una tua militante."; // T64
                 default: return Rifiuto(voce.Motivo, partita) ?? "Adesso non si può fare.";
             }
         }
@@ -449,6 +460,7 @@ namespace Taito.Gioco
             if (FattoTratta(f, p) is string tratta) return tratta; // rivale vivo 4
             if (FattoImprenditore(f, p, nomi) is string imprenditore) return imprenditore; // rivale vivo 5
             if (FattoOpera(f, p) is string opera) return opera; // rivale vivo 6
+            if (FattoNuovo(f, p) is string nuovo) return nuovo; // T64
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {

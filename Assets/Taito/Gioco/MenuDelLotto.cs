@@ -237,6 +237,9 @@ namespace Taito.Gioco
             var gruppi = new List<GruppoLotto>();
             if (a.Indipendente)
             {
+                if (p.RiapreChi(qui, a, Tu)) // T62: il negozio chiuso dalla crisi
+                    voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.Riparare), ElencoAzioni.Voce(p, Azione.RiparaAttivita(Tu, isolato, a.Id)), 0, 0,
+                        Frasi.Effetto(TipoAzione.Riparare, par)));
                 if (par.AttivitaPossibili && par.NegoziIndipendenti)
                     voci.Add(new VoceLotto(Frasi.NomeAzione(TipoAzione.ComprareNegozio), ElencoAzioni.Voce(p, Azione.ComprareNegozio(Tu, isolato, a.Id)), 0, 0,
                         Frasi.Effetto(TipoAzione.ComprareNegozio, par)));
@@ -325,6 +328,7 @@ namespace Taito.Gioco
             if (voce.Motivo == MotivoRifiuto.MetaOccupata) effetto += " · " + Frasi.MetaLibera(p, p.Quartiere.Isolati[isolato]);
             if (tipo == TipoAzione.PostoDiPolizia && Frasi.RischioBrevePolizia(p.Parametri, p.Rivale) is string corrompere)
                 effetto += " · " + corrompere; // T50: prima di pagare
+            if (Frasi.NonServeControIlRivale(p, tipo) is string inutile) effetto += " · " + inutile; // T60
             return new VoceLotto(nome, voce, settimane, mantenimento, effetto, Piccolo: piccolo);
         }
 

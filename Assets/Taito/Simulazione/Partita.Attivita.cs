@@ -21,14 +21,24 @@ namespace Taito.Simulazione
         /// <summary>1g: la rata del prestito (uscita).</summary>
         Rata,
         /// <summary>2e: un collaboratore (uscita); Attivita e' l'abitante.</summary>
-        Collaboratore
+        Collaboratore,
+
+        /// <summary>T61: un incarico (uscita); Attivita e' il militante, Isolato quello affidato.</summary>
+        Incarico,
+
+        /// <summary>T64: il fornitore, in piu' o in meno a settimana per le tue attivita'.</summary>
+        Fornitore,
+
+        /// <summary>T64: il debito con il fornitore, alla sua settimana (uscita).</summary>
+        DebitoFornitore
     }
 
     /// <summary>Una riga del conto degli affari: entrata se Crediti &gt; 0, uscita se &lt; 0. Attivita' -1: nessuna.</summary>
     public sealed record VoceAffari(TipoVoceAffari Tipo, int Isolato, int Attivita, int Crediti)
     {
         public bool Uscita => Tipo == TipoVoceAffari.Perdita || Tipo == TipoVoceAffari.Clienti || Tipo == TipoVoceAffari.Rata
-                              || Tipo == TipoVoceAffari.Collaboratore;
+                              || Tipo == TipoVoceAffari.Collaboratore || Tipo == TipoVoceAffari.Incarico
+                              || Tipo == TipoVoceAffari.DebitoFornitore || (Tipo == TipoVoceAffari.Fornitore && Crediti < 0); // T64
     }
 
     /// <summary>
@@ -123,7 +133,8 @@ namespace Taito.Simulazione
             bool c = ramo == Ramo.Commercio;
             switch (livello)
             {
-                case 1: return c ? (p.CostoBancarella, p.TempoBancarella, p.SettimaneBancarella) : (p.CostoBottega, p.TempoBottega, p.SettimaneBottega);
+                case 1: return c ? (CostoPiccolaAttivita(p.CostoBancarella), p.TempoBancarella, p.SettimaneBancarella)
+                    : (CostoPiccolaAttivita(p.CostoBottega), p.TempoBottega, p.SettimaneBottega); // T62
                 case 2: return c ? (p.CostoNegozio, p.TempoNegozio, p.SettimaneNegozio) : (p.CostoLaboratorio, p.TempoLaboratorio, p.SettimaneLaboratorio);
                 default: return c ? (p.CostoSupermercato, p.TempoSupermercato, p.SettimaneSupermercato) : (p.CostoOfficina, p.TempoOfficina, p.SettimaneOfficina);
             }
@@ -210,6 +221,7 @@ namespace Taito.Simulazione
             }
 
             lorda += copertura;
+            if (FermaPerIlFornitore(a)) lorda = 0; // T64: il debito del fornitore non pagato
             int pizzo = PagaIlPizzoAllaBanda(a, isolato) ? (int)Math.Floor(lorda * Parametri.QuotaPizzoAttivita + 1e-9) : 0;
             int perdita = crisi ? PerditaInCrisi(a.Ramo, livello) : 0;
             return new ResaAttivita(rende, ricchezza, occupati, posti, soffocata, crisi, chiusa, sciopero, copertura, lorda, pizzo, perdita);
@@ -240,7 +252,8 @@ namespace Taito.Simulazione
         public List<VoceAffari> ContoAffari(IdFazione chi)
         {
             var voci = new List<VoceAffari>();
-            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili) return voci;
+            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili && !Parametri.Affidare
+                && !Parametri.SituazioniDeiQuartieri) return voci;
             var uscite = new List<VoceAffari>();
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Attivita a in isolato.Attivita)
@@ -269,6 +282,8 @@ namespace Taito.Simulazione
             Prestito prestito = Fazione(chi).Prestito;
             if (prestito != null) uscite.Add(new VoceAffari(TipoVoceAffari.Rata, -1, -1, -prestito.Rata));
             VociDeiCollaboratori(chi, uscite); // fermento 2e
+            VociDegliIncarichi(chi, uscite); // T61
+            VociDelFornitore(chi, voci, uscite); // T64
             voci.AddRange(uscite);
             return voci;
         }
@@ -329,8 +344,8 @@ namespace Taito.Simulazione
             Attivita a = azione.Da >= 0 ? AttivitaConId(azione.Da) : null;
             switch (azione.Tipo)
             {
-                case TipoAzione.ApriBancarella: return (p.TempoBancarella, p.CostoBancarella);
-                case TipoAzione.ApriBottega: return (p.TempoBottega, p.CostoBottega);
+                case TipoAzione.ApriBancarella: return (p.TempoBancarella, CostoPiccolaAttivita(p.CostoBancarella)); // T62
+                case TipoAzione.ApriBottega: return (p.TempoBottega, CostoPiccolaAttivita(p.CostoBottega));
                 case TipoAzione.IngrandireAttivita:
                 {
                     if (a == null || a.Livello >= 3) return (p.TempoNegozio, p.CostoNegozio);
@@ -841,6 +856,15 @@ namespace Taito.Simulazione
 
                     case TipoVoceAffari.Collaboratore:
                         nonPagato |= !PagaIlCollaboratore(fazione, v);
+                        break;
+
+                    case TipoVoceAffari.Incarico: // T61: senza crediti non parla, ma il conto non resta aperto
+                        PagaLIncarico(fazione, v);
+                        break;
+
+                    case TipoVoceAffari.Fornitore: // T64
+                    case TipoVoceAffari.DebitoFornitore:
+                        PagaIlFornitore(fazione, v);
                         break;
                 }
             }

@@ -362,6 +362,12 @@ namespace Taito.Gioco
                         Linea(4, 17, 7, 17);
                         Linea(4, 14, 4, 17);
                         break;
+                    case TipoAzione.Affidare:
+                    case TipoAzione.RevocareIncarico: // T61: persona con il fumetto della parola
+                        Cerchio(8, 9, 3f);
+                        Chiusa(3, 21, 3, 15, 13, 15, 13, 21);
+                        Chiusa(13, 3, 22, 3, 22, 9, 17, 9, 15, 12, 15, 9, 13, 9);
+                        break;
                     case TipoAzione.PortareViaUnUomo: // T48: persona presa da una freccia curva che la porta via
                         Cerchio(16, 9, 2.6f);
                         ArcoAlto(16, 20, 4.5f);

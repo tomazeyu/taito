@@ -33,7 +33,8 @@ namespace Taito.Gioco
         int CambioQualita = 0,
         int Incerti = 0,
         string Voti = null,
-        bool Dubbio = false);
+        bool Dubbio = false,
+        IdFazione? Affidato = null);
 
     /// <summary>I dati delle targhe. C# puro; soglie solo da Parametri.</summary>
     public static class Targhe
@@ -64,7 +65,16 @@ namespace Taito.Gioco
                 p.Parametri.PercentualeConquista, i.Uomini(IdFazione.Giocatore), i.Uomini(IdFazione.Rivale), i.PizzoAttivo,
                 i.DifesoDa(IdFazione.Giocatore, settimana), i.DifesoDa(IdFazione.Rivale, settimana), i.TenutoDa, differenza,
                 p.Parametri.QualitaEMerito ? Frasi.QualitaIntera(i.Qualita) : (int?)null,
-                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti, Voti(p, isolato), InDubbio(p, isolato));
+                p.Parametri.QualitaEMerito ? cambioQualita : 0, incerti, Voti(p, isolato), InDubbio(p, isolato), Affidato(p, isolato));
+        }
+
+        /// <summary>T61: chi ha affidato l'isolato a un suo militante (tu prima del rivale); null se nessuno.</summary>
+        public static IdFazione? Affidato(Partita p, int isolato)
+        {
+            IdFazione? chi = null;
+            foreach (Incarico i in p.Incarichi)
+                if (i.Isolato == isolato && (chi == null || i.Di == IdFazione.Giocatore)) chi = i.Di;
+            return chi;
         }
 
         /// <summary>

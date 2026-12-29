@@ -24,6 +24,8 @@ namespace Taito.Gioco
             _contenuto.Clear();
             ParametriSimulazione par = p.Parametri;
 
+            _contenuto.Add(Testo(Frasi.RigaQuartiere(p), "piccolo")); // T62
+            if (p.TipoDiPartenza != TipoPartenza.Attivista) _contenuto.Add(Testo(Frasi.RigaPartenza(p), "piccolo")); // T63
             _contenuto.Add(Testo($"Obiettivo: {par.IsolatiPerVittoria} isolati su {Rete.NumeroIsolati} per {par.SettimanePerVittoria} settimane di fila.", "piccolo"));
             _contenuto.Add(Caselle(Colori.TuSeguaci, "Tu", p.IsolatiTenuti(IdFazione.Giocatore), p.Fazione(IdFazione.Giocatore).SettimaneInVantaggio, par));
             _contenuto.Add(Caselle(Colori.RivaleSeguaci, Frasi.NomeRivale(p.Rivale), p.IsolatiTenuti(IdFazione.Rivale), p.Fazione(IdFazione.Rivale).SettimaneInVantaggio, par));

@@ -374,6 +374,7 @@ namespace Taito.Gioco
             else
                 righe.Add($"{di}, {(f ? "aperta" : "aperto")} da {Settimane(a.SettimaneAperta(settimana))}.");
             if (a.Incendiata) righe.Add($"È {(f ? "bruciata" : "bruciato")}: non rende finché non {(f ? "la" : "lo")} ripari."); // fermento 4
+            else if (a.ChiusaPerLaCrisi) righe.Add("Chiuso per la crisi: lo riapre con «Riparare» chi tiene l'isolato, o chiunque se non lo tiene nessuno."); // T62
             else if (a.Sabotata) righe.Add($"È {(f ? "sabotata" : "sabotato")}: non rende finché non {(f ? "la" : "lo")} ripara chi {(f ? "la" : "lo")} possiede."); // rivale vivo 2.1
             else if (settimana <= a.SpentaFinoA) righe.Add($"Senza corrente fino alla settimana {a.SpentaFinoA}: non rende.");
             if (a.Accordo) righe.Add($"Accordo con i negozianti: rende il {Percento(1 - par.QuotaAccordo)} in meno e non soffoca nessuno.");
@@ -486,6 +487,9 @@ namespace Taito.Gioco
             }
 
             if (v.Tipo == TipoVoceAffari.Collaboratore) return VoceCollaboratore(p, v);
+            if (v.Tipo == TipoVoceAffari.Incarico) return $"Incarico, isolato {v.Isolato}"; // T61
+            if (v.Tipo == TipoVoceAffari.Fornitore) return "Fornitore"; // T64
+            if (v.Tipo == TipoVoceAffari.DebitoFornitore) return "Debito con il fornitore";
             Attivita a = p.AttivitaConId(v.Attivita);
             string nome = a == null ? "Attività" : Maiuscola(NomeAttivita(a.Ramo, Math.Max(1, a.LivelloPronto(p.SettimanaInCorso))));
             switch (v.Tipo)
@@ -511,6 +515,9 @@ namespace Taito.Gioco
                 case TipoVoceAffari.Perdita: return "crisi";
                 case TipoVoceAffari.Clienti: return $"{par.CreditiCliente} cr a cliente";
                 case TipoVoceAffari.Collaboratore: return p.CollaboratoreDi(v.Attivita) is Collaboratore c ? Minuscola(NomeOrdine(c.Ordine)) : "collaboratore";
+                case TipoVoceAffari.Incarico: return $"{par.CostoIncarico} cr a settimana"; // T61
+                case TipoVoceAffari.Fornitore: return $"{p.ResaDelFornitore.PerAttivita} cr ad attività, fino alla settimana {p.ResaDelFornitore.FinoA}"; // T64
+                case TipoVoceAffari.DebitoFornitore: return "comprato a credito";
                 default:
                     Prestito prestito = p.Fazione(IdFazione.Giocatore).Prestito;
                     return prestito == null ? "rata" : $"ne restano {prestito.RateRestanti}";

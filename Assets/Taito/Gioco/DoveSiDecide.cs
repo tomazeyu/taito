@@ -32,6 +32,32 @@ namespace Taito.Gioco
             return dove;
         }
 
+        /// <summary>Quanti isolati nomina al massimo l'avviso a un isolato dalla vittoria (T60).</summary>
+        public const int IsolatiNellAvviso = 2;
+
+        /// <summary>
+        /// T60: gli isolati da nominare nell'avviso, al massimo <see cref="IsolatiNellAvviso"/>. Prima quelli della voce (o della
+        /// freccia), poi quelli dove si vedono suoi uomini, a parita' per id; se nessuno dei due, i primi per id.
+        /// <c>Altri</c>: ce ne sono altri a portata, non nominati ("o un altro").
+        /// </summary>
+        public static (List<int> Nominati, bool Altri) PerLAvviso(Partita p, IReadOnlyList<int> raggiungibili)
+        {
+            IReadOnlyList<int> voce = Targhe.IsolatiPuntati(p);
+            var prima = new List<int>();
+            foreach (int b in raggiungibili) if (Contiene(voce, b)) prima.Add(b);
+            foreach (int b in raggiungibili)
+                if (!prima.Contains(b) && p.Quartiere.Isolati[b].Uomini(Lui) > 0) prima.Add(b);
+            if (prima.Count == 0) prima.AddRange(raggiungibili);
+            if (prima.Count > IsolatiNellAvviso) prima.RemoveRange(IsolatiNellAvviso, prima.Count - IsolatiNellAvviso);
+            return (prima, raggiungibili.Count > prima.Count);
+        }
+
+        private static bool Contiene(IReadOnlyList<int> lista, int x)
+        {
+            foreach (int i in lista) if (i == x) return true;
+            return false;
+        }
+
         /// <summary>Le persone che vedi stare con <paramref name="chi"/> nell'isolato (gli incerti non contano, come sulla targa).</summary>
         public static int VisteCon(Partita p, int isolato, IdFazione chi)
         {

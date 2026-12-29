@@ -120,6 +120,13 @@ namespace Taito.Gioco
                             if (ElencoAzioni.Accesa(par, tipo)) Azione(p, tipo, null);
                     }
 
+                    // T61: dalla scheda di un tuo militante.
+                    if (par.Affidare)
+                    {
+                        _corpo.Add(Testo("DALLA SCHEDA DI UN TUO MILITANTE", "sezione"));
+                        Azione(p, TipoAzione.Affidare, null);
+                    }
+
                     break;
                 case 2:
                     int n = 1;

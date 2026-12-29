@@ -25,6 +25,9 @@ namespace Taito.Gioco
         public bool IncertiNascosti { get; internal set; }
         public string App { get; internal set; }
         public string Rivale { get; internal set; }
+
+        /// <summary>T60: i Parametri con cui riprendere (le regole nuove che il file non ha, spente).</summary>
+        public ParametriSimulazione Parametri { get; internal set; }
         public bool Finita { get; internal set; }
         public List<Mossa> Mosse { get; } = new List<Mossa>();
 
@@ -94,6 +97,8 @@ namespace Taito.Gioco
             .Campo("rivale", p.Rivale.ToString())
             .Campo("durata", p.Impostazioni.Durata)
             .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+            .Campo("quartiere", p.Impostazioni.Quartiere.ToString()) // T62
+            .Campo("partenza", p.Impostazioni.Partenza.ToString()) // T63
             .Campo("incertiNascosti", incertiNascosti)
             .Campo("parametri", RegistroPartita.ParametriJson(p.Parametri)));
 
@@ -201,9 +206,11 @@ namespace Taito.Gioco
                         letto.Rivale = (string)r["rivale"];
                         letto.IncertiNascosti = (bool)r["incertiNascosti"];
                         letto.Impostazioni = new ImpostazioniPartita(Intero(r["seme"]), Enum<TipoRivale>(r["rivaleScelto"]),
-                            Intero(r["durata"]), Intero(r["tempoRivale"]));
-                        var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(new ParametriSimulazione()).ToString());
-                        if (!Json.Uguali(codice, r["parametri"])) return Errore(letto, Frasi.SalvataggioAltraVersione(letto.App));
+                            Intero(r["durata"]), Intero(r["tempoRivale"]), QuartiereDelFile(r), PartenzaDelFile(r));
+                        letto.Parametri = ParametriDelFile.Per(r["parametri"] as Dictionary<string, object>); // T60
+                        (Dictionary<string, object> codice, Dictionary<string, object> file) =
+                            ParametriDelFile.DaConfrontare(letto.Parametri, r["parametri"] as Dictionary<string, object>);
+                        if (!Json.Uguali(codice, file)) return Errore(letto, Frasi.SalvataggioAltraVersione(letto.App));
                         continue;
                     }
 
@@ -247,7 +254,7 @@ namespace Taito.Gioco
         /// </summary>
         public static Partita Crea(SalvataggioLetto letto)
         {
-            var p = new Partita(letto.Impostazioni) { IncertiNascosti = letto.IncertiNascosti };
+            var p = new Partita(letto.Impostazioni, letto.Parametri) { IncertiNascosti = letto.IncertiNascosti };
             if (p.Rivale.ToString() == letto.Rivale) return p;
             letto.Errore = Frasi.SalvataggioAltraVersione(letto.App);
             return null;
@@ -279,5 +286,13 @@ namespace Taito.Gioco
         private static int Intero(object valore) => Convert.ToInt32((double)valore, CultureInfo.InvariantCulture);
 
         private static T Enum<T>(object valore) where T : struct => (T)System.Enum.Parse(typeof(T), (string)valore);
+
+        /// <summary>T62: un file senza il campo vale "misto".</summary>
+        public static TipoQuartiere QuartiereDelFile(Dictionary<string, object> r) =>
+            r.TryGetValue("quartiere", out object q) && q is string s ? Enum<TipoQuartiere>(s) : TipoQuartiere.Misto;
+
+        /// <summary>T63: un file senza il campo vale "attivista".</summary>
+        public static TipoPartenza PartenzaDelFile(Dictionary<string, object> r) =>
+            r.TryGetValue("partenza", out object q) && q is string s ? Enum<TipoPartenza>(s) : TipoPartenza.Attivista;
     }
 }

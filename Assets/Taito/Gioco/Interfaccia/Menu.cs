@@ -16,6 +16,20 @@ namespace Taito.Gioco
         private readonly Avvio _avvio;
         private readonly VisualElement _schermo;
         private readonly Button[] _rivali = new Button[4];
+
+        /// <summary>T62: il tipo di quartiere, con la sua regola sotto.</summary>
+        private static readonly TipoQuartiere[] TipiQuartieri =
+        {
+            TipoQuartiere.Misto, TipoQuartiere.Povero, TipoQuartiere.Benestante, TipoQuartiere.MoltoUnito,
+            TipoQuartiere.Diviso, TipoQuartiere.InCrisi, TipoQuartiere.ACaso
+        };
+        private readonly Button[] _quartieri = new Button[TipiQuartieri.Length];
+        private readonly Label _regolaQuartiere;
+
+        /// <summary>T63: chi sei, con la sua regola sotto.</summary>
+        private static readonly TipoPartenza[] TipiPartenze = { TipoPartenza.Attivista, TipoPartenza.Negoziante, TipoPartenza.DallaStrada, TipoPartenza.ACaso };
+        private readonly Button[] _partenze = new Button[TipiPartenze.Length];
+        private readonly Label _regolaPartenza;
         private readonly Button[] _durate = new Button[Avvio.Durate.Length];
         private readonly Button[] _difficolta = new Button[Avvio.TempiDelRivale.Length];
         private readonly TextField _seme;
@@ -34,7 +48,11 @@ namespace Taito.Gioco
             _avvio = avvio;
             _schermo = schermo;
             VisualElement scatola = Blocco("menu");
-            schermo.Add(scatola);
+            // Quartieri diversi: con "Quartiere" e "Chi sei" il menu puo' essere piu' alto dello schermo: allora scorre.
+            var scorre = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scorre.AddToClassList("menu-scorre");
+            scorre.Add(scatola);
+            schermo.Add(scorre);
             scatola.Add(Testo("Taitō", "titolo-grande"));
             scatola.Add(Testo("Il quartiere", "piccolo", "attenuato"));
 
@@ -48,6 +66,32 @@ namespace Taito.Gioco
             }
 
             scatola.Add(rivali);
+
+            scatola.Add(Testo("Quartiere", "sezione"));
+            VisualElement quartieri = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _quartieri.Length; i++)
+            {
+                TipoQuartiere tipo = TipiQuartieri[i];
+                _quartieri[i] = Pulsante(Frasi.NomeQuartiere(tipo), () => { _avvio.Quartiere = tipo; Aggiorna(); }, "scelta-menu");
+                quartieri.Add(_quartieri[i]);
+            }
+
+            scatola.Add(quartieri);
+            _regolaQuartiere = Testo("", "piccolo", "attenuato", "regola-menu");
+            scatola.Add(_regolaQuartiere);
+
+            scatola.Add(Testo("Chi sei", "sezione"));
+            VisualElement partenze = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _partenze.Length; i++)
+            {
+                TipoPartenza tipo = TipiPartenze[i];
+                _partenze[i] = Pulsante(Frasi.NomePartenza(tipo), () => { _avvio.Partenza = tipo; Aggiorna(); }, "scelta-menu");
+                partenze.Add(_partenze[i]);
+            }
+
+            scatola.Add(partenze);
+            _regolaPartenza = Testo("", "piccolo", "attenuato", "regola-menu");
+            scatola.Add(_regolaPartenza);
 
             scatola.Add(Testo("Durata (settimane)", "sezione"));
             VisualElement durate = Blocco("riga", "scelte-menu");
@@ -149,6 +193,11 @@ namespace Taito.Gioco
         private void Aggiorna()
         {
             for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", _avvio.Rivale == TipiRivali[i]);
+            for (int i = 0; i < _quartieri.Length; i++) _quartieri[i].EnableInClassList("scelto", _avvio.Quartiere == TipiQuartieri[i]);
+            var par = new ParametriSimulazione();
+            _regolaQuartiere.text = Frasi.RegolaQuartiere(_avvio.Quartiere, par);
+            for (int i = 0; i < _partenze.Length; i++) _partenze[i].EnableInClassList("scelto", _avvio.Partenza == TipiPartenze[i]);
+            _regolaPartenza.text = Frasi.RegolaPartenza(_avvio.Partenza, par);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
             bool incerti = Avvio.IncertiNascosti;

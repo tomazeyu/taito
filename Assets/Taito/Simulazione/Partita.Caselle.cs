@@ -36,6 +36,8 @@ namespace Taito.Simulazione
             if (isolato.ParcoProntoDa != 0) Segna(isolato.LottoParco, LarghezzaParco(isolato));
             foreach (Edificio e in isolato.Edifici) Segna(e.Lotto, Larghezza(e));
             foreach (Attivita a in isolato.Attivita) Segna(a.Casella, Larghezza(a));
+            for (int c = 0; c < occupate.Length; c++)
+                if (isolato.Palazzo(c)) occupate[c] = true; // T64: il palazzo dell'investitore
             return occupate;
         }
 

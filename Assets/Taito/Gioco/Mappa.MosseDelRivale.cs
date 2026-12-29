@@ -43,7 +43,7 @@ namespace Taito.Gioco
                 segno.Tempo = 0f;
                 segno.Tipo = m.Tipo;
                 segno.Anello.gameObject.SetActive(true);
-                bool conScia = m.Da.HasValue && m.Da.Value != m.Isolato;
+                bool conScia = m.Da.HasValue && m.Da.Value != Azione.NonAssegnati && m.Da.Value != m.Isolato;
                 segno.Scia.gameObject.SetActive(conScia);
                 if (conScia) segno.Da = CentroIsolato(m.Da.Value) + Vector3.up * (AltezzaBlocco + 0.03f);
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 using UnityEngine.UIElements;
 using static Taito.Gioco.Elementi;
@@ -92,6 +93,22 @@ namespace Taito.Gioco
                 foreach (VoceAzione voce in ElencoAzioni.PerCollaboratore(p, id))
                     if (voce.Possibile)
                         fissa.Add(RigaAzione(voce, p, fai, suggerimento, Frasi.NomeOrdineOppureRevoca(voce.Azione)));
+            }
+
+            // T61: l'incarico (affidare un isolato), con la revoca; per un tuo militante senza incarico, gli isolati da affidare.
+            List<VoceAzione> incarico = ElencoAzioni.PerIncarico(p, id);
+            Incarico inCorso = p.IncaricoDi(id);
+            if (inCorso != null || incarico.Count > 0)
+            {
+                fissa.Add(Testo("INCARICO", "sezione"));
+                if (inCorso != null) fissa.Add(Testo(Frasi.StatoIncarico(p, inCorso), "piccolo", "stato-incarico"));
+                else fissa.Add(Testo(Frasi.Effetto(TipoAzione.Affidare, par), "piccolo", "attenuato"));
+                foreach (VoceAzione voce in incarico.Where(v => v.Possibile))
+                    fissa.Add(RigaAzione(voce, p, fai, suggerimento,
+                        voce.Tipo == TipoAzione.Affidare ? Frasi.AffidaLIsolato(voce.Azione.Da) : Frasi.NomeAzione(voce.Tipo)));
+                VoceAzione no = incarico.FirstOrDefault(v => !v.Possibile);
+                if (inCorso == null && incarico.All(v => !v.Possibile) && no != null)
+                    fissa.Add(Testo($"{Frasi.NonOra}: {Frasi.RifiutoAzione(no.Tipo, no.Motivo, p)}", "non-ora"));
             }
 
             // Fermento 4: le scelte delle storie che la riguardano.

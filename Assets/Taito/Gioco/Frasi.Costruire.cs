@@ -420,6 +420,7 @@ namespace Taito.Gioco
 
             Attivita a = MenuDelLotto.AttivitaSullaCasella(p, qui, lotto);
             if (a != null) return $"{nome} {lotto + 1}: {AttivitaInBreve(p, a)}";
+            if (qui.Palazzo(lotto)) return $"{nome} {lotto + 1}: palazzo dell'investitore"; // T64
             return qui.Macerie(lotto) ? $"{nome} {lotto + 1}: macerie" : $"{nome} {lotto + 1}: libera";
         }
 
@@ -479,6 +480,7 @@ namespace Taito.Gioco
             righe.AddRange(GuidaFermentoBasi(p));
             righe.AddRange(GuidaLavoriBasi(p));
             righe.AddRange(GuidaSituazioniBasi(p));
+            righe.AddRange(GuidaSituazioniNuove(p)); // T64
             righe.AddRange(GuidaRivaliBasi(p));
             return righe;
         }

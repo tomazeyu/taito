@@ -22,6 +22,14 @@ namespace Taito.Gioco
             int perVincere = p.Parametri.IsolatiPerVittoria;
             switch (id)
             {
+                case IdObiettivo.BilancioBancarella: // T63
+                    return new Obiettivo(id, "Guarda il bilancio della tua bancarella.",
+                        "Sei un negoziante: la bancarella ti dà crediti ogni settimana, e i crediti pagano tutto il resto.",
+                        "Clic su Denaro nella barra in alto, oppure F9: la tua bancarella è tra le entrate.");
+                case IdObiettivo.PresidioPartenza:
+                    return new Obiettivo(id, $"Metti un uomo a presidio nell'isolato {p.Fazione(IdFazione.Giocatore).IsolatoDiPartenza}.",
+                        "Vieni dalla strada: hai già due uomini. Uno nel tuo isolato fa paura al rivale e difende chi sta con te.",
+                        "Barra in basso, gruppo Uomini: «Presidiare», poi clic sul tuo isolato.", TipoAzione.Presidiare);
                 case IdObiettivo.Parlare:
                     return new Obiettivo(id, "Parla con 3 persone.",
                         "Chi ti conosce può seguirti: è da qui che comincia tutto.",

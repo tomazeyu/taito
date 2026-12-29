@@ -15,11 +15,25 @@ namespace Taito.Gioco
             return string.Join(", ", parti.GetRange(0, parti.Count - 1)) + " o " + parti[parti.Count - 1];
         }
 
-        /// <summary>"La banda ha 4 isolati: con un altro parte il conto. Può prendere il 2 o il 6."</summary>
+        /// <summary>
+        /// "La banda ha 4 isolati: con un altro parte il conto. Può prendere il 2 o il 6, o un altro." T60: al massimo due
+        /// isolati, prima quelli della voce o con suoi uomini (<see cref="DoveSiDecide.PerLAvviso"/>).
+        /// </summary>
         public static string AvvisoRivaleAUnIsolato(Partita p, int suoi, IReadOnlyList<int> raggiungibili)
         {
             string frase = $"{Maiuscola(IlRivale(p.Rivale))} ha {suoi} isolati: con un altro parte il conto.";
-            return raggiungibili.Count > 0 ? $"{frase} Può prendere {ElencoIsolati(raggiungibili)}." : frase;
+            if (raggiungibili.Count == 0) return frase;
+            (List<int> nominati, bool altri) = DoveSiDecide.PerLAvviso(p, raggiungibili);
+            return $"{frase} Può prendere {DoveDaNominare(nominati, altri)}.";
+        }
+
+        /// <summary>"il 2 o il 6" se sono tutti; "il 2, il 6 o un altro" se ce ne sono altri.</summary>
+        public static string DoveDaNominare(IReadOnlyList<int> nominati, bool altri)
+        {
+            if (!altri) return ElencoIsolati(nominati);
+            var parti = new List<string>();
+            foreach (int i in nominati) parti.Add($"il {i}");
+            return string.Join(", ", parti) + " o un altro";
         }
 
         /// <summary>"Isolato 5: la banda ne ha 6, gliene servono 9."</summary>
@@ -115,6 +129,15 @@ namespace Taito.Gioco
             string volte = m.Volte == 1 ? "1 volta" : $"{m.Volte} volte";
             switch (m.Tipo)
             {
+                case TipoAzione.Denunciare when m.Sospetto.HasValue: // T60: da quando serviva davvero
+                {
+                    string effetto = rivale == TipoRivale.BandaDelMercato ? "a farla nascondere" : "a farlo arrestare";
+                    return vinta
+                        ? $"Hai denunciato {IlRivale(rivale)} {volte} dalla settimana {m.Da}, quando una denuncia bastava {effetto}."
+                        : $"Potevi denunciare {IlRivale(rivale)} dalla settimana {m.Da}, quando il suo sospetto era {Numero(m.Sospetto.Value)} "
+                          + $"e una denuncia bastava {effetto}: {(m.Volte == 0 ? "non l'hai mai fatto" : "l'hai fatto una volta sola")}.";
+                }
+
                 case TipoAzione.Denunciare:
                     return vinta
                         ? $"Hai denunciato {IlRivale(rivale)} {volte} dalla settimana {m.Da}, quando è diventato possibile."

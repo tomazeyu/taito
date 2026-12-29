@@ -29,6 +29,10 @@ namespace Taito.Gioco.Tests
             tutte.Add(TipoAzione.RompereLaTregua);
             // Rivale vivo 6: l'opera del quartiere, nel menu delle caselle.
             tutte.AddRange(MenuDelLotto.Opere);
+            // T61: affidare un isolato e revocare l'incarico, nella scheda della persona.
+            tutte.AddRange(ElencoAzioni.DellIncarico);
+            // T64: denunciare il poliziotto, dall'avviso.
+            tutte.Add(TipoAzione.DenunciareIlPoliziotto);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

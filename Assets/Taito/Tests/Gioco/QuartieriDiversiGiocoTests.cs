@@ -59,7 +59,9 @@ namespace Taito.Gioco.Tests
             Assert.That(StoriaDellaPartita.SogliaDenunciaUtile(banda), Is.EqualTo(banda.Parametri.SogliaNascondersi));
             Assert.That(StoriaDellaPartita.SogliaDenunciaUtile(imprenditore), Is.EqualTo(imprenditore.Parametri.SospettoArresto));
             Assert.That(StoriaDellaPartita.DenunciaServe(banda), Is.False, "a inizio partita il sospetto e' 0");
-            banda.Fazione(Lui).Sospetto = banda.Parametri.SogliaNascondersi - banda.SospettoDaUnaDenuncia(Lui);
+            // Il setter e' interno al nucleo: in Unity questi test non lo vedono.
+            typeof(Fazione).GetProperty(nameof(Fazione.Sospetto))
+                .SetValue(banda.Fazione(Lui), banda.Parametri.SogliaNascondersi - banda.SospettoDaUnaDenuncia(Lui));
             Assert.That(StoriaDellaPartita.DenunciaServe(banda), Is.True);
         }
 

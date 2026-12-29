@@ -491,7 +491,7 @@ namespace Taito.Gioco
             if (MenuDelLotto.ConLotti(p))
             {
                 righe.Add("Edifici bassi in fondo all'isolato: ambulatorio bianco con la croce verde, clinica più grande con due fasce verdi, scuola con il tetto verde acqua e l'orologio, posto di polizia scuro con la fascia a scacchi e il lampeggiante.");
-                righe.Add("Soletta grigia con pali e mattoni: il cantiere, con le settimane che mancano. Colori spenti e assi sulla porta: chiuso.");
+                righe.Add("Pali, assi e muri che salgono: il cantiere, con le settimane che mancano. Colori spenti e assi sulla porta: chiuso.");
             }
 
             if (p.RichiestePossibili) righe.Add("Icona di un edificio e «3 sett.» sulla targa: una richiesta degli abitanti e le settimane che restano per rispondere."); // T59

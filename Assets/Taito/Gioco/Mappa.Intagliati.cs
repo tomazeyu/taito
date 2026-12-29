@@ -317,7 +317,7 @@ namespace Taito.Gioco
                 bool vivo = _legnoAcceso && kv.Value.Quale != PezziIntagliati.Cartello.Nessuno && Vista != Vista.Legami;
                 Attiva(kv.Value.Filtro.gameObject, vivo);
                 if (!vivo) continue;
-                kv.Value.Filtro.transform.localPosition = CentroIsolato(kv.Key) + new Vector3(x * (LatoLotto / 2f + 0.12f), AltezzaMarciapiede, -(LatoLotto / 2f) + 0.72f);
+                kv.Value.Filtro.transform.localPosition = CentroIsolato(kv.Key) + new Vector3(x * (LatoLotto / 2f + 0.12f), AltezzaMarciapiede, -(LatoLotto / 2f) + 0.5f);
                 kv.Value.Filtro.transform.localRotation = guarda;
             }
         }

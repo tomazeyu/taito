@@ -524,6 +524,7 @@ namespace Taito.Gioco
             var righe = new List<string>();
             if (p.IncendioPossibile) righe.Add("Fiamme sul tetto: bruciato, chiuso finché non lo ripari.");
             if (p.BlackoutPossibile) righe.Add("Isolato più scuro: senza corrente, tutto chiuso.");
+            if (p.InfluenzaPossibile || p.Scioperi || p.ElezioniPossibili) righe.Add("Un cartello di legno sul marciapiede: croce verde, l'influenza; tabelle rosse e gialle, uno sciopero; urna e manifesti, le elezioni. Uno solo per isolato, il più importante.");
             if (p.ElezioniPossibili) righe.Add("«voti 5-3 +2?» sulla targa: la stima del voto nell'isolato (tu-rivale, più gli incerti); dopo il voto, per 2 settimane, «votato 5-3».");
             return righe;
         }

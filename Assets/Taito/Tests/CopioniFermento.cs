@@ -386,7 +386,8 @@ namespace Taito.Simulazione.Tests
         {
             Fazione io = p.Fazione(Io);
             foreach (Abitante a in p.Quartiere.Abitanti.Where(a => a.Impiego != Impiego.Nessuno && a.ImpiegoDi == Io && !p.PosizioneDi(a).Segue(Io))
-                         .OrderByDescending(a => a.Sostegno(Lui)).ThenBy(a => a.Id).ToList())
+                         .OrderBy(a => Ripetuta(p, a) ? 1 : 0) // T69: con la regola accesa, prima chi non ha sentito da poco
+                         .ThenByDescending(a => a.Sostegno(Lui)).ThenBy(a => a.Id).ToList())
             {
                 if (io.Tempo == 0) return;
                 p.Esegui(Azione.Parlare(Io, a.Id));

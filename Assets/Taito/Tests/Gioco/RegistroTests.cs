@@ -226,11 +226,11 @@ namespace Taito.Gioco.Tests
         }
 
         private Giocata GiocaSuFile(int seme, TipoRivale rivale, int durata, Action<Giocata> turno, Func<Evento, SceltaEvento> scelta,
-            int finoAllaSettimana = int.MaxValue)
+            int finoAllaSettimana = int.MaxValue, ParametriSimulazione parametri = null)
         {
             RegistroPartita registro = RegistroPartita.Apri(_cartella, Data, seme, m => Assert.Fail(m));
             Assert.That(registro, Is.Not.Null);
-            return new Giocata(new ImpostazioniPartita(seme, rivale, durata), registro, DelGioco).Gioca(turno, scelta, finoAllaSettimana);
+            return new Giocata(new ImpostazioniPartita(seme, rivale, durata), registro, parametri ?? DelGioco).Gioca(turno, scelta, finoAllaSettimana);
         }
 
         private static List<Dictionary<string, object>> Righe(string percorso)
@@ -725,7 +725,22 @@ namespace Taito.Gioco.Tests
             var errore = Assert.Throws<InvalidDataException>(() => RigiocaPartita.Da(righe));
             StringAssert.Contains("regole diverse", errore.Message);
             StringAssert.Contains("Nuovi in questo codice: CreditiContributo", errore.Message);
-            StringAssert.Contains("StipendioUomo 6 nel file, 5 qui", errore.Message);
+            StringAssert.DoesNotContain("StipendioUomo", errore.Message, "T69: un numero diverso si rigioca con quello del file");
+        }
+
+        [Test]
+        public void Rigioco_ConNumeriDiversi_UsaQuelliDelFile_EFiniscеUguale()
+        {
+            // T69: un file scritto con altri numeri (un'altra build) si rigioca con i suoi; qui lo si scrive con StipendioUomo 6.
+            var par = new ParametriSimulazione { StipendioUomo = 6 };
+            Assert.That(new ParametriSimulazione().StipendioUomo, Is.Not.EqualTo(6));
+            Giocata g = GiocaSuFile(4, TipoRivale.BandaDelMercato, 26, Attivista, Prima, parametri: par);
+            g.Esci();
+            List<string> righe = File.ReadAllLines(g.R.Percorso).ToList();
+            RigiocaPartita r = RigiocaPartita.Da(righe);
+            Assert.That(r.Partita.Parametri.StipendioUomo, Is.EqualTo(6));
+            Assert.That(r.StessaSituazione, Is.True);
+            Assert.That(r.Partita.Esito, Is.EqualTo(g.P.Esito));
         }
 
         [Test]

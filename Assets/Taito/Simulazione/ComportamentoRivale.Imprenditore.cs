@@ -169,7 +169,7 @@ namespace Taito.Simulazione
                 if (a.Impiego != Impiego.Nessuno && a.ImpiegoDi == Lui && !_p.PosizioneDi(a).Segue(Lui) && !daConvincere.Contains(a))
                     daConvincere.Add(a);
             int fatte = 0;
-            foreach (Abitante abitante in daConvincere)
+            foreach (Abitante abitante in PrimaChiNonHaSentito(_p, daConvincere))
             {
                 if (fatte == quante || Io.Tempo < Par.TempoAzione) break;
                 if (Prova(Azione.Parlare(Lui, abitante.Id))) fatte++;

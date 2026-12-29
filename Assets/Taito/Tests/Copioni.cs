@@ -418,7 +418,8 @@ namespace Taito.Simulazione.Tests
             {
                 var indecisi = b.Abitanti.Where(a => !p.PosizioneDi(a).Segue(Io))
                     .Where(a => !vario || !SentitaDaPoco(p, a)) // T69
-                    .OrderBy(a => insistente && a.SettimanaParlato(Io) == settimana - 1 ? 0 : 1) // T69: prima le stesse di prima
+                    .OrderBy(a => !insistente && Ripetuta(p, a) ? 1 : 0) // T69: con la regola accesa, prima chi non ha sentito da poco
+                    .ThenBy(a => insistente && a.SettimanaParlato(Io) == settimana - 1 ? 0 : 1) // T69: prima le stesse di prima
                     .ThenByDescending(a => a.Sostegno(Io)).ThenBy(a => a.Id).ToList();
                 foreach (Abitante a in indecisi)
                 {
@@ -427,6 +428,9 @@ namespace Taito.Simulazione.Tests
                 }
             }
         }
+
+        /// <summary>T69: con Parlare ripetuto acceso, una Parlare a lei renderebbe meno.</summary>
+        private static bool Ripetuta(Partita p, Abitante a) => p.Parametri.ParlareRipetuto && SentitaDaPoco(p, a);
 
         /// <summary>T69: sentita nelle ultime 2 settimane (quelle di Parlare ripetuto, accesa o no).</summary>
         private static bool SentitaDaPoco(Partita p, Abitante a)

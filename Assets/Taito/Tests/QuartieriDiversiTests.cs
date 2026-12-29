@@ -315,6 +315,23 @@ namespace Taito.Simulazione.Tests
         }
 
         [Test]
+        public void ParlareRipetuto_IlRivale_PrimaChiNonHaSentito_PoiGliAltri_NellOrdineDiPrima()
+        {
+            foreach (bool ripetuto in new[] { false, true })
+            {
+                Partita p = ConUnMilitante(TipoRivale.AttivistaRivale, ConAffidare(ripetuto));
+                List<Abitante> lista = p.Quartiere.Isolati[1].Abitanti.Skip(1).Take(5).ToList();
+                p.Esegui(Azione.Parlare(Lui, lista[1].Id));
+                p.Esegui(Azione.Parlare(Lui, lista[3].Id));
+                p.Esegui(Azione.Parlare(Io, lista[0].Id)); // tu: non conta per lui
+                Assert.That(p.SentitaDaPoco(lista[1], Lui), Is.EqualTo(ripetuto));
+                Assert.That(p.SentitaDaPoco(lista[0], Lui), Is.False);
+                int[] atteso = ripetuto ? new[] { 0, 2, 4, 1, 3 } : new[] { 0, 1, 2, 3, 4 };
+                Assert.That(ComportamentoRivale.PrimaChiNonHaSentito(p, lista).Select(a => a.Id), Is.EqualTo(atteso.Select(i => lista[i].Id)), $"ripetuto {ripetuto}");
+            }
+        }
+
+        [Test]
         public void ParlareRipetuto_ValeAncheIlRivale_LAnteprimaComeLEffetto()
         {
             Partita p = ConUnMilitante(TipoRivale.AttivistaRivale, ConAffidare(true));

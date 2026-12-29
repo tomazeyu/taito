@@ -388,7 +388,7 @@ namespace Taito.Simulazione
             daConvincere.Sort((a, b) => a.Socievolezza != b.Socievolezza ? b.Socievolezza.CompareTo(a.Socievolezza) : a.Id.CompareTo(b.Id));
             if (_p.SpintaPiena || tipo == TipoPiano.Difendere) daConvincere.AddRange(Divisi(verso));
             int fatte = 0;
-            foreach (Abitante abitante in daConvincere)
+            foreach (Abitante abitante in PrimaChiNonHaSentito(_p, daConvincere))
             {
                 if (fatte == Par.ParlatePerAllargarsi) break;
                 if (Prova(Azione.Parlare(Lui, abitante.Id))) fatte++;

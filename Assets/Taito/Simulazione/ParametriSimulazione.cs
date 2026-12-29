@@ -1165,11 +1165,11 @@ namespace Taito.Simulazione
         /// <summary>
         /// T61, T69, variante spenta: Parlare di nuovo con la stessa persona entro <see cref="SettimaneParlareRipetuto"/> settimane
         /// rende <see cref="QuotaParlareRipetuto"/>. Vale per i due giocatori; le parlate dei militanti con un incarico e quelle
-        /// delle scelte degli eventi non contano. Resta spenta: con 0,5, 0,6 e gli incarichi piu' forti il copione «vario» vince
-        /// oltre l'80% contro l'imprenditore (misure T69). 0,6 e' il valore migliore trovato. [inventata per il gioco]
+        /// delle scelte degli eventi non contano; il rivale parla prima a chi non ha sentito da poco. Resta spenta: con 0,5, 0,6
+        /// e 0,75 (Affida 2 a +4) il copione «vario» vince dall'86% all'89% contro l'imprenditore (misure T69). [inventata per il gioco]
         /// </summary>
         public bool ParlareRipetuto { get; init; } = false;
-        public double QuotaParlareRipetuto { get; init; } = 0.6;
+        public double QuotaParlareRipetuto { get; init; } = 0.75;
         public int SettimaneParlareRipetuto { get; init; } = 2;
 
         // --- Quartieri diversi, parte 2 (T62): i tipi di quartiere. Valori di prova. [inventata per il gioco] ---

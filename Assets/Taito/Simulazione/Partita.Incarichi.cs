@@ -218,11 +218,14 @@ namespace Taito.Simulazione
             return candidati;
         }
 
+        /// <summary>T69: con Parlare ripetuto acceso, <paramref name="chi"/> ha parlato ad <paramref name="a"/> da poco (una nuova Parlare renderebbe meno).</summary>
+        internal bool SentitaDaPoco(Abitante a, IdFazione chi) => DaPoco(a.SettimanaParlato(chi));
+
+        private bool DaPoco(int ultima) =>
+            Parametri.ParlareRipetuto && ultima > 0 && SettimanaInCorso - ultima <= Parametri.SettimaneParlareRipetuto;
+
         /// <summary>T61, T69: Parlare di nuovo con la stessa persona entro poche settimane rende meno.</summary>
-        private double QuotaParlareRipetuto(int ultima) =>
-            Parametri.ParlareRipetuto && ultima > 0 && SettimanaInCorso - ultima <= Parametri.SettimaneParlareRipetuto
-                ? Parametri.QuotaParlareRipetuto
-                : 1;
+        private double QuotaParlareRipetuto(int ultima) => DaPoco(ultima) ? Parametri.QuotaParlareRipetuto : 1;
 
         /// <summary>
         /// Il sostegno di una parlata come per Parlare: un terzo con chi e' schierato con l'altro (V23), il carattere (3a).

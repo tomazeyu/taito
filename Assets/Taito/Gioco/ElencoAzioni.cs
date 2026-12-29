@@ -149,6 +149,9 @@ namespace Taito.Gioco
             foreach (TipoAzione tipo in new[] { TipoAzione.Volantini, TipoAzione.FestaDiQuartiere, TipoAzione.IlluminareERipulire, TipoAzione.PortareViaUnUomo })
                 if (Accesa(partita.Parametri, tipo))
                     voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
+            // T66: denunciare il poliziotto anche dalla scheda dell'isolato con il posto di polizia, senza la barra.
+            if (Accesa(partita.Parametri, TipoAzione.DenunciareIlPoliziotto) && Frasi.PoliziaQui(partita, isolato) != null)
+                voci.Add(Voce(partita, new Azione(Tu, TipoAzione.DenunciareIlPoliziotto, isolato)));
             return voci;
         }
 

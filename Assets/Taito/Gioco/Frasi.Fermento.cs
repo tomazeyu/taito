@@ -218,7 +218,7 @@ namespace Taito.Gioco
         {
             var righe = new List<string>();
             if (p.AttivitaPossibili || p.PrestitiPossibili)
-                righe.Add("La barra delle azioni ha quattro gruppi: Persone, Isolato, Affari, Uomini, con tutte le azioni sempre nello stesso posto: passa sopra un'icona per nome, tasto, costo, effetto e rischio (spenta, perché e che cosa serve); clic destro per la guida. Le azioni possibili le trovi anche nella scheda della persona o dell'isolato, sotto «Fai subito».");
+                righe.Add("Le azioni stanno nel pannello a destra: con un gruppo, una persona o un isolato scelti, quelle possibili, con costo ed effetto; con niente scelto, «Tutte le azioni» nei quattro gruppi Persone, Isolato, Affari, Uomini, con nome, tasto, costo e perché è spenta; clic destro per la guida. La barra in basso di prima si riaccende dal menu.");
             if (p.CaselleEPiccoli)
                 righe.Add($"Un edificio piccolo costa la metà (crediti, tempo, settimane, mantenimento) e fa metà effetto. Si amplia in intero pagando l'altra metà, se la casella accanto è libera. Esaudisce una richiesta a metà (+{Numero(p.SostegnoRichiestaPiccolo)} qui, +{Numero(p.SostegnoRichiestaPiccoloVicini)} accanto).");
             if (p.DemolireConMacerie)

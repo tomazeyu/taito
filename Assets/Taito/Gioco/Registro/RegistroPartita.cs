@@ -215,6 +215,45 @@ namespace Taito.Gioco
         }
 
         /// <summary>
+        /// T66: un ordine a un gruppo, dopo le righe "azione" delle sue persone: come e' stato scelto il gruppo (lazo,
+        /// isolato, ricordato, uno per uno, misto), l'azione, a quante persone e quante fatte. Il replay non lo legge.
+        /// </summary>
+        public void Ordine(Partita p, ComeScelto come, TipoAzione tipo, int persone, int fatte, double t, int vel)
+        {
+            if (!Attivo || Chiuso) return;
+            Scrivi(Riga("ordine", p, t, vel)
+                .Campo("come", NomeCome(come))
+                .Campo("azione", tipo.ToString())
+                .Campo("persone", persone)
+                .Campo("fatte", fatte));
+        }
+
+        public static string NomeCome(ComeScelto come)
+        {
+            switch (come)
+            {
+                case ComeScelto.Lazo: return "lazo";
+                case ComeScelto.Isolato: return "isolato";
+                case ComeScelto.Ricordato: return "ricordato";
+                case ComeScelto.UnoPerUno: return "unoPerUno";
+                default: return "misto";
+            }
+        }
+
+        /// <summary>
+        /// T66: i clic veri della settimana appena chiusa (prima della riga "scatto", e alla chiusura per l'ultima): sulla
+        /// mappa, sull'interfaccia e i tasti. Il replay non lo legge.
+        /// </summary>
+        public void ClicDellaSettimana(Partita p, ClicDellaSettimana c, double t, int vel)
+        {
+            if (!Attivo || Chiuso || c == null) return;
+            Scrivi(Riga("clicSettimana", p, t, vel)
+                .Campo("mappa", c.Mappa)
+                .Campo("interfaccia", c.Interfaccia)
+                .Campo("tasti", c.Tasti));
+        }
+
+        /// <summary>
         /// Fermento 6d: la partita e' stata ripresa da un salvataggio. Le righe prima di questa sono le mosse rigiocate
         /// (tutte con t = 0); da qui in poi si gioca di nuovo. Il file si rigioca come sempre.
         /// </summary>

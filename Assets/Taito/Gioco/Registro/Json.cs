@@ -283,6 +283,9 @@ namespace Taito.Gioco
 
         public ListaJson Aggiungi(OggettoJson valore) => Grezzo(valore.ToString());
 
+        /// <summary>T66: una lista dentro la lista (i gruppi ricordati).</summary>
+        public ListaJson Aggiungi(ListaJson valore) => Grezzo(valore.ToString());
+
         public override string ToString() => _sb.ToString() + "]";
     }
 }

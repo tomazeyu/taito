@@ -184,6 +184,7 @@ namespace Taito.Gioco
             }
 
             _anello = Crea(PrimitiveType.Cylinder, "Selezione: anello", blocco, transform, false);
+            _materialeAnello = blocco; // T66: i dischi del gruppo
             _anello.transform.localScale = new Vector3(DiametroAnello, 0.005f, DiametroAnello);
             Colora(_anello, Colori.Selezione);
             _cornice = CreaCornice("Selezione");
@@ -573,6 +574,8 @@ namespace Taito.Gioco
             _pedinaDi.Clear();
             _sottoIlClic.Clear();
             _anello = null;
+            _anelliGruppo.Clear(); // T66
+            _gruppoScelto.Clear();
             _cornice = null;
             _corniciEvento.Clear();
             _anelliBersaglio.Clear();
@@ -621,6 +624,7 @@ namespace Taito.Gioco
                 }
 
             MettiAnello();
+            MettiAnelliGruppo(); // T66
             MettiAnelliBersaglio();
             MettiSegni();
             AlzaStaccionate(dt);

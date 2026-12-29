@@ -27,6 +27,9 @@ namespace Taito.Gioco
         /// <summary>Parte 2: la storia della partita, per il grafico dell'isolato (null: niente grafico).</summary>
         public StoriaDellaPartita Storia { get; set; }
 
+        /// <summary>T66: la sezione «Le sue persone» con le azioni del gruppo (il pannello del gruppo).</summary>
+        public Action<VisualElement, Partita, int> PersoneDellIsolato { get; set; }
+
         /// <summary>Parte 4: apre il menu di un lotto (isolato, lotto).</summary>
         public Action<int, int> ApriLotto { get; set; }
 
@@ -83,6 +86,7 @@ namespace Taito.Gioco
             Qualita(fissa, p, id);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
+            PersoneDellIsolato?.Invoke(fissa, p, id); // T66: le azioni per le sue persone
             Presidio(fissa, p, id, fai, ridisegna, suggerimento);
             if (Storia != null && Storia.DellIsolato(id).Count >= 2)
             {

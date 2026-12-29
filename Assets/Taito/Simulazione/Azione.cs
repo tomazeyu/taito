@@ -128,7 +128,14 @@ namespace Taito.Simulazione
         // Un rivale vivo, parte 6: l'opera del quartiere. Bersaglio l'isolato, Quanti come per gli edifici (casella + 1).
         OperaPiazza,
         OperaPoliambulatorio,
-        OperaMercatoCoperto
+        OperaMercatoCoperto,
+
+        // Quartieri diversi, parte 1 (T61)
+        /// <summary>T61: affidare un isolato a un militante: Bersaglio il militante, Da l'isolato.</summary>
+        Affidare,
+
+        /// <summary>T61: revocare l'incarico: Bersaglio il militante. Gratis.</summary>
+        RevocareIncarico
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>

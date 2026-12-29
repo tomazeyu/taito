@@ -252,7 +252,19 @@ namespace Taito.Simulazione
         OperaTroppoPresto,
 
         /// <summary>Rivale vivo 6: per l'opera servono almeno 3 isolati tenuti.</summary>
-        IsolatiPerLOpera
+        IsolatiPerLOpera,
+
+        /// <summary>T61: questo militante ha gia' un incarico.</summary>
+        GiaIncaricato,
+
+        /// <summary>T61: hai gia' tutti gli incarichi che puoi dare (1, 2 con 2 isolati, 3 con 4).</summary>
+        TroppiIncarichi,
+
+        /// <summary>T61: si affida solo l'isolato del militante o uno confinante.</summary>
+        IsolatoLontano,
+
+        /// <summary>T61: questo militante non ha un tuo incarico da revocare.</summary>
+        NessunIncarico
     }
 
     /// <summary>

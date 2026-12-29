@@ -40,6 +40,7 @@ namespace Taito.Simulazione
                 ApreLi(verso);
                 Assume(verso);
                 StrappaDipendenti(verso);
+                AffidaUnIsolato(verso); // T61
                 ParlaNellIsolato(verso, Par.ParlatePerAllargarsi);
             }
             else if (!forte && IlPiuDebole() is Isolato suo)

@@ -290,6 +290,7 @@ namespace Taito.Simulazione.Tests
                 && p.PuoFare(Azione.Corrompere(Io)) == MotivoRifiuto.Nessuno)
                 p.Esegui(Azione.Corrompere(Io));
 
+            Affida(p, PerCoesione(bersagli, false), riserva + 40); // T61: solo con i crediti degli uomini al sicuro
             BandaPrudente(p, PerCoesione(bersagli, false), furba: true, conParchi: true);
         }
 
@@ -367,7 +368,7 @@ namespace Taito.Simulazione.Tests
             TieneIDipendenti(p);
             if (p.Fazione(Io).Denaro >= 300) CostruisceFermento(p, stile, attivista: true, riserva: 200);
             Collaboratori(p, false);
-            Attivista(p, ordine, false);
+            Attivista(p, ordine, false, riservaIncarichi: 100); // T61: i crediti servono prima alle attivita'
         }
 
         /// <summary>Nei tuoi isolati e dove hai dipendenti: parla con chi lavora per te e non ti segue, dal sostegno all'altro piu' alto.</summary>

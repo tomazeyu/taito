@@ -16,7 +16,8 @@ namespace Taito.Gioco.Tests
         public void SostegnoAltoVersoTuttiEDue_ChiSegueEDiQuanto()
         {
             var conti = new int[3]; // ti segue, segue il rivale, diviso
-            for (int seme = 1; seme <= 8; seme++)
+            // T61: con Affidare le partite sono cambiate; si cercano i tre casi fino a 24 semi.
+            for (int seme = 1; seme <= 24 && conti.Any(c => c == 0); seme++)
             {
                 var g = new Giocata(new ImpostazioniPartita(seme, TipoRivale.AttivistaRivale, 52), null, new ParametriSimulazione());
                 g.DopoOgniPasso = p => Controlla(p, conti);

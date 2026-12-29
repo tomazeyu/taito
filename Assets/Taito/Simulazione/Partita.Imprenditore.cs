@@ -95,6 +95,9 @@ namespace Taito.Simulazione
         {
             List<(Abitante Chi, Attivita Dove)> candidati = CandidatiOfferta();
             if (candidati.Count == 0) return null;
+            // T61: prima chi ha un incarico tuo (stesso tiro, tra meno persone). Senza incarichi la lista e' quella di prima.
+            List<(Abitante Chi, Attivita Dove)> incaricati = candidati.FindAll(c => IncaricoDi(c.Chi.Id) is Incarico i && i.Di == IdFazione.Giocatore);
+            if (incaricati.Count > 0) candidati = incaricati;
             (Abitante chi, Attivita dove) = candidati[DadoEventi.ProssimoIntero(candidati.Count)];
             return ConLeScelte(new Evento(TipoEvento.Offerta, SettimanaInCorso, chi.Id, new[] { chi.Isolato }, Array.Empty<SceltaEvento>(),
                 Attivita: dove.Id));

@@ -161,5 +161,30 @@ namespace Taito.Gioco.Tests
             (codice, letto) = ParametriDelFile.DaConfrontare(par, file);
             Assert.That(Json.Uguali(codice, letto), Is.False, "accesa: le regole erano diverse");
         }
+
+        [Test]
+        public void T61_UnFileDiPrima_SiRigiocaSenzaAffidare()
+        {
+            var par = new ParametriSimulazione();
+            var file = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(par).ToString());
+            foreach (string nome in ParametriDelFile.NuoviInerti.Keys) file.Remove(nome);
+            ParametriSimulazione letti = ParametriDelFile.Per(file);
+            Assert.That(letti.Affidare, Is.False);
+            Assert.That(letti.ParlareRipetuto, Is.False);
+            (Dictionary<string, object> codice, Dictionary<string, object> confronto) = ParametriDelFile.DaConfrontare(letti, file);
+            Assert.That(Json.Uguali(codice, confronto), Is.True);
+        }
+
+        [Test]
+        public void T61_FrasiDellIncarico()
+        {
+            Partita p = new Partita(new ImpostazioniPartita(3, TipoRivale.AttivistaRivale, 52), new ParametriSimulazione());
+            var nomi = Enumerable.Range(0, p.Quartiere.Abitanti.Count).Select(i => $"N{i}").ToList();
+            var f = new FattoIncarico(4, TipoFattoIncarico.HaParlato, IdFazione.Giocatore, 7, 4, new List<int> { 1, 2, 3 }, 15);
+            Assert.That(Frasi.FattoIncarico(p, f, nomi), Is.EqualTo("N7 ha parlato con 3 vicini nell'isolato 4: +15"));
+            Assert.That(Frasi.NomeAzione(TipoAzione.Affidare), Is.EqualTo("Affidare un isolato"));
+            Assert.That(Frasi.RifiutoAzione(TipoAzione.Affidare, MotivoRifiuto.IsolatoLontano, p), Does.Contain("confinante"));
+            Assert.That(Frasi.Guida(TipoAzione.Affidare, p.Parametri).Fa, Does.Contain($"{p.Parametri.CostoIncarico}"));
+        }
     }
 }

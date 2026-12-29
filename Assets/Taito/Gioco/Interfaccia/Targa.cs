@@ -26,7 +26,7 @@ namespace Taito.Gioco
         private readonly VisualElement _tePieno, _teChiaro, _luiPieno, _luiChiaro, _tacca;
         private readonly Segno _freccia, _mezzoMezzo;
         private readonly VisualElement _simboli, _divisiBlocco, _uominiTuoiBlocco, _uominiRivaleBlocco;
-        private readonly Icona _pizzo, _difesa;
+        private readonly Icona _pizzo, _difesa, _affidato;
         private readonly VisualElement _qualitaBlocco;
         private readonly Label _qualita;
         private readonly Segno _frecciaQualita;
@@ -132,6 +132,9 @@ namespace Taito.Gioco
             _difesa.AddToClassList("targa-icona");
             _simboli.Add(_pizzo);
             _simboli.Add(_difesa);
+            _affidato = new Icona(TipoAzione.Affidare); // T61
+            _affidato.AddToClassList("targa-icona");
+            _simboli.Add(_affidato);
             riga.Add(_simboli);
             _richiesta = Blocco("riga", "riga-centrata", "targa-richiesta");
             _settimaneRichiesta = Testo("", "targa-richiesta-settimane");
@@ -238,9 +241,13 @@ namespace Taito.Gioco
             Elementi.Mostra(_difesa, d.DifesaTua || d.DifesaRivale);
             _difesa.style.color = d.DifesaTua ? Colori.TuSeguaci : Colori.RivaleSeguaci;
             _difesa.MarkDirtyRepaint();
+            Elementi.Mostra(_affidato, d.Affidato.HasValue);
+            _affidato.style.color = d.Affidato == IdFazione.Giocatore ? Colori.TuSeguaci : Colori.RivaleSeguaci;
+            _affidato.MarkDirtyRepaint();
             Elementi.Mostra(_voti, d.Voti != null);
             if (d.Voti != null && _voti.text != d.Voti) _voti.text = d.Voti;
-            Elementi.Mostra(_simboli, d.Divisi > 0 || d.Incerti > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale);
+            Elementi.Mostra(_simboli, d.Divisi > 0 || d.Incerti > 0 || d.UominiTuoi > 0 || d.UominiRivale > 0 || d.Pizzo || d.DifesaTua || d.DifesaRivale
+                                     || d.Affidato.HasValue);
         }
 
         /// <summary>

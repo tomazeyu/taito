@@ -338,19 +338,51 @@ namespace Taito.Simulazione.Tests
             var miei = p.Quartiere.Isolati.Where(b => b.TenutoDa == Io).ToList();
             return p.Quartiere.Isolati
                 .Where(b => b.TenutoDa != Io && !b.ChiusoA(Io, p.SettimanaInCorso)
-                            && (b.Id == 0 || miei.Any(m => Rete.Confinanti(m.Id, b.Id))))
+                            && (b.Id == p.Fazione(Io).IsolatoDiPartenza || miei.Any(m => Rete.Confinanti(m.Id, b.Id))))
                 .ToList();
         }
 
         private static List<Isolato> PerCoesione(List<Isolato> bersagli, bool piuCoesiPrima) =>
-            bersagli.OrderBy(b => b.Id == 0 ? 0 : 1)
+            bersagli.OrderBy(b => b.Id == GeneratoreQuartiere.IsolatoDiCasa ? 0 : 1)
                 .ThenBy(b => piuCoesiPrima ? -b.Coesione : b.Coesione)
                 .ThenBy(b => b.Id)
                 .ToList();
 
-        private static void Attivista(Partita p, List<Isolato> bersagli, bool conAssemblee)
+        /// <summary>
+        /// T61: affida un isolato quando conviene: un militante libero arriva a un bersaglio (il suo isolato o uno confinante)
+        /// dove almeno 3 persone non ti seguono, e restano almeno <paramref name="riserva"/> crediti (20 se non detta) oltre a 4
+        /// settimane di incarichi. I bersagli nell'ordine dato.
+        /// </summary>
+        internal static void Affida(Partita p, List<Isolato> bersagli, int riserva = 20)
+        {
+            if (!p.Parametri.Affidare) return;
+            Fazione io = p.Fazione(Io);
+            while (p.IncarichiDi(Io) < p.IncarichiPossibili(Io)
+                   && io.Denaro >= riserva + 4 * p.Parametri.CostoIncarico * (p.IncarichiDi(Io) + 1))
+            {
+                bool dato = false;
+                foreach (Isolato b in bersagli)
+                {
+                    if (p.Incarichi.Any(i => i.Isolato == b.Id)) continue;
+                    if (b.Abitanti.Count(a => !p.PosizioneDi(a).Segue(Io)) < 3) continue;
+                    Abitante militante = p.Quartiere.Abitanti.FirstOrDefault(a => p.EMilitante(a, Io) && p.IncaricoDi(a.Id) == null
+                                                                                && p.IsolatiDaAffidare(a.Id).Contains(b.Id));
+                    if (militante == null) continue;
+                    if (p.Esegui(new Azione(Io, TipoAzione.Affidare, militante.Id, b.Id)).Fatta)
+                    {
+                        dato = true;
+                        break;
+                    }
+                }
+
+                if (!dato) return;
+            }
+        }
+
+        private static void Attivista(Partita p, List<Isolato> bersagli, bool conAssemblee, int riservaIncarichi = 20)
         {
             Fazione io = p.Fazione(Io);
+            Affida(p, bersagli, riservaIncarichi); // T61
             if (conAssemblee)
             {
                 foreach (Isolato b in bersagli.Take(1))

@@ -29,7 +29,7 @@ namespace Taito.Gioco
         }
 
         private static string NomeOpera(TipoAzione tipo) =>
-            AzioneOpera(tipo) ? Maiuscola(NomeEdificioOpera(Partita.EdificioDi(tipo))) : null;
+            AzioneOpera(tipo) ? Maiuscola(NomeEdificioOpera(Partita.EdificioDi(tipo))) : NomeIncarichi(tipo); // T61
 
         private static string NomeBreveOpera(TipoAzione tipo)
         {
@@ -38,7 +38,7 @@ namespace Taito.Gioco
                 case TipoAzione.OperaPiazza: return "Piazza";
                 case TipoAzione.OperaPoliambulatorio: return "Poliamb.";
                 case TipoAzione.OperaMercatoCoperto: return "Mercato";
-                default: return null;
+                default: return NomeBreveIncarichi(tipo); // T61
             }
         }
 
@@ -48,7 +48,7 @@ namespace Taito.Gioco
 
         private static string EffettoOpera(TipoAzione tipo, ParametriSimulazione p)
         {
-            if (!AzioneOpera(tipo)) return null;
+            if (!AzioneOpera(tipo)) return EffettoIncarichi(tipo, p); // T61
             TipoEdificio e = Partita.EdificioDi(tipo);
             return $"L'opera del quartiere: {CosaAlza(e)} +{Numero(p.EffettoOpera)} qui e negli isolati confinanti, finché è aperta. "
                    + $"Quando apre, sostegno +{Numero(p.SostegnoAperturaOpera)} da tutti quelli che ci abitano. "
@@ -58,7 +58,7 @@ namespace Taito.Gioco
         private static string RischioOpera(TipoAzione tipo, ParametriSimulazione p) =>
             AzioneOpera(tipo)
                 ? $"{Crediti(p.CostoOpera)} e {Settimane(p.SettimaneOpera)} di cantiere, poi {Crediti(p.MantenimentoOpera)} a settimana. Se perdi l'isolato, l'opera resta a chi lo prende."
-                : null;
+                : RischioIncarichi(tipo, p); // T61
 
         /// <summary>Nel menu della casella: "ambiente +10 qui e accanto · sostegno +5 all'apertura · 2 caselle".</summary>
         private static string EffettoBreveOpera(TipoAzione tipo, ParametriSimulazione p) =>
@@ -73,7 +73,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.OperaGiaFatta: return "L'opera del quartiere l'hai già fatta: una per partita.";
                 case MotivoRifiuto.OperaTroppoPresto: return "L'opera del quartiere si fa dalla metà della partita.";
                 case MotivoRifiuto.IsolatiPerLOpera: return $"Per l'opera del quartiere servono almeno {p.IsolatiPerOpera} isolati tuoi.";
-                default: return null;
+                default: return RifiutoIncarichi(motivo, p); // T61
             }
         }
 
@@ -84,18 +84,18 @@ namespace Taito.Gioco
                 case MotivoRifiuto.OperaGiaFatta: return "già fatta";
                 case MotivoRifiuto.OperaTroppoPresto: return "dalla metà partita";
                 case MotivoRifiuto.IsolatiPerLOpera: return "servono 3 isolati";
-                default: return null;
+                default: return MotivoBreveIncarichi(motivo); // T61
             }
         }
 
-        private static string CausaOpera(Causa causa) => causa == Simulazione.Causa.Opera ? "l'opera del quartiere" : null;
+        private static string CausaOpera(Causa causa) => causa == Simulazione.Causa.Opera ? "l'opera del quartiere" : CausaIncarichi(causa); // T61
 
         private static VoceGuida GuidaOpera(TipoAzione tipo, ParametriSimulazione p) =>
             new VoceGuida(EffettoOpera(tipo, p), "Quando hai crediti da parte e tre isolati: dove ti serve tenere l'isolato e quelli accanto.",
                 RischioOpera(tipo, p));
 
         private static string AzioneDelRivaleOpera(TipoAzione tipo, string chi, string dove) =>
-            AzioneOpera(tipo) ? $"{chi} ha aperto il cantiere dell'opera del quartiere ({NomeEdificioOpera(Partita.EdificioDi(tipo))}){dove}." : null;
+            AzioneOpera(tipo) ? $"{chi} ha aperto il cantiere dell'opera del quartiere ({NomeEdificioOpera(Partita.EdificioDi(tipo))}){dove}." : AzioneDelRivaleIncarichi(tipo, chi, dove); // T61
 
         private static string FattoOpera(FattoSituazione f, Partita p)
         {

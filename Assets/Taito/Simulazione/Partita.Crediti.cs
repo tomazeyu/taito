@@ -154,6 +154,9 @@ namespace Taito.Simulazione
                         if (denaro >= dovuto) denaro -= dovuto;
                         else nonPagato = true;
                         break;
+                    case TipoVoceAffari.Incarico: // T61
+                        if (denaro >= dovuto) denaro -= dovuto;
+                        break;
                 }
 
                 pagati.Add(prima - denaro);

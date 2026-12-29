@@ -1125,6 +1125,41 @@ namespace Taito.Simulazione
         /// <summary>5c: l'attivista rivale nomina un collaboratore da questi isolati in su.</summary>
         public int IsolatiCollaboratoreRivale { get; init; } = 3;
 
+        // --- Quartieri diversi, parte 1 (T61): affidare un isolato. Valori di prova. [inventata per il gioco] ---
+
+        /// <summary>T61: un tuo militante parla ogni settimana con i vicini di un isolato al posto tuo.</summary>
+        public bool Affidare { get; init; } = true;
+
+        /// <summary>T61: mezze giornate per dare l'incarico, una volta.</summary>
+        public int TempoAffidare { get; init; } = 1;
+
+        /// <summary>T61: crediti a settimana per ogni incarico; senza, quella settimana non parla.</summary>
+        public int CostoIncarico { get; init; } = 5;
+
+        /// <summary>T61: con quante persone parla a settimana (misure 5.1: con 3 a +5 l'attivista contro l'attivista vinceva 25 punti in piu').</summary>
+        public int PersoneIncarico { get; init; } = 2;
+
+        /// <summary>T61: sostegno di base a testa (una tua Parlare: <see cref="SostegnoParlare"/>), con carattere e testardaggine.</summary>
+        public double SostegnoIncarico { get; init; } = 3;
+
+        /// <summary>T61: sotto questo sostegno il militante smette.</summary>
+        public double SostegnoMinimoIncarico { get; init; } = 70;
+
+        /// <summary>T61: paura del rivale a settimana per il militante, dove il rivale ha uomini.</summary>
+        public double PauraIncarico { get; init; } = 4;
+
+        /// <summary>T61: con questi isolati tenuti, 2 incarichi; con <see cref="IsolatiPerTerzoIncarico"/>, 3.</summary>
+        public int IsolatiPerSecondoIncarico { get; init; } = 3;
+        public int IsolatiPerTerzoIncarico { get; init; } = 5;
+
+        /// <summary>
+        /// T61, variante da misurare, spenta: Parlare di nuovo con la stessa persona entro <see cref="SettimaneParlareRipetuto"/>
+        /// settimane rende <see cref="QuotaParlareRipetuto"/>. [inventata per il gioco]
+        /// </summary>
+        public bool ParlareRipetuto { get; init; } = false;
+        public double QuotaParlareRipetuto { get; init; } = 0.75;
+        public int SettimaneParlareRipetuto { get; init; } = 2;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

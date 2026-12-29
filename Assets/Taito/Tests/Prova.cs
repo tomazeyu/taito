@@ -36,7 +36,13 @@ namespace Taito.Simulazione.Tests
         }
 
         /// <summary>Un rivale vivo (docs/PASSO_RIVALE_VIVO.md): spente, la partita e' quella di T50.</summary>
-        internal static readonly string[] NovitaDelRivaleVivo =
+        /// <summary>T60-T65, quartieri diversi: le regole nuove. Spente, le partite sono quelle di T59.</summary>
+        internal static readonly string[] NovitaDeiQuartieri =
+        {
+            nameof(ParametriSimulazione.Affidare) // T61
+        };
+
+        internal static readonly string[] NovitaDelRivaleVivo = new[]
         {
             nameof(ParametriSimulazione.PianoDelRivale), nameof(ParametriSimulazione.Temperamento),
             nameof(ParametriSimulazione.RivaleUsaICrediti), nameof(ParametriSimulazione.VociDoppie),
@@ -46,7 +52,7 @@ namespace Taito.Simulazione.Tests
             nameof(ParametriSimulazione.RivaleImprenditore),
             nameof(ParametriSimulazione.OperaDelQuartiere),
             nameof(ParametriSimulazione.CovoDellaBandaRivale) // T58
-        };
+        }.Concat(NovitaDeiQuartieri).ToArray();
 
         /// <summary>Parte 3: costruire, quota e richieste. Spente, la partita e' quella della parte 2.</summary>
         internal static readonly string[] NovitaDellaParte3 =

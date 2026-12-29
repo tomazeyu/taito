@@ -125,6 +125,7 @@ namespace Taito.Simulazione.Tests
         public void RegolaSpenta_PartiteIdenticheAOggi()
         {
             var spenta = new ParametriSimulazione { CovoDellaBandaRivale = false };
+            foreach (string nome in Prova.NovitaDeiQuartieri) typeof(ParametriSimulazione).GetProperty(nome).SetValue(spenta, false); // T60
             foreach (Copione c in new[] { Copione.AttivistaFermento, Copione.BandaFermento, Copione.Imprenditore, Copione.AttivistaImprenditore })
                 foreach (TipoRivale r in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale, TipoRivale.Imprenditore })
                     Assert.That(ImprontaDiOggiTests.Impronta(c, r, spenta), Is.EqualTo(ImpronteDiOggi[$"{c}/{r}"]), $"{c}/{r}");

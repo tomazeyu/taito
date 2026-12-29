@@ -21,14 +21,17 @@ namespace Taito.Simulazione
         /// <summary>1g: la rata del prestito (uscita).</summary>
         Rata,
         /// <summary>2e: un collaboratore (uscita); Attivita e' l'abitante.</summary>
-        Collaboratore
+        Collaboratore,
+
+        /// <summary>T61: un incarico (uscita); Attivita e' il militante, Isolato quello affidato.</summary>
+        Incarico
     }
 
     /// <summary>Una riga del conto degli affari: entrata se Crediti &gt; 0, uscita se &lt; 0. Attivita' -1: nessuna.</summary>
     public sealed record VoceAffari(TipoVoceAffari Tipo, int Isolato, int Attivita, int Crediti)
     {
         public bool Uscita => Tipo == TipoVoceAffari.Perdita || Tipo == TipoVoceAffari.Clienti || Tipo == TipoVoceAffari.Rata
-                              || Tipo == TipoVoceAffari.Collaboratore;
+                              || Tipo == TipoVoceAffari.Collaboratore || Tipo == TipoVoceAffari.Incarico;
     }
 
     /// <summary>
@@ -240,7 +243,7 @@ namespace Taito.Simulazione
         public List<VoceAffari> ContoAffari(IdFazione chi)
         {
             var voci = new List<VoceAffari>();
-            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili) return voci;
+            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili && !Parametri.Affidare) return voci;
             var uscite = new List<VoceAffari>();
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Attivita a in isolato.Attivita)
@@ -269,6 +272,7 @@ namespace Taito.Simulazione
             Prestito prestito = Fazione(chi).Prestito;
             if (prestito != null) uscite.Add(new VoceAffari(TipoVoceAffari.Rata, -1, -1, -prestito.Rata));
             VociDeiCollaboratori(chi, uscite); // fermento 2e
+            VociDegliIncarichi(chi, uscite); // T61
             voci.AddRange(uscite);
             return voci;
         }
@@ -841,6 +845,10 @@ namespace Taito.Simulazione
 
                     case TipoVoceAffari.Collaboratore:
                         nonPagato |= !PagaIlCollaboratore(fazione, v);
+                        break;
+
+                    case TipoVoceAffari.Incarico: // T61: senza crediti non parla, ma il conto non resta aperto
+                        PagaLIncarico(fazione, v);
                         break;
                 }
             }

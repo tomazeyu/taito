@@ -160,6 +160,11 @@ namespace Taito.Gioco
                     if (!v.IdOrigine.HasValue) return null;
                     return DaPersona(v.IdOrigine.Value, a, v.Fazione, v.Grandezza == Grandezza.Paura, v.Causa, peso);
 
+                case Causa.Incarico:
+                    // T61: il militante con l'incarico verso chi ha ascoltato; la sua paura non fa archi.
+                    if (!v.IdOrigine.HasValue || v.IdOrigine.Value == a) return null;
+                    return DaPersona(v.IdOrigine.Value, a, v.Fazione, false, v.Causa, peso);
+
                 case Causa.OrganizzareLaDifesa:
                 {
                     // Cala la paura dell'altra fazione: agisce chi organizza.

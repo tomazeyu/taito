@@ -133,7 +133,10 @@ namespace Taito.Simulazione
         Scambio,
 
         /// <summary>Rivale vivo 6: l'opera del quartiere ha aperto.</summary>
-        Opera
+        Opera,
+
+        /// <summary>T61: un militante con un incarico ha parlato (o ha preso paura dove il rivale ha uomini).</summary>
+        Incarico
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -314,6 +314,12 @@ namespace Taito.Simulazione.Tests
                 p.Fazione(Io).OperaFatta = false;
                 Fai(new Azione(Io, opera, 0));
             }
+
+            // T61: affidare un isolato a un militante e revocare l'incarico.
+            Seguono(p, 0, Io, 1);
+            int militante = p.Quartiere.Isolati[0].Abitanti[0].Id;
+            Fai(new Azione(Io, TipoAzione.Affidare, militante, 0));
+            Fai(new Azione(Io, TipoAzione.RevocareIncarico, militante));
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)
@@ -494,8 +500,8 @@ namespace Taito.Simulazione.Tests
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<PianoDelRivale>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
-                + "_elezioni,_fabbriche,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
+                + "_elezioni,_fabbriche,_fattiIncarichi,_fattiLavori,_fattiSituazioni,_fazioni,"
+                + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
                 + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngTratta,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_tradimentoIn,_trattative,_treguaDa,_treguaDi,_treguaFinoA,_tregueRotteDaTe,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaPropostaRivale,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco,_volteLasciare"));

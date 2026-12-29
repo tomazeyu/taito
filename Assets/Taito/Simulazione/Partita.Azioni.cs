@@ -112,6 +112,7 @@ namespace Taito.Simulazione
                         : AzioneDelleSituazioni(tipo) ? CostoSituazioni(azione)
                         : AzioneDelleMosseNuove(tipo) ? CostoMosseNuove(azione)
                         : AzioneDellaTrattativa(tipo) ? CostoTrattativa(azione) // rivale vivo 4
+                        : AzioneDegliIncarichi(tipo) ? CostoIncarichi(azione) // T61
                         : (p.TempoAzione, 0);
             }
         }
@@ -260,6 +261,7 @@ namespace Taito.Simulazione
                         : AzioneDelleSituazioni(azione.Tipo) ? RequisitiSituazioni(azione)
                         : AzioneDelleMosseNuove(azione.Tipo) ? RequisitiMosseNuove(azione)
                         : AzioneDellaTrattativa(azione.Tipo) ? RequisitiTrattativa(azione) // rivale vivo 4
+                        : AzioneDegliIncarichi(azione.Tipo) ? RequisitiIncarichi(azione) // T61
                         : MotivoRifiuto.BersaglioNonValido;
             }
         }
@@ -339,7 +341,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Ampliare: Amplia(isolato, (TipoEdificio)azione.Quanti); break;
                 default:
                     if (!ApplicaLavori(azione, esito) && !ApplicaSituazioni(azione) && !ApplicaMosseNuove(azione)
-                        && !ApplicaTrattativa(azione, esito)) ApplicaAttivita(azione, esito);
+                        && !ApplicaTrattativa(azione, esito) && !ApplicaIncarichi(azione)) ApplicaAttivita(azione, esito);
                     break;
             }
         }
@@ -350,12 +352,14 @@ namespace Taito.Simulazione
         private void Parla(Abitante abitante, IdFazione chi)
         {
             IdFazione altra = Altra(chi);
+            int ultima = abitante.SettimanaParlato(chi);
             abitante.Incontra(chi);
             abitante.Parla(chi, SettimanaInCorso);
 
             bool schierato = Fazione(altra).InScena
                 && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
             double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1) * FattoreParlare(abitante); // 3a
+            sostegno *= QuotaParlareRipetuto(ultima); // T61, variante spenta
             Convince(abitante, chi, sostegno, Causa.Parlare);
         }
 

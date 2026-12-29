@@ -48,6 +48,9 @@ namespace Taito.Simulazione
 
         internal void Parla(IdFazione fazione, int settimana) => _parlatoInSettimana[(int)fazione] = settimana;
 
+        /// <summary>T61: l'ultima settimana in cui la fazione gli ha parlato (0: mai).</summary>
+        public int SettimanaParlato(IdFazione fazione) => _parlatoInSettimana[(int)fazione];
+
         /// <summary>Fermento 3a: il carattere, al massimo uno (Nessuno per il 28%).</summary>
         public Carattere Carattere { get; internal set; }
 

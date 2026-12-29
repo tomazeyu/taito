@@ -17,7 +17,14 @@ namespace Taito.Gioco
         /// Parametri nuovi e il valore che lascia le regole di prima (null: qualunque valore, conta solo con la regola accesa).
         /// Se mancano nel file, la partita si rigioca con quel valore.
         /// </summary>
-        internal static readonly Dictionary<string, string> NuoviInerti = new Dictionary<string, string>();
+        internal static readonly Dictionary<string, string> NuoviInerti = new Dictionary<string, string>
+        {
+            // T61: affidare un isolato; i numeri contano solo con la regola accesa.
+            ["Affidare"] = "False", ["TempoAffidare"] = null, ["CostoIncarico"] = null, ["PersoneIncarico"] = null,
+            ["SostegnoIncarico"] = null, ["SostegnoMinimoIncarico"] = null, ["PauraIncarico"] = null,
+            ["IsolatiPerSecondoIncarico"] = null, ["IsolatiPerTerzoIncarico"] = null,
+            ["ParlareRipetuto"] = "False", ["QuotaParlareRipetuto"] = null, ["SettimaneParlareRipetuto"] = null
+        };
 
         /// <summary>T60: Parametri tolti e il valore con cui il file si rigioca lo stesso (null: qualunque).</summary>
         internal static readonly Dictionary<string, string> Tolti = new Dictionary<string, string>

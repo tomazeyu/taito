@@ -65,6 +65,7 @@ namespace Taito.Simulazione
             BancarottaDelRivale(); // rivale vivo 5: l'imprenditore perde l'ultima attivita'
 
             CollaboratoriAlLavoro(); // fermento 2e, dopo i pagamenti
+            IncarichiAlLavoro(); // T61, dopo i pagamenti
             SituazioniNelloScatto(); // fermento 4: la corruzione
 
             Settimana++;

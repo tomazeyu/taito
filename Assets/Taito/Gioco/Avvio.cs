@@ -29,6 +29,7 @@ namespace Taito.Gioco
         [SerializeField] private Material _pedinaMateriale;
         [SerializeField] private Material _piattoMateriale;
         [SerializeField] private Material _fantasmaMateriale; // fermento 0.2: l'edificio in trasparenza
+        [SerializeField] private Material _legnoMateriale; // paese di legno
 
         private Mappa _mappa;
         private Telecamera _telecamera;
@@ -328,6 +329,7 @@ namespace Taito.Gioco
         /// <summary>La mappa e la telecamera, sulla partita com'e' adesso.</summary>
         private void Mostra()
         {
+            _mappa.MaterialeLegno = _legnoMateriale; // paese di legno
             _mappa.Costruisci(Partita, _bloccoMateriale, _pedinaMateriale, _piattoMateriale);
             _mappa.MaterialeFantasma = _fantasmaMateriale;
             if (_telecamera != null)
@@ -393,6 +395,9 @@ namespace Taito.Gioco
         /// <summary>T66: dopo quanti secondi mostrare quello che e' appena successo (0 fuori da un gruppo).</summary>
         public float RitardoVisivo { get; private set; }
 
+        /// <summary>T66 (ritocco del paese di legno): quante persone ha l'ordine in corso; oltre 3 solo i numeri, senza fumetti.</summary>
+        public int PersoneNelGruppo { get; private set; }
+
         /// <summary>T66: finito un ordine a un gruppo: le risorse di prima del primo e com'e' andata.</summary>
         public event Action<Risorse, Gruppo.Esito> DopoUnGruppo;
 
@@ -407,6 +412,7 @@ namespace Taito.Gioco
             float passo = Animazioni && destinatari.Count > 1 ? SecondiScaglione / (destinatari.Count - 1) : 0f;
             int i = 0;
             InGruppo = true;
+            PersoneNelGruppo = destinatari.Count;
             Gruppo.Esito esito;
             try
             {

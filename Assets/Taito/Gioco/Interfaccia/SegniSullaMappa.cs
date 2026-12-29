@@ -100,7 +100,7 @@ namespace Taito.Gioco
             zona.style.width = zona.style.height = LatoZonaRombo;
             int indice = i;
             _abitantiDeiRombi.Add(-1);
-            _suggerimento?.Collega(zona, () => _partita == null ? null : Frasi.SpiegaRombo(_partita));
+            _suggerimento?.Collega(zona, () => _partita == null ? null : Frasi.SpiegaRombo(_partita, MappaDiLegno.Accesa));
             zona.RegisterCallback<ClickEvent>(_ => { if (_abitantiDeiRombi[indice] >= 0) _selezionaAbitante?.Invoke(_abitantiDeiRombi[indice]); });
             _rombi.Add(zona);
             _strato.Add(zona);

@@ -159,7 +159,7 @@ namespace Taito.Gioco
                     PannelloQuartiere.RigheLegenda(_corpo, "guida-riga");
 
                     _corpo.Add(Testo("TARGHE, ANELLI E SEGNI", "sezione"));
-                    foreach (string riga in Frasi.GuidaSimboli(par).Concat(Frasi.GuidaSimboliParco(par)).Concat(Frasi.GuidaSimboliCostruire(par)))
+                    foreach (string riga in Frasi.GuidaSimboli(par, MappaDiLegno.Accesa).Concat(Frasi.GuidaSimboliParco(par)).Concat(Frasi.GuidaSimboliCostruire(par)))
                         _corpo.Add(Testo("· " + riga, "guida-riga"));
 
                     // Fermento 3: caratteri, la scheda di chi non ti segue, gli incerti.

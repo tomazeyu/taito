@@ -74,8 +74,8 @@ namespace Taito.Gioco
                 Staccionata s = tentativo.Forme;
                 if (tentativo.Tempo >= DurataTentativo)
                 {
-                    Destroy(s.Piena.gameObject);
-                    Destroy(s.Rotta.gameObject);
+                    Togli(s.Piena.gameObject);
+                    Togli(s.Rotta.gameObject);
                     _tentativi.RemoveAt(i);
                     continue;
                 }

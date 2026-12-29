@@ -23,6 +23,7 @@ namespace Taito.Gioco
         public void PuntiDegliInformatori(List<(int Abitante, Vector3 Punto)> punti)
         {
             punti.Clear();
+            if (PuntiDegliOrecchi(punti)) return; // paese di legno: l'orecchio al posto del rombo
             foreach (KeyValuePair<int, (Renderer Rombo, Renderer Bordo)> inf in _informatori)
                 if (inf.Value.Rombo != null && inf.Value.Rombo.gameObject.activeSelf)
                     punti.Add((inf.Key, inf.Value.Rombo.transform.position));

@@ -77,6 +77,7 @@ namespace Taito.Gioco
         private LazoSullaMappa _lazo;
         private SegniDelGruppo _segniGruppo;
         private NumeriDelGruppo _numeriGruppo;
+        private NumeriDellOrdine _numeriOrdine; // ritocco: dopo un ordine a piu' di 3 persone solo i numeri
         private Label _esitoOrdine;
         private float _esitoFinoA;
         private Gruppo.Conto _contoPuntato;
@@ -243,6 +244,7 @@ namespace Taito.Gioco
             radice.Q("reazioni").Add(_lazo);
             _segniGruppo = new SegniDelGruppo(radice.Q("numeri"), _mappa);
             _numeriGruppo = new NumeriDelGruppo(radice.Q("reazioni"), _mappa);
+            _numeriOrdine = new NumeriDellOrdine(radice.Q("reazioni"), _mappa);
             _esitoOrdine = Testo("", "esito-ordine");
             _esitoOrdine.pickingMode = PickingMode.Ignore;
             radice.Q("riga-mano-contenitore").Add(_esitoOrdine);
@@ -428,11 +430,13 @@ namespace Taito.Gioco
             if (_avvio.InGruppo) // T66: scaglionate in circa un secondo; la differenza delle risorse una volta, alla fine
             {
                 float quando = Time.unscaledTime + _avvio.RitardoVisivo;
+                bool soloNumeri = _avvio.PersoneNelGruppo > NumeriDellOrdine.PersoneConIFumetti; // ritocco: niente fumetti
                 foreach (Reazione reazione in reazioni)
                 {
                     Reazione r = reazione;
-                    if (_avvio.RitardoVisivo <= 0f) MostraReazione(r);
-                    else _coda.Add((quando, () => MostraReazione(r)));
+                    System.Action mostra = soloNumeri && r.SuAbitante ? () => _numeriOrdine.Mostra(r) : () => MostraReazione(r);
+                    if (_avvio.RitardoVisivo <= 0f) mostra();
+                    else _coda.Add((quando, mostra));
                 }
 
                 return;
@@ -496,6 +500,7 @@ namespace Taito.Gioco
                 }
 
                 _coda.Clear(); // T66
+                _numeriOrdine.Svuota();
                 _armato = null;
                 _contoPuntato = null;
                 _colonna.ChiudiTutte();
@@ -1017,6 +1022,7 @@ namespace Taito.Gioco
                 _armato = null;
             _numeriGruppo.Mostra(inPartita ? _contoPuntato ?? _armato?.Conto : null);
             _numeriGruppo.Aggiorna(_camera, pannello);
+            _numeriOrdine.Aggiorna(Time.unscaledDeltaTime, _camera, pannello);
             for (int i = _coda.Count - 1; i >= 0; i--)
             {
                 if (_coda[i].Quando > Time.unscaledTime) continue;

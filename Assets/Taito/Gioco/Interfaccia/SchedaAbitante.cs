@@ -26,7 +26,9 @@ namespace Taito.Gioco
             fissa.Add(Testo(Frasi.Nome(nomi, id), "titolo"));
 
             VisualElement dove = Blocco("riga", "riga-centrata");
-            dove.Add(new IconaPersona(AspettoPersona.Di(p, a)));
+            dove.Add(new IconaPersona(AspettoPersona.Di(p, a), PersonaDiLegno.Chiave(p, a)));
+            if (MappaDiLegno.Accesa && SimboloPersona.Di(p, a) is SegnoPersona segno && segno.Simbolo != Simbolo.Nessuno)
+                dove.Add(new IconaSimbolo(segno)); // paese di legno: il suo simbolo
             bool incerto = p.Incerto(a); // fermento 3c
             dove.Add(Testo(incerto ? $"Isolato {a.Isolato} · {Frasi.IncertoTitolo} (?)" : $"Isolato {a.Isolato} · {Frasi.Posizione(posizione, p.Rivale)}", "piccolo"));
             fissa.Add(dove);

@@ -709,10 +709,15 @@ namespace Taito.Gioco
                 : $"Contro l'attivista rivale o l'imprenditore, Parlare e Aiutare tolgono a lui il {Percento(p.QuotaIdeeInConcorrenza)} di quello che danno a te: così si sbloccano i divisi tra voi due."
         };
 
-        public static List<string> GuidaSimboli(ParametriSimulazione p) => new List<string>
+        /// <param name="legno">Paese di legno: le persone di legno, con l'anello di chi teme e i simboli sopra la testa.</param>
+        public static List<string> GuidaSimboli(ParametriSimulazione p, bool legno = false) => new List<string>
         {
-            "Persona curva in avanti: si piega a quella parte, per paura. Dritta: la segue, o non sta con nessuno.",
-            "Bordo colorato: segue una parte ma teme l'altra; il bordo è del colore di chi teme.",
+            legno
+                ? "Persona curva, blu scuro o rosso scuro, a testa bassa: si piega a quella parte, per paura. Dritta: la segue (azzurro o arancio) o non sta con nessuno (bianco con una fascia)."
+                : "Persona curva in avanti: si piega a quella parte, per paura. Dritta: la segue, o non sta con nessuno.",
+            legno
+                ? "Anello sotto la base e mani al viso: segue una parte ma teme l'altra; l'anello è del colore di chi teme."
+                : "Bordo colorato: segue una parte ma teme l'altra; il bordo è del colore di chi teme.",
             "Metà e metà: segue tutte e due le parti, oppure le teme tutte e due (e allora è anche curva).",
             $"Staccionata intorno all'isolato: la difesa, nel colore di chi l'ha organizzata. Dura questa settimana e le {p.SettimaneDifesa} dopo; nell'ultima è più bassa e con qualche asse mancante.",
             "Blocco color sabbia: l'isolato non lo tiene nessuno.",
@@ -727,7 +732,9 @@ namespace Taito.Gioco
             "Freccia: quanto è cambiato con l'ultima settimana (con te meno col rivale). Pallino metà e metà: i divisi.",
             "Simboli: uomini tuoi e del rivale, moneta del pizzo, scudo della difesa.",
             $"Arco ai piedi di chi non sta con nessuno: quanto è vicino alla soglia, azzurro verso di te, arancio verso il rivale. Sotto il {Percento(QuotaAnello.Minima)} non c'è.",
-            $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
+            legno
+                ? $"Megafono sopra la testa: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}). Sopra la testa c'è un simbolo solo: la legenda qui sopra dice quale vince."
+                : $"Stella: un tuo militante (ti segue con sostegno almeno {Numero(p.SogliaMilitante)}).",
             "Anello o filo giallo: la selezione e i bersagli dell'azione in mano.",
             "Bordo arancio tratteggiato: l'isolato dove si dice che il rivale colpirà (due, se la voce ne nomina due). Bordo azzurro tratteggiato, con un parco in mano: dove potrà arrivare la sua voce.",
             "Viste (linguette sopra la mappa, F2-F8): ognuna risponde a una domanda e ha la sua legenda in basso a sinistra. Influenze: frecce tra gli isolati, alberello sulla targa dove è arrivata la voce di un parco. Legami: cerchio a chi ha già il passaparola verso di te, stella a chi lo porterebbe ad altri. Consenso e Paura: il terreno più scuro dove il valore medio è più alto."

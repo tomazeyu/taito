@@ -60,6 +60,7 @@ namespace Taito.Gioco
             fissa.Add(BarraSoglia($"Con te {conTe}", Percento(conTe, abitanti), par.PercentualeConquista, Colori.TuSeguaci, unita: "%"));
             fissa.Add(BarraSoglia($"Col rivale {colRivale}", Percento(colRivale, abitanti), par.PercentualeConquista, Colori.RivaleSeguaci, unita: "%"));
             if (incerti > 0) fissa.Add(Testo(Frasi.IncertiNellIsolato(incerti), "piccolo", "frase-diviso"));
+            PersoneDellIsolato?.Invoke(fissa, p, id); // T66: le azioni per le sue persone, subito dopo le barre (ritocco)
             fissa.Add(Testo($"Su {abitanti}. A fine settimana si prende con il {par.PercentualeConquista}%, si perde sotto il {par.PercentualePerdita}%.", "piccolo", "attenuato"));
             SchedaVista.Isolato(fissa, p, id, Vista, Nomi);
 
@@ -86,7 +87,6 @@ namespace Taito.Gioco
             Qualita(fissa, p, id);
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
-            PersoneDellIsolato?.Invoke(fissa, p, id); // T66: le azioni per le sue persone
             Presidio(fissa, p, id, fai, ridisegna, suggerimento);
             if (Storia != null && Storia.DellIsolato(id).Count >= 2)
             {

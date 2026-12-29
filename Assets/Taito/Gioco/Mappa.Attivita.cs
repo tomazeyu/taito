@@ -33,6 +33,15 @@ namespace Taito.Gioco
             {
                 for (int c = 0; c < caselle; c++)
                 {
+                    // T64: il palazzo dell'investitore, per sempre.
+                    if (isolato.Palazzo(c) && !_palazzi.ContainsKey((isolato.Id, c)))
+                    {
+                        GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", EdificiSullaMappa.Palazzo());
+                        Metti(palazzo, isolato.Id, c, 1, false, 1f);
+                        Attiva(palazzo, true); // CreaEdificio lo crea spento
+                        _palazzi[(isolato.Id, c)] = palazzo;
+                    }
+
                     bool ci = isolato.Macerie(c);
                     if (!ci && !_macerie.ContainsKey((isolato.Id, c))) continue;
                     if (!_macerie.TryGetValue((isolato.Id, c), out GameObject macerie))
@@ -43,12 +52,6 @@ namespace Taito.Gioco
                     }
 
                     Attiva(macerie, ci);
-
-                    // T64: il palazzo dell'investitore, per sempre.
-                    if (!isolato.Palazzo(c) || _palazzi.ContainsKey((isolato.Id, c))) continue;
-                    GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", EdificiSullaMappa.Palazzo());
-                    Metti(palazzo, isolato.Id, c, 1, false, 1f);
-                    _palazzi[(isolato.Id, c)] = palazzo;
                 }
 
                 int sulMarciapiede = 0;

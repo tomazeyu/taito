@@ -48,7 +48,11 @@ namespace Taito.Gioco
             _avvio = avvio;
             _schermo = schermo;
             VisualElement scatola = Blocco("menu");
-            schermo.Add(scatola);
+            // Quartieri diversi: con "Quartiere" e "Chi sei" il menu puo' essere piu' alto dello schermo: allora scorre.
+            var scorre = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scorre.AddToClassList("menu-scorre");
+            scorre.Add(scatola);
+            schermo.Add(scorre);
             scatola.Add(Testo("Taitō", "titolo-grande"));
             scatola.Add(Testo("Il quartiere", "piccolo", "attenuato"));
 

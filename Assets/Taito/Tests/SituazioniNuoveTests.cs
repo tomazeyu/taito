@@ -38,7 +38,7 @@ namespace Taito.Simulazione.Tests
         {
             p.ApriEvento(tipo);
             Assert.That(p.EventoInAttesa.Tipo, Is.EqualTo(tipo));
-            Assert.That(p.ScelteMostrate(p.EventoInAttesa), Has.Count.EqualTo(3), $"{tipo}");
+            Assert.That(p.ScelteMostrate(p.EventoInAttesa).Count(), Is.EqualTo(3), $"{tipo}");
             return p.EventoInAttesa;
         }
 
@@ -65,9 +65,9 @@ namespace Taito.Simulazione.Tests
             {
                 Assert.That(((IEnumerable<TipoEvento>)possibili.Invoke(Vuota(q.Key), null)).ToArray(), Is.EqualTo(q.Value), $"{q.Key}");
                 Assert.That(((IEnumerable<TipoEvento>)possibili.Invoke(Vuota(q.Key, TipoPartenza.DallaStrada), null)),
-                    Does.Contain(TipoEvento.VecchioAmico).And.Not.Contain(TipoEvento.Fornitore));
+                    Has.Member(TipoEvento.VecchioAmico).And.No.Member(TipoEvento.Fornitore));
                 Assert.That(((IEnumerable<TipoEvento>)possibili.Invoke(Vuota(q.Key, TipoPartenza.Negoziante), null)),
-                    Does.Contain(TipoEvento.Fornitore).And.Not.Contain(TipoEvento.VecchioAmico));
+                    Has.Member(TipoEvento.Fornitore).And.No.Member(TipoEvento.VecchioAmico));
             }
 
             Partita spente = Vuota(TipoQuartiere.Povero, TipoPartenza.DallaStrada, par: Con(nameof(ParametriSimulazione.SituazioniDeiQuartieri), false));

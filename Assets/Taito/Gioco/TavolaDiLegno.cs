@@ -16,7 +16,17 @@ namespace Taito.Gioco
         /// <summary>Le altezze, uguali al blocco di oggi: la gente sta in piedi sulle assi.</summary>
         public const float CimaBase = 0.3f, CimaMordente = 0.34f, CimaAssi = 0.4f;
 
+        /// <summary>
+        /// Il fondo: la cima del prato, delle strade e degli incroci, e quella del panno del tavolo. Come nella bozza
+        /// (<c>terra</c>): il prato sotto, le strade 8 centesimi sopra, gli incroci appena sopra le strade; mai due facce alla
+        /// stessa altezza, che con lo zoom si vedrebbero a strisce. Isolati e alberi stanno sul prato.
+        /// </summary>
+        public const float CimaPrato = 0f, CimaStrada = 0.08f, CimaIncrocio = 0.09f, CimaPanno = -0.23f;
+
         public const int Righe = 9;
+
+        /// <summary>Quanto e' piu' spessa un'asse storta del trascurato (il doppio nelle righe dispari).</summary>
+        public const float SollevataStorta = 0.004f;
 
         /// <summary>Le misure della mappa (uguali a quelle di <c>Mappa</c>; un test lo controlla), per provarla senza Unity.</summary>
         public const float LatoBlocco = 4.5f, Strada = 1f, LarghezzaBordo = 1.6f, LatoLotto = PostiPersone.LatoLotto, Passo = LatoBlocco + Strada;
@@ -101,8 +111,11 @@ namespace Taito.Gioco
             foreach (Asse a in Assi(isolato, padrone, aspetto, conLaPaura))
             {
                 if (a.Manca || (riga >= 0 && a.Riga != riga)) continue;
-                if (riga >= 0) l.Scatola(a.Largo, 2f * meta, a.Profondo, a.Colore, a.X, -meta, 0f, ry: a.Storta);
-                else l.Scatola(a.Largo, 2f * meta, a.Profondo, a.Colore, a.X, CimaMordente, -a.Z, ry: a.Storta);
+                // Un'asse storta sporge sulla riga accanto: e' un poco piu' spessa (appoggiata, con la cima piu' su), di piu'
+                // nelle righe dispari, cosi' due assi che si toccano non hanno mai la cima alla stessa altezza.
+                float su = a.Storta != 0f ? SollevataStorta * (1 + a.Riga % 2) : 0f;
+                if (riga >= 0) l.Scatola(a.Largo, 2f * meta + su, a.Profondo, a.Colore, a.X, -meta, 0f, ry: a.Storta);
+                else l.Scatola(a.Largo, 2f * meta + su, a.Profondo, a.Colore, a.X, CimaMordente, -a.Z, ry: a.Storta);
             }
 
             return l.Finisci();
@@ -196,16 +209,20 @@ namespace Taito.Gioco
             float fuori = mezza + strada, tutto = fuori + bordo;
 
             // Il tavolo, la cornice e il prato.
-            l.Scatola(2f * tutto + 1f, 0.35f, 2f * tutto + 1f, CorniceScura, 0f, -0.55f, 0f);
+            // Il piede scuro finisce dove comincia la cornice: niente facce sovrapposte sul fianco.
+            const float piede = -0.22f;
+            l.Scatola(2f * tutto + 1f, piede + 0.55f, 2f * tutto + 1f, CorniceScura, 0f, -0.55f, 0f);
             foreach (int s in new[] { -1, 1 })
             {
-                l.Scatola(2f * tutto + 1f, 0.32f, 0.5f, Cornice, 0f, -0.22f, s * (tutto + 0.25f));
-                l.Scatola(0.5f, 0.32f, 2f * tutto, Cornice, s * (tutto + 0.25f), -0.22f, 0f);
+                l.Scatola(2f * tutto + 1f, 0.32f, 0.5f, Cornice, 0f, piede, s * (tutto + 0.25f));
+                l.Scatola(0.5f, 0.32f, 2f * tutto, Cornice, s * (tutto + 0.25f), piede, 0f);
             }
 
-            l.Scatola(2f * tutto, 0.12f, 2f * tutto, Prato, 0f, -0.12f, 0f);
+            // Il prato poggia sul piede, dentro la cornice.
+            l.Scatola(2f * tutto, CimaPrato - piede, 2f * tutto, Prato, 0f, piede, 0f);
 
-            // Le strade come binari: un listello chiaro con due solchi, e gli incroci.
+            // Le strade come binari: un listello chiaro con due solchi, largo quanto la strada (tra gli isolati non resta
+            // prato), e gli incroci appena piu' alti.
             var linee = new float[Rete.Lato + 1];
             for (int i = 0; i <= Rete.Lato; i++) linee[i] = -mezza - strada / 2f + i * Passo;
             foreach (float v in linee)
@@ -215,17 +232,17 @@ namespace Taito.Gioco
                     foreach (bool lungoX in new[] { false, true })
                     {
                         float x = lungoX ? c : v, z = lungoX ? v : c;
-                        l.Scatola(lungoX ? L : strada * 0.98f, 0.1f, lungoX ? strada * 0.98f : L, Binario, x, -0.1f, z);
+                        l.Scatola(lungoX ? L : strada, CimaStrada - CimaPrato, lungoX ? strada : L, Binario, x, CimaPrato, z);
                         foreach (float s in new[] { -0.27f, 0.27f })
-                            l.Scatola(lungoX ? L : 0.07f, 0.006f, lungoX ? 0.07f : L, Solco, lungoX ? x : x + s, 0f, lungoX ? z + s : z);
+                            l.Scatola(lungoX ? L : 0.07f, 0.006f, lungoX ? 0.07f : L, Solco, lungoX ? x : x + s, CimaStrada, lungoX ? z + s : z);
                     }
                 }
 
             foreach (float x in linee)
             foreach (float z in linee)
             {
-                l.Scatola(strada * 1.02f, 0.1f, strada * 1.02f, Incrocio, x, -0.1f, z);
-                l.Cilindro(0.2f, 0.2f, 0.01f, Solco, x, 0f, z, 16);
+                l.Scatola(strada * 1.02f, CimaIncrocio - CimaPrato, strada * 1.02f, Incrocio, x, CimaPrato, z);
+                l.Cilindro(0.2f, 0.2f, 0.006f, Solco, x, CimaIncrocio, z, 16);
             }
 
             // Gli alberi sul bordo verde: stesse regole di oggi (seme fisso), tre forme.
@@ -240,7 +257,7 @@ namespace Taito.Gioco
             }
 
             // Sul tavolo: tre dadi e due pile di pedine, fuori dalla tavola.
-            float sotto = -0.2f;
+            float sotto = CimaPanno;
             foreach ((float x, float z, float ry) in new[] { (-(tutto + 3.4f), 3f, 0.4f), (-(tutto + 2.2f), 5.1f, 1.1f), (tutto + 3.2f, -4.2f, 0.7f) })
             {
                 l.Spingi(x, sotto, z, ry: ry);
@@ -252,6 +269,13 @@ namespace Taito.Gioco
                     l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, -0.56f, b, a, 10, rz: -(float)(Math.PI / 2));
                 }
 
+                // Le facce che la bozza non mostrava (si vedono girando la telecamera): 5 dietro, 6 a destra.
+                foreach ((float a, float b) in new[] { (-0.27f, 0.28f), (0.27f, 0.28f), (0f, 0.55f), (-0.27f, 0.82f), (0.27f, 0.82f) })
+                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, a, b, -0.54f, 10, rx: -(float)(Math.PI / 2));
+                foreach (float a in new[] { -0.25f, 0.25f })
+                foreach (float b in new[] { 0.25f, 0.55f, 0.85f })
+                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, 0.56f, b, a, 10, rz: (float)(Math.PI / 2));
+
                 l.Togli();
             }
 
@@ -261,7 +285,7 @@ namespace Taito.Gioco
                          (4f, tutto + 2.8f, Rgba.Hex(0xE4701C), 3), (5.6f, tutto + 2.4f, Rgba.Hex(0xE4701C), 1)
                      })
                 for (int i = 0; i < n; i++)
-                    l.Cilindro(0.62f, 0.62f, 0.2f, c.Per(1f - i % 2 * 0.12f), x + i % 2 * 0.06f, sotto + i * 0.21f, z, 24);
+                    l.Cilindro(0.62f, 0.62f, 0.2f, c.Per(1f - i % 2 * 0.12f), x + i % 2 * 0.06f, sotto + i * 0.2f, z, 24);
 
             return l.Finisci();
         }
@@ -270,7 +294,7 @@ namespace Taito.Gioco
         public static Forma Tavolo(float lato)
         {
             var l = new Legnaiolo();
-            l.Scatola(lato, 0.02f, lato, Panno, 0f, -0.24f, 0f);
+            l.Scatola(lato, 0.02f, lato, Panno, 0f, CimaPanno - 0.02f, 0f);
             return l.Finisci();
         }
     }

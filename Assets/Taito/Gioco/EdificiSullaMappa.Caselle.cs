@@ -95,6 +95,25 @@ namespace Taito.Gioco
             return pezzi;
         }
 
+        // ---------------------------------------------------------------- T64: il palazzo dell'investitore
+
+        private const int MuroPalazzo = 0xA7B1BB, FinestrePalazzo = 0xDDE6EE, TettoPalazzo = 0x69727B;
+
+        /// <summary>Il palazzo dell'investitore: un blocco alto e freddo, con file di finestre sul davanti. Niente numero.</summary>
+        public static List<Pezzo> Palazzo()
+        {
+            float largo = LargoMeta / 2f - 0.14f;
+            const float davanti = 1.12f, dietro = 1.84f, alto = 0.62f;
+            var pezzi = new List<Pezzo>
+            {
+                new Pezzo(0f, (davanti + dietro) / 2f, largo, dietro - davanti, 0f, alto, MuroPalazzo),
+                new Pezzo(0f, (davanti + dietro) / 2f, largo + 0.04f, dietro - davanti + 0.04f, alto, alto + 0.03f, TettoPalazzo)
+            };
+            foreach (float y in new[] { 0.16f, 0.3f, 0.44f })
+                pezzi.Add(new Pezzo(0f, davanti - 0.005f, largo - 0.1f, 0.01f, y, y + 0.06f, FinestrePalazzo));
+            return pezzi;
+        }
+
         // ---------------------------------------------------------------- attivita'
 
         private const int RosaTenda = 0xE07FA6, BiancoTenda = 0xF7EEF2, Muro = 0xEDE3D3, Vetrina = 0xB9D3DA, VetrinaSpenta = 0x4C5157;

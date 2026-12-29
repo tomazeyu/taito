@@ -144,7 +144,13 @@ namespace Taito.Gioco
             _barra.ApriBilancio = ApriBilancio;
             // Fermento 6: avvisi sopra il bilancio, obiettivo sulla mappa, grafici sopra tutto.
             _avvisi = new PannelloAvvisi(sinistra, SelezionaIsolato, () => { if (!_bilancio.Aperto) ApriBilancio(); },
-                a => _avvio.ClicSuPannello(ClicNeiPannelli.DaGuardare, a.Testo, null, a.Isolato >= 0 ? a.Isolato : (int?)null)); // T60
+                a =>
+                {
+                    _avvio.ClicSuPannello(ClicNeiPannelli.DaGuardare, a.Testo, null, a.Isolato >= 0 ? a.Isolato : (int?)null); // T60
+                    // T64: il poliziotto da denunciare mette in mano l'azione, sul posto di polizia.
+                    if (a.Tipo == TipoAvviso.PoliziottoDaDenunciare && _selezione.Mano.Tipo != TipoAzione.DenunciareIlPoliziotto)
+                        _selezione.Usa(TipoAzione.DenunciareIlPoliziotto);
+                });
             _obiettivo = new RiquadroObiettivo(radice.Q("centro"));
             _grafici = new PannelloGrafici(sopra, _avvio);
             // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.

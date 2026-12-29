@@ -188,6 +188,12 @@ namespace Taito.Simulazione
         /// <summary>T50: il posto di polizia e' stato ripulito da poco e per qualche settimana nessuno lo corrompe.</summary>
         PoliziaProtetta,
 
+        /// <summary>T64: il posto di polizia non e' comprato dalla banda (Denunciare il poliziotto).</summary>
+        PoliziaNonComprata,
+
+        /// <summary>T64: nessuna tua militante nell'isolato (la cassa comune).</summary>
+        NessunaMilitanteQui,
+
         /// <summary>Rivale vivo 2.1: nell'isolato non c'e' niente dell'altro da sabotare (o e' gia' fuori uso).</summary>
         NienteDaSabotare,
 

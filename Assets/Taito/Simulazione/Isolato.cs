@@ -21,6 +21,7 @@ namespace Taito.Simulazione
         private readonly List<Edificio> _edifici = new List<Edificio>();
         private readonly List<Attivita> _attivita = new List<Attivita>();
         private readonly bool[] _macerie = new bool[CaselleMassime];
+        private readonly bool[] _palazzi = new bool[CaselleMassime]; // T64
 
         /// <summary>Quante caselle (o lotti) puo' avere al massimo un isolato.</summary>
         internal const int CaselleMassime = 16;
@@ -139,6 +140,25 @@ namespace Taito.Simulazione
             if (casella >= 0 && casella < _macerie.Length) _macerie[casella] = macerie;
         }
 
+        /// <summary>T64: il palazzo dell'investitore nella casella: non ci si costruisce, toglie ambiente per sempre.</summary>
+        public bool Palazzo(int casella) => casella >= 0 && casella < _palazzi.Length && _palazzi[casella];
+
+        public int CaselleConPalazzo
+        {
+            get
+            {
+                int quante = 0;
+                foreach (bool p in _palazzi)
+                    if (p) quante++;
+                return quante;
+            }
+        }
+
+        internal void ImpostaPalazzo(int casella)
+        {
+            if (casella >= 0 && casella < _palazzi.Length) _palazzi[casella] = true;
+        }
+
         /// <summary>Le attivita' nell'isolato (anche indipendenti), in ordine di apertura.</summary>
         public IReadOnlyList<Attivita> Attivita => _attivita;
 
@@ -236,6 +256,7 @@ namespace Taito.Simulazione
             foreach (Edificio e in _edifici) copia._edifici.Add(e.Copia());
             foreach (Attivita a in _attivita) copia._attivita.Add(a.Copia());
             System.Array.Copy(_macerie, copia._macerie, _macerie.Length);
+            System.Array.Copy(_palazzi, copia._palazzi, _palazzi.Length); // T64
             System.Array.Copy(_limiteFinoA, copia._limiteFinoA, 2);
             System.Array.Copy(_uomini, copia._uomini, 2);
             System.Array.Copy(_rivoltaFinoA, copia._rivoltaFinoA, 2);

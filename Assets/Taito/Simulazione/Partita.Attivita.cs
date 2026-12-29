@@ -24,14 +24,21 @@ namespace Taito.Simulazione
         Collaboratore,
 
         /// <summary>T61: un incarico (uscita); Attivita e' il militante, Isolato quello affidato.</summary>
-        Incarico
+        Incarico,
+
+        /// <summary>T64: il fornitore, in piu' o in meno a settimana per le tue attivita'.</summary>
+        Fornitore,
+
+        /// <summary>T64: il debito con il fornitore, alla sua settimana (uscita).</summary>
+        DebitoFornitore
     }
 
     /// <summary>Una riga del conto degli affari: entrata se Crediti &gt; 0, uscita se &lt; 0. Attivita' -1: nessuna.</summary>
     public sealed record VoceAffari(TipoVoceAffari Tipo, int Isolato, int Attivita, int Crediti)
     {
         public bool Uscita => Tipo == TipoVoceAffari.Perdita || Tipo == TipoVoceAffari.Clienti || Tipo == TipoVoceAffari.Rata
-                              || Tipo == TipoVoceAffari.Collaboratore || Tipo == TipoVoceAffari.Incarico;
+                              || Tipo == TipoVoceAffari.Collaboratore || Tipo == TipoVoceAffari.Incarico
+                              || Tipo == TipoVoceAffari.DebitoFornitore || (Tipo == TipoVoceAffari.Fornitore && Crediti < 0); // T64
     }
 
     /// <summary>
@@ -214,6 +221,7 @@ namespace Taito.Simulazione
             }
 
             lorda += copertura;
+            if (FermaPerIlFornitore(a)) lorda = 0; // T64: il debito del fornitore non pagato
             int pizzo = PagaIlPizzoAllaBanda(a, isolato) ? (int)Math.Floor(lorda * Parametri.QuotaPizzoAttivita + 1e-9) : 0;
             int perdita = crisi ? PerditaInCrisi(a.Ramo, livello) : 0;
             return new ResaAttivita(rende, ricchezza, occupati, posti, soffocata, crisi, chiusa, sciopero, copertura, lorda, pizzo, perdita);
@@ -244,7 +252,8 @@ namespace Taito.Simulazione
         public List<VoceAffari> ContoAffari(IdFazione chi)
         {
             var voci = new List<VoceAffari>();
-            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili && !Parametri.Affidare) return voci;
+            if (!Parametri.Attivita && !Parametri.PrestitiPossibili && !Parametri.CollaboratoriPossibili && !Parametri.Affidare
+                && !Parametri.SituazioniDeiQuartieri) return voci;
             var uscite = new List<VoceAffari>();
             foreach (Isolato isolato in Quartiere.Isolati)
                 foreach (Attivita a in isolato.Attivita)
@@ -274,6 +283,7 @@ namespace Taito.Simulazione
             if (prestito != null) uscite.Add(new VoceAffari(TipoVoceAffari.Rata, -1, -1, -prestito.Rata));
             VociDeiCollaboratori(chi, uscite); // fermento 2e
             VociDegliIncarichi(chi, uscite); // T61
+            VociDelFornitore(chi, voci, uscite); // T64
             voci.AddRange(uscite);
             return voci;
         }
@@ -850,6 +860,11 @@ namespace Taito.Simulazione
 
                     case TipoVoceAffari.Incarico: // T61: senza crediti non parla, ma il conto non resta aperto
                         PagaLIncarico(fazione, v);
+                        break;
+
+                    case TipoVoceAffari.Fornitore: // T64
+                    case TipoVoceAffari.DebitoFornitore:
+                        PagaIlFornitore(fazione, v);
                         break;
                 }
             }

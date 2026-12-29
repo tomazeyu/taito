@@ -227,6 +227,74 @@ namespace Taito.Gioco.Tests
             Assert.That(rigiocata.TipoDiQuartiere, Is.EqualTo(p.TipoDiQuartiere));
         }
 
+        // ------------------------------------------------------------------ T64: situazioni nuove
+
+        private static void ApriEvento(Partita p, TipoEvento tipo) =>
+            typeof(Partita).GetMethod("ApriEvento", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(p, new object[] { tipo });
+
+        private static void Campo(Partita p, string nome, object valore) =>
+            typeof(Partita).GetField(nome, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(p, valore);
+
+        [Test]
+        public void T64_OgniSituazioneNuova_HaTitoloTestoScelteEEffetti()
+        {
+            var visti = new HashSet<TipoEvento>();
+            foreach ((TipoQuartiere q, TipoPartenza s) in new[]
+                     {
+                         (TipoQuartiere.Povero, TipoPartenza.DallaStrada), (TipoQuartiere.Benestante, TipoPartenza.Negoziante),
+                         (TipoQuartiere.MoltoUnito, TipoPartenza.Attivista), (TipoQuartiere.Diviso, TipoPartenza.Attivista),
+                         (TipoQuartiere.InCrisi, TipoPartenza.Attivista)
+                     })
+                for (TipoEvento tipo = TipoEvento.Sfratto; tipo <= TipoEvento.Fornitore; tipo++)
+                {
+                    var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato, 52, 10, q, s));
+                    try { ApriEvento(p, tipo); }
+                    catch (System.Reflection.TargetInvocationException) { continue; } // non possibile in questa partita
+                    Evento e = p.EventoInAttesa;
+                    IReadOnlyList<string> nomi = Nomi.Assegna(3, p.Quartiere.Abitanti.Count);
+                    visti.Add(tipo);
+                    Assert.That(Frasi.TitoloEvento(tipo), Does.Not.Contain(tipo.ToString()));
+                    Assert.That(Frasi.DescrizioneEvento(e, p, nomi), Is.Not.Empty, tipo.ToString());
+                    Assert.That(Frasi.DescrizioneEvento(e, p, nomi), Does.Not.Contain("{"));
+                    foreach (VoceScelta v in ElencoAzioni.Scelte(p))
+                    {
+                        Assert.That(Frasi.Scelta(v.Scelta), Does.Not.Match("[a-z][A-Z]"), v.Scelta.ToString());
+                        Assert.That(Frasi.EffettoSceltaSituazione(e, v.Scelta, p, nomi), Is.Not.Empty, v.Scelta.ToString());
+                        if (!v.Possibile) Assert.That(Frasi.RifiutoSceltaSituazione(v, p), Is.Not.Empty, v.Scelta.ToString());
+                    }
+
+                    SceltaEvento scelta = e.Scelte[0];
+                    Assert.That(p.Scegli(scelta).Fatta, Is.True);
+                    FattoSituazione riga = p.FattiSituazioni.Last(f => f.Tipo == TipoFattoSituazione.SceltaFatta);
+                    Assert.That(Frasi.FattoSituazione(riga, p, nomi), Does.Contain(Frasi.Scelta(scelta)));
+                }
+
+            Assert.That(visti, Has.Count.EqualTo(8));
+        }
+
+        [Test]
+        public void T64_AvvisoDelPoliziotto_EBilancioDelFornitore()
+        {
+            var p = new Partita(new ImpostazioniPartita(5, TipoRivale.BandaDelMercato, 52, 10, TipoQuartiere.Misto, TipoPartenza.Negoziante));
+            Assert.That(new Avvisi().Calcola(p, null).Any(a => a.Tipo == TipoAvviso.PoliziottoDaDenunciare), Is.False);
+
+            ApriEvento(p, TipoEvento.Fornitore);
+            Assert.That(p.Scegli(SceltaEvento.ComprareACredito).Fatta, Is.True);
+            List<string> righe = Frasi.AvvisiDelFornitore(p);
+            Assert.That(righe, Has.Count.EqualTo(1));
+            StringAssert.Contains($"settimana {p.SettimanaInCorso + p.Parametri.SettimaneDebitoFornitore}", righe[0]);
+
+            // Senza posto di polizia niente avviso, anche con il poliziotto da denunciare.
+            Campo(p, "_corrottoDa", (IdFazione?)Lui);
+            Campo(p, "_corrottoFinoA", 99);
+            Campo(p, "_poliziottoDaDenunciare", true);
+            Assert.That(new Avvisi().Calcola(p, null).Any(a => a.Tipo == TipoAvviso.PoliziottoDaDenunciare), Is.False);
+            StringAssert.Contains("denunciarlo", Frasi.AvvisoPoliziotto(p));
+            Assert.That(Frasi.NomeAzione(TipoAzione.DenunciareIlPoliziotto), Is.EqualTo("Denunciare il poliziotto"));
+            Assert.That(ElencoAzioni.SuIsolatoDa(TipoAzione.DenunciareIlPoliziotto), Is.True);
+        }
+
         // ------------------------------------------------------------------ T63: chi sei
 
         [Test]

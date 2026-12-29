@@ -34,7 +34,17 @@ namespace Taito.Simulazione
 
         // Rivale vivo 5
         /// <summary>5: l'imprenditore offre un lavoro ben pagato a un tuo militante.</summary>
-        Offerta
+        Offerta,
+
+        // Quartieri diversi, parte 4 (T64): le situazioni dei quartieri e delle partenze.
+        Sfratto,
+        CassaComune,
+        Investitore,
+        FestaGrande,
+        DuePiazze,
+        FabbricaOccupata,
+        VecchioAmico,
+        Fornitore
     }
 
     /// <summary>Le tre scelte di ogni evento.</summary>
@@ -134,7 +144,47 @@ namespace Taito.Simulazione
         AccettareLaTregua,
         ChiedereCinquanta,
         RifiutareLaTregua,
-        PrenderneAtto
+        PrenderneAtto,
+
+        // T64: lo sfratto
+        PagareLAffitto,
+        PresidioControLoSfratto,
+        LasciareCheSiaSfrattata,
+
+        // La cassa comune
+        MetterciICrediti,
+        AffidarlaAUnaMilitante,
+        LasciarlaAlRivale,
+
+        // L'investitore
+        VendereLaCasella,
+        RifiutareLInvestitore,
+        DecidereInAssemblea,
+
+        // La festa grande
+        OrganizzarlaTu,
+        DividerlaColRivale,
+        NonAndarci,
+
+        // Le due piazze
+        Mediare,
+        DareRagioneAUnaPiazza,
+        LasciarLitigare,
+
+        // La fabbrica occupata
+        StareConGliOperai,
+        TrattareColPadrone,
+        RestareFuori,
+
+        // Il vecchio amico
+        PrenderloConTe,
+        TrovargliUnLavoro,
+        MandarloVia,
+
+        // Il fornitore
+        ComprareACredito,
+        PagareSubitoConLoSconto,
+        CambiareFornitore
     }
 
     /// <summary>
@@ -147,6 +197,7 @@ namespace Taito.Simulazione
     /// <param name="Momento">Fermento 4: il momento della storia, da 1 a 3 (0 per gli altri eventi).</param>
     /// <param name="Mostrate">Fermento 4: le scelte da mostrare (anche quelle che non si possono fare); null per gli eventi di prima.</param>
     /// <param name="Variante">Fermento 4: come si chiude la storia al terzo momento (<see cref="FineStoria"/>).</param>
+    /// <param name="Casella">T64: la casella dell'investitore (-1 per gli altri).</param>
     public sealed record Evento(
         TipoEvento Tipo,
         int Settimana,
@@ -159,7 +210,8 @@ namespace Taito.Simulazione
         int? Attivita = null,
         int Momento = 0,
         FineStoria Variante = FineStoria.Nessuna,
-        IReadOnlyList<SceltaEvento> Mostrate = null);
+        IReadOnlyList<SceltaEvento> Mostrate = null,
+        int Casella = -1);
 
     /// <summary>Fermento 4: come va a finire una storia (il terzo momento), o perche' si chiude prima.</summary>
     public enum FineStoria

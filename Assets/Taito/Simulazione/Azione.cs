@@ -135,7 +135,11 @@ namespace Taito.Simulazione
         Affidare,
 
         /// <summary>T61: revocare l'incarico: Bersaglio il militante. Gratis.</summary>
-        RevocareIncarico
+        RevocareIncarico,
+
+        // Quartieri diversi, parte 4 (T64)
+        /// <summary>T64: denunciare il poliziotto comprato dalla banda: Bersaglio l'isolato del posto di polizia. Ci vuole un testimone.</summary>
+        DenunciareIlPoliziotto
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>

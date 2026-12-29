@@ -1226,6 +1226,107 @@ namespace Taito.Simulazione
         public int PrudenzaPrudenti { get; init; } = 60;
         public double QuotaParlarePrudenti { get; init; } = 0.75;
 
+        // --- Quartieri diversi, parte 4 (T64): situazioni nuove. Valori di prova. [inventata per il gioco] ---
+
+        /// <summary>T64: le otto situazioni dei quartieri e delle partenze.</summary>
+        public bool SituazioniDeiQuartieri { get; init; } = true;
+        /// <summary>T64: nel misto le sei dei quartieri escono con questo peso (le altre 1).</summary>
+        public double PesoNelMisto { get; init; } = 0.5;
+
+        /// <summary>T64: la stessa situazione non torna prima di 12 settimane; prima quelle mai uscite (storie, retata e offerta escluse).</summary>
+        public bool SituazioniSenzaRipetere { get; init; } = true;
+        public int SettimaneSenzaRipetere { get; init; } = 12;
+        /// <summary>T64: se sono tutte uscite da poco, torna la piu' vecchia, se e' uscita almeno 6 settimane fa.</summary>
+        public int SettimaneRipetereComunque { get; init; } = 6;
+
+        /// <summary>T64: la finestra del poliziotto al massimo ogni 10 settimane; le altre volte cronaca, avviso e l'azione Denunciare il poliziotto.</summary>
+        public bool PoliziottoPiuRaro { get; init; } = true;
+        public int SettimaneTraIPoliziotti { get; init; } = 10;
+        public int TempoDenunciareIlPoliziotto { get; init; } = 1;
+
+        // Lo sfratto (povero, in crisi): una persona di un isolato con ricchezza sotto 50.
+        public int RicchezzaSfratto { get; init; } = 50;
+        public int CostoAffitto { get; init; } = 40;
+        public double SostegnoAffitto { get; init; } = 15;
+        public double SostegnoAffittoConoscenti { get; init; } = 3;
+        public int TempoPresidioSfratto { get; init; } = 2;
+        public double CoesionePresidioSfratto { get; init; } = 5;
+        public double SostegnoPresidioSfratto { get; init; } = 10;
+        public double SospettoPresidioSfratto { get; init; } = 5;
+        public double CoesioneSfratto { get; init; } = 3;
+        public double RancoreSfratto { get; init; } = 5;
+
+        // La cassa comune (povero, molto unito): un isolato.
+        public int CostoCassaComune { get; init; } = 30;
+        public double SostegnoCassaComune { get; init; } = 3;
+        public double CoesioneCassaComune { get; init; } = 3;
+        public int TempoCassaMilitante { get; init; } = 2;
+        public double SostegnoCassaMilitante { get; init; } = 5;
+        public double SostegnoCassaRivale { get; init; } = 5;
+
+        // L'investitore (benestante): una casella libera.
+        public int CreditiInvestitore { get; init; } = 60;
+        /// <summary>T64: ambiente in meno per sempre per ogni palazzo dell'investitore.</summary>
+        public double AmbientePalazzo { get; init; } = 10;
+        public int TempoAssembleaInvestitore { get; init; } = 2;
+        public double CoesioneAssembleaInvestitore { get; init; } = 5;
+        public double SostegnoAssembleaInvestitore { get; init; } = 4;
+
+        // La festa grande (molto unito): un isolato.
+        public int CostoFestaGrande { get; init; } = 40;
+        public int TempoFestaGrande { get; init; } = 3;
+        public double SostegnoFestaGrande { get; init; } = 8;
+        public int PersoneFestaGrande { get; init; } = 5;
+        public double CoesioneFestaGrande { get; init; } = 5;
+        public int CostoFestaDivisa { get; init; } = 20;
+        public int TempoFestaDivisa { get; init; } = 2;
+        public double CoesioneFestaDivisa { get; init; } = 3;
+        public double SostegnoFestaDivisa { get; init; } = 4;
+        public double SostegnoFestaDelRivale { get; init; } = 6;
+        public int PersoneFestaDelRivale { get; init; } = 3;
+
+        // Le due piazze (diviso): due isolati che confinano.
+        public int TempoMediare { get; init; } = 2;
+        public double CoesioneMediare { get; init; } = 5;
+        public int TempoDareRagione { get; init; } = 1;
+        public double SostegnoDareRagione { get; init; } = 8;
+        public double CaloDareRagione { get; init; } = 5;
+        public double CoesioneLitePiazze { get; init; } = 5;
+
+        // La fabbrica occupata (in crisi): un isolato.
+        public int TempoOperai { get; init; } = 2;
+        public double SostegnoOperai { get; init; } = 10;
+        public double SospettoOperai { get; init; } = 5;
+        public int TempoPadrone { get; init; } = 1;
+        public int CostoPadrone { get; init; } = 20;
+        public double RicchezzaPadrone { get; init; } = 5;
+        public double SostegnoPadrone { get; init; } = 4;
+        public double RicchezzaFabbricaOccupata { get; init; } = 10;
+
+        // Il vecchio amico (dalla strada).
+        public double SospettoVecchioAmico { get; init; } = 10;
+        public int CostoLavoroAmico { get; init; } = 30;
+        public int TempoLavoroAmico { get; init; } = 1;
+        public double ProbabilitaAmicoParla { get; init; } = 0.5;
+        public double SospettoAmicoParla { get; init; } = 15;
+
+        // Il fornitore (negoziante, o almeno 2 attivita').
+        public int AttivitaFornitore { get; init; } = 2;
+        public int CreditiACredito { get; init; } = 40;
+        public int DebitoFornitore { get; init; } = 50;
+        public int SettimaneDebitoFornitore { get; init; } = 6;
+        /// <summary>T64: senza i crediti per il debito si paga quello che c'e', e le attivita' non rendono per 4 settimane.</summary>
+        public int SettimaneSenzaResa { get; init; } = 4;
+        public int CostoSconto { get; init; } = 30;
+        public int ScontoPerAttivita { get; init; } = 2;
+        public int SettimaneSconto { get; init; } = 8;
+        public int TempoCambiareFornitore { get; init; } = 1;
+        public double ProbabilitaFornitoreBuono { get; init; } = 0.5;
+        public int CambioBuonoPerAttivita { get; init; } = 1;
+        public int SettimaneCambioBuono { get; init; } = 8;
+        public int CambioCattivoPerAttivita { get; init; } = 1;
+        public int SettimaneCambioCattivo { get; init; } = 4;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

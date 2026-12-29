@@ -38,6 +38,7 @@ namespace Taito.Simulazione
             ambiente += AmbienteIlluminato(isolato); // fermento 2b
             ambiente += EffettoOpera(isolato, TipoEdificio.Piazza); // rivale vivo 6
             ambiente -= AmbienteAlBuio(isolato); // fermento 4
+            ambiente -= isolato.CaselleConPalazzo * Parametri.AmbientePalazzo; // T64
             return Entro100(ambiente);
         }
 

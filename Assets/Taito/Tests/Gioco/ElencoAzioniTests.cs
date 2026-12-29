@@ -31,6 +31,8 @@ namespace Taito.Gioco.Tests
             tutte.AddRange(MenuDelLotto.Opere);
             // T61: affidare un isolato e revocare l'incarico, nella scheda della persona.
             tutte.AddRange(ElencoAzioni.DellIncarico);
+            // T64: denunciare il poliziotto, dall'avviso.
+            tutte.Add(TipoAzione.DenunciareIlPoliziotto);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

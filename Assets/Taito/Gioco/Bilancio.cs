@@ -115,6 +115,7 @@ namespace Taito.Gioco
 
             if (prev.NonPagati > 0) avvisi.Add(Frasi.StipendiNonPagabili(prev));
             if (Frasi.AvvisoBancarottaPrevista(p, prev) is string bancarotta) avvisi.Add(bancarotta);
+            avvisi.AddRange(Frasi.AvvisiDelFornitore(p)); // T64
             List<string> chePerdi = new List<string>();
             if (prev.Edifici != null)
                 foreach (PagamentoEdificio e in prev.Edifici)

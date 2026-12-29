@@ -16,6 +16,8 @@ namespace Taito.Gioco
         Crediti,
         IsolatoInPericolo,
         Richiesta,
+        /// <summary>T64: il poliziotto ha chiuso un occhio senza finestra: il clic mette in mano Denunciare il poliziotto.</summary>
+        PoliziottoDaDenunciare,
         EdificioRotto,
         PostoVuoto,
         CantiereFinito
@@ -65,6 +67,12 @@ namespace Taito.Gioco
             Richiesta r = p.RichiestaAperta(Tu);
             if (r != null && !r.Promessa && r.Scadenza - settimana <= SettimanePerLaRichiesta)
                 tutti.Add(new Avviso(TipoAvviso.Richiesta, $"richiesta:{r.Isolato}:{r.Aperta}", Frasi.AvvisoRichiesta(p, r), r.Isolato));
+
+            if (p.PoliziottoDaDenunciare && p.PostoDiPolizia(out int posto) != null) // T64
+            {
+                int quando = p.FattiSituazioni.LastOrDefault(f => f.Tipo == TipoFattoSituazione.PoliziottoSenzaFinestra)?.Settimana ?? 0;
+                tutti.Add(new Avviso(TipoAvviso.PoliziottoDaDenunciare, $"poliziotto:{quando}", Frasi.AvvisoPoliziotto(p), posto));
+            }
 
             foreach (Isolato b in p.Quartiere.Isolati)
             {

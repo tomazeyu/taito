@@ -276,6 +276,28 @@ namespace Taito.Simulazione.Tests
             Fai(Azione.RiparaAttivita(Io, 0, bancarella.Id));
         }
 
+        /// <summary>T64: il poliziotto comprato dalla banda, senza finestra: denunciarlo con l'azione.</summary>
+        private static void CopioneDelPoliziotto(HashSet<TipoAzione> provati)
+        {
+            var par = new ParametriSimulazione { Bancarotta = false, SettimanePolizia = 1, CasellePerIsolato = 12 };
+            Partita p = VuotaCon(par, TipoRivale.BandaDelMercato);
+            p.Comportamento = null;
+            p.Quartiere.Isolati[0].PassaA(Io, p.SettimanaInCorso);
+            Seguono(p, 0, Io, PerIsolato, 70);
+            p.Fazione(Io).Denaro = 2000;
+            p.Fazione(Io).Tempo = 20;
+            Assert.That(p.Esegui(Azione.Costruisci(Io, TipoAzione.PostoDiPolizia, 0)).Fatta, Is.True);
+            p.AvanzaScatto();
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[^1]);
+            void Campo(string nome, object valore) =>
+                typeof(Partita).GetField(nome, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(p, valore);
+            Campo("_corrottoDa", (IdFazione?)IdFazione.Rivale);
+            Campo("_corrottoFinoA", 99);
+            Campo("_poliziottoDaDenunciare", true);
+            p.Fazione(Io).Tempo = 20;
+            Controlla(p, new Azione(Io, TipoAzione.DenunciareIlPoliziotto, 0), provati, true);
+        }
+
         /// <summary>Rivale vivo, parte 2: sabotare la bancarella del rivale, poi i rinforzi.</summary>
         private static void CopioneDelRivaleVivo(HashSet<TipoAzione> provati)
         {
@@ -412,6 +434,7 @@ namespace Taito.Simulazione.Tests
             CopioneDellaParte2(provati);
             CopioneDellaParte4(provati);
             CopioneDelRivaleVivo(provati);
+            CopioneDelPoliziotto(provati); // T64
 
             Assert.That(Tipi.Where(t => !provati.Contains(t)), Is.Empty, "ogni tipo d'azione va provato almeno una volta");
         }
@@ -499,12 +522,12 @@ namespace Taito.Simulazione.Tests
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<PianoDelRivale>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
                 + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,<TipoDiPartenza>k__BackingField,<TipoDiQuartiere>k__BackingField,"
-                + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
-                + "_elezioni,_fabbriche,_fattiIncarichi,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_meritoDoppioFinoA,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
+                + "_assembleaDelRivale,_assemblee,_attivitaFermeFinoA,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,_debitoFornitore,_debitoFornitoreIn,"
+                + "_elezioni,_fabbriche,_fattiIncarichi,_fattiLavori,_fattiSituazioni,_fazioni,_finestraPoliziotto,"
+                + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_meritoDoppioFinoA,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoDaDenunciare,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_resaFornitore,_resaFornitoreFinoA,_retataPronta,"
                 + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngTratta,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_tradimentoIn,_trattative,_treguaDa,_treguaDi,_treguaFinoA,_tregueRotteDaTe,_turnoDelRivale,"
-                + "_ultimaFesta,_ultimaPropostaRivale,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco,_volteLasciare"));
+                + "_ultimaFesta,_ultimaPropostaRivale,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_vistaLUltimaVolta,_voci,_vociDelParco,_volteLasciare"));
             Assert.That(Campi(typeof(Abitante)), Is.EqualTo(
                 "<Carattere>k__BackingField,<Id>k__BackingField,<Impiego>k__BackingField,<ImpiegoDi>k__BackingField,<ImpiegoIn>k__BackingField,<InSciopero>k__BackingField,"
                 + "<Isolato>k__BackingField,<Prudenza>k__BackingField,<Socievolezza>k__BackingField,"
@@ -518,7 +541,7 @@ namespace Taito.Simulazione.Tests
                 + "<Quota>k__BackingField,<QuotaAltaBloccataFinoA>k__BackingField,<QuotaAltaDa>k__BackingField,<QuotaCambiataIn>k__BackingField,<QuotaScelta>k__BackingField,"
                 + "<Ricchezza>k__BackingField,<RicchezzaSenzaPizzo>k__BackingField,<Salute>k__BackingField,"
                 + "<SettimaneQualitaBuona>k__BackingField,<SettimaneQualitaCattiva>k__BackingField,<TenutoDa>k__BackingField,"
-                + "_attivita,_difesoFinoA,_edifici,_limiteFinoA,_macerie,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
+                + "_attivita,_difesoFinoA,_edifici,_limiteFinoA,_macerie,_palazzi,_ritiratoInSettimana,_rivoltaFinoA,_uomini"));
             Assert.That(Campi(typeof(Fazione)), Is.EqualTo(
                 "<ArrestatoFinoA>k__BackingField,<Arresti>k__BackingField,<BancaChiusa>k__BackingField,<Denaro>k__BackingField,<Id>k__BackingField,"
                 + "<InScena>k__BackingField,<IsolatoDiPartenza>k__BackingField,<OperaFatta>k__BackingField,<PresidiSospesiFinoA>k__BackingField,<Prestito>k__BackingField,"

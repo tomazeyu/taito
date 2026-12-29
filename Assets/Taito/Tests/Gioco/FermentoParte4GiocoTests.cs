@@ -82,6 +82,9 @@ namespace Taito.Gioco.Tests
                 // Rivale vivo 4b: «Chiedere 50 crediti in più» non costa, porta 50 crediti se lui li ha.
                 if (voce.Scelta == SceltaEvento.ChiedereCinquanta)
                     Assert.That(denaro - io.Denaro, Is.EqualTo(0).Or.EqualTo(-p.Parametri.CreditiInPiuChiesti));
+                // T64: l'investitore e il fornitore a credito portano crediti.
+                else if (voce.Scelta == SceltaEvento.VendereLaCasella) Assert.That(denaro - io.Denaro, Is.EqualTo(-p.Parametri.CreditiInvestitore));
+                else if (voce.Scelta == SceltaEvento.ComprareACredito) Assert.That(denaro - io.Denaro, Is.EqualTo(-p.Parametri.CreditiACredito));
                 else Assert.AreEqual(voce.Denaro, denaro - io.Denaro, voce.Scelta.ToString());
                 return null;
             });

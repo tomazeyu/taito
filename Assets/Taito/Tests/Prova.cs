@@ -40,7 +40,10 @@ namespace Taito.Simulazione.Tests
         {
             nameof(ParametriSimulazione.Affidare), // T61
             nameof(ParametriSimulazione.RegoleDeiQuartieri), // T62
-            nameof(ParametriSimulazione.RegoleDellePartenze) // T63
+            nameof(ParametriSimulazione.RegoleDellePartenze), // T63
+            nameof(ParametriSimulazione.SituazioniDeiQuartieri), // T64
+            nameof(ParametriSimulazione.SituazioniSenzaRipetere),
+            nameof(ParametriSimulazione.PoliziottoPiuRaro)
         };
 
         /// <summary>I parametri dati (o quelli di difetto) con le regole di T60 e seguenti spente.</summary>

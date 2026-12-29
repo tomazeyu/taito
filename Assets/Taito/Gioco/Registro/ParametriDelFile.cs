@@ -23,7 +23,9 @@ namespace Taito.Gioco
             ["Affidare"] = "False", ["TempoAffidare"] = null, ["CostoIncarico"] = null, ["PersoneIncarico"] = null,
             ["SostegnoIncarico"] = null, ["SostegnoMinimoIncarico"] = null, ["PauraIncarico"] = null,
             ["IsolatiPerSecondoIncarico"] = null, ["IsolatiPerTerzoIncarico"] = null,
-            ["ParlareRipetuto"] = "False", ["QuotaParlareRipetuto"] = null, ["SettimaneParlareRipetuto"] = null
+            ["ParlareRipetuto"] = "False", ["QuotaParlareRipetuto"] = null, ["SettimaneParlareRipetuto"] = null,
+            // T62: i quartieri; con il quartiere misto i numeri non contano.
+            ["RegoleDeiQuartieri"] = "False", ["RicchezzaMinimaPovero"] = null, ["RicchezzaMassimaPovero"] = null, ["QuotaAiutoPovero"] = null, ["RicchezzaMinimaBenestante"] = null, ["RicchezzaMassimaBenestante"] = null, ["CoesioneMinimaBenestante"] = null, ["CoesioneMassimaBenestante"] = null, ["QuotaAiutoBenestante"] = null, ["CostoPiccolaAttivitaBenestante"] = null, ["CoesioneMinimaUnito"] = null, ["CoesioneMassimaUnito"] = null, ["QuotaRiunioniUnito"] = null, ["QuotaRancoreUnito"] = null, ["CoesioneMinimaDiviso"] = null, ["CoesioneMassimaDiviso"] = null, ["QuotaConoscenzeTolteDiviso"] = null, ["QuotaVoceTraIsolati"] = null, ["RicchezzaMinimaCrisi"] = null, ["RicchezzaMassimaCrisi"] = null, ["MacerieCrisi"] = null, ["IntervalloEventiMinimoCrisi"] = null, ["IntervalloEventiMassimoCrisi"] = null, ["QuotaMeritoCrisi"] = null, ["SettimaneMeritoCrisi"] = null
         };
 
         /// <summary>T60: Parametri tolti e il valore con cui il file si rigioca lo stesso (null: qualunque).</summary>

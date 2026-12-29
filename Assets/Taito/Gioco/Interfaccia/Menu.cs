@@ -16,6 +16,15 @@ namespace Taito.Gioco
         private readonly Avvio _avvio;
         private readonly VisualElement _schermo;
         private readonly Button[] _rivali = new Button[4];
+
+        /// <summary>T62: il tipo di quartiere, con la sua regola sotto.</summary>
+        private static readonly TipoQuartiere[] TipiQuartieri =
+        {
+            TipoQuartiere.Misto, TipoQuartiere.Povero, TipoQuartiere.Benestante, TipoQuartiere.MoltoUnito,
+            TipoQuartiere.Diviso, TipoQuartiere.InCrisi, TipoQuartiere.ACaso
+        };
+        private readonly Button[] _quartieri = new Button[TipiQuartieri.Length];
+        private readonly Label _regolaQuartiere;
         private readonly Button[] _durate = new Button[Avvio.Durate.Length];
         private readonly Button[] _difficolta = new Button[Avvio.TempiDelRivale.Length];
         private readonly TextField _seme;
@@ -48,6 +57,19 @@ namespace Taito.Gioco
             }
 
             scatola.Add(rivali);
+
+            scatola.Add(Testo("Quartiere", "sezione"));
+            VisualElement quartieri = Blocco("riga", "scelte-menu");
+            for (int i = 0; i < _quartieri.Length; i++)
+            {
+                TipoQuartiere tipo = TipiQuartieri[i];
+                _quartieri[i] = Pulsante(Frasi.NomeQuartiere(tipo), () => { _avvio.Quartiere = tipo; Aggiorna(); }, "scelta-menu");
+                quartieri.Add(_quartieri[i]);
+            }
+
+            scatola.Add(quartieri);
+            _regolaQuartiere = Testo("", "piccolo", "attenuato", "regola-menu");
+            scatola.Add(_regolaQuartiere);
 
             scatola.Add(Testo("Durata (settimane)", "sezione"));
             VisualElement durate = Blocco("riga", "scelte-menu");
@@ -149,6 +171,8 @@ namespace Taito.Gioco
         private void Aggiorna()
         {
             for (int i = 0; i < _rivali.Length; i++) _rivali[i].EnableInClassList("scelto", _avvio.Rivale == TipiRivali[i]);
+            for (int i = 0; i < _quartieri.Length; i++) _quartieri[i].EnableInClassList("scelto", _avvio.Quartiere == TipiQuartieri[i]);
+            _regolaQuartiere.text = Frasi.RegolaQuartiere(_avvio.Quartiere, new ParametriSimulazione());
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
             bool incerti = Avvio.IncertiNascosti;

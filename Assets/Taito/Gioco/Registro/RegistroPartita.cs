@@ -122,6 +122,8 @@ namespace Taito.Gioco
                 .Campo("rivale", p.Rivale.ToString())
                 .Campo("durata", p.Impostazioni.Durata)
                 .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+                .Campo("quartiere", p.Impostazioni.Quartiere.ToString()) // T62: lo scelto (anche ACaso)
+                .Campo("quartiereInCampo", p.TipoDiQuartiere.ToString())
                 .Campo("temperamento", p.TemperamentoRivale.ToString()) // rivale vivo 1b
                 .Campo("parametri", ParametriJson(p.Parametri))
                 .Campo("abitanti", abitanti));

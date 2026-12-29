@@ -498,10 +498,10 @@ namespace Taito.Simulazione.Tests
             Assert.That(Campi(typeof(Partita)), Is.EqualTo(
                 "<Cause>k__BackingField,<Comportamento>k__BackingField,<Esito>k__BackingField,<EventoInAttesa>k__BackingField,"
                 + "<Impostazioni>k__BackingField,<IncertiNascosti>k__BackingField,<Parametri>k__BackingField,<PianoDelRivale>k__BackingField,<Quartiere>k__BackingField,<Rivale>k__BackingField,"
-                + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,"
+                + "<Settimana>k__BackingField,<TemperamentoRivale>k__BackingField,<TipoDiQuartiere>k__BackingField,"
                 + "_assembleaDelRivale,_assemblee,_azioni,_bruciatiFinoA,_collaboratori,_collaboratoriNonPagati,_corrottoDa,_corrottoFinoA,_corrottoIn,"
                 + "_elezioni,_fabbriche,_fattiIncarichi,_fattiLavori,_fattiSituazioni,_fazioni,"
-                + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
+                + "_illuminatoFinoA,_incarichi,_incarichiNonPagati,_informatori,_isolatoAnnunciato,_isolatoDellaReazione,_lasciatiDalRivale,_meritoDoppioFinoA,_negoziChiusi,_negoziNati,_nienteTregueFinoA,_piani,_pianoScoperto,_poliziottoIn,_prossimaAttivita,_prossimoEdificio,_prossimoEvento,_protettaFinoA,_protetti,_raccolta,_retataPronta,"
                 + "_richieste,_ricordi,_rinforzi,_rng,_rngAscolto,_rngEventi,_rngFeste,_rngLegami,_rngNegozi,_rngPolizia,_rngStorie,_rngTratta,_rngUomini,_settimanaUltimoEvento,"
                 + "_storia,_storieRaccontate,_supermercatoNuovo,_testimone,_testimoneFinoA,_tradimentoIn,_trattative,_treguaDa,_treguaDi,_treguaFinoA,_tregueRotteDaTe,_turnoDelRivale,"
                 + "_ultimaFesta,_ultimaPropostaRivale,_ultimaRichiestaChiusa,_ultimiVolantini,_ultimoEvento,_ultimoIncontro,_ultimoUomoPortatoVia,_voci,_vociDelParco,_volteLasciare"));
@@ -526,7 +526,7 @@ namespace Taito.Simulazione.Tests
                 + "<Tempo>k__BackingField,<UltimaDenuncia>k__BackingField,<UominiNonAssegnati>k__BackingField,_spesi,_testimoniScoperti"));
             // Fermento, parte 1 (Attivita.Copia, Prestito.Copia).
             Assert.That(Campi(typeof(Attivita)), Is.EqualTo(
-                "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<Copertura>k__BackingField,"
+                "<Accordo>k__BackingField,<AscoltoFinoA>k__BackingField,<Casella>k__BackingField,<ChiusaFinoA>k__BackingField,<ChiusaPerLaCrisi>k__BackingField,<Copertura>k__BackingField,"
                 + "<CostoUltimoLivello>k__BackingField,<Di>k__BackingField,<Gestore>k__BackingField,<Id>k__BackingField,"
                 + "<InSciopero>k__BackingField,<Incendiata>k__BackingField,<Isolato>k__BackingField,<Larghezza>k__BackingField,<Livello>k__BackingField,"
                 + "<LivelloPrima>k__BackingField,<ProntaDa>k__BackingField,<Ramo>k__BackingField,<Sabotata>k__BackingField,<SettimaneSoffocata>k__BackingField,"

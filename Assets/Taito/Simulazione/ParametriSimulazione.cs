@@ -1160,6 +1160,51 @@ namespace Taito.Simulazione
         public double QuotaParlareRipetuto { get; init; } = 0.75;
         public int SettimaneParlareRipetuto { get; init; } = 2;
 
+        // --- Quartieri diversi, parte 2 (T62): i tipi di quartiere. Valori di prova. [inventata per il gioco] ---
+        // I valori di partenza seguono il tipo scelto (misto: come prima); l'interruttore accende le regole di ognuno.
+
+        /// <summary>T62: le regole dei quartieri (aiuti, riunioni, rancore, voce tra isolati, eventi e merito in crisi).</summary>
+        public bool RegoleDeiQuartieri { get; init; } = true;
+
+        public int RicchezzaMinimaPovero { get; init; } = 10;
+        public int RicchezzaMassimaPovero { get; init; } = 45;
+        /// <summary>T62: povero, Aiutare e i favori (anche il rancore tolto) rendono 1/4 in piu'.</summary>
+        public double QuotaAiutoPovero { get; init; } = 1.25;
+
+        public int RicchezzaMinimaBenestante { get; init; } = 55;
+        public int RicchezzaMassimaBenestante { get; init; } = 90;
+        public int CoesioneMinimaBenestante { get; init; } = 20;
+        public int CoesioneMassimaBenestante { get; init; } = 60;
+        /// <summary>T62: benestante, Aiutare e i favori rendono 1/4 in meno.</summary>
+        public double QuotaAiutoBenestante { get; init; } = 0.75;
+        /// <summary>T62: benestante, bancarella e bottega costano tanto (25 altrove).</summary>
+        public int CostoPiccolaAttivitaBenestante { get; init; } = 35;
+
+        public int CoesioneMinimaUnito { get; init; } = 60;
+        public int CoesioneMassimaUnito { get; init; } = 90;
+        /// <summary>T62: molto unito, assemblee e feste rendono 1/4 in piu'.</summary>
+        public double QuotaRiunioniUnito { get; init; } = 1.25;
+        /// <summary>T62: molto unito, intimidire lascia 1/4 di rancore in piu'.</summary>
+        public double QuotaRancoreUnito { get; init; } = 1.25;
+
+        public int CoesioneMinimaDiviso { get; init; } = 10;
+        public int CoesioneMassimaDiviso { get; init; } = 40;
+        /// <summary>T62: diviso, la quota delle conoscenze tra isolati tolte all'inizio (non e' una regola: la mappa).</summary>
+        public double QuotaConoscenzeTolteDiviso { get; init; } = 0.5;
+        /// <summary>T62: diviso, nella voce tra persone un conoscente di un altro isolato conta questa quota.</summary>
+        public double QuotaVoceTraIsolati { get; init; } = 0.5;
+
+        public int RicchezzaMinimaCrisi { get; init; } = 20;
+        public int RicchezzaMassimaCrisi { get; init; } = 50;
+        /// <summary>T62: in crisi, caselle con le macerie all'inizio, in un isolato che non e' di partenza.</summary>
+        public int MacerieCrisi { get; init; } = 2;
+        /// <summary>T62: in crisi, settimane tra un evento a caso e l'altro.</summary>
+        public int IntervalloEventiMinimoCrisi { get; init; } = 3;
+        public int IntervalloEventiMassimoCrisi { get; init; } = 5;
+        /// <summary>T62: in crisi, dopo una riparazione o una costruzione il merito (se positivo) dell'isolato conta tanto, per settimane.</summary>
+        public double QuotaMeritoCrisi { get; init; } = 2;
+        public int SettimaneMeritoCrisi { get; init; } = 8;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

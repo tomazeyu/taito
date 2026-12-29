@@ -120,7 +120,9 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Le settimane fino al prossimo evento a caso: 6-8, o 4-6 con gli eventi piu' fitti (fermento 4).</summary>
-        private int ProssimoIntervallo(IRng dado) => Parametri.EventiPiuFitti
+        private int ProssimoIntervallo(IRng dado) => IntervalloDellaCrisi // T62
+            ? TraEstremi(dado, Parametri.IntervalloEventiMinimoCrisi, Parametri.IntervalloEventiMassimoCrisi)
+            : Parametri.EventiPiuFitti
             ? TraEstremi(dado, Parametri.IntervalloEventiMinimoFitti, Parametri.IntervalloEventiMassimoFitti)
             : TraEstremi(dado, Parametri.IntervalloEventiMinimo, Parametri.IntervalloEventiMassimo);
 

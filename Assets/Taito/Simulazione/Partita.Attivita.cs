@@ -126,7 +126,8 @@ namespace Taito.Simulazione
             bool c = ramo == Ramo.Commercio;
             switch (livello)
             {
-                case 1: return c ? (p.CostoBancarella, p.TempoBancarella, p.SettimaneBancarella) : (p.CostoBottega, p.TempoBottega, p.SettimaneBottega);
+                case 1: return c ? (CostoPiccolaAttivita(p.CostoBancarella), p.TempoBancarella, p.SettimaneBancarella)
+                    : (CostoPiccolaAttivita(p.CostoBottega), p.TempoBottega, p.SettimaneBottega); // T62
                 case 2: return c ? (p.CostoNegozio, p.TempoNegozio, p.SettimaneNegozio) : (p.CostoLaboratorio, p.TempoLaboratorio, p.SettimaneLaboratorio);
                 default: return c ? (p.CostoSupermercato, p.TempoSupermercato, p.SettimaneSupermercato) : (p.CostoOfficina, p.TempoOfficina, p.SettimaneOfficina);
             }
@@ -333,8 +334,8 @@ namespace Taito.Simulazione
             Attivita a = azione.Da >= 0 ? AttivitaConId(azione.Da) : null;
             switch (azione.Tipo)
             {
-                case TipoAzione.ApriBancarella: return (p.TempoBancarella, p.CostoBancarella);
-                case TipoAzione.ApriBottega: return (p.TempoBottega, p.CostoBottega);
+                case TipoAzione.ApriBancarella: return (p.TempoBancarella, CostoPiccolaAttivita(p.CostoBancarella)); // T62
+                case TipoAzione.ApriBottega: return (p.TempoBottega, CostoPiccolaAttivita(p.CostoBottega));
                 case TipoAzione.IngrandireAttivita:
                 {
                     if (a == null || a.Livello >= 3) return (p.TempoNegozio, p.CostoNegozio);

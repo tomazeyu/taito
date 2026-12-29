@@ -10,17 +10,21 @@ namespace Taito.Simulazione
         internal const int IsolatoDiCasa = 0;
         internal const int IsolatoDelRivale = Rete.NumeroIsolati - 1;
 
-        /// <summary>La mappa dipende solo dal seme, non dal tipo di rivale.</summary>
-        internal static Quartiere Genera(ParametriSimulazione p, IRng rng)
+        /// <summary>
+        /// La mappa dipende solo dal seme, non dal tipo di rivale. T62: il tipo di quartiere cambia solo gli estremi di
+        /// coesione e ricchezza, con le stesse estrazioni.
+        /// </summary>
+        internal static Quartiere Genera(ParametriSimulazione p, IRng rng, TipoQuartiere tipo = TipoQuartiere.Misto)
         {
+            (int coesioneMin, int coesioneMax, int ricchezzaMin, int ricchezzaMax) = Partita.Estremi(p, tipo);
             var isolati = new Isolato[Rete.NumeroIsolati];
             var abitanti = new List<Abitante>();
             var isolatoDi = new List<int>();
 
             for (int b = 0; b < isolati.Length; b++)
             {
-                int coesione = TraEstremi(p.CoesioneMinima, p.CoesioneMassima, rng);
-                int ricchezza = TraEstremi(p.RicchezzaMinima, p.RicchezzaMassima, rng);
+                int coesione = TraEstremi(coesioneMin, coesioneMax, rng);
+                int ricchezza = TraEstremi(ricchezzaMin, ricchezzaMax, rng);
                 var residenti = new Abitante[TraEstremi(p.AbitantiMinimi, p.AbitantiMassimi, rng)];
                 for (int i = 0; i < residenti.Length; i++)
                 {

@@ -188,5 +188,70 @@ namespace Taito.Gioco.Tests
             Assert.That(Frasi.RifiutoAzione(TipoAzione.Affidare, MotivoRifiuto.IsolatoLontano, p), Does.Contain("confinante"));
             Assert.That(Frasi.Guida(TipoAzione.Affidare, p.Parametri).Fa, Does.Contain($"{p.Parametri.CostoIncarico}"));
         }
+
+        // ------------------------------------------------------------------ T62: i quartieri
+
+        [Test]
+        public void T62_IlQuartiereSiSalvaESiRilegge_SenzaCampoEMisto()
+        {
+            var testo = new System.IO.StringWriter { NewLine = "\n" };
+            var p = new Partita(new ImpostazioniPartita(5, TipoRivale.AttivistaRivale, 52, 10, TipoQuartiere.Povero));
+            Salvataggio s = Salvataggio.Su(testo, p, true, "test");
+            var azione = Azione.Parlare(Tu, p.Quartiere.Isolati[0].Abitanti[3].Id);
+            s.Azione(azione, p.Esegui(azione).Fatta);
+            List<string> righe = testo.ToString().Split('\n').Where(r => r.Length > 0).ToList();
+            SalvataggioLetto letto = Salvataggio.Leggi(righe);
+            Assert.IsNull(letto.Errore, letto.Errore);
+            Assert.That(letto.Impostazioni.Quartiere, Is.EqualTo(TipoQuartiere.Povero));
+            Partita ripresa = Salvataggio.Crea(letto);
+            Assert.That(ripresa.TipoDiQuartiere, Is.EqualTo(TipoQuartiere.Povero));
+            Assert.That(ripresa.Quartiere.Isolati.Select(b => b.Ricchezza), Is.EqualTo(p.Quartiere.Isolati.Select(b => b.Ricchezza)));
+
+            var senza = new Dictionary<string, object>();
+            Assert.That(Salvataggio.QuartiereDelFile(senza), Is.EqualTo(TipoQuartiere.Misto));
+            senza["quartiere"] = "InCrisi";
+            Assert.That(Salvataggio.QuartiereDelFile(senza), Is.EqualTo(TipoQuartiere.InCrisi));
+        }
+
+        [Test]
+        public void T62_IlRegistroScriveIlQuartiere_ESiRigioca()
+        {
+            var scrittore = new System.IO.StringWriter { NewLine = "\n" };
+            var registro = new RegistroPartita(scrittore);
+            var p = new Partita(new ImpostazioniPartita(9, TipoRivale.BandaDelMercato, 52, 10, TipoQuartiere.ACaso));
+            registro.Inizio(p, Nomi.Assegna(9, p.Quartiere.Abitanti.Count), "test", new System.DateTime(2026, 12, 29), 0, 1);
+            string inizio = scrittore.ToString().Split('\n')[0];
+            StringAssert.Contains("\"quartiere\":\"ACaso\"", inizio);
+            StringAssert.Contains($"\"quartiereInCampo\":\"{p.TipoDiQuartiere}\"", inizio);
+            Partita rigiocata = RigiocaPartita.Da(scrittore.ToString().Split('\n').Where(r => r.Length > 0)).Partita;
+            Assert.That(rigiocata.TipoDiQuartiere, Is.EqualTo(p.TipoDiQuartiere));
+        }
+
+        [Test]
+        public void T62_AspettoConLeSoglieDelQuartiere()
+        {
+            Assert.That(AspettoIsolato.Di(50, true, TipoQuartiere.Misto), Is.EqualTo(StatoAspetto.Normale));
+            Assert.That(AspettoIsolato.Di(50, true, TipoQuartiere.Povero), Is.EqualTo(StatoAspetto.Trascurato));
+            Assert.That(AspettoIsolato.Di(50, true, TipoQuartiere.InCrisi), Is.EqualTo(StatoAspetto.Trascurato));
+            Assert.That(AspettoIsolato.Di(60, true, TipoQuartiere.Benestante), Is.EqualTo(StatoAspetto.Curato));
+            Assert.That(AspettoIsolato.Di(60, true, TipoQuartiere.Misto), Is.EqualTo(StatoAspetto.Normale));
+            Assert.That(AspettoIsolato.Di(60, true, TipoQuartiere.MoltoUnito), Is.EqualTo(StatoAspetto.Normale));
+            Assert.That(AspettoIsolato.Di(30, false, TipoQuartiere.Povero), Is.EqualTo(StatoAspetto.Normale));
+        }
+
+        [Test]
+        public void T62_FrasiDeiQuartieri()
+        {
+            var par = new ParametriSimulazione();
+            StringAssert.Contains("10–45", Frasi.RegolaQuartiere(TipoQuartiere.Povero, par));
+            StringAssert.Contains("1/4 in più", Frasi.RegolaQuartiere(TipoQuartiere.Povero, par));
+            StringAssert.Contains("35 crediti", Frasi.RegolaQuartiere(TipoQuartiere.Benestante, par));
+            StringAssert.Contains("50%", Frasi.RegolaQuartiere(TipoQuartiere.Diviso, par));
+            StringAssert.Contains("3–5", Frasi.RegolaQuartiere(TipoQuartiere.InCrisi, par));
+            var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52, 10, TipoQuartiere.MoltoUnito));
+            StringAssert.StartsWith("Quartiere molto unito. Coesione 60–90.", Frasi.RigaQuartiere(p));
+            Assert.That(Frasi.GuidaQuartieri(par), Has.Count.EqualTo(7));
+            Assert.That(Frasi.GuidaBasi(par), Has.Some.StartsWith("In crisi:"));
+        }
     }
 }

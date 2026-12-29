@@ -27,14 +27,15 @@ namespace Taito.Gioco
             if (par.DemolireConMacerie) abbassano.Add("le macerie");
             string su = alzano.Count > 0 ? $" La alzano {Elenco(alzano)}." : "";
             string giu = abbassano.Count > 0 ? $" La abbassano {Elenco(abbassano)}." : "";
-            switch (AspettoIsolato.Di(b.Qualita, par.QualitaEMerito))
+            int sotto = AspettoIsolato.SogliaTrascuratoDi(p.TipoDiQuartiere), da = AspettoIsolato.SogliaCuratoDi(p.TipoDiQuartiere); // T62
+            switch (AspettoIsolato.Di(b.Qualita, par.QualitaEMerito, p.TipoDiQuartiere))
             {
                 case StatoAspetto.Trascurato:
-                    return $"trascurato: qualità {q}, sotto {AspettoIsolato.SogliaTrascurato}. Si vede dai sacchi e dall'erba sul marciapiede.{su}";
+                    return $"trascurato: qualità {q}, sotto {sotto}. Si vede dai sacchi e dall'erba sul marciapiede.{su}";
                 case StatoAspetto.Curato:
-                    return $"curato: qualità {q}, da {AspettoIsolato.SogliaCurato} in su. Si vede dalle aiuole con i cespugli fioriti sul marciapiede.{giu}";
+                    return $"curato: qualità {q}, da {da} in su. Si vede dalle aiuole con i cespugli fioriti sul marciapiede.{giu}";
                 default:
-                    return $"normale: qualità {q} (trascurato sotto {AspettoIsolato.SogliaTrascurato}, curato da {AspettoIsolato.SogliaCurato}).";
+                    return $"normale: qualità {q} (trascurato sotto {sotto}, curato da {da}).";
             }
         }
 
@@ -46,7 +47,7 @@ namespace Taito.Gioco
         {
             double qualita = p.Quartiere.Isolati[id].Qualita;
             int q = QualitaIntera(qualita);
-            switch (AspettoIsolato.Di(qualita, p.Parametri.QualitaEMerito))
+            switch (AspettoIsolato.Di(qualita, p.Parametri.QualitaEMerito, p.TipoDiQuartiere))
             {
                 case StatoAspetto.Trascurato: return $"Trascurato: qualità {q}";
                 case StatoAspetto.Curato: return $"Curato: qualità {q}";
@@ -58,9 +59,9 @@ namespace Taito.Gioco
             voci.Count == 1 ? voci[0] : string.Join(", ", voci.GetRange(0, voci.Count - 1)) + " e " + voci[voci.Count - 1];
 
         public static string LegendaTrascurato =>
-            $"sacchi e cestino rovesciato sul marciapiede: isolato trascurato (qualità sotto {AspettoIsolato.SogliaTrascurato})";
+            $"sacchi e cestino rovesciato sul marciapiede: isolato trascurato (qualità sotto {AspettoIsolato.SogliaTrascurato}; sotto {AspettoIsolato.SogliaTrascuratoPovero} nel quartiere povero e in quello in crisi)";
 
         public static string LegendaCurato =>
-            $"aiuole con cespugli fioriti sul marciapiede: isolato curato (qualità da {AspettoIsolato.SogliaCurato})";
+            $"aiuole con cespugli fioriti sul marciapiede: isolato curato (qualità da {AspettoIsolato.SogliaCurato}; da {AspettoIsolato.SogliaCuratoBenestante} nel benestante)";
     }
 }

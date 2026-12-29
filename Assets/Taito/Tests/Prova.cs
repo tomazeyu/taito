@@ -35,13 +35,23 @@ namespace Taito.Simulazione.Tests
             return parametri;
         }
 
-        /// <summary>Un rivale vivo (docs/PASSO_RIVALE_VIVO.md): spente, la partita e' quella di T50.</summary>
         /// <summary>T60-T65, quartieri diversi: le regole nuove. Spente, le partite sono quelle di T59.</summary>
         internal static readonly string[] NovitaDeiQuartieri =
         {
-            nameof(ParametriSimulazione.Affidare) // T61
+            nameof(ParametriSimulazione.Affidare), // T61
+            nameof(ParametriSimulazione.RegoleDeiQuartieri) // T62
         };
 
+        /// <summary>I parametri dati (o quelli di difetto) con le regole di T60 e seguenti spente.</summary>
+        internal static ParametriSimulazione SenzaQuartieri(ParametriSimulazione parametri = null)
+        {
+            parametri ??= new ParametriSimulazione();
+            foreach (string nome in NovitaDeiQuartieri)
+                typeof(ParametriSimulazione).GetProperty(nome, BindingFlags.Public | BindingFlags.Instance).SetValue(parametri, false);
+            return parametri;
+        }
+
+        /// <summary>Un rivale vivo (docs/PASSO_RIVALE_VIVO.md): spente, la partita e' quella di T50.</summary>
         internal static readonly string[] NovitaDelRivaleVivo = new[]
         {
             nameof(ParametriSimulazione.PianoDelRivale), nameof(ParametriSimulazione.Temperamento),

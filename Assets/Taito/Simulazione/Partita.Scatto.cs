@@ -117,7 +117,7 @@ namespace Taito.Simulazione
                         if (!inizio[id].Segue(fazione.Id)) continue;
                         Abitante conoscente = Quartiere.Abitanti[id];
                         seguaci++;
-                        spinta += Parametri.ContagioPerConoscente * (0.5 + conoscente.Socievolezza / 100.0);
+                        spinta += Parametri.ContagioPerConoscente * (0.5 + conoscente.Socievolezza / 100.0) * QuotaVoceDa(abitante, conoscente); // T62
                         if (piuAscoltato == null || conoscente.Socievolezza > piuAscoltato.Socievolezza)
                             piuAscoltato = conoscente;
                     }

@@ -197,6 +197,7 @@ namespace Taito.Simulazione
             Impostazioni = o.Impostazioni;
             Parametri = o.Parametri;
             Rivale = o.Rivale;
+            TipoDiQuartiere = o.TipoDiQuartiere; // T62
             _rng = dado;
 
             var abitanti = new Abitante[o.Quartiere.Abitanti.Count];
@@ -231,6 +232,7 @@ namespace Taito.Simulazione
             CopiaLAscolto(o, dado); // rivale vivo 3
             CopiaLaTrattativa(o, dado); // rivale vivo 4
             CopiaGliIncarichi(o); // T61
+            CopiaIQuartieri(o); // T62
             IncertiNascosti = o.IncertiNascosti; // fermento 3c: solo quello che vede il giocatore
             _turnoDelRivale = o._turnoDelRivale;
             Settimana = o.Settimana;

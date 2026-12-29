@@ -97,6 +97,7 @@ namespace Taito.Gioco
             .Campo("rivale", p.Rivale.ToString())
             .Campo("durata", p.Impostazioni.Durata)
             .Campo("tempoRivale", p.Impostazioni.TempoRivale)
+            .Campo("quartiere", p.Impostazioni.Quartiere.ToString()) // T62
             .Campo("incertiNascosti", incertiNascosti)
             .Campo("parametri", RegistroPartita.ParametriJson(p.Parametri)));
 
@@ -204,7 +205,7 @@ namespace Taito.Gioco
                         letto.Rivale = (string)r["rivale"];
                         letto.IncertiNascosti = (bool)r["incertiNascosti"];
                         letto.Impostazioni = new ImpostazioniPartita(Intero(r["seme"]), Enum<TipoRivale>(r["rivaleScelto"]),
-                            Intero(r["durata"]), Intero(r["tempoRivale"]));
+                            Intero(r["durata"]), Intero(r["tempoRivale"]), QuartiereDelFile(r));
                         letto.Parametri = ParametriDelFile.Per(r["parametri"] as Dictionary<string, object>); // T60
                         (Dictionary<string, object> codice, Dictionary<string, object> file) =
                             ParametriDelFile.DaConfrontare(letto.Parametri, r["parametri"] as Dictionary<string, object>);
@@ -284,5 +285,9 @@ namespace Taito.Gioco
         private static int Intero(object valore) => Convert.ToInt32((double)valore, CultureInfo.InvariantCulture);
 
         private static T Enum<T>(object valore) where T : struct => (T)System.Enum.Parse(typeof(T), (string)valore);
+
+        /// <summary>T62: un file senza il campo vale "misto".</summary>
+        public static TipoQuartiere QuartiereDelFile(Dictionary<string, object> r) =>
+            r.TryGetValue("quartiere", out object q) && q is string s ? Enum<TipoQuartiere>(s) : TipoQuartiere.Misto;
     }
 }

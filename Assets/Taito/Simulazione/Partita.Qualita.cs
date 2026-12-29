@@ -84,7 +84,8 @@ namespace Taito.Simulazione
         {
             var meriti = new double?[Quartiere.Isolati.Count];
             if (!Parametri.QualitaEMerito) return meriti;
-            foreach (Isolato isolato in Quartiere.Isolati) meriti[isolato.Id] = isolato.Merito;
+            foreach (Isolato isolato in Quartiere.Isolati)
+                meriti[isolato.Id] = isolato.Merito is double m ? MeritoCheConta(isolato, m) : (double?)null; // T62: in crisi doppio
             return meriti;
         }
 

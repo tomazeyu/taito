@@ -35,13 +35,17 @@ namespace Taito.Simulazione
             bool bandaACaso = _rng.ProssimoIntero(2) == 0;
             Rivale = ScegliIlRivale(impostazioni, Parametri, bandaACaso); // rivale vivo 5: anche l'imprenditore
 
-            Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng);
+            // T62: il tipo di quartiere, con un generatore suo che fa sempre la stessa estrazione.
+            var rngQuartiere = new Rng(impostazioni.Seme ^ SemeDelQuartiere);
+            TipoDiQuartiere = ScegliIlQuartiere(impostazioni, rngQuartiere);
+            Quartiere = GeneratoreQuartiere.Genera(Parametri, _rng, TipoDiQuartiere);
             GeneratoreQuartiere.Ambienti(Quartiere, Parametri, impostazioni.Seme);
             _fazioni = GeneratoreQuartiere.Schiera(Quartiere, Rivale, Parametri, _rng);
             PreparaICaratteri(); // fermento 3a, con un generatore suo
             PreparaLaParte2(); // prima della qualita': l'ambiente guarda le luci
             PreparaLaQualita();
             PreparaINegozi();
+            PreparaIlQuartiere(rngQuartiere); // T62: rete del diviso, macerie e negozio chiuso dell'in crisi
             PreparaLImprenditore(); // rivale vivo 5: la sua bancarella
             PreparaLaParte4();
             Cause = new RegistroCause(Quartiere.Abitanti.Count);
@@ -59,6 +63,7 @@ namespace Taito.Simulazione
             Impostazioni = impostazioni;
             Parametri = parametri;
             Rivale = impostazioni.Rivale;
+            TipoDiQuartiere = impostazioni.Quartiere == TipoQuartiere.ACaso ? TipoQuartiere.Misto : impostazioni.Quartiere;
             Quartiere = quartiere;
             _fazioni = fazioni;
             _rng = new Rng(impostazioni.Seme);

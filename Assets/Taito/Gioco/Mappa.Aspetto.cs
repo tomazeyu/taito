@@ -17,7 +17,7 @@ namespace Taito.Gioco
             if (_partita == null || _materialeParchi == null) return;
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
             {
-                StatoAspetto stato = AspettoIsolato.Di(isolato.Qualita, _partita.Parametri.QualitaEMerito);
+                StatoAspetto stato = AspettoIsolato.Di(isolato.Qualita, _partita.Parametri.QualitaEMerito, _partita.TipoDiQuartiere); // T62
                 foreach (StatoAspetto s in new[] { StatoAspetto.Trascurato, StatoAspetto.Curato })
                 {
                     bool qui = s == stato;

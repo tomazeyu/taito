@@ -100,7 +100,8 @@ namespace Taito.Gioco
                 Intero(inizio["seme"]),
                 Enum<TipoRivale>(inizio["rivaleScelto"]),
                 Intero(inizio["durata"]),
-                Intero(inizio["tempoRivale"]));
+                Intero(inizio["tempoRivale"]),
+                Salvataggio.QuartiereDelFile(inizio)); // T62: senza il campo, misto
             var parametri = inizio["parametri"] as Dictionary<string, object>;
             var p = new Partita(impostazioni, ParametriDelFile.Per(parametri)); // T60: le regole nuove che il file non ha, spente
 

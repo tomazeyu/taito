@@ -222,16 +222,18 @@ namespace Taito.Simulazione
 
                 case TipoAzione.Riparare:
                 {
-                    if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                     Isolato isolato = IsolatoValido(azione.Bersaglio);
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
                     if (azione.Da >= 0)
                     {
                         Attivita a = AttivitaConId(azione.Da);
+                        if (a != null && a.Isolato == isolato.Id && RiapreChi(isolato, a, chi)) return MotivoRifiuto.Nessuno; // T62
+                        if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                         return a != null && a.Isolato == isolato.Id && a.Di == chi && a.DaRiparare
                             ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
                     }
 
+                    if (!p.IncendioPossibile && !p.Sabotare) return MotivoRifiuto.BersaglioNonValido;
                     if (azione.Quanti < 0 || azione.Quanti > (int)UltimoEdificio) return MotivoRifiuto.BersaglioNonValido;
                     Edificio e = isolato.Edificio((TipoEdificio)azione.Quanti);
                     return e != null && e.DaRiparare && RiparaChi(isolato, e, chi) ? MotivoRifiuto.Nessuno : MotivoRifiuto.NienteDaRiparare;
@@ -264,6 +266,7 @@ namespace Taito.Simulazione
                         Attivita a = AttivitaConId(azione.Da);
                         a.Incendiata = false;
                         a.Sabotata = false; // rivale vivo 2.1
+                        a.ChiusaPerLaCrisi = false; // T62
                     }
                     else
                     {
@@ -692,6 +695,7 @@ namespace Taito.Simulazione
 
                 case SceltaEvento.RiparareSubito:
                 case SceltaEvento.RiparareConIVicini:
+                    if (Regola(TipoQuartiere.InCrisi)) SegnaMeritoDoppio(isolato.Id); // T62
                     if (evento.Edificio.HasValue) EdificioConId(evento.Edificio.Value).Incendiato = false;
                     else if (AttivitaConId(evento.Attivita.Value) is Attivita bruciata) bruciata.Incendiata = false;
                     break;

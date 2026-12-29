@@ -577,6 +577,7 @@ namespace Taito.Gioco
         public static List<string> GuidaBasi(ParametriSimulazione p)
         {
             List<string> basi = GuidaBasiDiPrima(p);
+            basi.AddRange(GuidaQuartieri(p)); // T62
             basi.AddRange(GuidaQualita(p));
             basi.AddRange(GuidaCostruireBasi(p));
             basi.AddRange(GuidaSeguire); // fermento 6

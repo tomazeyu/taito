@@ -31,6 +31,7 @@ namespace Taito.Gioco
                 foreach (FattoLavori f in _partita.FattiLavori)
                     if (f.Tipo == TipoFattoLavori.Festa && f.Settimana == _partita.SettimanaInCorso) feste.Add(f.Isolato);
 
+            FesteInLegno(feste); // T70: col legno il festone intagliato al posto dei cubetti
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
             {
                 bool luci = p.IlluminarePossibile && _partita.Illuminato(isolato.Id);
@@ -38,7 +39,7 @@ namespace Taito.Gioco
                 if (_lampioni.TryGetValue(isolato.Id, out Lampioni l))
                     foreach (Renderer r in l.Pezzi) r.gameObject.SetActive(luci);
 
-                bool festa = feste.Contains(isolato.Id);
+                bool festa = feste.Contains(isolato.Id) && !VuoleLegno;
                 if (festa && !_bandierine.ContainsKey(isolato.Id)) _bandierine[isolato.Id] = CreaBandierine(isolato.Id);
                 if (_bandierine.TryGetValue(isolato.Id, out List<Renderer> b))
                     foreach (Renderer r in b) r.gameObject.SetActive(festa);

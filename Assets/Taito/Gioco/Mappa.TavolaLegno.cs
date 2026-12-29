@@ -117,7 +117,7 @@ namespace Taito.Gioco
             }
 
             StatoAspetto aspetto = AspettoIsolato.Di(isolato.Qualita, _partita.Parametri.QualitaEMerito, _partita.TipoDiQuartiere);
-            bool luci = _partita.Parametri.IlluminarePossibile && _partita.Illuminato(isolato.Id);
+            bool luci = _partita.Parametri.IlluminarePossibile && _partita.Illuminato(isolato.Id) && !_partita.AlBuio(isolato.Id);
             return new ChiaveTavola(isolato.TenutoDa, paura, aspetto, luci);
         }
 
@@ -138,7 +138,7 @@ namespace Taito.Gioco
                 fondo.receiveShadows = true;
                 MeshRenderer panno = PezzoDellaTavola("Tavola: panno", fondo.transform, out MeshFilter fp, false);
                 fp.sharedMesh = MeshDiLegno(TavolaDiLegno.Tavolo(LatoSfondo), "Panno");
-                // Nel fondo niente scuro ai piedi: dadi, pedine e cornice cominciano sotto y = 0 e la fascia scura cadrebbe
+                // Nel fondo niente scuro ai piedi: il banco e la cornice cominciano sotto y = 0 e la fascia scura cadrebbe
                 // a meta'; prato e strade restano chiari come nella bozza.
                 if (_materialeFondo == null)
                 {
@@ -148,6 +148,17 @@ namespace Taito.Gioco
 
                 fondo.sharedMaterial = _materialeFondo;
                 panno.sharedMaterial = _materialeFondo;
+                panno.receiveShadows = true;
+
+                // T70: gli attrezzi di chi costruisce il plastico, modellati in Blender e gia' al loro posto sul tappetino.
+                foreach (Mesh attrezzi in Resources.LoadAll<Mesh>("Plastico/banco"))
+                {
+                    MeshRenderer b = PezzoDellaTavola("Tavola: banco", fondo.transform, out MeshFilter fb, true);
+                    fb.sharedMesh = attrezzi;
+                    b.receiveShadows = true;
+                    b.sharedMaterial = _materialeFondo;
+                    b.transform.localPosition = new Vector3(0f, TavolaDiLegno.CimaPanno, 0f);
+                }
                 _fondoDiLegno = fondo.gameObject;
             }
 
@@ -263,15 +274,27 @@ namespace Taito.Gioco
             }
         }
 
+        /// <summary>T70: senza corrente le assi, gli edifici e le finestre diventano scuri e freddi, in tutte le viste col legno.</summary>
+        private static readonly Color ColoreAlBuio = new Color(0.42f, 0.44f, 0.54f);
+
         /// <summary>Lo scuro dei non bersagli e del buio, sopra il legno (il colore sta nei vertici).</summary>
         private void ColoraTavola()
         {
             if (!_legnoAcceso || _partita == null) return;
+            foreach (LegnoEdificio l in _legnoEdifici.Values)
+            {
+                if (l.Radice == null || !l.Acceso) continue;
+                Color e = _partita.AlBuio(l.Isolato) ? ColoreAlBuio : Color.white;
+                Colora(l.Basso, e);
+                Colora(l.Alto, e);
+                Colora(l.Coperchio, e);
+            }
+
             foreach (Isolato isolato in _partita.Quartiere.Isolati)
             {
                 if (!_tavole.TryGetValue(isolato.Id, out TavolaIsolato t)) continue;
                 Color c = Color.white;
-                if (_partita.AlBuio(isolato.Id)) c = Color.Lerp(c, Color.black, Buio);
+                if (_partita.AlBuio(isolato.Id)) c = ColoreAlBuio;
                 if (_isolatiValidi != null && !_isolatiValidi.Contains(isolato.Id)) c = Scurito(c);
                 Colora(t.Base, c);
                 Colora(t.Assi, c);

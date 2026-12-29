@@ -51,25 +51,31 @@ namespace Taito.Gioco
             };
         }
 
-        /// <summary>Un edificio vero: il programma della bozza se c'e', altrimenti i pezzi di oggi in legno.</summary>
-        private static Func<bool, EdificioDiLegno> LegnoDi(TipoEdificio tipo, EdificiSullaMappa.Stato stato, List<EdificiSullaMappa.Pezzo> pezzi)
+        /// <summary>Un edificio vero: il programma della bozza se c'e', altrimenti il suo pezzo intagliato (T70).</summary>
+        private static Func<bool, EdificioDiLegno> LegnoDi(TipoEdificio tipo, EdificiSullaMappa.Stato stato, bool meta = false) =>
+            piccolo => stato == EdificiSullaMappa.Stato.Cantiere
+                ? EdificiDiLegno.InCantiere(tipo, piccolo, meta)
+                : EdificiDiLegno.DelTipo(tipo, piccolo, stato == EdificiSullaMappa.Stato.Chiuso)
+                  ?? EdificiDiLegno.Intagliato(tipo, piccolo, stato == EdificiSullaMappa.Stato.Chiuso);
+
+        /// <summary>T70: il cantiere va avanti (a meta' lavori si vede mezzo edificio): cambia la forma, non l'oggetto.</summary>
+        private void AggiornaForma(GameObject oggetto, string chiave, Func<bool, EdificioDiLegno> fabbrica)
         {
-            return piccolo =>
-            {
-                EdificioDiLegno e = stato == EdificiSullaMappa.Stato.Cantiere ? null
-                    : EdificiDiLegno.DelTipo(tipo, piccolo, stato == EdificiSullaMappa.Stato.Chiuso);
-                return e ?? EdificiDiLegno.DaiPezzi(pezzi, tipo == TipoEdificio.CampoSportivo && stato != EdificiSullaMappa.Stato.Cantiere
-                    ? EdificiDiLegno.Insegna.Pallone : EdificiDiLegno.Insegna.Nessuna);
-            };
+            if (!_legnoEdifici.TryGetValue(oggetto, out LegnoEdificio l) || l.Chiave == chiave) return;
+            l.Chiave = chiave;
+            l.Fabbrica = fabbrica;
+            l.Piccolo = null;
         }
 
         /// <summary>Un'attivita' su una casella: negozio, mercato, bottega, officina; sul marciapiede e in cantiere i pezzi di oggi.</summary>
-        private static Func<bool, EdificioDiLegno> LegnoDi(Ramo ramo, int livello, EdificiSullaMappa.Stato stato, int padrone, List<EdificiSullaMappa.Pezzo> pezzi)
+        private static Func<bool, EdificioDiLegno> LegnoDi(Ramo ramo, int livello, EdificiSullaMappa.Stato stato, int padrone, bool meta = false)
         {
             return _ =>
             {
-                EdificiDiLegno.Programma programma = stato == EdificiSullaMappa.Stato.Cantiere ? null : EdificiDiLegno.DiAttivita(ramo, livello);
-                if (programma == null) return EdificiDiLegno.DaiPezzi(pezzi);
+                if (stato == EdificiSullaMappa.Stato.Cantiere) return EdificiDiLegno.InCantiere(ramo, livello, meta);
+                EdificiDiLegno.Programma programma = EdificiDiLegno.DiAttivita(ramo, livello);
+                if (programma == null)
+                    return EdificiDiLegno.SulMarciapiede(ramo, stato == EdificiSullaMappa.Stato.Chiuso, Rgba.Hex(padrone >= 0 ? padrone : EdificiSullaMappa.BandieraNessuno));
                 return EdificiDiLegno.DellAttivita(programma, ramo, livello, stato == EdificiSullaMappa.Stato.Chiuso,
                     Rgba.Hex(padrone >= 0 ? padrone : EdificiSullaMappa.BandieraNessuno));
             };
@@ -119,7 +125,11 @@ namespace Taito.Gioco
                     foreach (Renderer r in l.Oggetto.GetComponentsInChildren<Renderer>(true))
                     {
                         if (r.transform.IsChildOf(l.Radice)) continue;
-                        if (_lampeggianti.Contains(r)) l.Lampeggianti.Add((r.transform, r.transform.localPosition.y));
+                        if (_lampeggianti.Contains(r))
+                        {
+                            l.Lampeggianti.Add((r.transform, r.transform.localPosition.y));
+                            r.GetComponent<MeshFilter>().sharedMesh = Intaglio("cupola", PezziIntagliati.Cupola); // T70: tornita
+                        }
                         else if (l.Vecchio(r)) l.Vecchi.Add(r);
                     }
                 }
@@ -211,13 +221,18 @@ namespace Taito.Gioco
                 if (trasparente)
                 {
                     if (_materialeTrasparente == null) _materialeTrasparente = Trasparente(MaterialeLegno);
-                    l.Alto.sharedMaterial = _materialeTrasparente;
-                    l.Alto.shadowCastingMode = ShadowCastingMode.Off;
+                    if (l.Alto.sharedMaterial != _materialeTrasparente)
+                    {
+                        l.Alto.sharedMaterial = _materialeTrasparente;
+                        l.Alto.shadowCastingMode = ShadowCastingMode.Off;
+                        TingiAlto(l, OpacitaSotto);
+                    }
                 }
                 else if (l.Alto.sharedMaterial != MaterialeLegno)
                 {
                     l.Alto.sharedMaterial = MaterialeLegno;
                     l.Alto.shadowCastingMode = ShadowCastingMode.On;
+                    TingiAlto(l, 1f);
                 }
 
                 // Il lampeggiante sul tetto che si vede.
@@ -225,6 +240,13 @@ namespace Taito.Gioco
                 foreach ((Transform t, float _) in l.Lampeggianti)
                     t.localPosition = new Vector3(t.localPosition.x, tetto + t.localScale.y / 2f, t.localPosition.z);
             }
+        }
+
+        private void TingiAlto(LegnoEdificio l, float alfa)
+        {
+            Color c = _partita != null && _partita.AlBuio(l.Isolato) ? ColoreAlBuio : Color.white;
+            c.a = alfa;
+            Colora(l.Alto, c);
         }
 
         /// <summary>Il legno trasparente: lo stesso materiale, mescolato con quello che c'e' dietro.</summary>

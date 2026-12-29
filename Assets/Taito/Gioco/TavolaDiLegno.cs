@@ -8,7 +8,7 @@ namespace Taito.Gioco
     /// Paese di legno: la tavola. Ogni isolato e' un piano di assi tinte col mordente di chi lo tiene (una striscia
     /// naturale in fondo, dove stanno gli edifici), due lampioni, le fioriere se e' curato, assi mancanti e storte se e'
     /// trascurato. Intorno strade come binari di legno, un bordo verde con alberi in tre forme, una cornice, e sotto
-    /// un tavolo di panno con dadi e pedine. Dalla bozza (<c>p1.js</c>: blocco, orna, terra, albero). Il caso dipende
+    /// un banco da lavoro col tappetino (T70). Dalla bozza (<c>p1.js</c>: blocco, orna, terra, albero). Il caso dipende
     /// dall'id dell'isolato, mai dal generatore della partita. [inventata per il gioco]
     /// </summary>
     public static class TavolaDiLegno
@@ -39,7 +39,7 @@ namespace Taito.Gioco
         public static readonly Rgba Base = Rgba.Hex(0xB98A50), Naturale = Rgba.Hex(0xD3AC70), Nessuno = Rgba.Hex(0xC39A64),
             Tuo = Rgba.Hex(0x7BA7D8), DelRivale = Rgba.Hex(0xE3935F), Binario = Rgba.Hex(0xE2BF86), Solco = Rgba.Hex(0xB88A50),
             Incrocio = Rgba.Hex(0xE7C790), Prato = Rgba.Hex(0x7F9F5C), Cornice = Rgba.Hex(0x8F5A30), CorniceScura = Rgba.Hex(0x7A4A26),
-            Panno = Rgba.Hex(0x255A58), Dado = Rgba.Hex(0xF3DFB8), Puntino = Rgba.Hex(0x5A3218), Tronco = Rgba.Hex(0x8B5A30),
+            Tappetino = Rgba.Hex(0x2C5B54), RigaTappetino = Rgba.Hex(0x4A7A70), Banco = Rgba.Hex(0x6E4F35), Tronco = Rgba.Hex(0x8B5A30),
             Palo = Rgba.Hex(0x6B4326), PaloSpento = Rgba.Hex(0x57483C), LuceAccesa = Rgba.Hex(0xFFF0BF), LuceSpenta = Rgba.Hex(0x6E655A);
 
         public static readonly Rgba TuoConLaPaura = Rgba.Hex(0x4F79AE), DelRivaleConLaPaura = Rgba.Hex(0xB65A3E);
@@ -106,7 +106,7 @@ namespace Taito.Gioco
         /// </summary>
         public static Forma FormaAssi(int isolato, IdFazione? padrone, StatoAspetto aspetto, bool conLaPaura, int riga = -1)
         {
-            var l = new Legnaiolo();
+            var l = new Legnaiolo { Smusso = 0.013f };
             float meta = (CimaAssi - CimaMordente) / 2f;
             foreach (Asse a in Assi(isolato, padrone, aspetto, conLaPaura))
             {
@@ -134,7 +134,7 @@ namespace Taito.Gioco
         /// </summary>
         public static Forma Isolato(IdFazione? padrone, StatoAspetto aspetto, bool luci, bool conLaPaura = false)
         {
-            var l = new Legnaiolo();
+            var l = new Legnaiolo { Smusso = 0.022f };
             float lato = LatoBlocco, lotto = LatoLotto;
             l.Scatola(lato, CimaBase, lato, Base);
             l.Scatola(lotto + 0.1f, CimaMordente - CimaBase, lotto + 0.1f, Mordente(padrone, conLaPaura).Per(0.55f), 0f, CimaBase, 0f);
@@ -198,13 +198,71 @@ namespace Taito.Gioco
                 l.Cilindro(0.02f, r * s, 0.3f * s, c, x, y + h * s, z, 12);
         }
 
+        /// <summary>T70: una cosa ferma sul prato: 0 la catasta di legna, 1 il carretto, 2 un pezzo di steccato, 3 il sentiero di sassi.</summary>
+        private static void SulPrato(Legnaiolo l, int cosa)
+        {
+            float prima = l.Smusso;
+            l.Smusso = 0.01f;
+            Rgba corteccia = Rgba.Hex(0x7A5232), taglio = Rgba.Hex(0xDDB981), asse = Rgba.Hex(0xB98A50);
+            const float mezzoGiro = (float)Math.PI / 2f;
+            switch (cosa)
+            {
+                case 0:
+                    for (int fila = 0; fila < 3; fila++)
+                        for (int i = 0; i < 4 - fila; i++)
+                        {
+                            float x = (i - (3 - fila) / 2f) * 0.13f, y = 0.06f + fila * 0.094f;
+                            l.Cilindro(0.062f, 0.062f, 0.5f, corteccia.Per(0.9f + 0.08f * ((i + fila) % 3)), x, y, -0.25f, 10, rx: mezzoGiro);
+                            l.Cilindro(0.05f, 0.05f, 0.508f, taglio, x, y, -0.254f, 10, rx: mezzoGiro);
+                        }
+
+                    foreach (int s in new[] { -1, 1 }) l.Scatola(0.035f, 0.36f, 0.035f, asse, s * 0.29f, 0f, 0f);
+                    break;
+                case 1:
+                    l.Scatola(0.62f, 0.035f, 0.34f, asse, 0f, 0.15f, 0f);
+                    l.Cilindro(0.02f, 0.02f, 0.44f, Cornice, -0.08f, 0.15f, -0.22f, 8, rx: mezzoGiro); // l'asse delle ruote
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        l.Scatola(0.62f, 0.09f, 0.025f, asse.Per(0.92f), 0f, 0.183f, s * 0.156f);
+                        l.Scatola(0.44f, 0.03f, 0.028f, asse.Per(0.85f), 0.44f, 0.135f, s * 0.11f, rz: -0.12f);
+                        // Le ruote tornite col mozzo.
+                        l.Cilindro(0.15f, 0.15f, 0.035f, Cornice, -0.08f, 0.15f, s * 0.2f - 0.0175f, 18, rx: mezzoGiro);
+                        l.Cilindro(0.105f, 0.105f, 0.041f, taglio, -0.08f, 0.15f, s * 0.2f - 0.0205f, 18, rx: mezzoGiro);
+                        l.Cilindro(0.035f, 0.035f, 0.06f, Cornice, -0.08f, 0.15f, s * 0.2f - 0.03f, 10, rx: mezzoGiro);
+                    }
+
+                    foreach ((float x, float z, Rgba c) in new[] { (-0.17f, 0.03f, Rgba.Hex(0xC9A24A)), (0.05f, -0.05f, Rgba.Hex(0xA84A38)), (0.2f, 0.05f, Rgba.Hex(0x6E9C43)) })
+                        l.Tornio(new List<(float, float)> { (0f, 0f), (0.075f, 0.01f), (0.09f, 0.06f), (0.055f, 0.115f), (0f, 0.13f) }, c, x, 0.183f, z, 10);
+                    break;
+                case 2:
+                    foreach (float y in new[] { 0.1f, 0.21f }) l.Scatola(1.42f, 0.03f, 0.018f, asse, 0f, y, 0f);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        l.Spingi(-0.7f + i * 0.2f, 0f, 0f);
+                        float h = 0.3f - (i * 5 % 3) * 0.012f;
+                        l.Sagoma(new List<(float, float)> { (-0.032f, 0f), (0.032f, 0f), (0.032f, h - 0.035f), (0f, h), (-0.032f, h - 0.035f) }, 0.036f, BiancoSporco.Per(0.95f + 0.03f * (i % 2)));
+                        l.Togli();
+                    }
+
+                    break;
+                default:
+                    for (int i = 0; i < 7; i++)
+                        l.Cilindro(0.085f + 0.02f * (i * 3 % 4) / 3f, 0.1f + 0.02f * (i * 3 % 4) / 3f, 0.02f, Rgba.Hex(0xD9CDB4).Per(0.9f + 0.05f * (i % 3)), -0.72f + i * 0.24f, 0f, 0.13f * (float)Math.Sin(i * 1.1f), 9);
+                    break;
+            }
+
+            l.Smusso = prima;
+        }
+
+        private static readonly Rgba BiancoSporco = Rgba.Hex(0xE6D8BC);
+
         /// <summary>
         /// Tutto quello che sta intorno agli isolati: strade a binari, incroci, bordo verde con gli alberi, cornice,
-        /// tavolo di panno con dadi e pedine. Non dipende dalla partita.
+        /// tavolo. Non dipende dalla partita.
         /// </summary>
         public static Forma Fondo()
         {
-            var l = new Legnaiolo();
+            var l = new Legnaiolo { Smusso = 0.02f };
             float mezza = MezzaMappa, strada = Strada, bordo = LarghezzaBordo;
             float fuori = mezza + strada, tutto = fuori + bordo;
 
@@ -212,12 +270,14 @@ namespace Taito.Gioco
             // Il piede scuro finisce dove comincia la cornice: niente facce sovrapposte sul fianco.
             const float piede = -0.22f;
             l.Scatola(2f * tutto + 1f, piede + 0.55f, 2f * tutto + 1f, CorniceScura, 0f, -0.55f, 0f);
+            l.Smusso = 0.05f;
             foreach (int s in new[] { -1, 1 })
             {
                 l.Scatola(2f * tutto + 1f, 0.32f, 0.5f, Cornice, 0f, piede, s * (tutto + 0.25f));
                 l.Scatola(0.5f, 0.32f, 2f * tutto, Cornice, s * (tutto + 0.25f), piede, 0f);
             }
 
+            l.Smusso = 0.02f;
             // Il prato poggia sul piede, dentro la cornice.
             l.Scatola(2f * tutto, CimaPrato - piede, 2f * tutto, Prato, 0f, piede, 0f);
 
@@ -248,53 +308,68 @@ namespace Taito.Gioco
             // Gli alberi sul bordo verde: stesse regole di oggi (seme fisso), tre forme.
             var caso = new Random(41);
             float giro = fuori + bordo / 2f;
+            var alberi = new List<(float X, float Z)>();
             for (int i = 0; i < 40; i++)
             {
                 float u = -giro + (float)caso.NextDouble() * 2f * giro;
                 float w = giro + ((float)caso.NextDouble() - 0.5f) * 0.4f;
                 (float x, float z) = (i % 4) switch { 0 => (u, -w), 1 => (u, w), 2 => (-w, u), _ => (w, u) };
                 Albero(l, x, z, 0.95f + (float)caso.NextDouble() * 0.45f);
+                alberi.Add((x, z));
             }
 
-            // Sul tavolo: tre dadi e due pile di pedine, fuori dalla tavola.
-            float sotto = CimaPanno;
-            foreach ((float x, float z, float ry) in new[] { (-(tutto + 3.4f), 3f, 0.4f), (-(tutto + 2.2f), 5.1f, 1.1f), (tutto + 3.2f, -4.2f, 0.7f) })
+            // T70: poche cose ferme sul prato, dove gli alberi lasciano posto: due per lato al piu', mai davanti alla gente.
+            foreach ((int lato, float da, int cosa) in new[] { (0, -4f, 0), (0, 4.5f, 1), (1, -5f, 2), (1, 3f, 3), (2, -3f, 1), (2, 4f, 2), (3, -4.5f, 3), (3, 2f, 0) })
             {
-                l.Spingi(x, sotto, z, ry: ry);
-                l.Scatola(1.1f, 1.1f, 1.1f, Dado);
-                foreach ((float a, float b) in new[] { (-0.25f, -0.25f), (0.25f, 0.25f), (0f, 0f) }) l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, a, 1.095f, b, 10);
-                foreach ((float a, float b) in new[] { (-0.25f, 0.3f), (0.25f, 0.8f) })
+                for (float passo = 0f; passo < 5f; passo += 0.25f)
                 {
-                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, a, b, 0.54f, 10, rx: (float)(Math.PI / 2));
-                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, -0.56f, b, a, 10, rz: -(float)(Math.PI / 2));
+                    float u = da + passo;
+                    (float x, float z) = lato switch { 0 => (u, -giro), 1 => (u, giro), 2 => (-giro, u), _ => (giro, u) };
+                    bool libero = true;
+                    foreach ((float ax, float az) in alberi) libero &= (ax - x) * (ax - x) + (az - z) * (az - z) > 0.95f * 0.95f;
+                    if (!libero) continue;
+                    l.Spingi(x, CimaPrato, z, ry: lato < 2 ? 0f : (float)Math.PI / 2f);
+                    SulPrato(l, cosa);
+                    l.Togli();
+                    break;
                 }
-
-                // Le facce che la bozza non mostrava (si vedono girando la telecamera): 5 dietro, 6 a destra.
-                foreach ((float a, float b) in new[] { (-0.27f, 0.28f), (0.27f, 0.28f), (0f, 0.55f), (-0.27f, 0.82f), (0.27f, 0.82f) })
-                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, a, b, -0.54f, 10, rx: -(float)(Math.PI / 2));
-                foreach (float a in new[] { -0.25f, 0.25f })
-                foreach (float b in new[] { 0.25f, 0.55f, 0.85f })
-                    l.Cilindro(0.09f, 0.09f, 0.02f, Puntino, 0.56f, b, a, 10, rz: (float)(Math.PI / 2));
-
-                l.Togli();
             }
-
-            foreach ((float x, float z, Rgba c, int n) in new[]
-                     {
-                         (-3.5f, -(tutto + 3f), Rgba.Hex(0x2A6CB8), 4), (-1.9f, -(tutto + 3.4f), Rgba.Hex(0x2A6CB8), 2),
-                         (4f, tutto + 2.8f, Rgba.Hex(0xE4701C), 3), (5.6f, tutto + 2.4f, Rgba.Hex(0xE4701C), 1)
-                     })
-                for (int i = 0; i < n; i++)
-                    l.Cilindro(0.62f, 0.62f, 0.2f, c.Per(1f - i % 2 * 0.12f), x + i % 2 * 0.06f, sotto + i * 0.2f, z, 24);
 
             return l.Finisci();
         }
 
-        /// <summary>Il panno del tavolo: un piano molto largo, sotto tutto.</summary>
+        /// <summary>Mezzo lato del tappetino da taglio, e quanto sta sopra il legno del banco.</summary>
+        public const float MezzoTappetino = 18.5f, AltoTappetino = 0.09f;
+
+        /// <summary>
+        /// Il banco di chi costruisce il plastico (T70): il tappetino da taglio con la sua griglia e, intorno, le assi del
+        /// tavolo da lavoro. Gli attrezzi sopra sono modellati in Blender (Strumenti/Blender/banco.py).
+        /// </summary>
         public static Forma Tavolo(float lato)
         {
-            var l = new Legnaiolo();
-            l.Scatola(lato, 0.02f, lato, Panno, 0f, CimaPanno - 0.02f, 0f);
+            var l = new Legnaiolo { Smusso = 0.03f };
+            Rgba Liscio(Rgba c) => new Rgba(c.R, c.G, c.B, Legnaiolo.Liscio);
+            const float asse = 4.6f;
+            int n = (int)Math.Ceiling(lato / asse);
+            for (int i = 0; i < n; i++)
+                l.Scatola(lato, 0.2f, asse - 0.05f, Banco.Per(0.92f + 0.05f * (i * 7 % 4)), 0f, CimaPanno - AltoTappetino - 0.2f, (i - (n - 1) / 2f) * asse);
+            l.Scatola(lato, 0.02f, lato, Banco.Per(0.35f), 0f, CimaPanno - AltoTappetino - 0.23f, 0f);
+
+            l.Taglio = null;
+            float m = MezzoTappetino;
+            l.Scatola(2f * m, AltoTappetino, 2f * m, Liscio(Tappetino), 0f, CimaPanno - AltoTappetino, 0f);
+            // La griglia: una riga ogni due unita', piu' larga ogni sei; il bordo doppio. Solo un filo sopra il tappetino.
+            l.Smusso = 0f;
+            float g = m - 0.5f;
+            for (int i = -9; i <= 9; i++)
+            {
+                bool grossa = i % 3 == 0;
+                float w = grossa ? 0.055f : 0.03f, h = grossa ? 0.004f : 0.003f;
+                Rgba c = Liscio(grossa ? RigaTappetino : RigaTappetino.Per(0.86f));
+                l.Scatola(w, h, 2f * g, c, i * g / 9f, CimaPanno, 0f);
+                l.Scatola(2f * g, h + 0.0005f, w, c, 0f, CimaPanno, i * g / 9f);
+            }
+
             return l.Finisci();
         }
     }

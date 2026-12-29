@@ -110,6 +110,13 @@ namespace Taito.Tests.Gioco
             yield return ("anello", l => l.Anello(0.2f, 0.05f, Grigio));
             yield return ("scatola girata", l => l.Scatola(0.3f, 0.2f, 0.25f, Grigio, 0.1f, 0f, 0f, 0.7f, 1.3f, 0.4f));
             yield return ("cilindro girato", l => l.Cilindro(0.08f, 0.08f, 0.2f, Grigio, 0f, 0f, 0.1f, 12, rx: 1.57f, rz: 0.6f));
+
+            // T70: gli stessi con lo spigolo smussato.
+            yield return ("scatola smussata", l => { l.Smusso = 0.02f; l.Scatola(0.4f, 0.3f, 0.2f, Grigio); });
+            yield return ("cilindro smussato", l => { l.Smusso = 0.02f; l.Cilindro(0.1f, 0.15f, 0.3f, Grigio); });
+            yield return ("cono smussato", l => { l.Smusso = 0.02f; l.Cilindro(0f, 0.15f, 0.3f, Grigio); });
+            yield return ("sagoma smussata", l => { l.Smusso = 0.015f; l.Sagoma(new List<(float, float)> { (0f, 0f), (0.3f, 0f), (0.3f, 0.1f), (0.1f, 0.1f), (0.1f, 0.3f), (0f, 0.3f) }, 0.06f, Grigio); });
+            yield return ("fiamma", l => { l.Smusso = 0.009f; l.Sagoma(PezziIntagliati.Lingua(0.36f, 0.44f, 0.07f), 0.032f, Grigio); });
         }
 
         private static readonly float[] Angoli = { 0.4f, 1.1f, 1.57f, 2.5f };
@@ -324,7 +331,9 @@ namespace Taito.Tests.Gioco
                 Guarda($"{tipo} {stato} coi pezzi di oggi", EdificiDiLegno.DaiPezzi(pezzi));
             }
 
-            Guarda("macerie", EdificiDiLegno.DaiPezzi(EdificiSullaMappa.Macerie()));
+            foreach ((string nome, EdificioDiLegno e) in Intagliati()) Guarda(nome, e); // T70
+
+            Guarda("macerie di prima", EdificiDiLegno.DaiPezzi(EdificiSullaMappa.Macerie()));
             Guarda("lavori della clinica", EdificiDiLegno.DaiPezzi(EdificiSullaMappa.LavoriClinica()));
             foreach (Ramo ramo in Enum.GetValues(typeof(Ramo)))
             foreach (EdificiSullaMappa.Stato stato in Enum.GetValues(typeof(EdificiSullaMappa.Stato)))
@@ -336,6 +345,48 @@ namespace Taito.Tests.Gioco
             }
 
             Assert.That(errori, Is.Empty, string.Join("\n", errori.Take(60)));
+        }
+
+        /// <summary>T70: tutti i pezzi intagliati, come li mette la mappa.</summary>
+        internal static IEnumerable<(string Nome, EdificioDiLegno E)> Intagliati()
+        {
+            foreach (TipoEdificio tipo in Enum.GetValues(typeof(TipoEdificio)))
+            {
+                if (tipo == TipoEdificio.Parco) continue;
+                foreach (bool piccolo in new[] { false, true })
+                foreach (bool meta in new[] { false, true })
+                    yield return ($"cantiere {tipo}{(piccolo ? " piccolo" : "")}{(meta ? " a meta'" : "")}", EdificiDiLegno.InCantiere(tipo, piccolo, meta));
+                yield return ($"lavori intorno {tipo}", EdificiDiLegno.LavoriIntorno(tipo));
+                if (tipo != TipoEdificio.CampoSportivo && tipo != TipoEdificio.Piazza) continue;
+                foreach (bool chiuso in new[] { false, true }) yield return ($"{tipo}{(chiuso ? " chiuso" : "")}", EdificiDiLegno.Intagliato(tipo, false, chiuso));
+                yield return ($"{tipo} piccolo", EdificiDiLegno.Intagliato(tipo, true, false));
+            }
+
+            Rgba blu = Rgba.Hex(0x3B82F6);
+            foreach (Ramo ramo in Enum.GetValues(typeof(Ramo)))
+            {
+                foreach (int livello in new[] { 1, 2, 3 })
+                foreach (bool meta in new[] { false, true })
+                    yield return ($"cantiere {ramo} {livello}{(meta ? " a meta'" : "")}", EdificiDiLegno.InCantiere(ramo, livello, meta));
+                foreach (bool chiuso in new[] { false, true }) yield return ($"{ramo} 1{(chiuso ? " chiusa" : "")}", EdificiDiLegno.SulMarciapiede(ramo, chiuso, blu));
+            }
+
+            yield return ("macerie", EdificiDiLegno.MacerieNelLotto());
+            yield return ("palazzo", EdificiDiLegno.PalazzoNelLotto());
+            yield return ("parco", EdificiDiLegno.DelParco(false));
+            yield return ("parco in cantiere", EdificiDiLegno.DelParco(true));
+            EdificioDiLegno Solo(Forma f) => new EdificioDiLegno { Basso = f };
+            for (int i = 0; i < PezziIntagliati.LingueDelFuoco; i++) yield return ($"fuoco {i}", Solo(PezziIntagliati.Fuoco(i)));
+            yield return ("brace", Solo(PezziIntagliati.Brace()));
+            yield return ("sbarre", Solo(PezziIntagliati.Sbarre()));
+            yield return ("pali della festa", Solo(PezziIntagliati.PaliDellaFesta(2f, 0.85f)));
+            for (int i = 0; i < PezziIntagliati.ColoriFesta.Length; i++) yield return ($"bandierina {i}", Solo(PezziIntagliati.Bandierina(i)));
+            yield return ("asta", Solo(PezziIntagliati.AstaDellaSede(1.1f)));
+            yield return ("bandiera", Solo(PezziIntagliati.BandieraDellaSede(0.5f, 0.25f, blu)));
+            yield return ("anello", Solo(PezziIntagliati.AnelloDellaMossa(blu)));
+            yield return ("pedone", Solo(PezziIntagliati.Pedone(blu)));
+            foreach (PezziIntagliati.Cartello c in Enum.GetValues(typeof(PezziIntagliati.Cartello)))
+                if (c != PezziIntagliati.Cartello.Nessuno) yield return ($"cartello {c}", Solo(PezziIntagliati.FormaCartello(c)));
         }
 
         private static Forma Unisci(Forma a, Forma b)
@@ -430,6 +481,9 @@ namespace Taito.Tests.Gioco
                 Guarda($"{tipo} chiuso, coperchio", e.Coperchio);
             }
 
+            foreach ((string nome, EdificioDiLegno e) in Intagliati())
+                foreach (Forma f in new[] { e.Basso, e.Alto, e.Coperchio }) Guarda(nome, f); // T70
+
             Guarda("fondo", TavolaDiLegno.Fondo());
             Guarda("uomo in cappotto", MovimentiDiLegno.UomoInCappotto(Rgba.Hex(0x2B2A30)));
             Assert.That(errori, Is.Empty, string.Join("\n", errori.Take(30)));
@@ -454,7 +508,7 @@ namespace Taito.Tests.Gioco
             var scatole = perPezzo.Select(Limiti).ToArray();
             float fondoDelPanno = TavolaDiLegno.CimaPanno - 0.02f;
 
-            var sospesi = new List<string>();
+            var sospesi = new List<int>();
             for (int p = 0; p < quanti; p++)
             {
                 (P3 min, P3 max) = scatole[p];
@@ -484,10 +538,31 @@ namespace Taito.Tests.Gioco
                     if (appoggiato) break;
                 }
 
-                if (!appoggiato) sospesi.Add($"pezzo in {centro}, base a {min.Y:0.###}, colore {perPezzo[p][0].Colore.R:0.##},{perPezzo[p][0].Colore.G:0.##},{perPezzo[p][0].Colore.B:0.##}");
+                if (!appoggiato) sospesi.Add(p);
             }
 
-            Assert.That(sospesi, Is.Empty, "sospesi:\n" + string.Join("\n", sospesi.Take(20)));
+            // T70: oppure e' incastrato (un pezzo entra nell'altro) in uno che sta su: listelli inchiodati ai paletti, tronchi in catasta.
+            for (bool cambiato = true; cambiato;)
+            {
+                cambiato = false;
+                foreach (int p in sospesi.ToList())
+                    if (Enumerable.Range(0, quanti).Any(o => o != p && !sospesi.Contains(o) && Incastrati(perPezzo[p], scatole[p], perPezzo[o], scatole[o])))
+                    {
+                        sospesi.Remove(p);
+                        cambiato = true;
+                    }
+            }
+
+            Assert.That(sospesi, Is.Empty, "sospesi:\n" + string.Join("\n", sospesi.Take(20).Select(p =>
+                $"pezzo in {(scatole[p].Min + scatole[p].Max) * 0.5f}, base a {scatole[p].Min.Y:0.###}, colore {perPezzo[p][0].Colore.R:0.##},{perPezzo[p][0].Colore.G:0.##},{perPezzo[p][0].Colore.B:0.##}")));
+        }
+
+        private static bool Incastrati(List<Tri> a, (P3 Min, P3 Max) la, List<Tri> b, (P3 Min, P3 Max) lb)
+        {
+            if (la.Min.X > lb.Max.X || lb.Min.X > la.Max.X || la.Min.Y > lb.Max.Y || lb.Min.Y > la.Max.Y || la.Min.Z > lb.Max.Z || lb.Min.Z > la.Max.Z) return false;
+            bool Entra(List<Tri> chi, List<Tri> dove) =>
+                chi.Any(t => new[] { t.A, t.B, t.C, t.Centro, (t.A + t.B) * 0.5f, (t.B + t.C) * 0.5f, (t.A + t.C) * 0.5f }.Any(v => Dentro(dove, v)));
+            return Entra(a, b) || Entra(b, a);
         }
 
         [Test]

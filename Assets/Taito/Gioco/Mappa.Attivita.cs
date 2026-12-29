@@ -38,7 +38,7 @@ namespace Taito.Gioco
                     {
                         List<EdificiSullaMappa.Pezzo> pezziPalazzo = EdificiSullaMappa.Palazzo();
                         GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", pezziPalazzo);
-                        RegistraLegno(palazzo, isolato.Id, c, "palazzo", _ => EdificiDiLegno.DaiPezzi(pezziPalazzo));
+                        RegistraLegno(palazzo, isolato.Id, c, "palazzo", _ => EdificiDiLegno.PalazzoNelLotto());
                         Metti(palazzo, isolato.Id, c, 1, false, 1f);
                         Attiva(palazzo, true); // CreaEdificio lo crea spento
                         _palazzi[(isolato.Id, c)] = palazzo;
@@ -50,7 +50,7 @@ namespace Taito.Gioco
                     {
                         List<EdificiSullaMappa.Pezzo> pezziMacerie = EdificiSullaMappa.Macerie();
                         macerie = CreaEdificio(isolato.Id, c, $"macerie {c + 1}", pezziMacerie);
-                        RegistraLegno(macerie, isolato.Id, c, "macerie", _ => EdificiDiLegno.DaiPezzi(pezziMacerie));
+                        RegistraLegno(macerie, isolato.Id, c, "macerie", _ => EdificiDiLegno.MacerieNelLotto());
                         Metti(macerie, isolato.Id, c, 1, false, 1f);
                         _macerie[(isolato.Id, c)] = macerie;
                     }
@@ -85,7 +85,13 @@ namespace Taito.Gioco
                 int lotto = marciapiede ? MenuDelLotto.LottoDellAttivita(a.Id) : casella;
                 oggetto = CreaEdificio(isolato, lotto, $"{a.Ramo} {livello} {stato}", pezzi);
                 _attivita[chiave] = oggetto;
-                RegistraLegno(oggetto, isolato, lotto, $"{a.Ramo} {livello} {stato} {spenta} {padrone}", LegnoDi(a.Ramo, livello, stato, padrone, pezzi));
+                RegistraLegno(oggetto, isolato, lotto, $"{a.Ramo} {livello} {stato} {spenta} {padrone}", LegnoDi(a.Ramo, livello, stato, padrone));
+            }
+
+            if (stato == EdificiSullaMappa.Stato.Cantiere)
+            {
+                bool meta = a.ProntaDa - _partita.SettimanaInCorso <= 1; // T70: l'ultima settimana si vede mezzo edificio
+                AggiornaForma(oggetto, $"{a.Ramo} {livello} {stato}{(meta ? " meta" : "")}", LegnoDi(a.Ramo, livello, stato, padrone, meta));
             }
 
             Attiva(oggetto, true);

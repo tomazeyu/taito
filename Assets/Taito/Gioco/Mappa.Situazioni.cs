@@ -46,6 +46,7 @@ namespace Taito.Gioco
                 foreach (Renderer r in f) r.gameObject.SetActive(false);
             foreach (List<Renderer> f in _sbarre.Values)
                 foreach (Renderer r in f) r.gameObject.SetActive(false);
+            _situazioniVive.Clear(); // T70
             if (!_partita.Parametri.IncendioPossibile && !_partita.Parametri.Sabotare) return;
 
             int settimana = _partita.SettimanaInCorso;
@@ -79,6 +80,7 @@ namespace Taito.Gioco
         /// <summary>Rivale vivo 2.1: due assi incrociate sopra il tetto (sbarrato), con un dado chiaro al centro.</summary>
         private void MettiSbarre((bool, int) chiave, GameObject oggetto)
         {
+            if (SituazioneInLegno(chiave, oggetto, false)) return; // T70: due assi vere, inchiodate in croce
             if (!_sbarre.TryGetValue(chiave, out List<Renderer> pezzi))
             {
                 pezzi = new List<Renderer>
@@ -106,6 +108,7 @@ namespace Taito.Gioco
         /// <summary>Tre lingue di fuoco e un filo di fumo sopra il tetto dell'oggetto.</summary>
         private void MettiFiamme((bool, int) chiave, GameObject oggetto)
         {
+            if (SituazioneInLegno(chiave, oggetto, true)) return; // T70: fiamme intagliate
             if (!_fiamme.TryGetValue(chiave, out List<Renderer> pezzi))
             {
                 pezzi = new List<Renderer>

@@ -147,7 +147,7 @@ namespace Taito.Gioco
 
             Legnaiolo Nuovo()
             {
-                var l = new Legnaiolo();
+                var l = new Legnaiolo { Smusso = 0.02f }; // T70
                 l.Spingi(0f, 0f, 0f, sx: sx, sy: sy, sz: sz);
                 return l;
             }
@@ -167,7 +167,7 @@ namespace Taito.Gioco
                 Tende(basso, w, d, 0.53f, C);
             }
 
-            basso.Scatola(0.25f, 0.42f, 0.05f, C(o.Colore), 0f, 0.05f, d / 2f + 0.01f);
+            basso.Scatola(0.25f, 0.435f, 0.05f, C(o.Colore), 0f, 0.05f, d / 2f + 0.01f);
             basso.Palla(0.022f, C(Oro), 0.075f, 0.24f, d / 2f + 0.045f, 8, 6);
             if (o.Scacchi)
             {
@@ -316,13 +316,17 @@ namespace Taito.Gioco
         }
 
         /// <summary>L'insegna: un'asse e il simbolo del tipo sopra (<c>insegna</c> della bozza). Restituisce la cima.</summary>
-        private static float InsegnaSu(Legnaiolo l, Programma o, float y)
+        internal static float InsegnaSu(Legnaiolo l, Programma o, float y)
         {
             if (o.Insegna == Insegna.Nessuna) return y;
             l.Scatola(0.56f, 0.07f, 0.2f, LegnoScuro, 0f, y - 0.02f, 0f);
             const float scala = 0.62f, spessore = 0.2f;
+            // T70: il simbolo e' tagliato da un pannello: davanti il colore, sul taglio il legno.
+            Rgba? prima = l.Taglio;
+            l.Taglio = PezziIntagliati.Taglio;
             foreach (SimboloPersona.Pezzo pezzo in PezziInsegna(o.Insegna, o.Colore))
                 l.Sagoma(pezzo.Punti, spessore * scala * pezzo.Spessore, pezzo.Colore, 0f, y + 0.42f, pezzo.Avanti * spessore * scala, scala: scala);
+            l.Taglio = prima;
             return y + 0.42f + 0.5f * scala;
         }
 
@@ -423,23 +427,79 @@ namespace Taito.Gioco
             return new Rgba((l + (c.R - l) * 0.5f) * f, (l + (c.G - l) * 0.5f) * f, (l + (c.B - l) * 0.5f) * f, c.A);
         }
 
-        /// <summary>Il parco di oggi in legno: chiome a palla, tronchi e vasca tondi, il resto blocchi.</summary>
-        public static EdificioDiLegno DelParco(IEnumerable<ParcoSullaMappa.Pezzo> pezzi)
-        {
-            var l = new Legnaiolo();
-            float cima = 0f;
-            foreach (ParcoSullaMappa.Pezzo p in pezzi)
-            {
-                Rgba c = Rgba.Hex(ParcoSullaMappa.Colore(p.Forma));
-                float alto = Math.Max(0.004f, p.Cima - p.Base);
-                if (p.Forma == ParcoSullaMappa.Forma.Chioma) l.Palla(p.Largo / 2f, c, p.X, (p.Base + p.Cima) / 2f, -p.Z, 12, 9);
-                else if (p.Tondo) l.Cilindro(p.Largo / 2f, p.Largo / 2f, alto, c, p.X, p.Base, -p.Z, 14);
-                else l.Scatola(p.Largo, alto, p.Profondo, c, p.X, p.Base, -p.Z);
-                cima = Math.Max(cima, p.Cima);
-            }
+        // ---------------------------------------------------------------- T70: i pezzi intagliati al loro posto
 
-            return new EdificioDiLegno { Basso = l.Finisci(), Cima = cima, CimaBasso = cima, Tetto = cima, TettoBasso = cima };
+        /// <summary>Una forma bassa, tutta di un pezzo, col centro a <paramref name="z"/> nel lotto.</summary>
+        private static EdificioDiLegno Pezzo(Forma f, float largo, float z, float? tetto = null, bool stretto = false)
+        {
+            float cima = f.Limiti().Max.Y;
+            return new EdificioDiLegno
+            {
+                Basso = f, Cima = cima, CimaBasso = cima, Tetto = tetto ?? cima, TettoBasso = tetto ?? cima, Largo = largo, Z = z, GiaStretto = stretto
+            };
         }
+
+        /// <summary>Il parco pronto o in cantiere, sul suo posto nel lotto 0 (la x e' dentro la forma, come i pezzi di prima).</summary>
+        public static EdificioDiLegno DelParco(bool cantiere)
+        {
+            float largo = ParcoSullaMappa.Destra - ParcoSullaMappa.Sinistra, profondo = ParcoSullaMappa.Dietro - ParcoSullaMappa.Davanti;
+            Forma f = cantiere ? PezziIntagliati.CantiereDelParco(largo, profondo, ParcoSullaMappa.AltezzaRecinto) : PezziIntagliati.Parco(largo, profondo);
+            for (int i = 0; i < f.Posti.Count; i++) f.Posti[i] = f.Posti[i] + new P3(ParcoSullaMappa.CentroX, 0f, 0f);
+            return Pezzo(f, largo, ParcoSullaMappa.CentroZ);
+        }
+
+        /// <summary>I tipi senza un programma di blocchi: campo sportivo e piazza.</summary>
+        public static EdificioDiLegno Intagliato(TipoEdificio tipo, bool piccolo, bool chiuso)
+        {
+            (float largo, float davanti, float dietro) = EdificiSullaMappa.Pianta(tipo);
+            largo -= 0.06f;
+            davanti += 0.03f;
+            float w = piccolo ? largo * EdificiSullaMappa.ScalaPiccolo : largo, d = dietro - davanti;
+            Forma f = tipo == TipoEdificio.Piazza ? PezziIntagliati.Piazza(w, d, EdificiSullaMappa.AltezzaOpera, chiuso) : PezziIntagliati.Campo(w, d, chiuso);
+            return Pezzo(f, w, (davanti + dietro) / 2f, 0.03f, piccolo);
+        }
+
+        private const float AltoCantiere = 0.3f;
+
+        /// <summary>Il cantiere di un edificio, nella sua pianta; <paramref name="meta"/>: si vede mezzo edificio.</summary>
+        public static EdificioDiLegno InCantiere(TipoEdificio tipo, bool piccolo, bool meta)
+        {
+            (float largo, float davanti, float dietro) = EdificiSullaMappa.Pianta(tipo);
+            Programma o = Di(tipo);
+            float w = (largo - 0.02f) * (piccolo ? EdificiSullaMappa.ScalaPiccolo : 1f), d = dietro - davanti - 0.05f;
+            return Pezzo(PezziIntagliati.Cantiere(w, d, AltoCantiere, o != null ? o.Muro : Bianco, meta, o != null), w, (davanti + dietro) / 2f, stretto: piccolo);
+        }
+
+        /// <summary>Il cantiere di un'attivita'.</summary>
+        public static EdificioDiLegno InCantiere(Ramo ramo, int livello, bool meta)
+        {
+            (float largo, float davanti, float dietro, float alto) = EdificiSullaMappa.CorpoAttivita(ramo, livello);
+            Programma o = DiAttivita(ramo, livello);
+            float d = dietro - davanti - (livello <= 1 ? 0f : 0.02f);
+            return Pezzo(PezziIntagliati.Cantiere(largo, d, livello <= 1 ? alto : AltoCantiere, o != null ? o.Muro : Crema, meta, o != null), largo, (davanti + dietro) / 2f);
+        }
+
+        /// <summary>I lavori intorno a un edificio che intanto funziona: solo il ponteggio, le assi e la carrucola.</summary>
+        public static EdificioDiLegno LavoriIntorno(TipoEdificio tipo)
+        {
+            (float largo, float davanti, float dietro) = EdificiSullaMappa.Pianta(tipo);
+            float w = largo + 0.04f, d = dietro - davanti - 0.02f;
+            return Pezzo(PezziIntagliati.Cantiere(w, d, AltoCantiere, Bianco, false, false, true), w, (davanti + dietro) / 2f);
+        }
+
+        public static EdificioDiLegno MacerieNelLotto() => Pezzo(PezziIntagliati.Macerie(EdificiSullaMappa.LargoMeta / 2f - 0.1f, 0.8f), EdificiSullaMappa.LargoMeta / 2f, 1.45f);
+
+        public static EdificioDiLegno PalazzoNelLotto()
+        {
+            const float davanti = 1.12f, dietro = 1.84f; // come EdificiSullaMappa.Palazzo
+            EdificioDiLegno e = PezziIntagliati.Palazzo(EdificiSullaMappa.LargoMeta / 2f - 0.1f, dietro - davanti);
+            e.Z = (davanti + dietro) / 2f;
+            return e;
+        }
+
+        /// <summary>Bancarella (commercio) e bottega (artigianato), sul marciapiede.</summary>
+        public static EdificioDiLegno SulMarciapiede(Ramo ramo, bool chiuso, Rgba bandiera) =>
+            Pezzo(ramo == Ramo.Commercio ? PezziIntagliati.Bancarella(bandiera, chiuso) : PezziIntagliati.Bottega(bandiera, chiuso), 0.26f, 0f, 0.21f);
 
         /// <summary>
         /// I pezzi di oggi in legno: ogni scatola un blocco, ogni cilindro un tondo; il lampeggiante resta fuori (lo
@@ -447,7 +507,7 @@ namespace Taito.Gioco
         /// </summary>
         public static EdificioDiLegno DaiPezzi(IEnumerable<EdificiSullaMappa.Pezzo> pezzi, Insegna insegna = Insegna.Nessuna, Rgba? colore = null)
         {
-            var l = new Legnaiolo();
+            var l = new Legnaiolo { Smusso = 0.008f };
             float cima = 0f, x0 = float.MaxValue, x1 = float.MinValue, zc = 0f;
             int n = 0;
             foreach (EdificiSullaMappa.Pezzo p in pezzi)

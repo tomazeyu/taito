@@ -184,7 +184,7 @@ namespace Taito.Gioco
                          || tipo == TipoAzione.OrganizzareLaDifesa || tipo == TipoAzione.Parlare || tipo == TipoAzione.Assemblea
                          || ElencoAzioni.Parchi.Contains(tipo); // T35: quando, dove arrivera' la voce, il merito stimato
             tocca &= tipo != TipoAzione.NominareCollaboratore; // fermento 2e: il lavoro comincia dalla settimana
-            string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
+            string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
             if (tipo == TipoAzione.Parlare && Frasi.ParlareDaPoco(p, new[] { id }) is string daPoco) effetto += "\n" + daPoco; // T69
             // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.

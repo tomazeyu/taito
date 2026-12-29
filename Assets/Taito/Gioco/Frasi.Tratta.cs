@@ -108,7 +108,7 @@ namespace Taito.Gioco
                 case TipoFattoSituazione.TreguaFirmata:
                     return $"Tregua {(tu ? "accettata" : "proposta da lui")} fino alla settimana {f.Quanti}: nessuno agisce negli isolati dell'altro.";
                 case TipoFattoSituazione.TreguaFinita:
-                    return f.Quanti == 1 ? $"La tregua finisce: uno dei due tiene {par.IsolatiFineTregua} isolati." : "La tregua è finita.";
+                    return f.Quanti == 1 ? $"La tregua finisce: uno dei due tiene {p.IsolatiCheChiudonoLaTregua} isolati." : "La tregua è finita.";
                 case TipoFattoSituazione.TreguaRotta:
                     return tu
                         ? $"Hai rotto la tregua: sostegno -{Numero(par.CaloSostegnoTradimento)} da chi ti segue; per {Settimane(par.SettimaneSenzaTregue)} non accetta tregue."
@@ -147,7 +147,7 @@ namespace Taito.Gioco
                 case TipoProposta.Tregua:
                     return $"Per {Settimane(par.SettimaneTregua)} nessuno dei due agisce negli isolati tenuti dall'altro, tranne sulle proprie attività e sui propri dipendenti. "
                            + "Gli uomini lì tornano subito liberi. Negli isolati di nessuno si continua a gareggiare. "
-                           + $"Finisce prima se uno dei due arriva a {par.IsolatiFineTregua} isolati.";
+                           + $"Finisce prima se uno dei due arriva a {p.IsolatiCheChiudonoLaTregua} isolati.";
                 case TipoProposta.Scambio:
                     return $"Un tuo isolato per uno suo, mai quello di casa; ognuno deve confinare con un altro isolato di chi lo riceve. Chi cede ritira gli uomini e perde {Numero(par.CaloScambio)} di sostegno e di paura tra chi ci abita. "
                            + $"Per {Settimane(par.SettimaneScambioProtetto)} l'isolato ricevuto non si perde: è il tempo per convincere la gente.";
@@ -302,7 +302,7 @@ namespace Taito.Gioco
         // ------------------------------------------------------------------ la guida
 
         /// <summary>4: le righe della guida sul trattare, con la regola accesa.</summary>
-        public static List<string> GuidaTratta(ParametriSimulazione p)
+        public static List<string> GuidaTratta(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (!p.Trattare) return righe;
@@ -310,7 +310,9 @@ namespace Taito.Gioco
                       + $"Tregua di {Settimane(p.SettimaneTregua)}; scambio di isolati; pagarlo perché lasci un isolato ({Crediti(p.CostoLasciare)}, poi {Crediti(p.AumentoLasciare)} in più ogni volta). A tregua e scambio aggiungi 0, 50, 100 o 200 crediti, dati o chiesti.");
             righe.Add("Prima di proporre vedi se accetterà, se è incerto (con la probabilità) o se rifiuterà, con le due ragioni che pesano di più: chi è avanti, la sua voce, i crediti, le promesse rotte, il temperamento.");
             righe.Add($"Anche lui propone una tregua, al massimo ogni {Settimane(p.SettimaneTraProposteRivale)}. Tutti e due possono romperla: chi la rompe perde {Numero(p.CaloSostegnoTradimento)} di sostegno da chi lo segue. "
-                      + $"Niente tregue né scambi con almeno {p.IsolatiMassimiTrattare} isolati o nelle ultime {Settimane(p.SettimaneFinaliSenzaTrattative)}; la tregua finisce a {p.IsolatiFineTregua}.");
+                      + (senzaScadenza
+                          ? $"Niente tregue né scambi con almeno {p.IsolatiMassimiTrattareSenzaScadenza} isolati; la tregua finisce a {p.IsolatiFineTreguaSenzaScadenza}."
+                          : $"Niente tregue né scambi con almeno {p.IsolatiMassimiTrattare} isolati o nelle ultime {Settimane(p.SettimaneFinaliSenzaTrattative)}; la tregua finisce a {p.IsolatiFineTregua}."));
             return righe;
         }
     }

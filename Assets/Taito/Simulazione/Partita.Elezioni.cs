@@ -41,20 +41,29 @@ namespace Taito.Simulazione
         /// <summary>Il risultato del voto (null prima, o senza elezioni).</summary>
         public RisultatoElezioni Elezioni => _elezioni;
 
-        /// <summary>La settimana del voto: a meta' partita.</summary>
-        public int SettimanaDelVoto => Impostazioni.Durata / 2;
+        /// <summary>
+        /// La settimana del voto: a meta' partita. Senza scadenza (T71) la prima, poi una ogni
+        /// <see cref="ParametriSimulazione.SettimaneTraElezioni"/>: e' sempre quella del prossimo voto (o l'unica, con la regola spenta).
+        /// </summary>
+        public int SettimanaDelVoto => SiRivota && _elezioni != null ? _elezioni.Settimana + Parametri.SettimaneTraElezioni : SettimanaDiMeta;
+
+        /// <summary>T71: senza scadenza si vota di nuovo.</summary>
+        private bool SiRivota => Impostazioni.SenzaScadenza && Parametri.ElezioniRicorrenti;
 
         /// <summary>Le elezioni sono annunciate (le 4 settimane prima del voto): campagna, conto sulla mappa.</summary>
         public bool CampagnaElettorale =>
-            Parametri.ElezioniPossibili && _elezioni == null
+            Parametri.ElezioniPossibili && (_elezioni == null || SiRivota)
             && SettimanaInCorso >= SettimanaDelVoto - Parametri.SettimaneCampagna && SettimanaInCorso < SettimanaDelVoto;
 
         /// <summary>In campagna feste, assemblee e volantini valgono meta' in piu', per tutte e due le parti.</summary>
         internal double QuotaCampagna => CampagnaElettorale ? Parametri.QuotaCampagna : 1;
 
+        /// <summary>La prima settimana senza il premio: 8 dopo il voto; senza scadenza (T71) quella del voto dopo.</summary>
+        public int FineDelPremio => _elezioni == null ? 0 : SiRivota ? SettimanaDelVoto : _elezioni.Settimana + Parametri.SettimaneEdificiAMeta;
+
         /// <summary>Chi ha vinto le elezioni paga la meta' i suoi edifici, per 8 settimane dal voto.</summary>
         public bool EdificiAMeta(IdFazione chi) =>
-            _elezioni != null && _elezioni.Vincitore == chi && SettimanaInCorso < _elezioni.Settimana + Parametri.SettimaneEdificiAMeta;
+            _elezioni != null && _elezioni.Vincitore == chi && SettimanaInCorso < FineDelPremio;
 
         /// <summary>
         /// Per chi voterebbe adesso: chi segue, lavora o si piega vota per quella parte (chi si piega dove c'e' un posto di
@@ -106,7 +115,7 @@ namespace Taito.Simulazione
         /// <summary>All'inizio della settimana del voto: si vota, e chi vince prende il premio.</summary>
         private void Vota()
         {
-            if (!Parametri.ElezioniPossibili || _elezioni != null || SettimanaInCorso != SettimanaDelVoto) return;
+            if (!Parametri.ElezioniPossibili || (_elezioni != null && !SiRivota) || SettimanaInCorso != SettimanaDelVoto) return;
             int n = Quartiere.Isolati.Count;
             int[] tu = new int[n], rivale = new int[n], astenuti = new int[n];
             foreach (Abitante a in Quartiere.Abitanti)

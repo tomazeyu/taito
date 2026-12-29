@@ -229,7 +229,7 @@ namespace Taito.Gioco
             if (motivo == MotivoRifiuto.DenaroInsufficiente) return CreditiMancanti(partita, partita.CostoDi(tipo).Denaro);
             string perche = tipo == TipoAzione.Presidiare && motivo == MotivoRifiuto.UominiInsufficienti
                 ? "Nessun uomo libero."
-                : RifiutoMosseNuove(tipo, motivo, partita) ?? Rifiuto(motivo, partita, tipo); // rivale vivo 2
+                : RifiutoSenzaScadenza(motivo, partita) ?? RifiutoMosseNuove(tipo, motivo, partita) ?? Rifiuto(motivo, partita, tipo); // rivale vivo 2
             string passo = ComeSbloccare(tipo, motivo, partita);
             return passo.Length > 0 ? $"{perche} {passo}" : perche;
         }
@@ -356,6 +356,7 @@ namespace Taito.Gioco
         public static string Rifiuto(MotivoRifiuto motivo, Partita partita, TipoAzione? tipo = null)
         {
             ParametriSimulazione p = partita.Parametri;
+            if (RifiutoSenzaScadenza(motivo, partita) is string senza) return senza; // T71
             switch (motivo)
             {
                 case MotivoRifiuto.Nessuno: return "";
@@ -463,13 +464,13 @@ namespace Taito.Gioco
                     : $"L'attivista rivale sta preparando un'assemblea nell'isolato {dove[0]}.") + sicura;
         }
 
-        public static string MotivoPausa(MotivoPausa motivo)
+        public static string MotivoPausa(MotivoPausa motivo, int isolati = 5)
         {
             switch (motivo)
             {
                 case Gioco.MotivoPausa.Giocatore: return "In pausa";
                 case Gioco.MotivoPausa.Evento: return "In pausa: c'è da scegliere";
-                case Gioco.MotivoPausa.CinqueIsolati: return "In pausa: 5 isolati";
+                case Gioco.MotivoPausa.CinqueIsolati: return $"In pausa: {isolati} isolati";
                 case Gioco.MotivoPausa.FinePartita: return "Partita finita";
                 case Gioco.MotivoPausa.FineSettimana: return "In pausa: fine settimana";
                 case Gioco.MotivoPausa.Guida: return "In pausa: guida aperta";
@@ -576,21 +577,22 @@ namespace Taito.Gioco
         /// <summary>Una voce della guida per azione: una riga per "Fa", "Conviene", "Non fa".</summary>
         public sealed record VoceGuida(string Fa, string Conviene, string NonFa);
 
-        public static List<string> GuidaBasi(ParametriSimulazione p)
+        public static List<string> GuidaBasi(ParametriSimulazione p, bool senzaScadenza = false)
         {
-            List<string> basi = GuidaBasiDiPrima(p);
+            List<string> basi = GuidaBasiDiPrima(p, senzaScadenza);
+            if (senzaScadenza) basi.AddRange(GuidaSenzaScadenza(p)); // T71
             basi.AddRange(GuidaQuartieri(p)); // T62
             basi.AddRange(GuidaPartenze(p)); // T63
             basi.AddRange(GuidaQualita(p));
-            basi.AddRange(GuidaCostruireBasi(p));
+            basi.AddRange(GuidaCostruireBasi(p, senzaScadenza));
             basi.AddRange(GuidaSeguire); // fermento 6
-            basi.AddRange(GuidaRivaleVivo(p)); // rivale vivo
+            basi.AddRange(GuidaRivaleVivo(p, senzaScadenza)); // rivale vivo
             basi.AddRange(GuidaMosseNuove(p)); // rivale vivo 2
             basi.AddRange(GuidaAscoltare(p)); // rivale vivo 3
-            basi.AddRange(GuidaTratta(p)); // rivale vivo 4
+            basi.AddRange(GuidaTratta(p, senzaScadenza)); // rivale vivo 4
             basi.AddRange(GuidaImprenditore(p)); // rivale vivo 5
-            basi.AddRange(GuidaOpera(p)); // rivale vivo 6
-            basi.AddRange(GuidaAffidare(p)); // T61
+            basi.AddRange(GuidaOpera(p, senzaScadenza)); // rivale vivo 6
+            basi.AddRange(GuidaAffidare(p, senzaScadenza)); // T61
             return basi;
         }
 
@@ -600,19 +602,19 @@ namespace Taito.Gioco
                 ? $"Contro l'attivista rivale o l'imprenditore, chi ha sostegno almeno {Numero(p.SogliaSegue)} verso tutti e due segue chi ha almeno {Numero(p.DistanzaPerSeguire)} punti in più; sotto i {Numero(p.DistanzaPerSeguire)} resta diviso. Chi segue una parte e teme l'altra resta diviso."
                 : "Chi segue una parte e teme l'altra, o le segue tutte e due, resta diviso.";
 
-        private static List<string> GuidaBasiDiPrima(ParametriSimulazione p) => new List<string>
+        private static List<string> GuidaBasiDiPrima(ParametriSimulazione p, bool senzaScadenza) => new List<string>
         {
             "Ogni persona ha sostegno, paura e rancore verso di te e verso il rivale, da 0 a 100.",
             $"Ti segue con sostegno almeno {Numero(p.SogliaSegue)}. Si piega a te con paura almeno {Numero(p.SogliaSiPiega)}, se non ti segue.",
             "Divisa: sta con te e col rivale insieme, e non conta per nessuno.",
             ConChiConvinceDiPiu(p),
             $"Un isolato lo prendi a fine settimana quando almeno il {Numero(p.PercentualeConquista)}% sta con te; lo perdi sotto il {Numero(p.PercentualePerdita)}%.",
-            $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
+            $"Il sostegno si allarga da solo: chi ha almeno {p.ConoscentiPerContagio} conoscenti che ti seguono ne guadagna ogni settimana (fino a {Numero(senzaScadenza ? p.ContagioMassimoSenzaScadenza : p.ContagioMassimo)}); chi non ne ha nessuno ne perde {Numero(p.CaloSostegno)}.",
             ComeCalaLaPaura(p),
             $"Rivolta: in un isolato tenuto più con la paura che col sostegno, quando più del {Numero(p.PercentualeRivolta)}% ha rancore sopra la propria prudenza. L'isolato si perde, gli uomini se ne vanno e per {p.DurataRivolta} settimane non lo riprendi. Se è il tuo isolato di partenza, hai perso.",
             $"Crediti a fine settimana: lavoro +{p.CreditiLavoro}, pizzo +{p.CreditiPizzo} per ogni persona che si piega a te dove l'hai chiesto, contributi +{p.CreditiContributo} per ogni isolato tuo dove chi ti segue è più di chi si piega a te; poi gli stipendi, {p.StipendioUomo} a uomo. Se non bastano un uomo se ne va: puoi congedarne uno libero prima, con «Congeda» accanto agli uomini.",
-            $"Vinci con {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila, oppure alla fine con almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.",
-            $"Perdi se il sospetto arriva a {Numero(p.SospettoArresto)}, se c'è una rivolta nel tuo isolato di partenza, se nessuno sta con te per {p.SettimanePerAbbandono} settimane (dalla settimana {p.PrimaSettimanaAbbandono}) o se il rivale tiene {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane."
+            senzaScadenza ? GuidaComeSiVince(p) : $"Vinci con {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila, oppure alla fine con almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.",
+            senzaScadenza ? GuidaComeSiPerde(p) : $"Perdi se il sospetto arriva a {Numero(p.SospettoArresto)}, se c'è una rivolta nel tuo isolato di partenza, se nessuno sta con te per {p.SettimanePerAbbandono} settimane (dalla settimana {p.PrimaSettimanaAbbandono}) o se il rivale tiene {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane."
         };
 
         public static VoceGuida Guida(TipoAzione tipo, ParametriSimulazione p)
@@ -973,7 +975,7 @@ namespace Taito.Gioco
         }
 
         public static bool Vinta(EsitoPartita esito) =>
-            esito == EsitoPartita.VittoriaPerControllo || esito == EsitoPartita.VittoriaAllaFine;
+            esito == EsitoPartita.VittoriaPerControllo || esito == EsitoPartita.VittoriaAllaFine || esito == EsitoPartita.QuartiereConquistato;
 
         /// <summary>Quota di chi sta con te che serve per dire "portavoce" (ti segue) o "padrone" (si piega): 2/3 (T17).</summary>
         public const double QuotaStile = 2.0 / 3.0;
@@ -1010,11 +1012,13 @@ namespace Taito.Gioco
             {
                 case EsitoPartita.VittoriaPerControllo:
                 case EsitoPartita.VittoriaAllaFine:
+                case EsitoPartita.QuartiereConquistato: // T71
                 {
                     (int seguaci, int piegati) = ConTe(partita);
                     // Fermento 1c: se vinci soprattutto con chi lavora per te, il finale lo racconta.
                     int lavorano = LavoranoPerTe(partita);
                     if (lavorano > 0 && lavorano >= seguaci && lavorano >= piegati) return FinaleChiLavora;
+                    if (partita.QuartiereConquistato) return EsitoConquista(StileDi(seguaci, piegati));
                     switch (StileDi(seguaci, piegati))
                     {
                         case Stile.Portavoce: return "L'assemblea del quartiere ti ha scelto come portavoce. Nessuno ha dovuto minacciare nessuno.";
@@ -1044,7 +1048,9 @@ namespace Taito.Gioco
             switch (partita.Esito)
             {
                 case EsitoPartita.VittoriaPerControllo: return $"Hai tenuto {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila.";
+                case EsitoPartita.QuartiereConquistato: return $"Hai tenuto tutti e {partita.IsolatiDaTenere} gli isolati per {p.SettimanePerVittoria} settimane di fila.";
                 case EsitoPartita.VittoriaAllaFine: return $"Il tempo è finito: hai almeno {p.IsolatiMinimiAllaFine} isolati e più del rivale.";
+                case EsitoPartita.BattutoDalRivale when partita.Impostazioni.SenzaScadenza: return ComeHaVintoIlRivale(partita);
                 case EsitoPartita.BattutoDalRivale: return $"Il rivale ha tenuto {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane di fila.";
                 case EsitoPartita.Arrestato: return $"Il sospetto è arrivato a {Numero(p.SospettoArresto)}.";
                 case EsitoPartita.RovesciatoDaUnaRivolta: return "Una rivolta nel tuo isolato di partenza.";

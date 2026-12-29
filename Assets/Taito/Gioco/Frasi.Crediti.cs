@@ -208,6 +208,7 @@ namespace Taito.Gioco
         public static string MotivoBreve(TipoAzione tipo, MotivoRifiuto motivo, Partita partita)
         {
             ParametriSimulazione p = partita.Parametri;
+            if (motivo == MotivoRifiuto.OperaTroppoPresto && partita.Impostazioni.SenzaScadenza) return $"dalla settimana {partita.SettimanaDellOpera}"; // T71
             switch (motivo)
             {
                 case MotivoRifiuto.Nessuno: return "";

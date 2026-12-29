@@ -161,9 +161,10 @@ namespace Taito.Simulazione
         public MotivoRifiuto LimitiDellAccordo()
         {
             ParametriSimulazione p = Parametri;
-            if (IsolatiTenuti(IdFazione.Giocatore) >= p.IsolatiMassimiTrattare || IsolatiTenuti(IdFazione.Rivale) >= p.IsolatiMassimiTrattare)
+            int massimi = IsolatiMassimiPerTrattare;
+            if (IsolatiTenuti(IdFazione.Giocatore) >= massimi || IsolatiTenuti(IdFazione.Rivale) >= massimi)
                 return MotivoRifiuto.TroppiIsolatiPerTrattare;
-            return SettimanaInCorso > Impostazioni.Durata - p.SettimaneFinaliSenzaTrattative ? MotivoRifiuto.FinePartitaVicina : MotivoRifiuto.Nessuno;
+            return RestanoAlmeno(p.SettimaneFinaliSenzaTrattative, SettimanaInCorso) ? MotivoRifiuto.Nessuno : MotivoRifiuto.FinePartitaVicina;
         }
 
         // ------------------------------------------------------------------ le azioni
@@ -547,8 +548,8 @@ namespace Taito.Simulazione
         {
             if (!InTregua) return;
             int settimana = SettimanaInCorso;
-            bool cinque = IsolatiTenuti(IdFazione.Giocatore) >= Parametri.IsolatiFineTregua
-                          || IsolatiTenuti(IdFazione.Rivale) >= Parametri.IsolatiFineTregua;
+            bool cinque = IsolatiTenuti(IdFazione.Giocatore) >= IsolatiCheChiudonoLaTregua
+                          || IsolatiTenuti(IdFazione.Rivale) >= IsolatiCheChiudonoLaTregua;
             if (!cinque && settimana < _treguaFinoA) return;
             FineDellaTregua();
             _fattiSituazioni.Add(new FattoSituazione(settimana, TipoFattoSituazione.TreguaFinita, IdFazione.Giocatore, Quanti: cinque ? 1 : 0));

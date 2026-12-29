@@ -88,7 +88,7 @@ namespace Taito.Gioco
             }
         }
 
-        private static string CausaOpera(Causa causa) => causa == Simulazione.Causa.Opera ? "l'opera del quartiere" : CausaIncarichi(causa); // T61
+        private static string CausaOpera(Causa causa) => causa == Simulazione.Causa.Opera ? "l'opera del quartiere" : CausaIncarichi(causa) ?? CausaSenzaScadenza(causa); // T61, T71
 
         private static VoceGuida GuidaOpera(TipoAzione tipo, ParametriSimulazione p) =>
             new VoceGuida(EffettoOpera(tipo, p), "Quando hai crediti da parte e tre isolati: dove ti serve tenere l'isolato e quelli accanto.",
@@ -108,11 +108,11 @@ namespace Taito.Gioco
         }
 
         /// <summary>6: nella guida, con l'interruttore acceso.</summary>
-        public static List<string> GuidaOpera(ParametriSimulazione p)
+        public static List<string> GuidaOpera(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (!p.OperaDelQuartiere) return righe;
-            righe.Add($"Dalla metà della partita, con almeno {p.IsolatiPerOpera} isolati, puoi fare l'opera del quartiere (una sola): piazza, poliambulatorio o mercato coperto. "
+            righe.Add($"Dalla {(senzaScadenza ? $"settimana {p.MetaSenzaScadenza}" : "metà della partita")}, con almeno {p.IsolatiPerOpera} isolati, puoi fare l'opera del quartiere (una sola): piazza, poliambulatorio o mercato coperto. "
                       + $"{Crediti(p.CostoOpera)}, {Settimane(p.SettimaneOpera)}, {Crediti(p.MantenimentoOpera)} a settimana, due caselle; alza ambiente, salute o ricchezza di {Numero(p.EffettoOpera)} lì e accanto. "
                       + "L'attivista rivale e l'imprenditore la fanno anche loro.");
             return righe;

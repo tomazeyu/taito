@@ -60,7 +60,17 @@ namespace Taito.Simulazione
         /// <summary>Il vecchio amico mandato via ha parlato (sospetto).</summary>
         AmicoHaParlato,
         /// <summary>Il fornitore nuovo (Quanti 1: buono, 0: cattivo).</summary>
-        FornitoreNuovo
+        FornitoreNuovo,
+
+        // T71, solo senza scadenza
+        /// <summary>Un traguardo raggiunto (Quanti: 3, 5 o 7 isolati).</summary>
+        Traguardo,
+        /// <summary>Il rivale alle strette lascia il quartiere (Quanti: gli isolati che teneva).</summary>
+        RivaleLasciaIlQuartiere,
+        /// <summary>Un isolato si unisce da solo (Isolato; Quanti: le persone che hanno cambiato idea).</summary>
+        IsolatoSiUnisce,
+        /// <summary>Il rivale si riorganizza (Quanti: i crediti).</summary>
+        RivaleSiRiorganizza
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,

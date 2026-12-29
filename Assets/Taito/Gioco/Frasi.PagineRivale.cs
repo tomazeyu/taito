@@ -33,7 +33,7 @@ namespace Taito.Gioco
                         pagine.Add(("Il suo temperamento", new[]
                         {
                             "Prudente: difende, cambia piano tardi, mantiene la parola. Impulsivo: attacca presto, cambia spesso, tradisce volentieri. Calcolatore: aspetta, colpisce dove sei debole, tradisce solo se ci guadagna.",
-                            "All'inizio non lo conosci: lo scopri con un informatore, oppure dopo metà partita."
+                            "All'inizio non lo conosci: lo scopri con un informatore, oppure dopo " + (partita.Impostazioni.SenzaScadenza ? $"la settimana {partita.SettimanaDiMeta}." : "metà partita.")
                         }));
                     pagine.Add(("Che cosa sa di te", new[]
                     {
@@ -61,7 +61,7 @@ namespace Taito.Gioco
                         }));
                         pagine.Add(("Limiti e tradimenti", new[]
                         {
-                            $"Niente tregue né scambi se uno dei due tiene almeno {p.IsolatiMassimiTrattare} isolati, né nelle ultime {p.SettimaneFinaliSenzaTrattative} settimane. Una tregua finisce da sola se uno arriva a {p.IsolatiFineTregua}.",
+                            $"Niente tregue né scambi se uno dei due tiene almeno {partita.IsolatiMassimiPerTrattare} isolati{(partita.Impostazioni.SenzaScadenza ? "" : $", né nelle ultime {p.SettimaneFinaliSenzaTrattative} settimane")}. Una tregua finisce da sola se uno arriva a {partita.IsolatiCheChiudonoLaTregua}.",
                             $"Se rompi tu la tregua: sostegno −{p.CaloSostegnoTradimento:0} da chi ti segue e per {p.SettimaneSenzaTregue} settimane il rivale non accetta tregue.",
                             $"Se la rompe lui: sostegno −{p.CaloSostegnoTradimento:0} da chi lo segue, +{p.SostegnoTradimentoRivale:0} verso di te accanto ai suoi isolati. Un informatore ti avverte una settimana prima.",
                             $"Anche lui propone, al massimo una volta ogni {p.SettimaneTraProposteRivale} settimane."

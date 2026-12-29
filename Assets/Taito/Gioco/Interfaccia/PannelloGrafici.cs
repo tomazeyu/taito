@@ -86,7 +86,7 @@ namespace Taito.Gioco
 
             var isolati = storia.Settimane;
             Aggiungi(griglia, Frasi.GraficoIsolati, settimane, isolati.Select(s => (double)s.Tuoi).ToArray(),
-                isolati.Select(s => (double)s.DelRivale).ToArray(), segni, nomi, null, p.Parametri.IsolatiPerVittoria, true);
+                isolati.Select(s => (double)s.DelRivale).ToArray(), segni, nomi, null, p.IsolatiDaTenere, true);
             Aggiungi(griglia, Frasi.GraficoCrediti, settimane, misure.Select(m => (double)m.Crediti[0]).ToArray(),
                 misure.Select(m => (double)m.Crediti[1]).ToArray(), segni, nomi, null, null, false);
             Aggiungi(griglia, Frasi.GraficoSostegno, settimane, misure.Select(m => m.Sostegno[0]).ToArray(),

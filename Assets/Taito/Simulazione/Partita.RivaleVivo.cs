@@ -80,7 +80,7 @@ namespace Taito.Simulazione
 
         /// <summary>1b: il temperamento si sa dopo la meta' della partita (prima, solo spiando: parte 3).</summary>
         public bool TemperamentoNoto =>
-            TemperamentoRivale != Temperamento.Nessuno && SettimanaInCorso > Impostazioni.Durata / 2;
+            TemperamentoRivale != Temperamento.Nessuno && SettimanaInCorso > SettimanaDiMeta;
 
         internal void CambiaPiano(PianoRivale piano)
         {

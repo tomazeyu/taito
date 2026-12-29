@@ -157,7 +157,7 @@ namespace Taito.Gioco
                 .Campo("motivo", esito.Motivo.ToString())
                 .Campo("prima", DelleRisorse(prima))
                 .Campo("dopo", DelleRisorse(new Risorse(p)))
-                .Campo("effetto", Frasi.Effetto(azione.Tipo, p.Parametri))
+                .Campo("effetto", Frasi.Effetto(azione.Tipo, p))
                 .Campo("rischio", Frasi.Rischio(azione.Tipo, p.Parametri, p.Rivale));
             Scrivi(DellEsito(riga, esito));
             Novita(p, t, vel);

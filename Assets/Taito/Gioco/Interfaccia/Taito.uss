@@ -552,3 +552,12 @@
 .unity-button.velocita.pulsante-indietro { align-self: flex-start; margin: 0 0 6px 0; padding: 0 10px; }
 .unity-button.azione-riga.da-guardare { height: auto; min-height: 36px; flex-wrap: wrap; padding: 3px 10px; }
 .da-guardare > .piccolo { white-space: normal; flex-shrink: 1; margin-left: 8px; -unity-text-align: middle-right; }
+
+/* T71: quartiere senza scadenza */
+.nove-caselle { align-items: flex-start; margin-top: 2px; }
+.posto-casella { align-items: center; margin-right: 4px; }
+.posto-casella .casella { margin-right: 0; }
+.tassello-traguardo { width: 10px; height: 6px; margin-top: 3px; border-width: 1px; border-radius: 2px; border-color: rgb(250, 204, 21); }
+.tassello-traguardo.raggiunto { background-color: rgb(250, 204, 21); }
+.riga-traguardo { margin-bottom: 6px; }
+.citta-ti-aspetta { color: rgb(250, 204, 21); -unity-font-style: bold; }

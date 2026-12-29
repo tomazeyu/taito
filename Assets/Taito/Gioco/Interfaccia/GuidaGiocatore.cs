@@ -101,7 +101,7 @@ namespace Taito.Gioco
             switch (scheda)
             {
                 case 0:
-                    foreach (string riga in Frasi.GuidaBasi(par)) _corpo.Add(Testo("· " + riga, "guida-riga"));
+                    foreach (string riga in Frasi.GuidaBasi(par, p.Impostazioni.SenzaScadenza)) _corpo.Add(Testo("· " + riga, "guida-riga"));
                     break;
                 case 1:
                     List<TipoAzione> tipi = ElencoAzioni.DellaBarra(par);
@@ -215,7 +215,7 @@ namespace Taito.Gioco
             testa.Add(CostoBreve(tempo, denaro, tipo == TipoAzione.Presidiare ? 1 : 0));
             blocco.Add(testa);
 
-            Frasi.VoceGuida voce = Frasi.Guida(tipo, p.Parametri);
+            Frasi.VoceGuida voce = Frasi.Guida(tipo, p);
             blocco.Add(Riga("Fa", voce.Fa));
             blocco.Add(Riga("Conviene", voce.Conviene));
             blocco.Add(Riga("Non fa", voce.NonFa));

@@ -41,6 +41,7 @@ namespace Taito.Simulazione
             bool arrestato = Fazione(IdFazione.Giocatore).Sospetto >= Parametri.SospettoArresto;
 
             bool rovesciato = Rivolte(Posizioni());
+            SiUnisceUnIsolato(); // T71, solo senza scadenza: prima di guardare chi tiene che cosa
             AggiornaIsolati(Posizioni());
             RinforziCheSeNeVanno(); // rivale vivo 2.2: prima degli stipendi, non pagano la settimana dopo
             GliInformatori(); // rivale vivo 3: il tiro della settimana, con un generatore suo
@@ -49,6 +50,7 @@ namespace Taito.Simulazione
             UominiOltreIlLimite(); // fermento 5a
             Ricarica();
             AssestaLaQualita(pizzoPagato);
+            LaGenteSiAbitua(); // T71, solo senza scadenza
             if (Parametri.Attivita) AttivitaNelloScatto();
             if (Parametri.Lavori) LavoriNelloScatto(tenuti); // fermento 2
             ContaLeSettimaneAperte();
@@ -77,6 +79,8 @@ namespace Taito.Simulazione
             Vota(); // fermento 4: le elezioni a meta' partita
             Esito = ControllaFine(arrestato, rovesciato, Posizioni());
             if (Esito != EsitoPartita.InCorso) return;
+            ITraguardi(); // T71, solo senza scadenza
+            IlRivaleSiRiorganizza(); // T71, solo senza scadenza
 
             ApriEventi();
             _turnoDelRivale = true;
@@ -128,7 +132,7 @@ namespace Taito.Simulazione
                         double coesione = Quartiere.Isolati[abitante.Isolato].Coesione;
                         spinta *= FattoreTestardaggine(abitante) * (0.5 + coesione / 100.0);
                         variazione = Varia(abitante, fazione.Id, Grandezza.Sostegno,
-                            Math.Min(spinta, Parametri.ContagioMassimo), Causa.Contagio, piuAscoltato.Id);
+                            Math.Min(spinta, ContagioMassimo), Causa.Contagio, piuAscoltato.Id);
                     }
                     else if (seguaci == 0)
                     {
@@ -382,16 +386,20 @@ namespace Taito.Simulazione
                 }
 
                 fazione.SettimaneInVantaggio =
-                    IsolatiTenuti(fazione.Id) >= Parametri.IsolatiPerVittoria ? fazione.SettimaneInVantaggio + 1 : 0;
+                    IsolatiTenuti(fazione.Id) >= IsolatiDaTenere ? fazione.SettimaneInVantaggio + 1 : 0;
             }
+
+            ContaIlRivale(); // T71, solo senza scadenza: se lascia il quartiere, se domina
 
             Fazione giocatore = Fazione(IdFazione.Giocatore);
             if (arrestato) return EsitoPartita.Arrestato;
             if (rovesciato) return EsitoPartita.RovesciatoDaUnaRivolta;
             if (giocatore.SettimaneSenzaNessuno >= Parametri.SettimanePerAbbandono) return EsitoPartita.Abbandonato;
             if (Parametri.Bancarotta && giocatore.SettimaneSenzaPagare >= Parametri.SettimaneBancarotta) return EsitoPartita.Bancarotta;
-            if (Fazione(IdFazione.Rivale).SettimaneInVantaggio >= Parametri.SettimanePerVittoria) return EsitoPartita.BattutoDalRivale;
-            if (giocatore.SettimaneInVantaggio >= Parametri.SettimanePerVittoria) return EsitoPartita.VittoriaPerControllo;
+            if (Fazione(IdFazione.Rivale).SettimaneInVantaggio >= Parametri.SettimanePerVittoria || IlRivaleDomina) return EsitoPartita.BattutoDalRivale;
+            if (giocatore.SettimaneInVantaggio >= Parametri.SettimanePerVittoria)
+                return Impostazioni.SenzaScadenza ? EsitoPartita.QuartiereConquistato : EsitoPartita.VittoriaPerControllo;
+            if (Impostazioni.SenzaScadenza) return EsitoPartita.InCorso; // T71
             if (Settimana < Impostazioni.Durata) return EsitoPartita.InCorso;
 
             int miei = IsolatiTenuti(IdFazione.Giocatore);

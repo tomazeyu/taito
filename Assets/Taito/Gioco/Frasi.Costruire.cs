@@ -460,7 +460,7 @@ namespace Taito.Gioco
         public const string LegendaEdifici = "edificio in fondo all'isolato (clic: il menu del lotto); grigio con le assi: chiuso";
         public const string LegendaCaselle = "edificio o attività in fondo all'isolato (clic: il menu della casella); grigio con le assi: chiuso";
 
-        public static List<string> GuidaCostruireBasi(ParametriSimulazione p)
+        public static List<string> GuidaCostruireBasi(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (MenuDelLotto.ConLotti(p))
@@ -479,7 +479,7 @@ namespace Taito.Gioco
                 righe.Add("Bilancio (F9, o clic su Denaro o sulla barretta del saldo): entrate e uscite della settimana isolato per isolato, che cosa chiuderà, i crediti tra 4 settimane. Vista Soldi (F8): quali isolati rendono e quali costano.");
             righe.AddRange(GuidaFermentoBasi(p));
             righe.AddRange(GuidaLavoriBasi(p));
-            righe.AddRange(GuidaSituazioniBasi(p));
+            righe.AddRange(GuidaSituazioniBasi(p, senzaScadenza));
             righe.AddRange(GuidaSituazioniNuove(p)); // T64
             righe.AddRange(GuidaRivaliBasi(p));
             return righe;

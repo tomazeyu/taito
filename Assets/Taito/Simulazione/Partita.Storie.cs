@@ -83,7 +83,7 @@ namespace Taito.Simulazione
         private IEnumerable<TipoEvento> StorieDaIniziare()
         {
             if (!Parametri.StoriePossibili || _storia != null) yield break;
-            if (Settimana + Parametri.SettimanePerUnaStoria > Impostazioni.Durata - Parametri.SettimaneFinaliSenzaEventi) yield break;
+            if (!RestanoAlmeno(Parametri.SettimaneFinaliSenzaEventi, Settimana + Parametri.SettimanePerUnaStoria)) yield break;
             foreach (TipoEvento tipo in Storie)
                 if (!_storieRaccontate.Contains(tipo) && Protagonisti(tipo).Count > 0) yield return tipo;
         }

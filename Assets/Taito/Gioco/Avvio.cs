@@ -20,7 +20,7 @@ namespace Taito.Gioco
     [RequireComponent(typeof(Mappa))]
     public sealed class Avvio : MonoBehaviour
     {
-        public static readonly int[] Durate = { 26, 39, 52, 78 };
+        public static readonly int[] Durate = { 26, 39, 52, 78, ImpostazioniPartita.SenzaFine }; // T71: 0, senza scadenza
 
         /// <summary>Difficolta': mezze giornate del rivale a settimana (Facile, Normale, Difficile).</summary>
         public static readonly int[] TempiDelRivale = { 8, 10, 12 };

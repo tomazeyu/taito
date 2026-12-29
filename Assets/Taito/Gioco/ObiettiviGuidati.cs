@@ -24,7 +24,11 @@ namespace Taito.Gioco
 
         // T63: il primo obiettivo di chi non parte da attivista (in testa all'ordine).
         BilancioBancarella,
-        PresidioPartenza
+        PresidioPartenza,
+
+        // T71: solo senza scadenza, dopo tutti gli altri.
+        SetteIsolati,
+        TuttoIlQuartiere
     }
 
     /// <summary>Un obiettivo: che cosa fare, perche' serve, dove cliccare, e il pulsante da indicare nella barra.</summary>
@@ -103,6 +107,8 @@ namespace Taito.Gioco
                 case IdObiettivo.Tregua: return p.Parametri.Trattare;
                 case IdObiettivo.BilancioBancarella: return p.TipoDiPartenza == TipoPartenza.Negoziante; // T63
                 case IdObiettivo.PresidioPartenza: return p.TipoDiPartenza == TipoPartenza.DallaStrada;
+                case IdObiettivo.SetteIsolati:
+                case IdObiettivo.TuttoIlQuartiere: return p.Impostazioni.SenzaScadenza; // T71
                 default: return true;
             }
         }
@@ -130,6 +136,8 @@ namespace Taito.Gioco
                     return p.Azioni.Any(a => a.Azione.Chi == Tu && a.Azione.Tipo == TipoAzione.Trattare && a.Azione.Proposta == TipoProposta.Tregua
                                              && a.Motivo == MotivoRifiuto.Nessuno);
                 case IdObiettivo.TreIsolati: return p.IsolatiTenuti(Tu) >= 3;
+                case IdObiettivo.SetteIsolati: return p.IsolatiTenuti(Tu) >= p.Parametri.IsolatiPerUnione; // T71
+                case IdObiettivo.TuttoIlQuartiere: return p.IsolatiTenuti(Tu) >= p.IsolatiDaTenere;
                 case IdObiettivo.BilancioBancarella: return c.BilancioAperto;
                 case IdObiettivo.PresidioPartenza: return p.Quartiere.Isolati[p.Fazione(Tu).IsolatoDiPartenza].Uomini(Tu) > 0;
                 default: return false;

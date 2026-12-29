@@ -277,10 +277,19 @@ namespace Taito.Gioco
             if (influenza) return PezziIntagliati.Cartello.Influenza;
             foreach (Attivita a in isolato.Attivita)
                 if (a.InSciopero) return PezziIntagliati.Cartello.Sciopero;
+            // T71: un isolato che si e' unito a te, e il traguardo nel tuo isolato di partenza, per qualche settimana.
+            for (int i = _partita.FattiSituazioni.Count - 1; i >= 0; i--)
+            {
+                FattoSituazione f = _partita.FattiSituazioni[i];
+                if (f.Settimana < _partita.SettimanaInCorso - SettimaneCartelloTraguardo) break;
+                if (f.Tipo == TipoFattoSituazione.IsolatoSiUnisce && f.Isolato == isolato.Id) return PezziIntagliati.Cartello.SiUnisce;
+                if (f.Tipo == TipoFattoSituazione.Traguardo && isolato.Id == _partita.Fazione(IdFazione.Giocatore).IsolatoDiPartenza) return PezziIntagliati.Cartello.Traguardo;
+            }
+
             return _partita.CampagnaElettorale ? PezziIntagliati.Cartello.Elezioni : PezziIntagliati.Cartello.Nessuno;
         }
 
-        private const int SettimaneCartelloInfluenza = 4;
+        private const int SettimaneCartelloInfluenza = 4, SettimaneCartelloTraguardo = 3;
 
         private static bool Contiene(IReadOnlyList<int> lista, int id)
         {

@@ -19,7 +19,8 @@ namespace Taito.Gioco
             bool vinta = Frasi.Vinta(p.Esito);
             finestra.EnableInClassList("fine-vinta", vinta);
             finestra.EnableInClassList("fine-con-storia", avvio.Storia != null);
-            finestra.Add(Testo(vinta ? "Hai vinto" : "Hai perso", "titolo-grande"));
+            finestra.Add(Testo(p.QuartiereConquistato ? Frasi.TitoloConquista : vinta ? "Hai vinto" : "Hai perso", "titolo-grande"));
+            if (p.QuartiereConquistato) finestra.Add(Testo(Frasi.LaCittaTiAspetta, "testo-evento", "citta-ti-aspetta")); // T71
             finestra.Add(Testo(Frasi.Esito(p), "testo-evento"));
             finestra.Add(Testo(Frasi.ChiEri(p), "piccolo")); // T63
             finestra.Add(Testo(Frasi.ComeEFinita(p), "piccolo"));
@@ -27,7 +28,7 @@ namespace Taito.Gioco
             // Rivale vivo 6: dove sono andati i crediti, tuoi e suoi.
             finestra.Add(Testo(Frasi.RigaDelleSpese(p, IdFazione.Giocatore) + " " + Frasi.RigaDelleSpese(p, IdFazione.Rivale), "piccolo"));
             Storia(finestra, p, avvio.Storia);
-            finestra.Add(Testo($"Settimana {System.Math.Min(p.SettimanaInCorso, p.Impostazioni.Durata)} di {p.Impostazioni.Durata} · "
+            finestra.Add(Testo($"{Frasi.SettimanaFinale(p)} · "
                                + $"{Frasi.NomeRivale(p.Rivale)} · seme {p.Impostazioni.Seme}", "piccolo", "attenuato"));
             VisualElement piede = Blocco("riga", "riga-centrata", "piede-fine"); // T59: stessa altezza e linea, 8 pixel tra i due
             if (apriGrafici != null && avvio.Storia != null) piede.Add(Pulsante(Frasi.PulsanteGrafici, apriGrafici, "scelta-menu")); // fermento 6c
@@ -46,7 +47,7 @@ namespace Taito.Gioco
             var riga = new VisualElement();
             riga.AddToClassList("fine-storia");
             var grafico = new GraficoIsolati();
-            grafico.Mostra(storia.Settimane, p.Parametri.IsolatiPerVittoria, "tu", Frasi.NomeBreveRivale(p.Rivale),
+            grafico.Mostra(storia.Settimane, p.IsolatiDaTenere, "tu", Frasi.NomeBreveRivale(p.Rivale),
                 Colori.Sostegno, Colori.RivaleSeguaci);
             riga.Add(grafico);
 

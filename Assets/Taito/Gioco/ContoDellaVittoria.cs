@@ -17,14 +17,25 @@ namespace Taito.Gioco
         public static Conto Di(Partita p)
         {
             if (p == null || p.Esito != EsitoPartita.InCorso) return null;
-            return Di(p, IdFazione.Rivale) ?? Di(p, IdFazione.Giocatore);
+            return Di(p, IdFazione.Rivale) ?? Dominio(p) ?? Di(p, IdFazione.Giocatore);
+        }
+
+        /// <summary>T71, senza scadenza: il rivale tiene quasi tutto e tu niente, da almeno una settimana.</summary>
+        private static Conto Dominio(Partita p)
+        {
+            int diFila = p.SettimaneRivaleDomina, servono = p.Parametri.SettimaneDominio;
+            if (diFila == 0) return null;
+            int isolati = p.IsolatiTenuti(IdFazione.Rivale), mancano = System.Math.Max(1, servono - diFila);
+            return new Conto(IdFazione.Rivale, isolati, diFila, servono, mancano, PiuDebole(p, IdFazione.Rivale),
+                $"{Frasi.Maiuscola(Frasi.IlRivale(p.Rivale))} ha {Frasi.Isolati(isolati)} e tu nessuno: {Frasi.TraSettimane(mancano)} perdi",
+                "Prendi un isolato per fermare il conto.");
         }
 
         public static Conto Di(Partita p, IdFazione chi)
         {
             Fazione fazione = p.Fazione(chi);
             int isolati = p.IsolatiTenuti(chi);
-            if (!fazione.InScena || isolati < p.Parametri.IsolatiPerVittoria) return null;
+            if (!fazione.InScena || isolati < p.IsolatiDaTenere) return null;
 
             int servono = p.Parametri.SettimanePerVittoria;
             int diFila = fazione.SettimaneInVantaggio;
@@ -34,7 +45,7 @@ namespace Taito.Gioco
                 ? $"Hai {Frasi.Isolati(isolati)}: {Frasi.TraSettimane(mancano)} vinci"
                 : $"{Frasi.Maiuscola(Frasi.IlRivale(p.Rivale))} ha {Frasi.Isolati(isolati)}: {Frasi.TraSettimane(mancano)} perdi";
             string riga = tu
-                ? $"Tienine almeno {p.Parametri.IsolatiPerVittoria} fino ad allora."
+                ? p.Impostazioni.SenzaScadenza ? "Tienili tutti fino ad allora." : $"Tienine almeno {p.Parametri.IsolatiPerVittoria} fino ad allora."
                 : "Toglile un isolato per fermare il conto.";
             return new Conto(chi, isolati, diFila, servono, mancano, PiuDebole(p, chi), titolo, riga);
         }

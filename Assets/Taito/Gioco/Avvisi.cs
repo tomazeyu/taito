@@ -9,12 +9,16 @@ namespace Taito.Gioco
     {
         /// <summary>T59: al rivale manca un isolato per far partire il conto.</summary>
         RivaleAUnIsolato,
+        /// <summary>T71: la settimana prossima il rivale, che ha meno isolati, riceve crediti (in alto: si vede sempre).</summary>
+        RivaleSiRiorganizza,
         /// <summary>T59: in un isolato non suo il rivale ha almeno meta' delle persone che gli servono.</summary>
         RivaleVicinoAPrendere,
         /// <summary>T59: uomini suoi dove tu non hai nessuno e non hai fatto niente da 2 settimane.</summary>
         UominiSenzaDiTe,
         Crediti,
         IsolatoInPericolo,
+        /// <summary>T71: il rivale e' alle strette: tra poche settimane lascia il quartiere.</summary>
+        RivaleStaPerLasciare,
         Richiesta,
         /// <summary>T64: il poliziotto ha chiuso un occhio senza finestra: il clic mette in mano Denunciare il poliziotto.</summary>
         PoliziottoDaDenunciare,
@@ -63,6 +67,10 @@ namespace Taito.Gioco
             foreach (Isolato b in p.Quartiere.Isolati)
                 if (DatiViste.Avviso(p, b.Id) == AvvisoConsenso.VicinoAllaSoglia)
                     tutti.Add(new Avviso(TipoAvviso.IsolatoInPericolo, $"pericolo:{b.Id}:{settimana}", Frasi.AvvisoPericolo(p, b.Id), b.Id));
+
+            int casaSua = p.Fazione(IdFazione.Rivale).IsolatoDiPartenza; // T71
+            if (p.RiorganizzazioneVicina) tutti.Add(new Avviso(TipoAvviso.RivaleSiRiorganizza, $"riorganizza:{settimana}", Frasi.AvvisoRiorganizzazione(p), casaSua));
+            if (Frasi.StaPerLasciare(p)) tutti.Add(new Avviso(TipoAvviso.RivaleStaPerLasciare, "lascia", Frasi.RigaRivaleAlleStrette(p), casaSua));
 
             Richiesta r = p.RichiestaAperta(Tu);
             if (r != null && !r.Promessa && r.Scadenza - settimana <= SettimanePerLaRichiesta)
@@ -114,7 +122,8 @@ namespace Taito.Gioco
             if (!p.Fazione(IdFazione.Rivale).InScena) return;
             int settimana = p.SettimanaInCorso;
             int suoi = p.IsolatiTenuti(IdFazione.Rivale);
-            if (suoi == p.Parametri.IsolatiPerVittoria - 1)
+            bool dominio = p.Impostazioni.SenzaScadenza && p.Parametri.RivaleDomina && p.IsolatiTenuti(Tu) == 0 && suoi == p.Parametri.IsolatiDominio - 1; // T71
+            if (suoi == p.IsolatiDaTenere - 1 || dominio)
             {
                 List<int> dove = DoveSiDecide.Raggiungibili(p);
                 var tenuti = p.Quartiere.Isolati.Where(b => b.TenutoDa == IdFazione.Rivale).Select(b => b.Id);

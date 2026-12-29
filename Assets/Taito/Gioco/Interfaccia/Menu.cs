@@ -31,6 +31,7 @@ namespace Taito.Gioco
         private readonly Button[] _partenze = new Button[TipiPartenze.Length];
         private readonly Label _regolaPartenza;
         private readonly Button[] _durate = new Button[Avvio.Durate.Length];
+        private readonly Label _regolaDurata; // T71
         private readonly Button[] _difficolta = new Button[Avvio.TempiDelRivale.Length];
         private readonly TextField _seme;
         private readonly Label _errore;
@@ -103,11 +104,13 @@ namespace Taito.Gioco
             for (int i = 0; i < _durate.Length; i++)
             {
                 int durata = Avvio.Durate[i];
-                _durate[i] = Pulsante(durata.ToString(), () => { _avvio.Durata = durata; Aggiorna(); }, "scelta-menu");
+                _durate[i] = Pulsante(Frasi.VoceDurata(durata), () => { _avvio.Durata = durata; Aggiorna(); }, "scelta-menu");
                 durate.Add(_durate[i]);
             }
 
             scatola.Add(durate);
+            _regolaDurata = Testo("", "piccolo", "attenuato", "regola-menu");
+            scatola.Add(_regolaDurata);
 
             scatola.Add(Testo("Difficoltà (mezze giornate del rivale a settimana)", "sezione"));
             VisualElement difficolta = Blocco("riga", "scelte-menu");
@@ -218,6 +221,7 @@ namespace Taito.Gioco
             for (int i = 0; i < _partenze.Length; i++) _partenze[i].EnableInClassList("scelto", _avvio.Partenza == TipiPartenze[i]);
             _regolaPartenza.text = Frasi.RegolaPartenza(_avvio.Partenza, par);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
+            _regolaDurata.text = Frasi.RegolaDurata(_avvio.Durata, par);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
             _barraAzioni.text = Frasi.VoceBarraAzioni(BarraAzioni.Accesa); // T66
             _barraAzioni.EnableInClassList("scelto", BarraAzioni.Accesa);

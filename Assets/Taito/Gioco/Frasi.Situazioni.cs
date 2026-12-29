@@ -419,7 +419,7 @@ namespace Taito.Gioco
                 : r.Vincitore == IdFazione.Rivale ? $"Le elezioni le ha vinte {Rivale(p)}"
                 : "Elezioni alla pari: non vince nessuno";
             string premio = r.Vincitore.HasValue
-                ? $" ({Crediti(p.Parametri.PremioElezioni)}; edifici a metà prezzo fino alla settimana {r.Settimana + p.Parametri.SettimaneEdificiAMeta - 1})"
+                ? $" ({Crediti(p.Parametri.PremioElezioni)}; edifici a metà prezzo fino alla settimana {p.FineDelPremio - 1})"
                 : "";
             return $"{chi}: {r.TotaleTu} a {r.TotaleRivale}, {r.TotaleAstenuti} non hanno votato{premio}.";
         }
@@ -462,6 +462,7 @@ namespace Taito.Gioco
             if (FattoImprenditore(f, p, nomi) is string imprenditore) return imprenditore; // rivale vivo 5
             if (FattoOpera(f, p) is string opera) return opera; // rivale vivo 6
             if (FattoNuovo(f, p) is string nuovo) return nuovo; // T64
+            if (FattoSenzaScadenza(f, p) is string senza) return senza; // T71
             bool tu = f.Fazione == IdFazione.Giocatore;
             switch (f.Tipo)
             {
@@ -501,13 +502,13 @@ namespace Taito.Gioco
 
         // ------------------------------------------------------------------ guida
 
-        public static List<string> GuidaSituazioniBasi(ParametriSimulazione p)
+        public static List<string> GuidaSituazioniBasi(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (p.EventiPiuFitti)
-                righe.Add($"Situazioni: ogni {p.IntervalloEventiMinimoFitti}-{p.IntervalloEventiMassimoFitti} settimane succede qualcosa (influenza, incendio, blackout, un lotto conteso, i negozianti che protestano, un poliziotto comprato). Il tempo si ferma finché non scegli; c'è sempre una scelta che non costa niente. Nelle ultime {p.SettimaneFinaliSenzaEventi} settimane non succede più niente.");
+                righe.Add($"Situazioni: ogni {p.IntervalloEventiMinimoFitti}-{p.IntervalloEventiMassimoFitti} settimane succede qualcosa (influenza, incendio, blackout, un lotto conteso, i negozianti che protestano, un poliziotto comprato). Il tempo si ferma finché non scegli; c'è sempre una scelta che non costa niente." + (senzaScadenza ? "" : $" Nelle ultime {p.SettimaneFinaliSenzaEventi} settimane non succede più niente."));
             if (p.ElezioniPossibili)
-                righe.Add($"Elezioni a metà partita. {Maiuscola(Settimane(p.SettimaneCampagna))} prima compare la stima (gli incerti a parte); in quelle settimane feste, assemblee e volantini contano ×{Numero(p.QuotaCampagna)}, per tutti e due. Votano per te chi ti segue, chi lavora per te e chi si piega a te (ma chi si piega dove c'è un posto di polizia pulito vota libero); gli altri votano chi sostengono di più, se arriva a {Numero(p.SostegnoVotoLibero)}. Chi vince prende {Crediti(p.PremioElezioni)} e per {Settimane(p.SettimaneEdificiAMeta)} costruisce a metà prezzo; a pari voti non vince nessuno.");
+                righe.Add((senzaScadenza ? $"Elezioni alla settimana {p.MetaSenzaScadenza}, poi ogni {p.SettimaneTraElezioni}. " : "Elezioni a metà partita. ") + $"{Maiuscola(Settimane(p.SettimaneCampagna))} prima compare la stima (gli incerti a parte); in quelle settimane feste, assemblee e volantini contano ×{Numero(p.QuotaCampagna)}, per tutti e due. Votano per te chi ti segue, chi lavora per te e chi si piega a te (ma chi si piega dove c'è un posto di polizia pulito vota libero); gli altri votano chi sostengono di più, se arriva a {Numero(p.SostegnoVotoLibero)}. Chi vince prende {Crediti(p.PremioElezioni)} e {(senzaScadenza ? "fino al voto dopo" : $"per {Settimane(p.SettimaneEdificiAMeta)}")} costruisce a metà prezzo; a pari voti non vince nessuno.");
             if (p.StoriePossibili)
                 righe.Add("Storie: ogni tanto una persona ha una storia in tre momenti, a qualche settimana l'uno dall'altro (un negoziante minacciato, due famiglie in lite, chi cerca lavoro). Come va a finire dipende da che cosa hai scelto prima; la persona se lo ricorda (nella sua scheda, «Si ricorda»).");
             if (p.CorromperePossibile)
@@ -524,7 +525,7 @@ namespace Taito.Gioco
             var righe = new List<string>();
             if (p.IncendioPossibile) righe.Add("Fiamme sul tetto: bruciato, chiuso finché non lo ripari.");
             if (p.BlackoutPossibile) righe.Add("Isolato più scuro: senza corrente, tutto chiuso.");
-            if (p.InfluenzaPossibile || p.Scioperi || p.ElezioniPossibili) righe.Add("Un cartello di legno sul marciapiede: croce verde, l'influenza; tabelle rosse e gialle, uno sciopero; urna e manifesti, le elezioni. Uno solo per isolato, il più importante.");
+            if (p.InfluenzaPossibile || p.Scioperi || p.ElezioniPossibili) righe.Add("Un cartello di legno sul marciapiede: croce verde, l'influenza; tabelle rosse e gialle, uno sciopero; urna e manifesti, le elezioni; senza scadenza anche una stella dorata, un traguardo, e una bandiera blu, un isolato che si unisce a te. Uno solo per isolato, il più importante.");
             if (p.ElezioniPossibili) righe.Add("«voti 5-3 +2?» sulla targa: la stima del voto nell'isolato (tu-rivale, più gli incerti); dopo il voto, per 2 settimane, «votato 5-3».");
             return righe;
         }

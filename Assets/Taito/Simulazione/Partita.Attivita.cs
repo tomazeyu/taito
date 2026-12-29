@@ -452,7 +452,7 @@ namespace Taito.Simulazione
                 {
                     if (!p.PrestitiPossibili || azione.Quanti < 0 || azione.Quanti > 1) return MotivoRifiuto.BersaglioNonValido;
                     Fazione fazione = Fazione(chi);
-                    if (fazione.Prestito != null || Settimana >= Impostazioni.Durata - p.SettimaneFinaliSenzaPrestito)
+                    if (fazione.Prestito != null || !RestanoAlmeno(p.SettimaneFinaliSenzaPrestito + 1, Settimana))
                         return MotivoRifiuto.PrestitoNonPossibile;
                     if ((TipoPrestito)azione.Quanti == TipoPrestito.Banca)
                     {

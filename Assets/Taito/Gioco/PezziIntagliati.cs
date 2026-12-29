@@ -929,7 +929,7 @@ namespace Taito.Gioco
         // ---------------------------------------------------------------- i cartelli degli eventi
 
         /// <summary>Quale cartello sta sull'isolato: uno solo, il piu' importante.</summary>
-        public enum Cartello { Nessuno, Influenza, Sciopero, Elezioni }
+        public enum Cartello { Nessuno, Influenza, Sciopero, Elezioni, Traguardo, SiUnisce }
 
         public const float AltezzaCartello = 0.66f;
 
@@ -977,6 +977,31 @@ namespace Taito.Gioco
                     }
 
                     break;
+                case Cartello.Traguardo:
+                    // T71: una stella dorata intagliata su un palo, con la coccarda e una tavoletta di tre tacche (3, 5, 7).
+                    l.Cilindro(0.08f, 0.1f, 0.03f, Taglio, 0f, 0f, 0f, 12);
+                    Palo(0f, 0.5f);
+                    foreach (int k in new[] { -1, 1 })
+                        l.Sagoma(Punti(k * 0.005f, 0f, k * 0.03f, -0.17f, k * 0.062f, -0.145f, k * 0.09f, -0.165f, k * 0.075f, 0f), 0.014f, RossoVernice, 0f, 0.46f, 0f);
+                    l.Taglio = Rgba.Hex(0xB07A1E);
+                    l.Sagoma(Stella(0.17f, 0.075f), 0.03f, Rgba.Hex(0xE9B83A), 0f, 0.52f, 0.012f);
+                    l.Sagoma(Stella(0.085f, 0.038f), 0.014f, Rgba.Hex(0xF6D777), 0f, 0.52f, 0.032f);
+                    l.Taglio = Taglio;
+                    l.Sagoma(Stondato(0.26f, 0.085f, 0.015f), 0.02f, BiancoVernice, 0f, 0.2f, 0.004f);
+                    l.Smusso = 0f;
+                    for (int k = -1; k <= 1; k++) l.Sagoma(Punti(k * 0.07f - 0.013f, -0.024f, k * 0.07f + 0.013f, -0.024f, k * 0.07f + 0.013f, 0.024f, k * 0.07f - 0.013f, 0.024f), 0.008f, scritto, 0f, 0.2f, 0.0175f);
+                    break;
+                case Cartello.SiUnisce:
+                    // T71: la bandiera del tuo colore, tagliata a onda in un listello, con il segno di spunta bianco.
+                    l.Cilindro(0.07f, 0.09f, 0.03f, Taglio, 0f, 0f, 0f, 12);
+                    Palo(-0.13f, 0.62f);
+                    Rgba tuo = Rgba.Hex(0x3B82F6);
+                    l.Taglio = tuo.Per(0.75f);
+                    l.Sagoma(Punti(0f, 0f, 0.09f, 0.014f, 0.18f, -0.008f, 0.3f, 0.012f, 0.262f, 0.1f, 0.3f, 0.2f, 0.18f, 0.182f, 0.09f, 0.204f, 0f, 0.19f), 0.026f, tuo, -0.12f, 0.4f, 0f);
+                    l.Taglio = Taglio;
+                    l.Smusso = 0.004f;
+                    l.Sagoma(Punti(-0.055f, 0.004f, -0.014f, -0.04f, 0.066f, 0.04f, 0.046f, 0.06f, -0.014f, 0f, -0.036f, 0.024f), 0.012f, BiancoVernice, 0.01f, 0.495f, 0.019f);
+                    break;
                 case Cartello.Elezioni:
                     // L'urna col coperchio e la scheda, e dietro la bacheca coi manifesti.
                     foreach (int k in new[] { -1, 1 }) l.Scatola(0.026f, 0.56f, 0.022f, Listello, k * 0.2f, 0f, -0.07f);
@@ -1006,6 +1031,19 @@ namespace Taito.Gioco
             }
 
             return l.Finisci();
+        }
+
+        /// <summary>Una stella a cinque punte, centrata, in senso antiorario.</summary>
+        private static List<(float X, float Y)> Stella(float fuori, float dentro)
+        {
+            var p = new List<(float X, float Y)>();
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Pi / 2f + i * Pi / 5f, r = i % 2 == 0 ? fuori : dentro;
+                p.Add(((float)Math.Cos(a) * r, (float)Math.Sin(a) * r));
+            }
+
+            return p;
         }
 
         private static List<(float X, float Y)> Stondato(float largo, float alto, float r)

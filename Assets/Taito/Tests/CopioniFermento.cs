@@ -84,6 +84,10 @@ namespace Taito.Simulazione.Tests
                 case Copione.AttivistaVario:
                     AttivistaFermento(p, bersagli, stile, copione == Copione.AttivistaFermentoQuotaAlta, conAttivita: false);
                     return true;
+                case Copione.Attende:
+                    if (p.IsolatiTenuti(Io) >= p.Parametri.IsolatiPerVittoria) Difesa(p, PerCoesione(bersagli, true));
+                    else AttivistaFermento(p, bersagli, stile, false, conAttivita: true);
+                    return true;
                 case Copione.AttivistaImprenditore:
                     AttivistaFermento(p, bersagli, stile, false, conAttivita: true);
                     return true;
@@ -142,6 +146,7 @@ namespace Taito.Simulazione.Tests
             List<Isolato> ordine = PerCoesione(bersagli, true);
             Denuncia(p);
             Difesa(p, ordine);
+            PortaVia(p, ordine); // T71
             if (quotaAlta) Quote(p, Copione.AttivistaQuotaAlta);
             Scioperi(p);
             ParcoConIVicini(p);
@@ -179,10 +184,13 @@ namespace Taito.Simulazione.Tests
         {
             Fazione io = p.Fazione(Io);
             if (io.Denaro - p.Parametri.CostoFesta < 60) return;
+            // T71, solo senza scadenza: contro un isolato del rivale niente feste dove stanno gia' quasi tutti con te.
+            bool sfida = SfidaDelRivale(p, ordine);
             IEnumerable<Isolato> dove = ordine.Take(1).Concat(p.Quartiere.Isolati.Where(b => b.TenutoDa == Io)
                 .OrderBy(b => b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Io))).ThenBy(b => b.Id));
             foreach (Isolato b in dove)
-                if (p.PuoFare(new Azione(Io, TipoAzione.FestaDiQuartiere, b.Id)) == MotivoRifiuto.Nessuno)
+                if (!(sfida && b.TenutoDa == Io && b.Abitanti.Count(a => p.PosizioneDi(a).StaCon(Io)) * 100 >= 70 * b.Abitanti.Count)
+                    && p.PuoFare(new Azione(Io, TipoAzione.FestaDiQuartiere, b.Id)) == MotivoRifiuto.Nessuno)
                 {
                     p.Esegui(new Azione(Io, TipoAzione.FestaDiQuartiere, b.Id));
                     return;
@@ -372,6 +380,7 @@ namespace Taito.Simulazione.Tests
             List<Isolato> ordine = PerCoesione(bersagli, true);
             Denuncia(p);
             Difesa(p, ordine);
+            PortaVia(p, ordine); // T71
             Scioperi(p);
             ApreAttivita(p, ordine, stile, soloNeiTuoi: false);
             Assume(p);

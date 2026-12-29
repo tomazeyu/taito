@@ -94,7 +94,8 @@ namespace Taito.Gioco
         private readonly List<MisureDellaSettimana> _misure = new List<MisureDellaSettimana>();
         private readonly List<SegnoSulGrafico> _segni = new List<SegnoSulGrafico>();
         private Evento _ultimoEvento;
-        private bool _elezioniSegnate;
+        private RisultatoElezioni _elezioniSegnate; // T71: senza scadenza si rivota
+        private int _fattiSegnati;
 
         /// <summary>T59: la prima settimana in cui si potevano fare Denunciare e Ascoltare, e l'Assemblea in ogni isolato (0: mai).</summary>
         private int _denunciaDa, _ascoltoDa;
@@ -187,7 +188,7 @@ namespace Taito.Gioco
             bool scatto = p.SettimanaInCorso != _settimana;
             int chiusa = scatto ? p.SettimanaInCorso - 1 : p.SettimanaInCorso;
             _settimana = p.SettimanaInCorso;
-            int soglia = p.Parametri.IsolatiPerVittoria;
+            int soglia = p.IsolatiDaTenere;
 
             var prima = new int[2];
             foreach (IdFazione? t in _tenuti)
@@ -285,6 +286,7 @@ namespace Taito.Gioco
         {
             switch (p.Esito)
             {
+                case EsitoPartita.QuartiereConquistato: // T71
                 case EsitoPartita.VittoriaPerControllo:
                 case EsitoPartita.VittoriaAllaFine: return Tu;
                 case EsitoPartita.BattutoDalRivale:
@@ -342,15 +344,25 @@ namespace Taito.Gioco
         private void Segna(Partita p)
         {
             Evento e = p.EventoInAttesa;
-            if (e != null && e != _ultimoEvento)
+            // T71: senza scadenza gli eventi sarebbero decine: sul grafico solo voti, traguardi e il rivale che se ne va.
+            if (p.Impostazioni.SenzaScadenza)
+            {
+                for (; _fattiSegnati < p.FattiSituazioni.Count; _fattiSegnati++)
+                {
+                    FattoSituazione f = p.FattiSituazioni[_fattiSegnati];
+                    if (f.Tipo == TipoFattoSituazione.Traguardo) _segni.Add(new SegnoSulGrafico(f.Settimana, Frasi.TraguardoSulGrafico(f.Quanti)));
+                    else if (f.Tipo == TipoFattoSituazione.RivaleLasciaIlQuartiere) _segni.Add(new SegnoSulGrafico(f.Settimana, Frasi.RivaleViaSulGrafico));
+                }
+            }
+            else if (e != null && e != _ultimoEvento)
             {
                 _ultimoEvento = e;
                 _segni.Add(new SegnoSulGrafico(p.SettimanaInCorso, Frasi.TitoloEvento(e.Tipo)));
             }
 
-            if (!_elezioniSegnate && p.Elezioni != null)
+            if (p.Elezioni != null && !ReferenceEquals(p.Elezioni, _elezioniSegnate))
             {
-                _elezioniSegnate = true;
+                _elezioniSegnate = p.Elezioni;
                 _segni.Add(new SegnoSulGrafico(p.Elezioni.Settimana, Frasi.TitoloElezioniSulGrafico));
             }
         }
@@ -427,7 +439,7 @@ namespace Taito.Gioco
         {
             var scelti = new List<PassaggioDiMano>();
             IdFazione? vincitore = p.Esito == EsitoPartita.BattutoDalRivale ? Lui
-                : p.Esito == EsitoPartita.VittoriaPerControllo ? Tu : (IdFazione?)null;
+                : p.Esito == EsitoPartita.VittoriaPerControllo || p.QuartiereConquistato ? Tu : (IdFazione?)null;
             if (vincitore.HasValue)
             {
                 for (int i = _passaggi.Count - 1; i >= 0; i--)

@@ -104,7 +104,7 @@ namespace Taito.Gioco
             {
                 fissa.Add(Testo("INCARICO", "sezione"));
                 if (inCorso != null) fissa.Add(Testo(Frasi.StatoIncarico(p, inCorso), "piccolo", "stato-incarico"));
-                else fissa.Add(Testo(Frasi.Effetto(TipoAzione.Affidare, par), "piccolo", "attenuato"));
+                else fissa.Add(Testo(Frasi.Effetto(TipoAzione.Affidare, p), "piccolo", "attenuato"));
                 foreach (VoceAzione voce in incarico.Where(v => v.Possibile))
                     fissa.Add(RigaAzione(voce, p, fai, suggerimento,
                         voce.Tipo == TipoAzione.Affidare ? Frasi.AffidaLIsolato(voce.Azione.Da) : Frasi.NomeAzione(voce.Tipo)));

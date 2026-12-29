@@ -19,7 +19,7 @@ namespace Taito.Gioco
 
         public static Obiettivo Obiettivo(IdObiettivo id, Partita p)
         {
-            int perVincere = p.Parametri.IsolatiPerVittoria;
+            int perVincere = p.IsolatiDaTenere;
             switch (id)
             {
                 case IdObiettivo.BilancioBancarella: // T63
@@ -78,9 +78,18 @@ namespace Taito.Gioco
                     return new Obiettivo(id, "Proponi una tregua.",
                         "Per qualche settimana nessuno dei due agisce negli isolati dell'altro: tempo per rinforzarti dove sei debole.",
                         "Pannello del rivale, a destra: pulsante «Tratta», poi «Tregua».");
+                case IdObiettivo.SetteIsolati: // T71
+                    return new Obiettivo(id, $"Tieni {p.Parametri.IsolatiPerUnione} isolati.",
+                        $"Se il rivale lascia il quartiere, da {p.Parametri.IsolatiPerUnione} in su gli altri isolati si uniscono da soli, uno a settimana.",
+                        "Pannello del quartiere: le caselle segnate sono i traguardi, con un premio ciascuno.");
+                case IdObiettivo.TuttoIlQuartiere:
+                    return new Obiettivo(id, $"Tieni tutti e {perVincere} gli isolati.",
+                        $"Per {p.Parametri.SettimanePerVittoria} settimane di fila, e il quartiere è tuo.",
+                        "Togli isolati al rivale: se resta senza, dopo poche settimane se ne va.");
                 default:
                     return new Obiettivo(id, "Tieni 3 isolati.",
-                        $"Sei a metà strada: con {perVincere} isolati tenuti per {p.Parametri.SettimanePerVittoria} settimane vinci.",
+                        p.Impostazioni.SenzaScadenza ? $"È il primo traguardo: {PremioTraguardo(3, p.Parametri)}. Per vincere servono tutti e {perVincere}."
+                        : $"Sei a metà strada: con {perVincere} isolati tenuti per {p.Parametri.SettimanePerVittoria} settimane vinci.",
                         "Guarda gli avvisi in alto a sinistra: dicono quale isolato sta per scappare.");
             }
         }
@@ -139,7 +148,7 @@ namespace Taito.Gioco
         public static List<(string Titolo, string[] Righe)> GuidaModo(int modo, Partita partita)
         {
             ParametriSimulazione p = partita.Parametri;
-            string vincere = $"Vinci tenendo {p.IsolatiPerVittoria} isolati per {p.SettimanePerVittoria} settimane: un isolato è tuo quando almeno il {p.PercentualeConquista}% sta con te.";
+            string vincere = $"Vinci tenendo {(partita.Impostazioni.SenzaScadenza ? $"tutti e {partita.IsolatiDaTenere} gli" : p.IsolatiPerVittoria.ToString())} isolati per {p.SettimanePerVittoria} settimane: un isolato è tuo quando almeno il {p.PercentualeConquista}% sta con te.";
             switch (modo)
             {
                 case 0:

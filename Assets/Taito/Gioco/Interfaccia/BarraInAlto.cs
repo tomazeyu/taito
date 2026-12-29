@@ -177,14 +177,13 @@ namespace Taito.Gioco
             Orologio orologio = _avvio.Orologio;
             if (p == null || orologio == null) return;
 
-            int durata = p.Impostazioni.Durata;
-            _settimana.text = $"{Mathf.Min(p.SettimanaInCorso, durata)} / {durata}";
+            _settimana.text = Frasi.SettimanaInAlto(p);
             Riempi(_scatto, orologio.Frazione);
 
             bool fermo = orologio.InPausa;
             for (int v = 0; v < _velocita.Length; v++)
                 _velocita[v].EnableInClassList("scelto", v == 0 ? fermo : !fermo && orologio.Velocita == v);
-            _motivo.text = Frasi.MotivoPausa(orologio.Motivo);
+            _motivo.text = Frasi.MotivoPausa(orologio.Motivo, p.IsolatiDaTenere);
             // Interruttori (T25): spunta e bordo chiaro; il giallo pieno resta alla velocita' scelta.
             _settimanale.Acceso = orologio.PausaOgniSettimana;
             _animazioni.Acceso = _avvio.Animazioni;

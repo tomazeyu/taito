@@ -225,12 +225,12 @@ namespace Taito.Gioco.Tests
             string guida = string.Join("\n", Frasi.GuidaSituazioniBasi(par));
             StringAssert.Contains(par.PremioElezioni.ToString(), guida);
             StringAssert.Contains(par.SettimaneFinaliSenzaEventi.ToString(), guida);
-            Assert.That(Frasi.GuidaSituazioniSimboli(par), Has.Count.EqualTo(3));
+            Assert.That(Frasi.GuidaSituazioniSimboli(par), Has.Count.EqualTo(4)); // T70: i cartelli di legno
 
             var spenti = new ParametriSimulazione
             {
                 EventiPiuFitti = false, ElezioniPossibili = false, StoriePossibili = false, CorromperePossibile = false,
-                IncendioPossibile = false, BlackoutPossibile = false
+                IncendioPossibile = false, BlackoutPossibile = false, InfluenzaPossibile = false, Scioperi = false
             };
             Assert.That(Frasi.GuidaSituazioniBasi(spenti), Is.Empty);
             Assert.That(Frasi.GuidaSituazioniSimboli(spenti), Is.Empty);

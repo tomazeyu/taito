@@ -64,13 +64,16 @@ namespace Taito.Gioco
         /// <summary>Le persone della legenda (T22) e la staccionata, ogni riga con il suo disegno.</summary>
         public static void RigheLegenda(VisualElement colonna, string classe, ParametriSimulazione par = null)
         {
+            bool legno = MappaDiLegno.Accesa;
             for (int i = 0; i < AspettoPersona.Legenda.Length; i++)
             {
                 VisualElement riga = Blocco("riga", "riga-legenda");
                 riga.Add(new IconaPersona(AspettoPersona.Legenda[i]));
-                riga.Add(Testo(Frasi.Legenda[i], classe));
+                riga.Add(Testo(legno ? Frasi.LegendaLegno[i] : Frasi.Legenda[i], classe));
                 colonna.Add(riga);
             }
+
+            if (legno) RigheDelLegno(colonna, classe); // paese di legno: i ruoli sulla persona e i simboli sopra la testa
 
             VisualElement staccionata = Blocco("riga", "riga-legenda");
             staccionata.Add(new IconaStaccionata());
@@ -78,8 +81,8 @@ namespace Taito.Gioco
             colonna.Add(staccionata);
 
             Riga(colonna, new IconaSede(), Frasi.LegendaSede, classe);
-            Riga(colonna, new IconaArco(false), Frasi.LegendaArcoPieno, classe);
-            Riga(colonna, new IconaArco(true), Frasi.LegendaArcoTratteggiato, classe);
+            Riga(colonna, new IconaArco(false), MappaDiLegno.Accesa ? Frasi.LegendaPerle : Frasi.LegendaArcoPieno, classe);
+            Riga(colonna, new IconaArco(true), MappaDiLegno.Accesa ? Frasi.LegendaRombi : Frasi.LegendaArcoTratteggiato, classe);
 
             // T35: il parco (prato con il bordo di ghiaia) e il nastro sottile della sua voce.
             VisualElement prato = Blocco("quadratino-legenda", "legenda-parco");
@@ -101,7 +104,7 @@ namespace Taito.Gioco
             if (par != null && par.Ascoltare)
             {
                 Riga(colonna, new FrecciaGiu(), Frasi.LegendaFreccia, classe);
-                Riga(colonna, Blocco("quadratino-legenda", "legenda-rombo"), Frasi.LegendaRombo, classe);
+                if (!legno) Riga(colonna, Blocco("quadratino-legenda", "legenda-rombo"), Frasi.LegendaRombo, classe);
             }
 
             if (par != null && par.PianoDelRivale)
@@ -126,6 +129,26 @@ namespace Taito.Gioco
             // T50: il posto di polizia corrotto, con il lampeggiante spento.
             if (par != null && par.PoliziaPossibile && par.CorromperePossibile)
                 Riga(colonna, Blocco("quadratino-legenda", "legenda-polizia-corrotta"), Frasi.LegendaPoliziaCorrotta, classe);
+        }
+
+        /// <summary>Paese di legno: i segni del ruolo sulla persona, poi i simboli sopra la testa, una riga ciascuno.</summary>
+        private static void RigheDelLegno(VisualElement colonna, string classe)
+        {
+            Tinta n = Tinta.Nessuno, tu = Tinta.TuSeguaci;
+            var ruoli = new (ChiavePersona Chiave, string Testo)[]
+            {
+                (new ChiavePersona(n, n, null, Posa.Dritta, IdFazione.Giocatore, null, false, false, false, false, 0), Frasi.LegendaGrembiule),
+                (new ChiavePersona(n, n, null, Posa.Dritta, null, IdFazione.Rivale, false, false, false, false, 0), Frasi.LegendaBorsa),
+                (new ChiavePersona(n, n, null, Posa.Dritta, null, null, true, false, false, false, 0), Frasi.LegendaPaglia),
+                (new ChiavePersona(tu, tu, null, Posa.Dritta, null, null, false, true, false, false, 0), Frasi.LegendaCartellina),
+                (new ChiavePersona(tu, tu, null, Posa.Dritta, null, null, false, false, true, false, 0), Frasi.LegendaGiornale),
+                (new ChiavePersona(Tinta.RivaleSeguaci, Tinta.RivaleSeguaci, null, Posa.Dritta, null, null, false, false, false, true, 0), Frasi.LegendaCoppola)
+            };
+            foreach ((ChiavePersona chiave, string testo) in ruoli)
+                Riga(colonna, new IconaPersona(new Aspetto(chiave.Meta, chiave.AltraMeta, null, false), chiave), testo, classe);
+
+            colonna.Add(Testo(Frasi.TitoloSimboli, classe, "attenuato"));
+            foreach ((SegnoPersona segno, string testo) in Frasi.LegendaSimboli) Riga(colonna, new IconaSimbolo(segno), testo, classe);
         }
 
         private static void Riga(VisualElement colonna, VisualElement icona, string testo, string classe)

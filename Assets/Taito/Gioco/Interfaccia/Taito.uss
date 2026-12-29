@@ -71,6 +71,8 @@
 
 /* Righe e legenda */
 .icona-persona { width: 20px; height: 24px; margin-right: 8px; flex-shrink: 0; }
+/* Paese di legno: il simbolo sopra la testa, nella legenda e nella scheda. */
+.icona-simbolo { width: 18px; height: 18px; margin-right: 8px; flex-shrink: 0; }
 .riga-legenda > Label { flex-shrink: 1; white-space: normal; }
 .quadratino-legenda { width: 14px; height: 14px; margin-right: 8px; border-radius: 3px; flex-shrink: 0; }
 .riga-legenda { align-items: center; margin-bottom: 3px; flex-shrink: 0; }

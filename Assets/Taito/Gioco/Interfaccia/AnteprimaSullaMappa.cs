@@ -32,6 +32,7 @@ namespace Taito.Gioco
             _mostrata = anteprima;
             foreach ((int _, VisualElement e) in _numeri) e.RemoveFromHierarchy();
             _numeri.Clear();
+            _mappa.NascondiSimboli("anteprima", null);
             if (anteprima == null || !anteprima.Possibile || partita == null) return;
 
             var cambi = new Dictionary<int, CambioDiPosizione>();
@@ -58,6 +59,8 @@ namespace Taito.Gioco
                 _strato.Add(elemento);
                 _numeri.Add((id, elemento));
             }
+
+            _mappa.NascondiSimboli("anteprima", _numeri.ConvertAll(n => n.Id)); // paese di legno: il numero al posto del simbolo
         }
 
         /// <summary>La grandezza che cambia di piu' per questa persona, sommando le variazioni certe.</summary>

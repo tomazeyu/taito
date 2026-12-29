@@ -44,6 +44,9 @@ namespace Taito.Gioco
                         Cantiere = CreaParco(isolato.Id, "cantiere", ParcoSullaMappa.Cantiere)
                     };
                     _parchi[isolato.Id] = parco;
+                    // Paese di legno: il lotto -1 e' quello che danno i collider del parco.
+                    RegistraLegno(parco.Pronto, isolato.Id, -1, "parco pronto", _ => EdificiDiLegno.DelParco(ParcoSullaMappa.Pronto), _ => true);
+                    RegistraLegno(parco.Cantiere, isolato.Id, -1, "parco cantiere", _ => EdificiDiLegno.DelParco(ParcoSullaMappa.Cantiere), _ => true);
                 }
 
                 Attiva(parco.Pronto, stato == StatoParco.Pronto);

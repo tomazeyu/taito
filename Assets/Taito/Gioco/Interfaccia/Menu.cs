@@ -39,7 +39,7 @@ namespace Taito.Gioco
         /// <summary>Fermento 6d: "Riprendi" e il messaggio se non si puo'.</summary>
         private readonly Button _riprendi;
         private readonly Label _messaggioRiprendi;
-        private readonly Button _registro, _incerti, _obiettivi, _muto, _barraAzioni;
+        private readonly Button _registro, _incerti, _obiettivi, _muto, _barraAzioni, _mappaDiLegno, _sfocatura;
         private readonly Button _voceSchermo;
         private bool? _tuttoSchermo;
 
@@ -152,6 +152,13 @@ namespace Taito.Gioco
             _barraAzioni = Pulsante("", () => { BarraAzioni.Accesa = !BarraAzioni.Accesa; Aggiorna(); }, "scelta-menu");
             scatola.Add(_barraAzioni);
 
+            // Paese di legno: la mappa di legno, accesa all'inizio e ricordata; spenta torna l'aspetto di prima (ripiego).
+            scatola.Add(Testo("Mappa di legno", "sezione"));
+            _mappaDiLegno = Pulsante("", () => { MappaDiLegno.Accesa = !MappaDiLegno.Accesa; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_mappaDiLegno);
+            _sfocatura = Pulsante("", () => { MappaDiLegno.Sfocatura = !MappaDiLegno.Sfocatura; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_sfocatura);
+
             scatola.Add(Testo("Registro", "sezione"));
             _registro = Pulsante("", () => { Avvio.RegistroAcceso = !Avvio.RegistroAcceso; Aggiorna(); }, "scelta-menu");
             scatola.Add(_registro);
@@ -214,6 +221,11 @@ namespace Taito.Gioco
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
             _barraAzioni.text = Frasi.VoceBarraAzioni(BarraAzioni.Accesa); // T66
             _barraAzioni.EnableInClassList("scelto", BarraAzioni.Accesa);
+            _mappaDiLegno.text = Frasi.VoceMappaDiLegno(MappaDiLegno.Accesa);
+            _mappaDiLegno.EnableInClassList("scelto", MappaDiLegno.Accesa);
+            _sfocatura.text = Frasi.VoceSfocatura(MappaDiLegno.Sfocatura);
+            _sfocatura.EnableInClassList("scelto", MappaDiLegno.Sfocatura);
+            _sfocatura.SetEnabled(MappaDiLegno.Accesa);
             bool incerti = Avvio.IncertiNascosti;
             _incerti.text = Frasi.VoceIncerti(incerti);
             _incerti.EnableInClassList("scelto", incerti);

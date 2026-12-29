@@ -11,10 +11,13 @@ namespace Taito.Gioco
     public sealed class IconaPersona : VisualElement
     {
         private readonly Aspetto _aspetto;
+        private readonly ChiavePersona? _chiave;
 
-        public IconaPersona(Aspetto aspetto)
+        /// <param name="chiave">Paese di legno: la persona vera (capelli, ruolo); senza, quella della legenda.</param>
+        public IconaPersona(Aspetto aspetto, ChiavePersona? chiave = null)
         {
             _aspetto = aspetto;
+            _chiave = chiave;
             AddToClassList("icona-persona");
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Disegna;
@@ -24,6 +27,12 @@ namespace Taito.Gioco
         {
             Rect r = contentRect;
             if (r.width <= 0 || r.height <= 0) return;
+            if (MappaDiLegno.Accesa)
+            {
+                // Paese di legno: la stessa pedina della mappa, vista come dalla telecamera.
+                DisegnoLegno.Forma(contesto, r, DisegnoLegno.Persona(_chiave ?? DisegnoLegno.Chiave(_aspetto)), Telecamera.Inclinazione);
+                return;
+            }
 
             // Un omino dritto e' alto 0,83: occupa l'altezza dell'icona, piedi in basso al centro.
             float s = r.height / (Omino.Cima(0f) + 0.06f);
@@ -234,7 +243,12 @@ namespace Taito.Gioco
 
             float lunghezza = Nastri.Frazioni(_punti, _frazioni);
             const float partenza = 1f, arrivo = 4.6f;
-            if (_tratteggiato)
+            if (MappaDiLegno.Accesa)
+            {
+                Nastri.Perle(p, _punti, _frazioni, lunghezza, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo, _tratteggiato);
+                Nastri.Perle(p, _punti, _frazioni, lunghezza, 0f, 1f, partenza, arrivo, Colori.TuSeguaci, 0f, _tratteggiato);
+            }
+            else if (_tratteggiato)
             {
                 // Nell'icona le schegge sono piu' corte, perche' se ne vedano almeno tre.
                 Nastri.Schegge(p, _punti, _frazioni, lunghezza * 2f, 0f, 1f, partenza, arrivo, Nastri.BordoScuro, Nastri.Bordo);

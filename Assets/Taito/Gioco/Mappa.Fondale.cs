@@ -34,18 +34,21 @@ namespace Taito.Gioco
             terreno.transform.localPosition = new Vector3(0f, -0.05f, 0f);
             terreno.transform.localScale = new Vector3(strade, 0.1f, strade);
             Colora(terreno, Colori.Strade);
+            _fondaleDiOggi.Add(terreno);
 
             float bordo = strade + 2f * LarghezzaBordo;
             Renderer prato = Crea(PrimitiveType.Cube, "Bordo", materiale, transform, false);
             prato.transform.localPosition = new Vector3(0f, -0.07f, 0f);
             prato.transform.localScale = new Vector3(bordo, 0.1f, bordo);
             Colora(prato, Colori.Bordo);
+            _fondaleDiOggi.Add(prato);
 
             Renderer sfondo = Crea(PrimitiveType.Quad, "Sfondo", materiale, transform, false);
             sfondo.transform.localPosition = new Vector3(0f, -0.2f, 0f);
             sfondo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             sfondo.transform.localScale = new Vector3(LatoSfondo, LatoSfondo, 1f);
             sfondo.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _fondaleDiOggi.Add(sfondo);
             if (_sfumatura == null) _sfumatura = FormeMappa.Sfumatura(Colori.SfondoCentro, Colori.SfondoBordo);
             sfondo.GetPropertyBlock(_proprieta);
             _proprieta.SetColor(ColoreBase, Color.white);
@@ -80,6 +83,7 @@ namespace Taito.Gioco
             Renderer r = Forma("Strade: trattini", trattini.Forma("Trattini"), materiale, transform);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Colora(r, Colori.LineaStrada);
+            _fondaleDiOggi.Add(r);
         }
 
         /// <summary>Alberi bassi lungo il bordo esterno, a distanze un po' diverse; qualcuno manca.</summary>
@@ -111,11 +115,13 @@ namespace Taito.Gioco
             t.transform.localPosition = dove + Vector3.up * (tronco / 2f);
             t.transform.localScale = new Vector3(0.08f * scala, tronco / 2f, 0.08f * scala);
             Colora(t, Colori.Tronco);
+            _fondaleDiOggi.Add(t);
 
             Renderer c = Crea(PrimitiveType.Sphere, "Albero: chioma", materiale, transform, false);
             c.transform.localPosition = dove + Vector3.up * Mathf.Min(tronco + chioma / 2f, AltezzaAlberi - chioma / 2f);
             c.transform.localScale = Vector3.one * chioma;
             Colora(c, Colori.Chioma);
+            _fondaleDiOggi.Add(c);
         }
     }
 }

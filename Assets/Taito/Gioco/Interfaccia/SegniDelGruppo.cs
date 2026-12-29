@@ -201,22 +201,47 @@ namespace Taito.Gioco
             _mostrato = conto;
             foreach ((int _, VisualElement e) in _numeri) e.RemoveFromHierarchy();
             _numeri.Clear();
-            if (conto == null) return;
-            foreach (KeyValuePair<int, (Grandezza Grandezza, double Quanto)> n in conto.Numeri)
+            _testi.Clear();
+            _pesi.Clear();
+            if (conto == null)
             {
-                VisualElement e = Numero(Frasi.ConSegno(n.Value.Quanto), Colori.DellaGrandezza(n.Value.Grandezza));
-                if (System.Math.Abs(n.Value.Quanto) < Gruppo.PuntiMinimi) e.AddToClassList("spento");
-                _numeri.Add((n.Key, e));
+                _mappa.NascondiSimboli("gruppo", null);
+                return;
             }
 
-            foreach (int id in conto.Incerti) _numeri.Add((id, Numero("?", Colori.Selezione)));
+            foreach (KeyValuePair<int, (Grandezza Grandezza, double Quanto)> n in conto.Numeri)
+            {
+                string testo = Frasi.ConSegno(n.Value.Quanto);
+                VisualElement e = Numero(testo, Colori.DellaGrandezza(n.Value.Grandezza));
+                if (System.Math.Abs(n.Value.Quanto) < Gruppo.PuntiMinimi) e.AddToClassList("spento");
+                Aggiungi(n.Key, e, testo, (float)System.Math.Abs(n.Value.Quanto));
+            }
+
+            foreach (int id in conto.Incerti) Aggiungi(id, Numero("?", Colori.Selezione), "?", 0f);
             foreach (int id in conto.Destinatari)
                 if (!conto.Numeri.ContainsKey(id) && !conto.Incerti.Contains(id))
                 {
                     VisualElement e = Numero("+0", Colori.Selezione);
                     e.AddToClassList("spento");
-                    _numeri.Add((id, e));
+                    Aggiungi(id, e, "+0", 0f);
                 }
+
+            // Paese di legno: il numero prende il posto del simbolo.
+            _mappa.NascondiSimboli("gruppo", _numeri.ConvertAll(n => n.Id));
+        }
+
+        private readonly List<string> _testi = new List<string>();
+        private readonly List<float> _pesi = new List<float>();
+        private readonly List<PostiDeiNumeri.Numero> _daMettere = new List<PostiDeiNumeri.Numero>();
+
+        /// <summary>Il corpo del testo dei numeri del gruppo (Taito.uss, .numero-gruppo .anteprima-valore).</summary>
+        private const float Corpo = 12f, AltoNumero = 17f;
+
+        private void Aggiungi(int id, VisualElement e, string testo, float peso)
+        {
+            _numeri.Add((id, e));
+            _testi.Add(testo);
+            _pesi.Add(peso);
         }
 
         private VisualElement Numero(string testo, Color colore)
@@ -236,12 +261,25 @@ namespace Taito.Gioco
         public void Aggiorna(Camera camera, IPanel pannello)
         {
             if (camera == null || pannello == null) return;
-            foreach ((int id, VisualElement elemento) in _numeri)
+            // Ritocco (correzione 4): i numeri vicini non si coprono; spostati restano entro una testa dalla loro persona.
+            _daMettere.Clear();
+            float testa = 0f;
+            for (int i = 0; i < _numeri.Count; i++)
             {
-                Vector3 mondo = _mappa.SopraLaPedina(id) + Vector3.up * 0.3f;
+                Vector3 mondo = _mappa.SopraLaPedina(_numeri[i].Id) + Vector3.up * 0.1f;
                 Vector2 punto = RuntimePanelUtils.CameraTransformWorldToPanel(pannello, mondo, camera);
-                elemento.style.left = punto.x;
-                elemento.style.top = punto.y;
+                if (i == 0) testa = Vector2.Distance(punto, RuntimePanelUtils.CameraTransformWorldToPanel(pannello, mondo + camera.transform.right * Omino.RaggioTesta * 2f, camera));
+                _daMettere.Add(new PostiDeiNumeri.Numero(punto.x, punto.y, PostiDeiNumeri.Larghezza(_testi[i], Corpo), AltoNumero, _pesi[i]));
+            }
+
+            (PostiDeiNumeri.Posto[] posti, float scala) = PostiDeiNumeri.Disponi(_daMettere, testa);
+            for (int i = 0; i < _numeri.Count; i++)
+            {
+                VisualElement elemento = _numeri[i].Elemento;
+                elemento.style.left = posti[i].X;
+                elemento.style.top = posti[i].Y;
+                elemento.style.scale = new Scale(new Vector3(scala, scala, 1f));
+                elemento.style.display = posti[i].Visibile ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
     }

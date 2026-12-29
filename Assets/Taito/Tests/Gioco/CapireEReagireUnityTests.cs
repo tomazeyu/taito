@@ -84,11 +84,31 @@ namespace Taito.Gioco.Tests
         [Test]
         public void Legenda_HaISegniDelRivaleELaRichiesta()
         {
-            var colonna = new VisualElement();
-            PannelloQuartiere.RigheLegenda(colonna, "piccolo", new ParametriSimulazione());
-            string[] testi = colonna.Query<Label>().ToList().Select(l => l.text).ToArray();
-            foreach (string atteso in new[] { Frasi.LegendaFreccia, Frasi.LegendaRombo, Frasi.LegendaAnelloRivale, Frasi.LegendaDubbio, Frasi.LegendaRichiesta })
-                Assert.That(testi, Has.Member(atteso));
+            System.Func<bool> leggi = MappaDiLegno.Leggi;
+            System.Action<bool> scrivi = MappaDiLegno.Scrivi;
+            try
+            {
+                // Paese di legno: senza il legno il rombo, col legno l'orecchio sopra la testa.
+                foreach (bool legno in new[] { false, true })
+                {
+                    MappaDiLegno.Leggi = () => legno;
+                    MappaDiLegno.Scrivi = _ => { };
+                    MappaDiLegno.Dimentica();
+                    var colonna = new VisualElement();
+                    PannelloQuartiere.RigheLegenda(colonna, "piccolo", new ParametriSimulazione());
+                    string[] testi = colonna.Query<Label>().ToList().Select(l => l.text).ToArray();
+                    string informatore = legno ? Frasi.LegendaSimboli.First(r => r.Segno.Simbolo == Simbolo.Orecchio).Testo : Frasi.LegendaRombo;
+                    foreach (string atteso in new[] { Frasi.LegendaFreccia, informatore, Frasi.LegendaAnelloRivale, Frasi.LegendaDubbio, Frasi.LegendaRichiesta })
+                        Assert.That(testi, Has.Member(atteso), $"legno {legno}");
+                    if (legno) Assert.That(testi.Contains(Frasi.LegendaRombo), Is.False, "niente rombo");
+                }
+            }
+            finally
+            {
+                MappaDiLegno.Leggi = leggi;
+                MappaDiLegno.Scrivi = scrivi;
+                MappaDiLegno.Dimentica();
+            }
         }
 
         [Test]

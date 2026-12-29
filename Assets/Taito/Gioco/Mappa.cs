@@ -165,6 +165,7 @@ namespace Taito.Gioco
                 marciapiede.transform.localPosition = CentroIsolato(isolato.Id) + Vector3.up * (AltezzaMarciapiede / 2f);
                 marciapiede.transform.localScale = new Vector3(LatoBlocco, AltezzaMarciapiede, LatoBlocco);
                 Colora(marciapiede, Colori.Marciapiede);
+                _marciapiedi.Add(marciapiede);
 
                 Renderer r = Crea(PrimitiveType.Cube, $"Isolato {isolato.Id}", blocco, transform, true);
                 _sottoIlClic[r.GetComponent<Collider>()] = (false, isolato.Id);
@@ -191,6 +192,7 @@ namespace Taito.Gioco
             CostruisciSedi(blocco);
             CostruisciLotti(blocco);
 
+            CostruisciLegno(); // paese di legno
             Seleziona(null, null);
             Aggiorna(0f);
         }
@@ -230,7 +232,7 @@ namespace Taito.Gioco
         public void CentriDelleTeste(List<Vector3> dove)
         {
             dove.Clear();
-            foreach (Pedina pedina in _pedinaDi.Values) dove.Add(transform.TransformPoint(pedina.CentroTesta));
+            foreach (Pedina pedina in _pedinaDi.Values) dove.Add(transform.TransformPoint(TestaDiLegno(pedina) ?? pedina.CentroTesta));
         }
 
         /// <summary>I piedi della persona, nel mondo: le onde e l'ombra degli archi (T26).</summary>
@@ -243,7 +245,7 @@ namespace Taito.Gioco
         public Vector3 SopraLaPedina(int abitante)
         {
             if (!_pedinaDi.TryGetValue(abitante, out Pedina pedina)) return Vector3.zero;
-            return transform.TransformPoint(pedina.CentroTesta + Vector3.up * Omino.RaggioTesta);
+            return transform.TransformPoint(SopraIlLegno(pedina) ?? pedina.CentroTesta + Vector3.up * Omino.RaggioTesta);
         }
 
         private Renderer[] CreaCornice(string nome)
@@ -352,6 +354,7 @@ namespace Taito.Gioco
             if (_partita == null) return;
 
             _previsioneSoldi = null;
+            _giraOra = durata > 0f && Animazioni; // paese di legno: i movimenti partono solo cosi'
             for (int i = 0; i < _blocchi.Count; i++)
                 _blocchi[i].Verso(ColoreConBuio(_partita.Quartiere.Isolati[i]), AltezzaBlocco);
 
@@ -368,6 +371,9 @@ namespace Taito.Gioco
             AggiornaLavori();
             AggiornaSituazioni();
             AggiornaMosseDelRivale(); // rivale vivo 7
+            AggiornaLegno(durata); // paese di legno
+            AggiornaTavola(durata);
+            NascondiSegniDiPrima();
         }
 
         /// <summary>Arco della quota a chi non sta con nessuno, stella ai tuoi militanti, tratteggio dell'isolato puntato.</summary>
@@ -568,8 +574,10 @@ namespace Taito.Gioco
         public void Svuota()
         {
             for (int i = transform.childCount - 1; i >= 0; i--)
-                Destroy(transform.GetChild(i).gameObject);
+                Togli(transform.GetChild(i).gameObject);
             _blocchi.Clear();
+            SvuotaTavola(); // paese di legno
+            SvuotaMovimenti();
             _pedine.Clear();
             _pedinaDi.Clear();
             _sottoIlClic.Clear();
@@ -598,6 +606,7 @@ namespace Taito.Gioco
             _parchi.Clear();
             SvuotaEdifici();
             SvuotaFantasma();
+            SvuotaLegno(); // paese di legno
             _aspetti.Clear();
             System.Array.Clear(_tratteggiVoce, 0, _tratteggiVoce.Length);
             _sedi[0] = _sedi[1] = null;
@@ -631,6 +640,7 @@ namespace Taito.Gioco
             MettiSedi();
             Lampeggia();
             AnimaMosseDelRivale(Time.unscaledDeltaTime); // rivale vivo 7: tempo vero, come le reazioni
+            MettiLegno(Time.unscaledDeltaTime); // paese di legno
         }
 
         private void Disegna(float t)
@@ -643,10 +653,21 @@ namespace Taito.Gioco
                 Colora(_blocchi[i].Renderer, colore);
             }
 
+            ColoraTavola(); // paese di legno
+
             foreach (Pedina pedina in _pedine)
             {
                 pedina.Sfuma(t);
                 bool scuro = _abitantiValidi != null && !_abitantiValidi.Contains(pedina.Abitante.Id);
+                if (_legnoAcceso)
+                {
+                    // Paese di legno: il colore sta nei vertici; qui solo lo scuro dei non bersagli.
+                    ColoraLegno(pedina, scuro);
+                    pedina.ContornoCorpo.enabled = pedina.ContornoTesta.enabled = false;
+                    pedina.Metti();
+                    continue;
+                }
+
                 for (int m = 0; m < 2; m++)
                 {
                     Color colore = scuro ? Scurito(pedina.ColoreMeta[m]) : pedina.ColoreMeta[m];
@@ -675,12 +696,19 @@ namespace Taito.Gioco
             r.SetPropertyBlock(_proprieta);
         }
 
+        /// <summary>Distrugge un oggetto: in gioco a fine fotogramma, nei test in Unity (fuori dal gioco) subito.</summary>
+        private static void Togli(Object oggetto)
+        {
+            if (Application.isPlaying) Destroy(oggetto);
+            else DestroyImmediate(oggetto);
+        }
+
         /// <param name="cliccabile">Blocchi e pedine tengono il collider, per la selezione con il clic.</param>
         private static Renderer Crea(PrimitiveType tipo, string nome, Material materiale, Transform genitore, bool cliccabile)
         {
             GameObject oggetto = GameObject.CreatePrimitive(tipo);
             oggetto.name = nome;
-            if (!cliccabile) Destroy(oggetto.GetComponent<Collider>());
+            if (!cliccabile) Togli(oggetto.GetComponent<Collider>());
             oggetto.transform.SetParent(genitore, false);
             var r = oggetto.GetComponent<Renderer>();
             r.sharedMaterial = materiale;

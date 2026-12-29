@@ -203,6 +203,8 @@ MonoBehaviour:
   _pedinaMateriale: {fileID: 2100000, guid: 2ab06b552640b5d43995743bdcf5ce36, type: 2}
   _piattoMateriale: {fileID: 2100000, guid: 5d206564123da014e92a3cfd384571af, type: 2}
   _fantasmaMateriale: {fileID: 2100000, guid: 27c36395ce0b4e80b11549f8c6395183, type: 2}
+  _legnoMateriale: {fileID: 2100000, guid: 44f69f539b6f478b8946178859483a0b, type: 2}
+  _sfocaturaMateriale: {fileID: 2100000, guid: 780cb43aa7fc4a0fa46964d5113673b6, type: 2}
 --- !u!114 &101653654
 MonoBehaviour:
   m_ObjectHideFlags: 0

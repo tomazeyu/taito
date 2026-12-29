@@ -60,8 +60,9 @@ namespace Taito.Gioco
         }
 
         /// <summary>Il riquadro al passaggio sul rombo blu dell'informatore.</summary>
-        public static string SpiegaRombo(Partita p) =>
-            $"Rombo blu: questa persona è il tuo informatore. Lo sai solo tu: ti dice il piano esatto {DelRivale(p.Rivale)}, il temperamento e i crediti.\n"
+        /// <param name="orecchio">Paese di legno: il segno e' l'orecchio.</param>
+        public static string SpiegaRombo(Partita p, bool orecchio = false) =>
+            $"{(orecchio ? "Orecchio" : "Rombo blu")}: questa persona è il tuo informatore. Lo sai solo tu: ti dice il piano esatto {DelRivale(p.Rivale)}, il temperamento e i crediti.\n"
             + CheCosaPuoiFarci + $"niente, lavora da solo per {Settimane(p.Parametri.SettimaneInformatore)}; ogni settimana può essere scoperto. Clic: la persona.";
 
         /// <summary>Il riquadro al passaggio sull'icona di una mossa del rivale.</summary>

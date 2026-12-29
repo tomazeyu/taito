@@ -36,7 +36,9 @@ namespace Taito.Gioco
                     // T64: il palazzo dell'investitore, per sempre.
                     if (isolato.Palazzo(c) && !_palazzi.ContainsKey((isolato.Id, c)))
                     {
-                        GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", EdificiSullaMappa.Palazzo());
+                        List<EdificiSullaMappa.Pezzo> pezziPalazzo = EdificiSullaMappa.Palazzo();
+                        GameObject palazzo = CreaEdificio(isolato.Id, c, $"palazzo {c + 1}", pezziPalazzo);
+                        RegistraLegno(palazzo, isolato.Id, c, "palazzo", _ => EdificiDiLegno.DaiPezzi(pezziPalazzo));
                         Metti(palazzo, isolato.Id, c, 1, false, 1f);
                         Attiva(palazzo, true); // CreaEdificio lo crea spento
                         _palazzi[(isolato.Id, c)] = palazzo;
@@ -46,7 +48,9 @@ namespace Taito.Gioco
                     if (!ci && !_macerie.ContainsKey((isolato.Id, c))) continue;
                     if (!_macerie.TryGetValue((isolato.Id, c), out GameObject macerie))
                     {
-                        macerie = CreaEdificio(isolato.Id, c, $"macerie {c + 1}", EdificiSullaMappa.Macerie());
+                        List<EdificiSullaMappa.Pezzo> pezziMacerie = EdificiSullaMappa.Macerie();
+                        macerie = CreaEdificio(isolato.Id, c, $"macerie {c + 1}", pezziMacerie);
+                        RegistraLegno(macerie, isolato.Id, c, "macerie", _ => EdificiDiLegno.DaiPezzi(pezziMacerie));
                         Metti(macerie, isolato.Id, c, 1, false, 1f);
                         _macerie[(isolato.Id, c)] = macerie;
                     }
@@ -78,8 +82,10 @@ namespace Taito.Gioco
             if (!_attivita.TryGetValue(chiave, out GameObject oggetto))
             {
                 List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.Attivita(a.Ramo, livello, stato, padrone, spenta);
-                oggetto = CreaEdificio(isolato, marciapiede ? MenuDelLotto.LottoDellAttivita(a.Id) : casella, $"{a.Ramo} {livello} {stato}", pezzi);
+                int lotto = marciapiede ? MenuDelLotto.LottoDellAttivita(a.Id) : casella;
+                oggetto = CreaEdificio(isolato, lotto, $"{a.Ramo} {livello} {stato}", pezzi);
                 _attivita[chiave] = oggetto;
+                RegistraLegno(oggetto, isolato, lotto, $"{a.Ramo} {livello} {stato} {spenta} {padrone}", LegnoDi(a.Ramo, livello, stato, padrone, pezzi));
             }
 
             Attiva(oggetto, true);

@@ -141,6 +141,46 @@ namespace Taito.Gioco
             }
         }
 
+        /// <summary>Paese di legno: la distanza tra due perle, in pixel, e il colore delle perle chiare.</summary>
+        public const float TraLePerle = 8.5f;
+
+        public static readonly Color PerlaChiara = new Color(0.965f, 0.918f, 0.824f, 1f);
+
+        /// <summary>
+        /// Paese di legno: un filo di perle al posto del nastro (una perla si' e una no chiara, l'ultima piu' grande);
+        /// <paramref name="rombi"/> per chi spaventa, al posto delle schegge (si distinguono anche senza colore). Col
+        /// bordo (<paramref name="allarga"/> &gt; 0) le perle sono tutte del colore dato.
+        /// </summary>
+        public static void Perle(Painter2D p, IReadOnlyList<Vector2> punti, IReadOnlyList<float> frazioni, float lunghezza,
+            float da, float a, float partenza, float arrivo, Color colore, float allarga, bool rombi)
+        {
+            if (a - da <= 0.001f || punti.Count < 2 || lunghezza <= 0f) return;
+            int n = Mathf.Max(4, Mathf.RoundToInt(lunghezza / TraLePerle));
+            var chiara = new Color(PerlaChiara.r, PerlaChiara.g, PerlaChiara.b, colore.a);
+            for (int k = 0; k <= n; k++)
+            {
+                float f = (float)k / n;
+                if (f < da - 0.0001f || f > a + 0.0001f) continue;
+                Vector2 c = Punto(punti, frazioni, f, out Vector2 verso);
+                bool ultima = f + 1f / n > a + 0.0001f;
+                float r = Mathf.Max(1.8f, Larga(f, partenza, arrivo) / 2f + 1.1f) * (ultima ? 1.45f : 1f) + allarga;
+                p.fillColor = allarga > 0f || k % 2 == 0 || ultima ? colore : chiara;
+                p.BeginPath();
+                if (rombi)
+                {
+                    var nn = new Vector2(-verso.y, verso.x);
+                    p.MoveTo(c + verso * r * 1.25f);
+                    p.LineTo(c + nn * r * 0.8f);
+                    p.LineTo(c - verso * r * 1.25f);
+                    p.LineTo(c - nn * r * 0.8f);
+                    p.ClosePath();
+                }
+                else p.Arc(c, r, Angle.Degrees(0), Angle.Degrees(360));
+
+                p.Fill();
+            }
+        }
+
         /// <summary>Il filo chiaro al centro del nastro, dalla meta' fino a <paramref name="a"/>.</summary>
         public static void Filo(Painter2D p, IReadOnlyList<Vector2> punti, IReadOnlyList<float> frazioni, float da, float a,
             Color colore, float larghezza = 1f)

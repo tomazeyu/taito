@@ -16,6 +16,8 @@ namespace Taito.Gioco
 
         private Partita _p;
         private bool _aperta, _confermaRottura;
+        private readonly ConfermaTratta _confermaProposta = new ConfermaTratta(); // T60
+        private string _avvisoProposta;
         private TipoProposta _tipo = TipoProposta.Tregua;
         private int _crediti;
         private int _mio = Azione.Nessuno, _suo = Azione.Nessuno;
@@ -121,9 +123,18 @@ namespace Taito.Gioco
                            || motivo == MotivoRifiuto.DenaroInsufficiente || motivo == MotivoRifiuto.TroppoPresto;
             if (sensata) finestra.Add(Testo(Frasi.Previsione(p.Prevedi(azione), p, _tipo), "piccolo", "previsione"));
             if (motivo != MotivoRifiuto.Nessuno) finestra.Add(Testo(Frasi.RifiutoAzione(TipoAzione.Trattare, motivo, p), "azione-spenta"));
+            if (_avvisoProposta != null) finestra.Add(Testo(_avvisoProposta, "azione-rischio", "conferma-proposta"));
 
             Button proponi = Pulsante($"Proponi ({Frasi.Costo(p.CostoDi(azione).Tempo, 0)})", () =>
             {
+                // T60: con previsione 0 serve un secondo clic sulla stessa proposta.
+                _avvisoProposta = _confermaProposta.Controlla(_p, azione);
+                if (_avvisoProposta != null)
+                {
+                    Ridisegna(_p);
+                    return;
+                }
+
                 _fai?.Invoke(azione);
                 _aperta = false;
                 Ridisegna(_p);
@@ -161,6 +172,8 @@ namespace Taito.Gioco
             Button b = Pulsante(testo, () =>
             {
                 clic();
+                _avvisoProposta = null; // T60: cambiata la proposta, l'avviso del secondo clic non vale piu'
+                _confermaProposta.Annulla();
                 Ridisegna(_p);
             }, "velocita");
             b.EnableInClassList("scelto", scelta);

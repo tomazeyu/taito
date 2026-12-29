@@ -339,6 +339,19 @@ namespace Taito.Gioco
         /// <summary>T59: la frase se l'azione va confermata con un secondo clic (Difesa respinta); null se si puo' fare subito.</summary>
         public string DaConfermare(Azione azione) => Fase == FaseGioco.InPartita ? Conferma.Controlla(Partita, azione) : null;
 
+        /// <summary>T60: i clic su «Da guardare» e «Che cosa posso fare», per il registro.</summary>
+        private readonly ClicNeiPannelli _clic = new ClicNeiPannelli();
+
+        /// <summary>T60: un clic su una riga di un pannello; chiude come non fatto quello di prima rimasto aperto.</summary>
+        public void ClicSuPannello(string pannello, string riga, TipoAzione? tipo, int? isolato)
+        {
+            if (Fase != FaseGioco.InPartita || Partita == null) return;
+            var clic = new ClicPannello(pannello, riga, tipo, isolato, Partita.SettimanaInCorso);
+            ClicPannello prima = _clic.Nuovo(clic);
+            _registro?.EsitoClic(Partita, prima, false, Adesso, Orologio.Velocita);
+            _registro?.Clic(Partita, clic, Adesso, Orologio.Velocita);
+        }
+
         /// <summary>Un'azione del giocatore: il nucleo decide se si puo' fare.</summary>
         public EsitoAzione Esegui(Azione azione)
         {
@@ -347,6 +360,7 @@ namespace Taito.Gioco
             _salvataggio?.Azione(azione, esito.Fatta);
             Suoni?.Suona(esito.Fatta ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
             _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
+            if (esito.Fatta) _registro?.EsitoClic(Partita, _clic.DopoLAzione(Partita, azione), true, Adesso, Orologio.Velocita); // T60
             Cronaca.Osserva(Partita);
             Storia.Azione(Partita, azione, esito);
             Storia.Osserva(Partita);
@@ -443,6 +457,7 @@ namespace Taito.Gioco
             if (Orologio.Avanza(Time.deltaTime))
             {
                 _salvataggio?.Scatto();
+                _registro?.EsitoClic(Partita, _clic.Scatto(), false, Adesso, Orologio.Velocita); // T60: prima dello scatto
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 Cronaca.Osserva(Partita);
                 Storia.Osserva(Partita);

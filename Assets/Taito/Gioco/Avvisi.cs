@@ -111,7 +111,7 @@ namespace Taito.Gioco
                 List<int> dove = DoveSiDecide.Raggiungibili(p);
                 var tenuti = p.Quartiere.Isolati.Where(b => b.TenutoDa == IdFazione.Rivale).Select(b => b.Id);
                 tutti.Add(new Avviso(TipoAvviso.RivaleAUnIsolato, $"auno:{string.Join(",", tenuti)}",
-                    Frasi.AvvisoRivaleAUnIsolato(p, suoi, dove), dove.Count > 0 ? dove[0] : -1));
+                    Frasi.AvvisoRivaleAUnIsolato(p, suoi, dove), dove.Count > 0 ? DoveSiDecide.PerLAvviso(p, dove).Nominati[0] : -1));
             }
 
             foreach (Isolato b in p.Quartiere.Isolati)

@@ -188,6 +188,28 @@ namespace Taito.Gioco
             SeFinita(p, t, vel);
         }
 
+        /// <summary>T60: un clic su una riga di «Da guardare» o di «Che cosa posso fare». Il replay non lo legge.</summary>
+        public void Clic(Partita p, ClicPannello c, double t, int vel)
+        {
+            if (!Attivo || Chiuso || c == null) return;
+            Scrivi(Riga("clic", p, t, vel)
+                .Campo("pannello", c.Pannello)
+                .Campo("riga", c.Riga)
+                .Campo("azione", c.Tipo?.ToString())
+                .Campo("isolato", c.Isolato));
+        }
+
+        /// <summary>T60: se dopo quel clic l'azione e' stata fatta (stessa settimana, prima del clic dopo o dello scatto).</summary>
+        public void EsitoClic(Partita p, ClicPannello c, bool fatta, double t, int vel)
+        {
+            if (!Attivo || Chiuso || c == null) return;
+            Scrivi(Riga("esitoClic", p, t, vel)
+                .Campo("pannello", c.Pannello)
+                .Campo("riga", c.Riga)
+                .Campo("settimanaClic", c.Settimana)
+                .Campo("fatta", fatta));
+        }
+
         /// <summary>
         /// Fermento 6d: la partita e' stata ripresa da un salvataggio. Le righe prima di questa sono le mosse rigiocate
         /// (tutte con t = 0); da qui in poi si gioca di nuovo. Il file si rigioca come sempre.

@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Taito.Simulazione;
+
+namespace Taito.Gioco.Tests
+{
+    /// <summary>Quartieri diversi (T60), nel gioco. Parte 0: i ritocchi dalle ultime due partite.</summary>
+    public sealed class QuartieriDiversiGiocoTests
+    {
+        private const IdFazione Tu = IdFazione.Giocatore, Lui = IdFazione.Rivale;
+
+        // ------------------------------------------------------------------ 0: "1 uomo nuovo nel 5"
+
+        [Test]
+        public void MossaBreve_UominiNuovi_NonDiconoDalMenoUno()
+        {
+            var nuovo = new MosseVisibili.Mossa(8, TipoAzione.Presidiare, 5, 1, Azione.NonAssegnati, null);
+            Assert.That(Frasi.MossaBreve(nuovo), Is.EqualTo("8 · 1 uomo nuovo nel 5"));
+            var spostati = new MosseVisibili.Mossa(8, TipoAzione.Presidiare, 5, 2, 4, null);
+            Assert.That(Frasi.MossaBreve(spostati), Is.EqualTo("8 · 2 uomini dal 4 al 5"));
+        }
+
+        // ------------------------------------------------------------------ 0: l'avviso a 4 isolati
+
+        [Test]
+        public void AvvisoAQuattroIsolati_AlPiuDue_PoiOUnAltro()
+        {
+            Assert.That(Frasi.DoveDaNominare(new[] { 2, 6 }, false), Is.EqualTo("il 2 o il 6"));
+            Assert.That(Frasi.DoveDaNominare(new[] { 2, 6 }, true), Is.EqualTo("il 2, il 6 o un altro"));
+            Assert.That(Frasi.DoveDaNominare(new[] { 3 }, true), Is.EqualTo("il 3 o un altro"));
+
+            var p = new Partita(new ImpostazioniPartita(5, TipoRivale.BandaDelMercato));
+            var tutti = new List<int> { 1, 2, 3, 4 };
+            (List<int> nominati, bool altri) = DoveSiDecide.PerLAvviso(p, tutti);
+            Assert.That(nominati.Count, Is.LessThanOrEqualTo(DoveSiDecide.IsolatiNellAvviso));
+            Assert.That(altri, Is.True);
+            foreach (int b in tutti.Where(b => p.Quartiere.Isolati[b].Uomini(Lui) > 0).Take(2))
+                Assert.That(nominati, Has.Member(b), "prima dove ha uomini");
+        }
+
+        // ------------------------------------------------------------------ 0: la denuncia da quando serviva
+
+        [Test]
+        public void Denuncia_DaQuandoServiva_ConIlSospetto()
+        {
+            var m = new MossaPotuta(TipoAzione.Denunciare, 19, 1, null, 45);
+            Assert.That(Frasi.RigaMossaDaRicordare(m, TipoRivale.BandaDelMercato, false),
+                Is.EqualTo("Potevi denunciare la banda dalla settimana 19, quando il suo sospetto era 45 e una denuncia bastava a farla nascondere: l'hai fatto una volta sola."));
+            Assert.That(Frasi.RigaMossaDaRicordare(m with { Volte = 3 }, TipoRivale.AttivistaRivale, true),
+                Is.EqualTo("Hai denunciato l'attivista rivale 3 volte dalla settimana 19, quando una denuncia bastava a farlo arrestare."));
+        }
+
+        [Test]
+        public void Denuncia_Soglia_NascondersiPerLaBanda_ArrestoPerGliAltri()
+        {
+            var banda = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato));
+            var imprenditore = new Partita(new ImpostazioniPartita(3, TipoRivale.Imprenditore));
+            Assert.That(StoriaDellaPartita.SogliaDenunciaUtile(banda), Is.EqualTo(banda.Parametri.SogliaNascondersi));
+            Assert.That(StoriaDellaPartita.SogliaDenunciaUtile(imprenditore), Is.EqualTo(imprenditore.Parametri.SospettoArresto));
+            Assert.That(StoriaDellaPartita.DenunciaServe(banda), Is.False, "a inizio partita il sospetto e' 0");
+            banda.Fazione(Lui).Sospetto = banda.Parametri.SogliaNascondersi - banda.SospettoDaUnaDenuncia(Lui);
+            Assert.That(StoriaDellaPartita.DenunciaServe(banda), Is.True);
+        }
+
+        // ------------------------------------------------------------------ 0: mosse inutili contro questo rivale
+
+        [Test]
+        public void ControLImprenditore_DifesaEPolizia_NonServono_DifesaChiedeIlSecondoClic()
+        {
+            var p = new Partita(new ImpostazioniPartita(4, TipoRivale.Imprenditore));
+            Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.OrganizzareLaDifesa), Is.EqualTo("Contro l'imprenditore non serve: non ha uomini"));
+            Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.PostoDiPolizia), Is.Not.Null);
+            Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.Parlare), Is.Null);
+
+            Abitante seguace = p.Quartiere.Abitanti.First(a => p.EMilitante(a, Tu) || p.PosizioneDi(a).Segue(Tu));
+            var difesa = Azione.OrganizzareLaDifesa(Tu, seguace.Isolato);
+            if (p.PuoFare(difesa) != MotivoRifiuto.Nessuno) Assert.Ignore("niente Difesa possibile in questo seme");
+            var conferma = new ConfermaDifesa();
+            Assert.That(conferma.Controlla(p, difesa), Does.StartWith("Contro l'imprenditore non serve: non ha uomini.").And.Contain("Clicca di nuovo"));
+            Assert.That(conferma.Controlla(p, difesa), Is.Null, "il secondo clic la fa");
+
+            var banda = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));
+            Assert.That(Frasi.NonServeControIlRivale(banda, TipoAzione.OrganizzareLaDifesa), Is.Null, "la banda ha uomini");
+        }
+
+        // ------------------------------------------------------------------ 0: la Tratta
+
+        [Test]
+        public void Tratta_ConPrevisioneZero_ChiedeIlSecondoClic()
+        {
+            for (int seme = 1; seme <= 20; seme++)
+            {
+                var p = new Partita(new ImpostazioniPartita(seme, TipoRivale.BandaDelMercato));
+                for (int s = 0; s < 25 && p.Esito == EsitoPartita.InCorso; s++)
+                {
+                    while (p.EventoInAttesa is Evento e) p.Scegli(e.Scelte[e.Scelte.Count - 1]);
+                    foreach (TipoProposta tipo in new[] { TipoProposta.Tregua, TipoProposta.Scambio, TipoProposta.Lasciare })
+                    foreach (int crediti in new[] { 0, -50, -100, -200 })
+                    foreach (int mio in Enumerable.Range(-1, 10))
+                    foreach (int suo in Enumerable.Range(-1, 10))
+                    {
+                        Azione a = Azione.Tratta(Tu, tipo, tipo == TipoProposta.Lasciare ? 0 : crediti, mio, suo);
+                        if (p.PuoFare(a) != MotivoRifiuto.Nessuno || p.Prevedi(a).Probabilita > 0) continue;
+                        var conferma = new ConfermaTratta();
+                        Assert.That(conferma.Controlla(p, a), Does.StartWith("Rifiuterà di sicuro"));
+                        Assert.That(conferma.InAttesa, Is.True);
+                        Assert.That(conferma.Controlla(p, a), Is.Null, "il secondo clic la propone");
+                        return;
+                    }
+
+                    p.AvanzaScatto();
+                }
+            }
+
+            Assert.Inconclusive("nessuna proposta con previsione 0 nei semi provati");
+        }
+
+        [Test]
+        public void TreguaDelRivale_Chiedere50_SenzaInformatore_NonSaiSeLiHa()
+        {
+            var p = new Partita(new ImpostazioniPartita(2, TipoRivale.AttivistaRivale));
+            Assert.That(p.HaUnInformatore, Is.False);
+            Assert.That(Frasi.SeHaICrediti(p), Is.EqualTo("Non sai se li ha."));
+        }
+
+        // ------------------------------------------------------------------ 0: il registro dei clic
+
+        [Test]
+        public void Clic_SiChiudeFattoConLAzioneGiusta_NonFattoAlloScatto()
+        {
+            var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato));
+            var clic = new ClicNeiPannelli();
+            Assert.That(clic.Nuovo(new ClicPannello(ClicNeiPannelli.CosaPossoFare, "Ascolta", TipoAzione.Ascoltare, null, p.SettimanaInCorso)), Is.Null);
+            Assert.That(clic.DopoLAzione(p, new Azione(Tu, TipoAzione.Parlare, 0)), Is.Null, "un'altra azione non lo chiude");
+            Assert.That(clic.DopoLAzione(p, new Azione(Tu, TipoAzione.Ascoltare, 3))?.Riga, Is.EqualTo("Ascolta"));
+            Assert.That(clic.InAttesa, Is.Null);
+
+            clic.Nuovo(new ClicPannello(ClicNeiPannelli.DaGuardare, "Isolato 4", null, 4, p.SettimanaInCorso));
+            int qualcuno4 = p.Quartiere.Isolati[4].Abitanti[0].Id;
+            Assert.That(clic.DopoLAzione(p, new Azione(Tu, TipoAzione.Parlare, p.Quartiere.Isolati[3].Abitanti[0].Id)), Is.Null);
+            Assert.That(clic.DopoLAzione(p, new Azione(Tu, TipoAzione.Parlare, qualcuno4)), Is.Not.Null, "un'azione nell'isolato dell'avviso");
+
+            clic.Nuovo(new ClicPannello(ClicNeiPannelli.DaGuardare, "x", null, 2, p.SettimanaInCorso));
+            Assert.That(clic.Scatto()?.Riga, Is.EqualTo("x"));
+            Assert.That(clic.Scatto(), Is.Null);
+        }
+
+        // ------------------------------------------------------------------ 0: la variante tolta
+
+        [Test]
+        public void VarianteTolta_IFileCheLaAvevanoSpentaSiRigiocano()
+        {
+            var par = new ParametriSimulazione();
+            var file = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(par).ToString());
+            file["AssembleeControLaPaura"] = false;
+            file["PauraToltaDallAssemblea"] = 10.0;
+            (Dictionary<string, object> codice, Dictionary<string, object> letto) = ParametriDelFile.DaConfrontare(par, file);
+            Assert.That(Json.Uguali(codice, letto), Is.True);
+            file["AssembleeControLaPaura"] = true;
+            (codice, letto) = ParametriDelFile.DaConfrontare(par, file);
+            Assert.That(Json.Uguali(codice, letto), Is.False, "accesa: le regole erano diverse");
+        }
+    }
+}

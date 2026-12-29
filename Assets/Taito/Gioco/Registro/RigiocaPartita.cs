@@ -101,37 +101,20 @@ namespace Taito.Gioco
                 Enum<TipoRivale>(inizio["rivaleScelto"]),
                 Intero(inizio["durata"]),
                 Intero(inizio["tempoRivale"]));
-            var p = new Partita(impostazioni);
+            var parametri = inizio["parametri"] as Dictionary<string, object>;
+            var p = new Partita(impostazioni, ParametriDelFile.Per(parametri)); // T60: le regole nuove che il file non ha, spente
 
             // A parita' di versione del codice: gli stessi Parametri e lo stesso rivale in campo.
-            var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(p.Parametri).ToString());
-            TogliNuoviInerti(codice, inizio["parametri"] as Dictionary<string, object>);
-            if (!Json.Uguali(codice, inizio["parametri"]))
+            (Dictionary<string, object> codice, Dictionary<string, object> file) = ParametriDelFile.DaConfrontare(p.Parametri, parametri);
+            if (!Json.Uguali(codice, file))
                 throw new InvalidDataException(
                     "La partita e' stata registrata con regole diverse da quelle di questo codice, quindi non si rigioca uguale. "
-                    + DifferenzeDeiParametri(inizio["parametri"] as Dictionary<string, object>, codice));
+                    + DifferenzeDeiParametri(file, codice));
             if (p.Rivale.ToString() != (string)inizio["rivale"])
                 throw new InvalidDataException($"Il rivale rigiocato ({p.Rivale}) non e' quello del file ({inizio["rivale"]}).");
             return p;
         }
 
-        /// <summary>
-        /// T59: Parametri nuovi che, a questo valore, lasciano le regole come prima (una variante spenta; null: qualunque valore,
-        /// conta solo con la variante accesa). Se mancano nel file e qui hanno quel valore, la partita si rigioca lo stesso.
-        /// </summary>
-        internal static readonly Dictionary<string, string> NuoviInerti = new Dictionary<string, string>
-        {
-            [nameof(ParametriSimulazione.AssembleeControLaPaura)] = "False",
-            [nameof(ParametriSimulazione.PauraToltaDallAssemblea)] = null
-        };
-
-        private static void TogliNuoviInerti(Dictionary<string, object> codice, Dictionary<string, object> file)
-        {
-            if (file == null) return;
-            foreach (KeyValuePair<string, string> n in NuoviInerti)
-                if (!file.ContainsKey(n.Key) && codice.TryGetValue(n.Key, out object valore) && (n.Value == null || Testo(valore) == n.Value))
-                    codice.Remove(n.Key);
-        }
 
         /// <summary>"Nuovi in questo codice: CreditiContributo (5). Cambiati: CostoUomo 30 nel file, 40 qui."</summary>
         internal static string DifferenzeDeiParametri(Dictionary<string, object> file, Dictionary<string, object> codice)

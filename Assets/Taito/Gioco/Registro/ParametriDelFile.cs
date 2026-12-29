@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using Taito.Simulazione;
+
+namespace Taito.Gioco
+{
+    /// <summary>
+    /// T59, T60: i Parametri con cui rigiocare un file (registro o salvataggio) scritto da un codice di prima. Un parametro
+    /// nuovo che manca nel file prende il valore che lascia le regole come allora (la regola spenta); un parametro tolto dal
+    /// codice va bene se il file ha il valore che non cambiava niente. Cosi' le partite registrate si rigiocano uguali.
+    /// </summary>
+    public static class ParametriDelFile
+    {
+        /// <summary>
+        /// Parametri nuovi e il valore che lascia le regole di prima (null: qualunque valore, conta solo con la regola accesa).
+        /// Se mancano nel file, la partita si rigioca con quel valore.
+        /// </summary>
+        internal static readonly Dictionary<string, string> NuoviInerti = new Dictionary<string, string>();
+
+        /// <summary>T60: Parametri tolti e il valore con cui il file si rigioca lo stesso (null: qualunque).</summary>
+        internal static readonly Dictionary<string, string> Tolti = new Dictionary<string, string>
+        {
+            ["AssembleeControLaPaura"] = "False", // T59, variante tolta in T60
+            ["PauraToltaDallAssemblea"] = null
+        };
+
+        /// <summary>I Parametri di oggi, con le regole nuove che mancano nel file al loro valore di prima.</summary>
+        public static ParametriSimulazione Per(Dictionary<string, object> file)
+        {
+            var par = new ParametriSimulazione();
+            if (file == null) return par;
+            foreach (KeyValuePair<string, string> n in NuoviInerti)
+            {
+                if (file.ContainsKey(n.Key) || n.Value == null) continue;
+                PropertyInfo prop = typeof(ParametriSimulazione).GetProperty(n.Key);
+                object valore = prop.PropertyType.IsEnum
+                    ? Enum.Parse(prop.PropertyType, n.Value)
+                    : Convert.ChangeType(n.Value, prop.PropertyType, CultureInfo.InvariantCulture);
+                prop.SetValue(par, valore);
+            }
+
+            return par;
+        }
+
+        /// <summary>
+        /// I parametri del codice e del file pronti da confrontare: dal codice si tolgono i nuovi che il file non ha (gia' al
+        /// valore di prima), dal file i tolti al valore che non cambiava niente.
+        /// </summary>
+        public static (Dictionary<string, object> Codice, Dictionary<string, object> File) DaConfrontare(
+            ParametriSimulazione par, Dictionary<string, object> file)
+        {
+            var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(par).ToString());
+            if (file == null) return (codice, null);
+            var copia = new Dictionary<string, object>(file);
+            foreach (KeyValuePair<string, string> n in NuoviInerti)
+                if (!file.ContainsKey(n.Key)) codice.Remove(n.Key);
+            foreach (KeyValuePair<string, string> t in Tolti)
+                if (copia.TryGetValue(t.Key, out object valore) && !codice.ContainsKey(t.Key) && (t.Value == null || Testo(valore) == t.Value))
+                    copia.Remove(t.Key);
+            return (codice, copia);
+        }
+
+        internal static string Testo(object valore) =>
+            valore is double d ? d.ToString(CultureInfo.InvariantCulture) : valore is bool b ? (b ? "True" : "False") : valore?.ToString() ?? "null";
+    }
+}

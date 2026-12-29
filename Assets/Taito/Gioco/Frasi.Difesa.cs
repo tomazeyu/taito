@@ -14,11 +14,25 @@ namespace Taito.Gioco
         public static string Militanti(int n) => n == 0 ? "nessun militante" : n == 1 ? "1 militante" : $"{n} militanti";
 
         /// <summary>
+        /// T60: Difesa e posto di polizia servono contro la paura. Se il rivale non ha uomini e nessuno ha paura di lui:
+        /// "Contro l'imprenditore non serve: non ha uomini". Null se servono (o per le altre azioni).
+        /// </summary>
+        public static string NonServeControIlRivale(Partita p, TipoAzione tipo)
+        {
+            if (p == null || (tipo != TipoAzione.OrganizzareLaDifesa && tipo != TipoAzione.PostoDiPolizia)) return null;
+            if (!p.Fazione(IdFazione.Rivale).InScena || p.UominiTotali(IdFazione.Rivale) > 0) return null;
+            foreach (Abitante a in p.Quartiere.Abitanti)
+                if (a.Paura(IdFazione.Rivale) >= 1) return null;
+            return $"Contro {IlRivale(p.Rivale)} non serve: non ha uomini";
+        }
+
+        /// <summary>
         /// La prima riga del riquadro se la Difesa verrebbe respinta: "Verrà respinta: 14 uomini della banda contro
         /// 4 tuoi militanti. Niente protezione." Null se riuscirebbe (o se l'anteprima non e' di una Difesa).
         /// </summary>
         public static string AvvisoDifesa(Anteprima a, Partita partita)
         {
+            if (a?.Difesa != null && NonServeControIlRivale(partita, TipoAzione.OrganizzareLaDifesa) is string inutile) return inutile + ".";
             EsitoDifesa d = a?.Difesa;
             if (d == null || !d.Respinta) return null;
             return $"Verrà respinta: {Uomini(d.UominiDelRivale)} {DelRivale(partita.Rivale)} contro {TuoiMilitanti(d.Militanti)}. "

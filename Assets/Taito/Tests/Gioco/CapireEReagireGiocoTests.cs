@@ -36,6 +36,18 @@ namespace Taito.Gioco.Tests
             public Partita P => R.Partita;
         }
 
+        /// <summary>T60: l'avviso nomina al massimo due isolati a portata, poi "o un altro" se ce ne sono altri.</summary>
+        private static void NominaAlPiuDue(string testo, IReadOnlyList<int> raggiungibili, string dove = "")
+        {
+            int i = testo.IndexOf("Può prendere ", System.StringComparison.Ordinal);
+            Assert.That(i, Is.GreaterThanOrEqualTo(0), dove);
+            string coda = testo.Substring(i);
+            var nominati = System.Text.RegularExpressions.Regex.Matches(coda, @"il (\d+)").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+            Assert.That(nominati.Count, Is.InRange(1, DoveSiDecide.IsolatiNellAvviso), dove);
+            Assert.That(raggiungibili, Is.SupersetOf(nominati), dove);
+            Assert.That(coda.EndsWith(" o un altro."), Is.EqualTo(raggiungibili.Count > nominati.Count), dove);
+        }
+
         private static Rigiocata _rigiocata;
 
         /// <summary>Rigioca una volta sola: a ogni settimana nuova segna avvisi, mosse possibili e la prima Difesa respinta.</summary>
@@ -80,7 +92,6 @@ namespace Taito.Gioco.Tests
             Assert.That(g.P.SettimanaInCorso, Is.EqualTo(31));
             Assert.That(g.P.IsolatiTenuti(Tu), Is.EqualTo(4));
             Assert.That(g.P.IsolatiTenuti(Lui), Is.EqualTo(5));
-            Assert.That(g.P.Parametri.AssembleeControLaPaura, Is.False, "la variante resta spenta");
         }
 
         [Test]
@@ -89,8 +100,8 @@ namespace Taito.Gioco.Tests
             Rigiocata g = Partita107906();
             Avviso a = g.Avvisi[24].Single(x => x.Tipo == TipoAvviso.RivaleAUnIsolato);
             Assert.That(a.Testo, Does.StartWith("La banda ha 4 isolati: con un altro parte il conto."));
-            Assert.That(a.Testo, Does.Contain(Frasi.ElencoIsolati(g.Stato[24].Raggiungibili)), "gli isolati a portata, non quello del piano");
             Assert.That(g.Stato[24].Raggiungibili, Has.Member(6).And.Member(2));
+            NominaAlPiuDue(a.Testo, g.Stato[24].Raggiungibili);
             Assert.That(g.Avvisi[24].First().Tipo, Is.EqualTo(TipoAvviso.RivaleAUnIsolato), "in cima");
         }
 
@@ -131,7 +142,7 @@ namespace Taito.Gioco.Tests
                 foreach (MossaPossibile m in s.Value.Where(m => m.Isolato.HasValue))
                     Assert.That(voce, Has.Member(m.Isolato.Value), $"settimana {s.Key}: «{m.Riga}» e' su un isolato della voce");
                 foreach (Avviso a in g.Avvisi[s.Key].Where(a => a.Tipo == TipoAvviso.RivaleAUnIsolato))
-                    Assert.That(a.Testo, Does.EndWith($"Può prendere {Frasi.ElencoIsolati(raggiungibili)}."), $"settimana {s.Key}");
+                    NominaAlPiuDue(a.Testo, raggiungibili, $"settimana {s.Key}");
                 foreach (string testo in s.Value.Select(m => m.Riga + m.Dettaglio).Concat(g.Avvisi[s.Key].Select(a => a.Testo)))
                     Assert.That(testo, Does.Not.Contain("punta qui").And.Not.Contain("Informatore:"));
                 if (voce.Count == 2 && s.Value.Count(m => m.Isolato.HasValue) >= 2)

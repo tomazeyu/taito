@@ -25,6 +25,9 @@ namespace Taito.Gioco
         public bool IncertiNascosti { get; internal set; }
         public string App { get; internal set; }
         public string Rivale { get; internal set; }
+
+        /// <summary>T60: i Parametri con cui riprendere (le regole nuove che il file non ha, spente).</summary>
+        public ParametriSimulazione Parametri { get; internal set; }
         public bool Finita { get; internal set; }
         public List<Mossa> Mosse { get; } = new List<Mossa>();
 
@@ -202,8 +205,10 @@ namespace Taito.Gioco
                         letto.IncertiNascosti = (bool)r["incertiNascosti"];
                         letto.Impostazioni = new ImpostazioniPartita(Intero(r["seme"]), Enum<TipoRivale>(r["rivaleScelto"]),
                             Intero(r["durata"]), Intero(r["tempoRivale"]));
-                        var codice = (Dictionary<string, object>)Json.Leggi(RegistroPartita.ParametriJson(new ParametriSimulazione()).ToString());
-                        if (!Json.Uguali(codice, r["parametri"])) return Errore(letto, Frasi.SalvataggioAltraVersione(letto.App));
+                        letto.Parametri = ParametriDelFile.Per(r["parametri"] as Dictionary<string, object>); // T60
+                        (Dictionary<string, object> codice, Dictionary<string, object> file) =
+                            ParametriDelFile.DaConfrontare(letto.Parametri, r["parametri"] as Dictionary<string, object>);
+                        if (!Json.Uguali(codice, file)) return Errore(letto, Frasi.SalvataggioAltraVersione(letto.App));
                         continue;
                     }
 
@@ -247,7 +252,7 @@ namespace Taito.Gioco
         /// </summary>
         public static Partita Crea(SalvataggioLetto letto)
         {
-            var p = new Partita(letto.Impostazioni) { IncertiNascosti = letto.IncertiNascosti };
+            var p = new Partita(letto.Impostazioni, letto.Parametri) { IncertiNascosti = letto.IncertiNascosti };
             if (p.Rivale.ToString() == letto.Rivale) return p;
             letto.Errore = Frasi.SalvataggioAltraVersione(letto.App);
             return null;

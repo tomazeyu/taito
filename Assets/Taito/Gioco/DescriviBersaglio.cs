@@ -188,6 +188,7 @@ namespace Taito.Gioco
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
             // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.
             string avviso = Frasi.AvvisoDifesa(anteprima, p);
+            if (avviso == null && Frasi.NonServeControIlRivale(p, tipo) is string inutile) avviso = inutile + "."; // T60
             if (avviso != null) rischio = "";
             return base_ with { Effetto = effetto, Rischio = rischio.Length > 0 ? rischio : null, Anteprima = anteprima, Avviso = avviso };
         }

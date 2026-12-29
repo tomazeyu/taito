@@ -15,12 +15,15 @@ namespace Taito.Gioco
         private readonly VisualElement _blocco, _righe;
         private readonly Action<int> _vaiAllIsolato;
         private readonly Action _apriBilancio;
+        private readonly Action<Avviso> _alClic;
         private Avvisi _avvisi;
         private Partita _partita;
         private string _firma;
 
-        public PannelloAvvisi(VisualElement colonna, Action<int> vaiAllIsolato, Action apriBilancio)
+        /// <param name="alClic">T60: per il registro, a ogni clic su una riga.</param>
+        public PannelloAvvisi(VisualElement colonna, Action<int> vaiAllIsolato, Action apriBilancio, Action<Avviso> alClic = null)
         {
+            _alClic = alClic;
             _vaiAllIsolato = vaiAllIsolato;
             _apriBilancio = apriBilancio;
             _blocco = Blocco("avvisi");
@@ -72,6 +75,7 @@ namespace Taito.Gioco
 
         private void Vai(Avviso a)
         {
+            _alClic?.Invoke(a);
             if (a.Isolato >= 0) _vaiAllIsolato(a.Isolato);
             else _apriBilancio();
         }

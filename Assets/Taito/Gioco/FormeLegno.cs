@@ -101,13 +101,18 @@ namespace Taito.Gioco
 
         public P3 Punto(P3 p) => new P3(_a * p.X + _b * p.Y + _c * p.Z + _tx, _d * p.X + _e * p.Y + _f * p.Z + _ty, _g * p.X + _h * p.Y + _i * p.Z + _tz);
 
-        /// <summary>Una normale: con l'inversa trasposta (i cofattori), cosi' regge anche la scala non uniforme.</summary>
+        /// <summary>
+        /// Una normale: con l'inversa trasposta, cosi' regge anche la scala non uniforme. L'inversa trasposta e' la
+        /// matrice dei cofattori divisa per il determinante: si moltiplica per i cofattori cosi' come sono (non trasposti,
+        /// che girerebbero la normale all'indietro), col segno del determinante per le scale a specchio.
+        /// </summary>
         public P3 Normale(P3 n)
         {
             float c00 = _e * _i - _f * _h, c01 = _f * _g - _d * _i, c02 = _d * _h - _e * _g;
             float c10 = _c * _h - _b * _i, c11 = _a * _i - _c * _g, c12 = _b * _g - _a * _h;
             float c20 = _b * _f - _c * _e, c21 = _c * _d - _a * _f, c22 = _a * _e - _b * _d;
-            return new P3(c00 * n.X + c10 * n.Y + c20 * n.Z, c01 * n.X + c11 * n.Y + c21 * n.Z, c02 * n.X + c12 * n.Y + c22 * n.Z).Normale;
+            float segno = _a * c00 + _b * c01 + _c * c02 < 0f ? -1f : 1f;
+            return new P3(c00 * n.X + c01 * n.Y + c02 * n.Z, c10 * n.X + c11 * n.Y + c12 * n.Z, c20 * n.X + c21 * n.Y + c22 * n.Z).Normale * segno;
         }
     }
 

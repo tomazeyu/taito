@@ -170,8 +170,12 @@ namespace Taito.Gioco
             basso.Scatola(0.25f, 0.42f, 0.05f, C(o.Colore), 0f, 0.05f, d / 2f + 0.01f);
             basso.Palla(0.022f, C(Oro), 0.075f, 0.24f, d / 2f + 0.045f, 8, 6);
             if (o.Scacchi)
+            {
+                // La fascia sporge un filo anche sui fianchi: i fianchi delle caselle in fondo non stanno su quelli del muro.
+                float fascia = w + 0.02f;
                 for (int i = 0; i < 10; i++)
-                    basso.Scatola(w / 10f, 0.08f, d + 0.03f, C(i % 2 == 1 ? Scuro : Bianco), -w / 2f + (i + 0.5f) * w / 10f, 0.52f, 0f);
+                    basso.Scatola(fascia / 10f, 0.08f, d + 0.03f, C(i % 2 == 1 ? Scuro : Bianco), -fascia / 2f + (i + 0.5f) * fascia / 10f, 0.52f, 0f);
+            }
             if (o.Sbarrato || chiuso)
                 foreach (float x in o.Sbarrato ? new[] { -0.5f, 0.5f } : new[] { 0f })
                 foreach (float a in new[] { 0.5f, -0.5f })
@@ -245,7 +249,8 @@ namespace Taito.Gioco
                     if (s > 0 && Math.Abs(x) < 0.17f && !senzaPorta) continue;
                     float z = s * (d / 2f + 0.012f), fw = Math.Min(0.3f, w / n * 0.6f);
                     l.Scatola(fw * 0.66f, h, 0.02f, C(Luce), x, y, z);
-                    l.Scatola(0.02f, h, 0.026f, C(Vetro), x, y, z);
+                    // Il montante un filo piu' corto del vetro: cima e fondo non sullo stesso piano.
+                    l.Scatola(0.02f, h - 0.004f, 0.026f, C(Vetro), x, y + 0.002f, z);
                     foreach (int k in new[] { -1, 1 }) l.Scatola(fw * 0.2f, h, 0.035f, C(Scuri), x + k * fw * 0.46f, y, z);
                     l.Scatola(fw, 0.035f, 0.07f, C(LegnoScuro), x, y - 0.035f, z);
                 }

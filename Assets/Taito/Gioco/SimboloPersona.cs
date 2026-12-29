@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Taito.Simulazione;
 
 namespace Taito.Gioco
@@ -304,8 +305,14 @@ namespace Taito.Gioco
             Rgba? bordo = ColoreBordo(segno);
             List<Pezzo> pezzi = Pezzi(segno);
             if (bordo.HasValue)
+            {
+                // Il bordo scuro tutto dietro ai pezzi: se stesse nel loro spessore, dove l'allargato cade sul bordo di un
+                // altro pezzo i due fianchi sarebbero sullo stesso piano.
+                float dietro = pezzi.Min(p => p.Avanti - p.Spessore / 2f) * d;
                 foreach (Pezzo pezzo in pezzi)
-                    l.Sagoma(Legnaiolo.Allarga(pezzo.Punti, segno.Grande ? BordoGrande : Bordo), d * 0.5f, bordo.Value, 0f, 0f, -d * 0.4f);
+                    l.Sagoma(Legnaiolo.Allarga(pezzo.Punti, segno.Grande ? BordoGrande : Bordo), d * 0.3f, bordo.Value, 0f, 0f, dietro - d * 0.15f);
+            }
+
             foreach (Pezzo pezzo in pezzi) l.Sagoma(pezzo.Punti, d * pezzo.Spessore, pezzo.Colore, 0f, 0f, d * pezzo.Avanti);
             l.Togli();
             return l.Finisci();

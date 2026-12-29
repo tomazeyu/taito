@@ -61,6 +61,8 @@ namespace Taito.Gioco
             _fondoDiLegno = null;
         }
 
+        private Material _materialeFondo;
+
         private MeshRenderer PezzoDellaTavola(string nome, Transform padre, out MeshFilter filtro, bool ombre)
         {
             var o = new GameObject(nome, typeof(MeshFilter), typeof(MeshRenderer));
@@ -136,6 +138,16 @@ namespace Taito.Gioco
                 fondo.receiveShadows = true;
                 MeshRenderer panno = PezzoDellaTavola("Tavola: panno", fondo.transform, out MeshFilter fp, false);
                 fp.sharedMesh = MeshDiLegno(TavolaDiLegno.Tavolo(LatoSfondo), "Panno");
+                // Nel fondo niente scuro ai piedi: dadi, pedine e cornice cominciano sotto y = 0 e la fascia scura cadrebbe
+                // a meta'; prato e strade restano chiari come nella bozza.
+                if (_materialeFondo == null)
+                {
+                    _materialeFondo = new Material(MaterialeLegno) { name = "Legno del fondo" };
+                    _materialeFondo.SetFloat("_Piede", 0f);
+                }
+
+                fondo.sharedMaterial = _materialeFondo;
+                panno.sharedMaterial = _materialeFondo;
                 _fondoDiLegno = fondo.gameObject;
             }
 

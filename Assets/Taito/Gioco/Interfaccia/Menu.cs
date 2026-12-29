@@ -39,7 +39,7 @@ namespace Taito.Gioco
         /// <summary>Fermento 6d: "Riprendi" e il messaggio se non si puo'.</summary>
         private readonly Button _riprendi;
         private readonly Label _messaggioRiprendi;
-        private readonly Button _registro, _incerti, _obiettivi, _muto;
+        private readonly Button _registro, _incerti, _obiettivi, _muto, _barraAzioni;
         private readonly Button _voceSchermo;
         private bool? _tuttoSchermo;
 
@@ -52,7 +52,12 @@ namespace Taito.Gioco
             var scorre = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scorre.AddToClassList("menu-scorre");
             scorre.Add(scatola);
-            schermo.Add(scorre);
+            // T66: «Inizia» e «Riprendi» sempre visibili, in fondo, fuori dalla parte che scorre.
+            VisualElement colonna = Blocco("menu-colonna");
+            colonna.Add(scorre);
+            VisualElement piede = Blocco("menu", "menu-piede");
+            colonna.Add(piede);
+            schermo.Add(colonna);
             scatola.Add(Testo("Taitō", "titolo-grande"));
             scatola.Add(Testo("Il quartiere", "piccolo", "attenuato"));
 
@@ -142,6 +147,11 @@ namespace Taito.Gioco
             _obiettivi = Pulsante("", () => { Avvio.ObiettiviAccesi = !Avvio.ObiettiviAccesi; Aggiorna(); }, "scelta-menu");
             scatola.Add(_obiettivi);
 
+            // T66: la barra delle azioni in basso, spenta all'inizio e ricordata (rete di sicurezza per la prova).
+            scatola.Add(Testo("Barra delle azioni", "sezione"));
+            _barraAzioni = Pulsante("", () => { BarraAzioni.Accesa = !BarraAzioni.Accesa; Aggiorna(); }, "scelta-menu");
+            scatola.Add(_barraAzioni);
+
             scatola.Add(Testo("Registro", "sezione"));
             _registro = Pulsante("", () => { Avvio.RegistroAcceso = !Avvio.RegistroAcceso; Aggiorna(); }, "scelta-menu");
             scatola.Add(_registro);
@@ -154,16 +164,18 @@ namespace Taito.Gioco
             scatola.Add(_voceSchermo);
             if (!Schermo.Attivo) scatola.Add(Testo("Solo nel gioco compilato: nell'Editor la finestra è quella di Unity.", "piccolo", "attenuato"));
 
+            VisualElement pulsanti = Blocco("riga", "riga-centrata", "menu-piede-pulsanti");
             _inizia = Pulsante("Inizia", Inizia, "principale");
-            scatola.Add(_inizia);
+            pulsanti.Add(_inizia);
             _riprendi = Pulsante("", Riprendi, "scelta-menu", "riprendi");
-            scatola.Add(_riprendi);
-            _messaggioRiprendi = Testo("", "piccolo", "errore");
-            scatola.Add(_messaggioRiprendi);
+            pulsanti.Add(_riprendi);
 #if !UNITY_EDITOR
             // Solo nel gioco compilato (T24): nell'Editor si esce da Play.
-            scatola.Add(Pulsante("Esci", UnityEngine.Application.Quit, "scelta-menu", "esci"));
+            pulsanti.Add(Pulsante("Esci", UnityEngine.Application.Quit, "scelta-menu", "esci"));
 #endif
+            piede.Add(pulsanti);
+            _messaggioRiprendi = Testo("", "piccolo", "errore");
+            piede.Add(_messaggioRiprendi);
         }
 
         /// <summary>Si apre con le scelte dell'ultima partita: lo stesso seme si rigioca subito.</summary>
@@ -200,6 +212,8 @@ namespace Taito.Gioco
             _regolaPartenza.text = Frasi.RegolaPartenza(_avvio.Partenza, par);
             for (int i = 0; i < _durate.Length; i++) _durate[i].EnableInClassList("scelto", _avvio.Durata == Avvio.Durate[i]);
             for (int i = 0; i < _difficolta.Length; i++) _difficolta[i].EnableInClassList("scelto", _avvio.TempoRivale == Avvio.TempiDelRivale[i]);
+            _barraAzioni.text = Frasi.VoceBarraAzioni(BarraAzioni.Accesa); // T66
+            _barraAzioni.EnableInClassList("scelto", BarraAzioni.Accesa);
             bool incerti = Avvio.IncertiNascosti;
             _incerti.text = Frasi.VoceIncerti(incerti);
             _incerti.EnableInClassList("scelto", incerti);

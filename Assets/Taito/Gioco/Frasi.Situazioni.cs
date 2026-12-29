@@ -512,7 +512,7 @@ namespace Taito.Gioco
             if (p.CorromperePossibile)
                 righe.Add(GuidaCorruzioneDellaBanda(p)); // T50
             if (p.CorromperePossibile)
-                righe.Add($"Corrompere il posto di polizia (barra, gruppo Uomini): con almeno {Uomini(p.UominiCorrompere)}, {Crediti(p.CostoCorrompere)}. Per {Settimane(p.SettimaneCorrotto)} non fa effetto contro di te, ma ogni settimana {Probabilita(p.ProbabilitaCorruzioneScoperta)} ti scoprono.");
+                righe.Add($"Corrompere il posto di polizia («Tutte le azioni», gruppo Uomini): con almeno {Uomini(p.UominiCorrompere)}, {Crediti(p.CostoCorrompere)}. Per {Settimane(p.SettimaneCorrotto)} non fa effetto contro di te, ma ogni settimana {Probabilita(p.ProbabilitaCorruzioneScoperta)} ti scoprono.");
             if (p.IncendioPossibile)
                 righe.Add($"Riparare: un edificio o un'attività bruciata resta chiusa finché non la ripari dal suo menu ({Percento(p.QuotaRiparare)} del prezzo).");
             return righe;

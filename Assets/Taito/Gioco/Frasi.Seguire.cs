@@ -29,11 +29,11 @@ namespace Taito.Gioco
                 case IdObiettivo.PresidioPartenza:
                     return new Obiettivo(id, $"Metti un uomo a presidio nell'isolato {p.Fazione(IdFazione.Giocatore).IsolatoDiPartenza}.",
                         "Vieni dalla strada: hai già due uomini. Uno nel tuo isolato fa paura al rivale e difende chi sta con te.",
-                        "Barra in basso, gruppo Uomini: «Presidiare», poi clic sul tuo isolato.", TipoAzione.Presidiare);
+                        "Clic sul tuo isolato: nella scheda, «Presidiare» (o «Tutte le azioni», gruppo Uomini, poi clic sull'isolato).", TipoAzione.Presidiare);
                 case IdObiettivo.Parlare:
                     return new Obiettivo(id, "Parla con 3 persone.",
                         "Chi ti conosce può seguirti: è da qui che comincia tutto.",
-                        "Barra in basso, gruppo Persone: «Parlare», poi clic su una persona.", TipoAzione.Parlare);
+                        "Tieni premuto il tasto sinistro e cerchia qualche persona, poi «Parlare» nel pannello a destra (o il tasto Z).", TipoAzione.Parlare);
                 case IdObiettivo.VistaInfluenze:
                     return new Obiettivo(id, "Guarda la vista Influenze.",
                         "Mostra da dove è arrivato il sostegno: capisci che cosa ha funzionato.",
@@ -41,11 +41,11 @@ namespace Taito.Gioco
                 case IdObiettivo.Assemblea:
                     return new Obiettivo(id, "Fai un'assemblea.",
                         "Raduna chi ti segue e convince chi è vicino a loro: costa più tempo, ma tocca tante persone.",
-                        "Barra in basso, gruppo Isolato: «Assemblea», poi clic su un isolato.", TipoAzione.Assemblea);
+                        "Clic su un isolato: nella scheda, «Assemblea» (o il tasto X, due volte).", TipoAzione.Assemblea);
                 case IdObiettivo.Presidiare:
                     return new Obiettivo(id, "Metti un uomo a presidiare un isolato.",
                         "Un uomo in un isolato fa paura e difende chi si piega a te.",
-                        "Barra in basso, gruppo Uomini: «Presidiare», poi clic su un isolato.", TipoAzione.Presidiare);
+                        "Clic su un isolato: nella scheda, «Presidiare» (o il tasto T, due volte).", TipoAzione.Presidiare);
                 case IdObiettivo.PrimoIsolato:
                     return new Obiettivo(id, "Prendi il primo isolato.",
                         $"Un isolato è tuo a fine settimana quando almeno il {p.Parametri.PercentualeConquista}% sta con te. Per vincere te ne servono {perVincere}.",
@@ -61,11 +61,11 @@ namespace Taito.Gioco
                 case IdObiettivo.Attivita:
                     return new Obiettivo(id, "Apri un'attività.",
                         "Una bancarella o una bottega rende crediti e dà lavoro: chi lavora per te conta per l'isolato.",
-                        "Barra in basso, gruppo Affari: «Bancarella» o «Bottega», poi clic su un isolato tuo o di nessuno.", TipoAzione.ApriBancarella);
+                        "«Tutte le azioni» (a destra, con niente scelto), gruppo Affari: «Bancarella» o «Bottega», poi clic su un isolato tuo o di nessuno.", TipoAzione.ApriBancarella);
                 case IdObiettivo.Assumere:
                     return new Obiettivo(id, "Assumi qualcuno.",
                         "Chi lavora per te sta con te anche se non ti segue ancora.",
-                        "Clic su una persona dell'isolato della tua attività: nella scheda, «Assumere» (o barra in basso, Persone).", TipoAzione.Assumere);
+                        "Clic su una persona dell'isolato della tua attività: nella scheda, «Assumere» (o cerchia più persone e «Assumere» nel pannello).", TipoAzione.Assumere);
                 case IdObiettivo.Grafici:
                     return new Obiettivo(id, "Guarda i grafici.",
                         "Isolati, crediti, sostegno e persone con te, settimana per settimana, tuoi e del rivale.",
@@ -73,7 +73,7 @@ namespace Taito.Gioco
                 case IdObiettivo.Informatore: // rivale vivo 7
                     return new Obiettivo(id, $"Usa un informatore contro {IlRivale(p.Rivale)}.",
                         "Una persona che lo segue ti dice il suo piano vero: sulla mappa compare una freccia arancio sull'isolato.",
-                        "Barra in basso: «Ascoltare», poi clic su una persona che segue il rivale.", TipoAzione.Ascoltare);
+                        "Clic su una persona che segue il rivale: nella scheda, «Ascoltare».", TipoAzione.Ascoltare);
                 case IdObiettivo.Tregua:
                     return new Obiettivo(id, "Proponi una tregua.",
                         "Per qualche settimana nessuno dei due agisce negli isolati dell'altro: tempo per rinforzarti dove sei debole.",

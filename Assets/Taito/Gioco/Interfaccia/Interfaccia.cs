@@ -71,6 +71,34 @@ namespace Taito.Gioco
         private PannelloBilancio _bilancio;
         private int? _isolatoMenu;
 
+        /// <summary>T66 «Prima chi, poi che cosa»: il gruppo, la colonna senza scelta, il lazo, i segni e i numeri del gruppo.</summary>
+        private PannelloGruppo _pannelloGruppo;
+        private ColonnaSenzaScelta _colonna;
+        private LazoSullaMappa _lazo;
+        private SegniDelGruppo _segniGruppo;
+        private NumeriDelGruppo _numeriGruppo;
+        private Label _esitoOrdine;
+        private float _esitoFinoA;
+        private Gruppo.Conto _contoPuntato;
+        private VisualElement _barraAzioni;
+        private TipoAzione? _indicataDisegnata;
+
+        /// <summary>T66: il tasto premuto una volta con un isolato scelto: si aspetta il secondo.</summary>
+        private sealed class Armato
+        {
+            public TipoAzione Tipo;
+            public string Tasto;
+            public int Isolato;
+            public int VersionePartita, VersioneSelezione;
+            public string Testo;
+            public Gruppo.Conto Conto;
+        }
+
+        private Armato _armato;
+
+        /// <summary>T66: archi e reazioni di un ordine a un gruppo, scaglionati: quando e che cosa.</summary>
+        private readonly List<(float Quando, System.Action Fai)> _coda = new List<(float, System.Action)>();
+
         /// <summary>Dove stanno le targhe in questo fotogramma: i fumetti cercano di non coprirle (T25).</summary>
         private readonly List<Rect> _riquadriTarghe = new List<Rect>();
         private int _versioneTarghe = -1;
@@ -117,7 +145,8 @@ namespace Taito.Gioco
             _sinistra = radice.Q("sinistra");
             _riquadro = new RiquadroMappa(sopra);
             _barra = new BarraInAlto(radice.Q("barra"), _avvio, _suggerimento);
-            _azioni = new BarraAzioni(radice.Q("azioni"), _avvio, _selezione, _suggerimento);
+            _barraAzioni = radice.Q("azioni");
+            _azioni = new BarraAzioni(_barraAzioni, _avvio, _selezione, _suggerimento);
             _quartiere = new PannelloQuartiere(sinistra);
             _rivale = new PannelloRivale(sinistra, SelezionaIsolato, Fai, _suggerimento, PrendiMossa, () => _avvio.NomiAbitanti, // rivale vivo 4; T59
                 m => _avvio.ClicSuPannello(ClicNeiPannelli.CosaPossoFare, m.Riga, m.Tipo, m.Isolato)); // T60
@@ -160,6 +189,18 @@ namespace Taito.Gioco
             _selezione.EscPrima = () =>
             {
                 if (_grafici.Chiudi()) return true;
+                if (_armato != null) // T66
+                {
+                    _armato = null;
+                    return true;
+                }
+
+                if (_colonna != null && _colonna.TutteAperte)
+                {
+                    _colonna.ChiudiTutte();
+                    return true;
+                }
+
                 if (!_menuLotto.Aperta) return false;
                 _menuLotto.Chiudi();
                 RidisegnaOra();
@@ -182,6 +223,41 @@ namespace Taito.Gioco
             Button guida = Pulsante("?", _guida.ApriOChiudi, "velocita", "pulsante-guida");
             _suggerimento.Collega(guida, () => Frasi.TitoloGuida + " (F1)");
             radice.Q("barra").Add(guida);
+            // T66: gruppo, colonna senza scelta, «Tutte le azioni», lazo, segni e numeri del gruppo, esito dell'ordine.
+            _pannelloGruppo = new PannelloGruppo(_avvio, _selezione, _suggerimento, Fai)
+            {
+                Ordina = (tipo, chi) => DaiOrdine(tipo, chi, _selezione.ConGruppo ? _selezione.Come : ComeScelto.Isolato),
+                Punta = conto => _contoPuntato = conto,
+                Ridisegna = RidisegnaOra
+            };
+            _colonna = new ColonnaSenzaScelta(_avvio, _selezione, _suggerimento, Fai, _pannelloGruppo)
+            {
+                Ridisegna = RidisegnaOra,
+                ApriGuida = tipo => _guida.Apri(tipo)
+            };
+            _schedaIsolato.PersoneDellIsolato = (dove, p, id) =>
+                _pannelloGruppo.Disegna(dove, p, Selezione.PersoneDellIsolato(p, id), _avvio.NomiAbitanti, true);
+            _selezione.TastoConScelta += TastoConScelta;
+            _avvio.DopoUnGruppo += DopoUnGruppo;
+            _lazo = new LazoSullaMappa();
+            radice.Q("reazioni").Add(_lazo);
+            _segniGruppo = new SegniDelGruppo(radice.Q("numeri"), _mappa);
+            _numeriGruppo = new NumeriDelGruppo(radice.Q("reazioni"), _mappa);
+            _esitoOrdine = Testo("", "esito-ordine");
+            _esitoOrdine.pickingMode = PickingMode.Ignore;
+            radice.Q("riga-mano-contenitore").Add(_esitoOrdine);
+            Mostra(_esitoOrdine, false);
+            // T66: i clic sull'interfaccia, per il registro (quelli sulla mappa li conta la selezione).
+            radice.RegisterCallback<PointerDownEvent>(_ =>
+            {
+                if (_avvio.Fase == FaseGioco.InPartita) _avvio.Clic.SullInterfaccia();
+            }, TrickleDown.TrickleDown);
+            // L'azione indicata dall'obiettivo pulsa anche nella colonna (come nella barra).
+            _destra.schedule.Execute(() =>
+            {
+                _pannello.Contenuto.ToggleInClassList("pulsa");
+            }).Every(450);
+
             _selezione.Rifiutato += Rifiuto;
             _selezione.DaConfermare += DaConfermare;
             _selezione.PrimaPersonaScelta += PrimaPersona;
@@ -286,6 +362,8 @@ namespace Taito.Gioco
             if (_selezione != null) _selezione.Rifiutato -= Rifiuto;
             if (_selezione != null) _selezione.PrimaPersonaScelta -= PrimaPersona;
             if (_selezione != null) _selezione.LottoCliccato -= ApriMenuLotto;
+            if (_selezione != null) _selezione.TastoConScelta -= TastoConScelta; // T66
+            if (_avvio != null) _avvio.DopoUnGruppo -= DopoUnGruppo;
         }
 
         /// <summary>Parte 4: dalla scheda o dal riquadro della richiesta. Fermento 0.2: il menu nella colonna di destra.</summary>
@@ -347,6 +425,19 @@ namespace Taito.Gioco
         private void Reagisci(Risorse prima, System.Collections.Generic.List<Reazione> reazioni)
         {
             if (_avvio.Fase != FaseGioco.InPartita) return; // T48: niente sopra la finestra di fine partita
+            if (_avvio.InGruppo) // T66: scaglionate in circa un secondo; la differenza delle risorse una volta, alla fine
+            {
+                float quando = Time.unscaledTime + _avvio.RitardoVisivo;
+                foreach (Reazione reazione in reazioni)
+                {
+                    Reazione r = reazione;
+                    if (_avvio.RitardoVisivo <= 0f) MostraReazione(r);
+                    else _coda.Add((quando, () => MostraReazione(r)));
+                }
+
+                return;
+            }
+
             foreach (Reazione reazione in reazioni) MostraReazione(reazione);
             _barra.Differenze(prima, _avvio.Partita, _reazioni);
         }
@@ -361,6 +452,13 @@ namespace Taito.Gioco
         private void NuoviArchi(System.Collections.Generic.List<Arco> archi, bool dopoLoScatto)
         {
             if (_avvio.Fase != FaseGioco.InPartita) return; // T48
+            if (_avvio.InGruppo && _avvio.RitardoVisivo > 0f) // T66
+            {
+                int velocita = _avvio.Orologio?.Velocita ?? 1;
+                _coda.Add((Time.unscaledTime + _avvio.RitardoVisivo, () => _archi.Aggiungi(archi, false, velocita)));
+                return;
+            }
+
             _archi.Aggiungi(archi, dopoLoScatto, _avvio.Orologio?.Velocita ?? 1);
             Partita p = _avvio.Partita;
             if (!dopoLoScatto || p == null) return;
@@ -397,6 +495,11 @@ namespace Taito.Gioco
                     _suggerimento.Chiudi();
                 }
 
+                _coda.Clear(); // T66
+                _armato = null;
+                _contoPuntato = null;
+                _colonna.ChiudiTutte();
+                AggiornaIlGruppo();
                 if (inMenu) _mappa.MostraVista(Vista.Potere);
                 if (inMenu) _primaVoce.Dimentica();
                 if (inMenu)
@@ -423,7 +526,8 @@ namespace Taito.Gioco
 
             _barra.TempoPrevisto = _selezione.StatoMano == StatoMano.Attiva && _selezione.Mano.Tipo.HasValue ? _avvio.Partita.CostoDi(_selezione.Mano.Tipo.Value).Tempo : 0;
             _barra.Aggiorna();
-            _azioni.Aggiorna();
+            if (BarraAzioni.Accesa) _azioni.Aggiorna();
+            AggiornaIlGruppo(); // T66
             _suggerimento.Aggiorna();
             TastiDelleViste();
             RigaMano();
@@ -466,6 +570,9 @@ namespace Taito.Gioco
                     _riquadriTarghe);
 
             MotivoPausa motivo = _avvio.Orologio.Motivo;
+            // T66: scegliendo qualcosa sulla mappa, «Tutte le azioni» si chiude.
+            if (_versioneSelezione != _selezione.Versione && _colonna.TutteAperte && (_selezione.Scelti.Count > 0 || _selezione.Isolato.HasValue))
+                _colonna.ChiudiTutte();
             if (_versione == _avvio.Versione && _versioneSelezione == _selezione.Versione && _motivo == motivo) return;
             _versione = _avvio.Versione;
             _versioneSelezione = _selezione.Versione;
@@ -531,12 +638,20 @@ namespace Taito.Gioco
         private void Scheda(Partita p)
         {
             // T48: chiusa la colonna, la scheda di una selezione sta sopra la mappa; si ricorda dove si era scorsi.
-            bool selezione = _menuLotto.Aperta || _selezione.Abitante.HasValue || _selezione.Isolato.HasValue;
+            bool gruppo = _selezione.ConGruppo; // T66
+            bool tutte = _colonna.TutteAperte && !_menuLotto.Aperta;
+            bool selezione = _menuLotto.Aperta || _selezione.Abitante.HasValue || _selezione.Isolato.HasValue || gruppo || tutte;
             _pannello.ConSelezione(selezione);
             VisualElement destra = _pannello.Contenuto;
             string chi = _menuLotto.Aperta ? $"lotto{_menuLotto.Isolato}.{_menuLotto.Lotto}"
+                : tutte ? "tutte"
+                : gruppo ? "gruppo" + string.Join(",", _selezione.Scelti)
                 : _selezione.Abitante.HasValue ? $"persona{_selezione.Abitante}"
                 : _selezione.Isolato.HasValue ? $"isolato{_selezione.Isolato}" : "quartiere";
+            _contoPuntato = null; // i pulsanti si rifanno: il mouse non e' piu' su quello di prima
+            _indicataDisegnata = _obiettivo.Indica;
+            _pannelloGruppo.Indicata = _obiettivo.Indica;
+            _colonna.Indicata = _obiettivo.Indica;
             ScrollView prima = destra.Q<ScrollView>(className: "scheda-scorre");
             Vector2 scorso = prima != null && chi == _schedaDisegnata ? prima.scrollOffset : Vector2.zero;
             _schedaDisegnata = chi;
@@ -545,9 +660,24 @@ namespace Taito.Gioco
             {
                 _menuLotto.Ridisegna(destra, p);
             }
+            else if (tutte)
+            {
+                _colonna.Tutte(destra, p);
+            }
+            else if (gruppo)
+            {
+                destra.Clear();
+                var scorre = new ScrollView(ScrollViewMode.Vertical);
+                scorre.AddToClassList("scheda-scorre");
+                destra.Add(scorre);
+                _pannelloGruppo.Disegna(scorre, p, _selezione.Scelti, _avvio.NomiAbitanti, false);
+            }
             else if (_selezione.Abitante.HasValue)
             {
                 SchedaAbitante.Ridisegna(destra, p, _selezione.Abitante.Value, _avvio.NomiAbitanti, Fai, _suggerimento, _mappa.Vista);
+                if (_selezione.GruppoDiPrima.Count > 0)
+                    destra.Insert(0, Pulsante($"{Frasi.TornaAlGruppo} ({_selezione.GruppoDiPrima.Count})", _selezione.TornaAlGruppo,
+                        "velocita", "pulsante-indietro"));
             }
             else if (_selezione.Isolato.HasValue)
             {
@@ -558,7 +688,7 @@ namespace Taito.Gioco
             }
             else
             {
-                SezioniDestra.Quartiere(destra, p, _mappa.Vista, () => _guida.Apri(), RidisegnaOra);
+                _colonna.NienteScelto(destra, p, _mappa.Vista, () => _guida.Apri(), RidisegnaOra);
             }
 
             ScrollView dopo = destra.Q<ScrollView>(className: "scheda-scorre");
@@ -581,6 +711,14 @@ namespace Taito.Gioco
         private void RigaMano()
         {
             TipoAzione? tipo = _selezione.Mano.Tipo;
+            if (_armato != null && !tipo.HasValue) // T66: il tasto da premere di nuovo
+            {
+                Mostra(_rigaMano, true);
+                _rigaMano.text = _armato.Testo;
+                _rigaMano.EnableInClassList("attesa", false);
+                return;
+            }
+
             Mostra(_rigaMano, tipo.HasValue);
             if (!tipo.HasValue) return;
             bool attesa = _selezione.StatoMano == StatoMano.InAttesa;
@@ -721,6 +859,175 @@ namespace Taito.Gioco
             if (azione.Tipo == TipoAzione.FarIncontrare && azione.Da < 0) _selezione.IniziaIncontro(azione.Bersaglio);
             else if (_avvio.DaConfermare(azione) is string avviso) DaConfermare(azione.Bersaglio, avviso); // T59
             else _avvio.Esegui(azione);
+        }
+
+        /// <summary>T66: l'ordine a un gruppo; il gruppo resta scelto; l'esito sopra la mappa.</summary>
+        private void DaiOrdine(TipoAzione tipo, IReadOnlyList<int> destinatari, ComeScelto come)
+        {
+            if (_avvio.Partita == null || destinatari == null || destinatari.Count == 0) return;
+            _contoPuntato = null;
+            _armato = null;
+            Gruppo.Esito esito = _avvio.EseguiGruppo(tipo, new List<int>(destinatari), come);
+            if (esito != null) MostraEsito(Frasi.EsitoDelGruppo(esito, _avvio.NomiAbitanti));
+        }
+
+        private void DopoUnGruppo(Risorse prima, Gruppo.Esito esito)
+        {
+            if (_avvio.Fase == FaseGioco.InPartita) _barra.Differenze(prima, _avvio.Partita, _reazioni);
+        }
+
+        /// <summary>T66: una riga sopra la mappa per qualche secondo (esito dell'ordine, o perche' il tasto non fa niente).</summary>
+        private void MostraEsito(string testo)
+        {
+            _esitoOrdine.text = testo;
+            _esitoFinoA = Time.unscaledTime + 4.5f;
+            Mostra(_esitoOrdine, true);
+        }
+
+        /// <summary>
+        /// T66: il tasto di un'azione con qualcuno scelto. Con una persona o un gruppo l'ordine parte subito (gruppo e totale
+        /// si vedono nel pannello). Con un isolato scelto il primo tasto mostra i numeri e «Premi di nuovo», il secondo da'
+        /// l'ordine: non c'e' «Annulla».
+        /// </summary>
+        private void TastoConScelta(TipoAzione tipo, string tasto)
+        {
+            Partita p = _avvio.Partita;
+            if (p == null || _avvio.Fase != FaseGioco.InPartita) return;
+            bool suIsolato = ElencoAzioni.SuIsolatoDa(tipo);
+            bool perIlGruppo = System.Array.IndexOf(Gruppo.PerIlGruppo, tipo) >= 0;
+
+            if (_selezione.Scelti.Count > 0)
+            {
+                IReadOnlyList<int> ids = _selezione.Scelti;
+                if (suIsolato)
+                {
+                    List<int> isolati = Gruppo.Isolati(p, ids);
+                    if (isolati.Count == 1) FaiOSpiega(ElencoAzioni.AzioneSu(p, tipo, isolati[0]), false, isolati[0]);
+                    else MostraEsito(Frasi.TastoNonPerIlGruppo(tipo));
+                    return;
+                }
+
+                if (!perIlGruppo)
+                {
+                    _selezione.Usa(tipo);
+                    return;
+                }
+
+                if (ids.Count == 1)
+                {
+                    FaiOSpiega(ElencoAzioni.AzioneSu(p, tipo, ids[0]), true, ids[0]);
+                    return;
+                }
+
+                _pannelloGruppo.Calcola(p, ids);
+                Gruppo.Conto conto = _pannelloGruppo.ContoDi(tipo);
+                if (conto == null || !conto.Possibile)
+                {
+                    Gruppo.Calcolo calcolo = _pannelloGruppo.CalcoloDi(tipo);
+                    MostraEsito(calcolo == null ? Frasi.TastoNonPerIlGruppo(tipo) : $"{Frasi.NomeAzione(tipo)}: {Frasi.NonOraDelGruppo(calcolo, p)}");
+                    _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+                    return;
+                }
+
+                DaiOrdine(tipo, conto.Destinatari, _selezione.Come);
+                return;
+            }
+
+            if (!(_selezione.Isolato is int isolato)) return;
+            if (_armato != null && _armato.Tipo == tipo && _armato.Isolato == isolato)
+            {
+                Armato a = _armato;
+                _armato = null;
+                if (suIsolato) FaiOSpiega(ElencoAzioni.AzioneSu(p, tipo, isolato), false, isolato);
+                else if (a.Conto != null && a.Conto.Possibile) DaiOrdine(tipo, a.Conto.Destinatari, ComeScelto.Isolato);
+                return;
+            }
+
+            // Il primo tasto: i numeri sulla mappa e che cosa succede con il secondo.
+            _armato = null;
+            if (suIsolato)
+            {
+                Azione azione = ElencoAzioni.AzioneSu(p, tipo, isolato);
+                Anteprima anteprima = p.Anteprima(azione);
+                if (!anteprima.Possibile)
+                {
+                    MostraReazione(new Reazione(false, isolato, Frasi.RifiutoAzione(tipo, anteprima.Motivo, p)));
+                    _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+                    return;
+                }
+
+                Arma(tipo, tasto, isolato, Gruppo.ContoDiUnaAnteprima(p, tipo, anteprima),
+                    Frasi.PremiDiNuovo(tasto, tipo, 0, anteprima.Tempo, anteprima.Denaro));
+                return;
+            }
+
+            if (!perIlGruppo)
+            {
+                _selezione.Usa(tipo);
+                return;
+            }
+
+            List<int> persone = Selezione.PersoneDellIsolato(p, isolato);
+            _pannelloGruppo.Calcola(p, persone);
+            Gruppo.Conto c = _pannelloGruppo.ContoDi(tipo);
+            if (c == null || !c.Possibile)
+            {
+                Gruppo.Calcolo calcolo = _pannelloGruppo.CalcoloDi(tipo);
+                MostraEsito(calcolo == null ? Frasi.TastoNonPerIlGruppo(tipo) : $"{Frasi.NomeAzione(tipo)}: {Frasi.NonOraDelGruppo(calcolo, p)}");
+                _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+                return;
+            }
+
+            Arma(tipo, tasto, isolato, c, Frasi.PremiDiNuovo(tasto, tipo, c.Destinatari.Count, c.Tempo, c.Denaro));
+        }
+
+        private void Arma(TipoAzione tipo, string tasto, int isolato, Gruppo.Conto conto, string testo)
+        {
+            _armato = new Armato
+            {
+                Tipo = tipo, Tasto = tasto, Isolato = isolato, Conto = conto, Testo = testo,
+                VersionePartita = _avvio.Versione, VersioneSelezione = _selezione.Versione
+            };
+        }
+
+        /// <summary>T66: un'azione su una persona o un isolato dal tasto: si fa, o si dice perche' no (sopra il bersaglio).</summary>
+        private void FaiOSpiega(Azione azione, bool suAbitante, int id)
+        {
+            Partita p = _avvio.Partita;
+            MotivoRifiuto motivo = p.PuoFare(azione);
+            if (motivo != MotivoRifiuto.Nessuno)
+            {
+                MostraReazione(new Reazione(suAbitante, id, Frasi.RifiutoAzione(azione.Tipo, motivo, p)));
+                _avvio.Suoni?.Suona(Suono.AzioneRifiutata);
+                return;
+            }
+
+            Fai(azione);
+        }
+
+        /// <summary>T66: ogni fotogramma: lazo, segni sopra chi e' scelto, numeri del gruppo, coda delle reazioni, esito.</summary>
+        private void AggiornaIlGruppo()
+        {
+            IPanel pannello = _documento.rootVisualElement.panel;
+            bool inPartita = _avvio.Fase == FaseGioco.InPartita;
+            _lazo.Aggiorna(inPartita ? _selezione.Lazo : System.Array.Empty<Vector2>(), _selezione.DentroIlLazo.Count, pannello);
+            _segniGruppo.Aggiorna(inPartita ? _selezione.Scelti : System.Array.Empty<int>(),
+                inPartita ? _selezione.DentroIlLazo : System.Array.Empty<int>(), _camera, pannello);
+            if (_armato != null && (_armato.VersionePartita != _avvio.Versione || _armato.VersioneSelezione != _selezione.Versione || !inPartita))
+                _armato = null;
+            _numeriGruppo.Mostra(inPartita ? _contoPuntato ?? _armato?.Conto : null);
+            _numeriGruppo.Aggiorna(_camera, pannello);
+            for (int i = _coda.Count - 1; i >= 0; i--)
+            {
+                if (_coda[i].Quando > Time.unscaledTime) continue;
+                System.Action fai = _coda[i].Fai;
+                _coda.RemoveAt(i);
+                if (inPartita) fai();
+            }
+
+            if (_esitoOrdine.resolvedStyle.display != DisplayStyle.None && (Time.unscaledTime > _esitoFinoA || !inPartita)) Mostra(_esitoOrdine, false);
+            Mostra(_barraAzioni, BarraAzioni.Accesa); // T66: la barra torna solo se riaccesa dal menu
+            if (_obiettivo.Indica != _indicataDisegnata) RidisegnaOra();
         }
 
         /// <summary>

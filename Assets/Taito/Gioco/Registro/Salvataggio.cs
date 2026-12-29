@@ -31,6 +31,9 @@ namespace Taito.Gioco
         public bool Finita { get; internal set; }
         public List<Mossa> Mosse { get; } = new List<Mossa>();
 
+        /// <summary>T66: i gruppi ricordati, come li dice l'ultima riga "gruppi" (vuota nei salvataggi di prima).</summary>
+        public List<IReadOnlyList<int>> Gruppi { get; } = new List<IReadOnlyList<int>>();
+
         /// <summary>La settimana a cui si riprende (le settimane chiuse piu' una).</summary>
         public int Settimana => 1 + Mosse.FindAll(m => m.Tipo == TipoMossa.Scatto).Count;
     }
@@ -115,6 +118,23 @@ namespace Taito.Gioco
             Scrivi(new OggettoJson().Campo("tipo", "scelta").Campo("scelta", scelta.ToString()).Campo("fatta", fatta));
 
         public void Scatto() => Scrivi(new OggettoJson().Campo("tipo", "scatto"));
+
+        /// <summary>
+        /// T66: i gruppi ricordati, scritti a ogni cambio; vale l'ultima riga. Non e' una mossa: riprendere non la rigioca, e
+        /// il codice di prima la salta (tipo sconosciuto).
+        /// </summary>
+        public void Gruppi(IEnumerable<IReadOnlyList<int>> gruppi)
+        {
+            var lista = new ListaJson();
+            foreach (IReadOnlyList<int> g in gruppi)
+            {
+                var uno = new ListaJson();
+                foreach (int id in g) uno.Aggiungi(id);
+                lista.Aggiungi(uno);
+            }
+
+            Scrivi(new OggettoJson().Campo("tipo", "gruppi").Campo("gruppi", lista));
+        }
 
         /// <summary>La partita e' finita: il menu non la propone piu'.</summary>
         public void Fine() => Scrivi(new OggettoJson().Campo("tipo", "fine"));
@@ -228,6 +248,16 @@ namespace Taito.Gioco
                             break;
                         case "fine":
                             letto.Finita = true;
+                            break;
+                        case "gruppi": // T66
+                            letto.Gruppi.Clear();
+                            foreach (object g in (List<object>)r["gruppi"])
+                            {
+                                var ids = new List<int>();
+                                foreach (object id in (List<object>)g) ids.Add(Intero(id));
+                                letto.Gruppi.Add(ids);
+                            }
+
                             break;
                     }
                 }

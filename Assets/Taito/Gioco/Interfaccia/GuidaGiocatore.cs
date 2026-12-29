@@ -8,7 +8,7 @@ namespace Taito.Gioco
 {
     /// <summary>
     /// La guida del giocatore (T20): quattro schede brevi (basi, azioni, come si combinano, colori e simboli).
-    /// Si apre con "?" o F1, o con un clic destro su un pulsante della barra delle azioni (sulla sua azione).
+    /// Si apre con "?" o F1, o con un clic destro su un'azione di «Tutte le azioni» o della barra delle azioni (sulla sua azione).
     /// Aperta ferma il tempo; chiusa (Esc o "?") riparte alla velocita' di prima, se non c'e' un'altra pausa.
     /// Testi in Frasi; numeri solo da Parametri.
     /// </summary>

@@ -19,6 +19,36 @@ namespace Taito.Gioco
     {
         private const IdFazione Tu = IdFazione.Giocatore;
 
+        public const string ChiaveAccesa = "Taito.BarraDelleAzioni";
+
+        /// <summary>Dove si ricorda la scelta (PlayerPrefs; i test lo sostituiscono).</summary>
+        public static System.Func<bool> LeggiAccesa = () => UnityEngine.PlayerPrefs.GetInt(ChiaveAccesa, 0) == 1;
+
+        public static System.Action<bool> ScriviAccesa = accesa =>
+        {
+            UnityEngine.PlayerPrefs.SetInt(ChiaveAccesa, accesa ? 1 : 0);
+            UnityEngine.PlayerPrefs.Save();
+        };
+
+        private static bool? _accesa;
+
+        /// <summary>
+        /// T66: la barra in basso, spenta all'inizio e ricordata (voce «Barra delle azioni» nel menu). Riaccesa torna com'era;
+        /// le azioni restano anche nella colonna di destra. Rete di sicurezza per la prova di «Prima chi, poi che cosa».
+        /// </summary>
+        public static bool Accesa
+        {
+            get => _accesa ??= LeggiAccesa();
+            set
+            {
+                _accesa = value;
+                ScriviAccesa(value);
+            }
+        }
+
+        /// <summary>Per i test: rilegge la scelta alla prossima domanda.</summary>
+        public static void Dimentica() => _accesa = null;
+
         private readonly Avvio _avvio;
         private readonly Selezione _selezione;
         private readonly Suggerimento _suggerimento;

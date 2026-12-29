@@ -252,6 +252,8 @@ namespace Taito.Gioco
             _registro?.Ripresa(p, letto.Mosse.Count, Adesso, Orologio.Velocita);
             _salvataggio = Salvataggio.Nuovo(CartellaSalvataggio, p, p.IncertiNascosti, Application.version, Debug.LogWarning);
             foreach (Mossa m in letto.Mosse) _salvataggio?.Mossa(m);
+            Gruppi.Carica(letto.Gruppi, p.Quartiere.Abitanti.Count); // T66
+            if (Gruppi.Quanti > 0) _salvataggio?.Gruppi(Gruppi.Tutti);
             Orologio.DopoLAzione(); // un evento aperto ferma l'orologio come prima
             Mostra();
             return null;
@@ -312,6 +314,8 @@ namespace Taito.Gioco
             Storia.Osserva(Partita);
             Crediti = new MovimentiDeiCrediti(Partita);
             Archi = new ArchiDaCause(Partita);
+            Gruppi = new GruppiRicordati(); // T66
+            Clic.Azzera();
             _inizioReale = Time.realtimeSinceStartupAsDouble;
             if (RegistroAcceso)
             {
@@ -357,12 +361,13 @@ namespace Taito.Gioco
         }
 
         /// <summary>Un'azione del giocatore: il nucleo decide se si puo' fare.</summary>
-        public EsitoAzione Esegui(Azione azione)
+        /// <param name="suona">T66: un ordine a un gruppo suona una volta sola, alla fine.</param>
+        public EsitoAzione Esegui(Azione azione, bool suona = true)
         {
             var prima = new Risorse(Partita);
             EsitoAzione esito = Partita.Esegui(azione);
             _salvataggio?.Azione(azione, esito.Fatta);
-            Suoni?.Suona(esito.Fatta ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
+            if (suona) Suoni?.Suona(esito.Fatta ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
             _registro?.Azione(Partita, azione, esito, prima, Adesso, Orologio.Velocita);
             if (esito.Fatta) _registro?.EsitoClic(Partita, _clic.DopoLAzione(Partita, azione), true, Adesso, Orologio.Velocita); // T60
             Cronaca.Osserva(Partita);
@@ -378,6 +383,73 @@ namespace Taito.Gioco
             Versione++;
             return esito;
         }
+
+        /// <summary>T66: in quanto tempo arrivano archi, fumetti e numeri di un ordine a un gruppo (con le animazioni accese).</summary>
+        public const float SecondiScaglione = 1f;
+
+        /// <summary>T66: vero mentre si esegue un ordine a un gruppo (l'interfaccia raccoglie le reazioni).</summary>
+        public bool InGruppo { get; private set; }
+
+        /// <summary>T66: dopo quanti secondi mostrare quello che e' appena successo (0 fuori da un gruppo).</summary>
+        public float RitardoVisivo { get; private set; }
+
+        /// <summary>T66: finito un ordine a un gruppo: le risorse di prima del primo e com'e' andata.</summary>
+        public event Action<Risorse, Gruppo.Esito> DopoUnGruppo;
+
+        /// <summary>
+        /// T66: un ordine a un gruppo. Ogni persona e' un'azione che passa da <see cref="Esegui"/>, una alla volta (registro e
+        /// salvataggio come oggi); un suono solo; archi, fumetti e numeri scaglionati in <see cref="SecondiScaglione"/>.
+        /// </summary>
+        public Gruppo.Esito EseguiGruppo(TipoAzione tipo, System.Collections.Generic.IReadOnlyList<int> destinatari, ComeScelto come)
+        {
+            if (Partita == null || Fase != FaseGioco.InPartita || destinatari.Count == 0) return null;
+            var prima = new Risorse(Partita);
+            float passo = Animazioni && destinatari.Count > 1 ? SecondiScaglione / (destinatari.Count - 1) : 0f;
+            int i = 0;
+            InGruppo = true;
+            Gruppo.Esito esito;
+            try
+            {
+                esito = Gruppo.Ordina(Partita, tipo, destinatari, a =>
+                {
+                    RitardoVisivo = passo * i++;
+                    return Esegui(a, false);
+                });
+            }
+            finally
+            {
+                InGruppo = false;
+                RitardoVisivo = 0f;
+            }
+
+            Suoni?.Suona(esito.Fatte > 0 ? Suono.AzioneRiuscita : Suono.AzioneRifiutata);
+            _registro?.Ordine(Partita, come, tipo, destinatari.Count, esito.Fatte, Adesso, Orologio?.Velocita ?? 1);
+            DopoUnGruppo?.Invoke(prima, esito);
+            Versione++;
+            return esito;
+        }
+
+        /// <summary>T66: i gruppi ricordati della partita in corso (nel salvataggio).</summary>
+        public GruppiRicordati Gruppi { get; private set; } = new GruppiRicordati();
+
+        /// <summary>T66: ricorda il gruppo; falso se sono gia' 5 o se c'e' gia'.</summary>
+        public bool RicordaGruppo(System.Collections.Generic.IEnumerable<int> ids)
+        {
+            if (!Gruppi.Ricorda(ids)) return false;
+            _salvataggio?.Gruppi(Gruppi.Tutti);
+            Versione++;
+            return true;
+        }
+
+        public void TogliGruppo(int indice)
+        {
+            Gruppi.Togli(indice);
+            _salvataggio?.Gruppi(Gruppi.Tutti);
+            Versione++;
+        }
+
+        /// <summary>T66: i clic veri della settimana in corso, per il registro.</summary>
+        public ClicDellaSettimana Clic { get; } = new ClicDellaSettimana();
 
         /// <summary>Fermento 6d: a fine partita il salvataggio lo dice, e il menu non propone piu' di riprenderla.</summary>
         private void Finisci()
@@ -452,16 +524,23 @@ namespace Taito.Gioco
             Keyboard tastiera = Keyboard.current;
             if (tastiera != null)
             {
+                ContaITasti(tastiera); // T66
+                bool ctrl = tastiera.ctrlKey.isPressed; // T66: Ctrl+1...5 richiama un gruppo ricordato
                 if (tastiera.spaceKey.wasPressedThisFrame) Orologio.PausaORiprendi();
+                if (!ctrl)
+                {
                 if (tastiera.digit1Key.wasPressedThisFrame || tastiera.numpad1Key.wasPressedThisFrame) Orologio.ImpostaVelocita(1);
                 if (tastiera.digit2Key.wasPressedThisFrame || tastiera.numpad2Key.wasPressedThisFrame) Orologio.ImpostaVelocita(2);
                 if (tastiera.digit3Key.wasPressedThisFrame || tastiera.numpad3Key.wasPressedThisFrame) Orologio.ImpostaVelocita(3);
+                }
             }
 
             if (Orologio.Avanza(Time.deltaTime))
             {
                 _salvataggio?.Scatto();
                 _registro?.EsitoClic(Partita, _clic.Scatto(), false, Adesso, Orologio.Velocita); // T60: prima dello scatto
+                _registro?.ClicDellaSettimana(Partita, Clic, Adesso, Orologio.Velocita); // T66
+                Clic.Azzera();
                 _registro?.Scatto(Partita, Adesso, Orologio.Velocita);
                 Cronaca.Osserva(Partita);
                 Storia.Osserva(Partita);
@@ -474,6 +553,19 @@ namespace Taito.Gioco
             _mappa.Animazioni = Animazioni;
 
             if (Orologio.Motivo == MotivoPausa.FinePartita) Finisci();
+        }
+
+        /// <summary>T66: ogni tasto premuto in partita, tranne Maiusc, Ctrl e Alt da soli.</summary>
+        private void ContaITasti(Keyboard tastiera)
+        {
+            foreach (UnityEngine.InputSystem.Controls.KeyControl k in tastiera.allKeys)
+            {
+                if (k == null || !k.wasPressedThisFrame) continue;
+                Key t = k.keyCode;
+                if (t == Key.LeftShift || t == Key.RightShift || t == Key.LeftCtrl || t == Key.RightCtrl || t == Key.LeftAlt || t == Key.RightAlt)
+                    continue;
+                Clic.Tasto();
+            }
         }
 
         // Uscita da Play o dal gioco: "interrotta" se la partita non era finita. Il registro scrive una volta sola.
@@ -492,6 +584,8 @@ namespace Taito.Gioco
         private void ChiudiRegistro()
         {
             if (_registro == null) return;
+            if (Partita != null && !Clic.Vuoto) _registro.ClicDellaSettimana(Partita, Clic, Adesso, Orologio?.Velocita ?? 1); // T66
+            Clic.Azzera();
             _registro.Chiudi(Partita, Adesso, Orologio?.Velocita ?? 1);
             _registro.Dispose();
             _registro = null;

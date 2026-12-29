@@ -1058,14 +1058,17 @@ namespace Taito.Gioco
 
         /// <summary>Che cosa fare quando non c'e' niente di selezionato: per chi gioca la prima volta.</summary>
         public const string ComeSiGiocaTesto =
-            "Scegli un'azione in basso (o con il suo tasto), poi clicca le persone o gli isolati con il bordo giallo. " +
-            "L'azione resta in mano finché non premi Esc o il tasto destro.\n" +
+            "Prima chi, poi che cosa: tieni premuto il tasto sinistro e disegna un contorno per scegliere un gruppo, anche di più isolati " +
+            "(con Maiusc aggiungi). Il pannello a destra mostra che cosa puoi fare con chi hai scelto, con costo ed effetto totale; " +
+            "un clic o il tasto dell'azione dà l'ordine a tutti. Con niente scelto, «Tutte le azioni» le elenca tutte.\n" +
             "Clicca una persona o un isolato per vedere chi è e che cosa puoi fare subito.";
 
         /// <summary>T48: i comandi, in una sezione a parte del pannello di destra.</summary>
         public const string Comandi =
             "Spazio: pausa · 1 2 3: velocità\nQ E: ruota · rotella o + -: zoom\nTasto destro o WASD: sposta · Home: vista iniziale\n" +
-            "Esc: posa l'azione, poi togli la selezione\nF2-F8: le viste della mappa (Potere, Qualità, Influenze, Legami, Consenso, Paura, Soldi)\n" +
+            "Tasto sinistro tenuto premuto: il lazo · Maiusc+clic: aggiungi o togli · Ctrl+1...5: i gruppi ricordati\n" +
+            "Con qualcuno scelto, il tasto dell'azione dà l'ordine (con un isolato scelto, premilo due volte)\n" +
+            "Esc: posa l'azione, poi togli la scelta\nF2-F8: le viste della mappa (Potere, Qualità, Influenze, Legami, Consenso, Paura, Soldi)\n" +
             "F9: il bilancio · F10: i grafici · F11 (o Alt+Invio): tutto schermo o finestra\n" +
             "L: apre o chiude questo pannello · F1: la guida";
 

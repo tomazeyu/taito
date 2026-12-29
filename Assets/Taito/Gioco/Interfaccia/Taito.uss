@@ -514,6 +514,11 @@
 .lazo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .lazo-quanti { position: absolute; font-size: 17px; -unity-font-style: bold; color: rgb(18, 48, 46); background-color: rgb(250, 204, 21); padding: 2px 8px; border-radius: 10px; }
 .anteprima-numero.spento { opacity: 0.4; }
+/* I numeri di un gruppo: piu' piccoli, perche' in un isolato sono tanti e vicini. */
+.anteprima-numero.numero-gruppo { padding: 0 3px; border-radius: 3px; }
+.numero-gruppo .anteprima-valore { font-size: 12px; }
+.tutte-riga .azione-nome { flex-shrink: 1; white-space: normal; }
+.tutte-riga .costo-breve, .tutte-riga .gruppo-tasto { flex-shrink: 0; }
 .esito-ordine { margin-top: 6px; font-size: 17px; -unity-font-style: bold; color: rgb(243, 234, 215); background-color: rgba(18, 48, 46, 0.94); padding: 5px 14px; border-radius: 16px; border-width: 1px; border-color: rgb(250, 204, 21); white-space: normal; max-width: 820px; -unity-text-align: middle-center; }
 .gruppo-nomi { flex-wrap: wrap; margin: 4px 0 2px 0; }
 .unity-button.gruppo-nome { font-size: 14px; height: 24px; margin: 0 4px 4px 0; padding: 0 7px; color: rgb(243, 234, 215); background-color: rgb(27, 63, 60); border-width: 0 0 3px 0; border-color: rgb(111, 149, 143); border-radius: 4px; }

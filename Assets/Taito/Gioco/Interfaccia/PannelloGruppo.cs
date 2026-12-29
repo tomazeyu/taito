@@ -168,7 +168,7 @@ namespace Taito.Gioco
 
         private void Azioni(VisualElement dove, Partita p, IReadOnlyList<int> ids, IReadOnlyList<string> nomi, bool dallIsolato)
         {
-            dove.Add(Testo(Frasi.FaiSubito.ToUpperInvariant(), "sezione"));
+            if (!dallIsolato) dove.Add(Testo(Frasi.FaiSubito.ToUpperInvariant(), "sezione")); // nell'isolato: sotto «Le sue persone»
             var nonOra = new List<(string Nome, string Motivo)>();
             int fatte = 0;
             foreach (TipoAzione tipo in _conti.Azioni)

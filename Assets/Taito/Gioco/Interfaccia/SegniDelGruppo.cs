@@ -223,6 +223,7 @@ namespace Taito.Gioco
         {
             var elemento = new VisualElement { pickingMode = PickingMode.Ignore };
             elemento.AddToClassList("anteprima-numero");
+            elemento.AddToClassList("numero-gruppo");
             var numero = new Label(testo) { pickingMode = PickingMode.Ignore };
             numero.AddToClassList("anteprima-valore");
             numero.style.color = colore;

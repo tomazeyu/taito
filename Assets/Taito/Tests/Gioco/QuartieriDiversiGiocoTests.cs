@@ -343,7 +343,7 @@ namespace Taito.Gioco.Tests
             Assert.That(RigiocaPartita.Da(scrittore.ToString().Split('\n').Where(r => r.Length > 0)).Partita.TipoDiPartenza, Is.EqualTo(TipoPartenza.Negoziante));
 
             Assert.That(Frasi.ChiEri(p), Is.EqualTo("Eri un negoziante, in un quartiere povero."));
-            StringAssert.StartsWith("Sei un negoziante. 1 seguace, 140 crediti", Frasi.RigaPartenza(p));
+            StringAssert.StartsWith("Sei un negoziante. 1 seguace, 110 crediti", Frasi.RigaPartenza(p));
             StringAssert.Contains("prudenza almeno 60", Frasi.RegolaPartenza(TipoPartenza.DallaStrada, p.Parametri));
             Assert.That(Frasi.GuidaBasi(p.Parametri), Has.Some.StartsWith("Dalla strada:"));
 
@@ -390,7 +390,7 @@ namespace Taito.Gioco.Tests
             StringAssert.Contains("50%", Frasi.RegolaQuartiere(TipoQuartiere.Diviso, par));
             StringAssert.Contains("3–5", Frasi.RegolaQuartiere(TipoQuartiere.InCrisi, par));
             var p = new Partita(new ImpostazioniPartita(1, TipoRivale.BandaDelMercato, 52, 10, TipoQuartiere.MoltoUnito));
-            StringAssert.StartsWith("Quartiere molto unito. Coesione 60–90.", Frasi.RigaQuartiere(p));
+            StringAssert.StartsWith("Quartiere molto unito. Coesione 40–70.", Frasi.RigaQuartiere(p));
             Assert.That(Frasi.GuidaQuartieri(par), Has.Count.EqualTo(7));
             Assert.That(Frasi.GuidaBasi(par), Has.Some.StartsWith("In crisi:"));
         }

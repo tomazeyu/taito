@@ -79,8 +79,8 @@ namespace Taito.Simulazione.Tests
             Assert.That(Partita.Estremi(p, TipoQuartiere.Misto), Is.EqualTo((20, 80, 20, 80)));
             Assert.That(Partita.Estremi(p, TipoQuartiere.Povero), Is.EqualTo((20, 80, 10, 45)));
             Assert.That(Partita.Estremi(p, TipoQuartiere.Benestante), Is.EqualTo((20, 60, 55, 90)));
-            Assert.That(Partita.Estremi(p, TipoQuartiere.MoltoUnito), Is.EqualTo((60, 90, 20, 80)));
-            Assert.That(Partita.Estremi(p, TipoQuartiere.Diviso), Is.EqualTo((10, 40, 20, 80)));
+            Assert.That(Partita.Estremi(p, TipoQuartiere.MoltoUnito), Is.EqualTo((40, 70, 20, 80)));
+            Assert.That(Partita.Estremi(p, TipoQuartiere.Diviso), Is.EqualTo((20, 50, 20, 80)));
             Assert.That(Partita.Estremi(p, TipoQuartiere.InCrisi), Is.EqualTo((20, 80, 20, 50)));
         }
 

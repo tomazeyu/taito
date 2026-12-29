@@ -30,16 +30,16 @@ namespace Taito.Simulazione.Tests
 
                 Partita negoziante = Nuova(seme, TipoPartenza.Negoziante);
                 Assert.That(Seguaci(negoziante), Is.EqualTo(1));
-                Assert.That(negoziante.Fazione(Io).Denaro, Is.EqualTo(140));
+                Assert.That(negoziante.Fazione(Io).Denaro, Is.EqualTo(110));
                 Attivita bancarella = negoziante.TutteLeAttivita().Single(a => a.Di == Io);
                 Assert.That((bancarella.Isolato, bancarella.Ramo, bancarella.Livello), Is.EqualTo((0, Ramo.Commercio, 1)));
                 Assert.That(bancarella.Pronta(1));
 
                 Partita strada = Nuova(seme, TipoPartenza.DallaStrada);
                 Assert.That(Seguaci(strada), Is.EqualTo(2));
-                Assert.That(strada.Fazione(Io).Denaro, Is.EqualTo(60));
+                Assert.That(strada.Fazione(Io).Denaro, Is.EqualTo(80));
                 Assert.That(strada.Fazione(Io).UominiNonAssegnati, Is.EqualTo(2));
-                Assert.That(strada.Fazione(Io).Sospetto, Is.EqualTo(15));
+                Assert.That(strada.Fazione(Io).Sospetto, Is.EqualTo(10));
             }
         }
 

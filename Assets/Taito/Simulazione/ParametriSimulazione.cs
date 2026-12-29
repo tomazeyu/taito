@@ -1180,15 +1180,17 @@ namespace Taito.Simulazione
         /// <summary>T62: benestante, bancarella e bottega costano tanto (25 altrove).</summary>
         public int CostoPiccolaAttivitaBenestante { get; init; } = 35;
 
-        public int CoesioneMinimaUnito { get; init; } = 60;
-        public int CoesioneMassimaUnito { get; init; } = 90;
+        /// <summary>T65: 40-70 (era 60-90): con 60-90 chi gioca contro la banda vinceva il 93-95%.</summary>
+        public int CoesioneMinimaUnito { get; init; } = 40;
+        public int CoesioneMassimaUnito { get; init; } = 70;
         /// <summary>T62: molto unito, assemblee e feste rendono 1/4 in piu'.</summary>
         public double QuotaRiunioniUnito { get; init; } = 1.25;
         /// <summary>T62: molto unito, intimidire lascia 1/4 di rancore in piu'.</summary>
         public double QuotaRancoreUnito { get; init; } = 1.25;
 
-        public int CoesioneMinimaDiviso { get; init; } = 10;
-        public int CoesioneMassimaDiviso { get; init; } = 40;
+        /// <summary>T65: 20-50 (era 10-40): con 10-40 la banda contro l'attivista vinceva il 95%.</summary>
+        public int CoesioneMinimaDiviso { get; init; } = 20;
+        public int CoesioneMassimaDiviso { get; init; } = 50;
         /// <summary>T62: diviso, la quota delle conoscenze tra isolati tolte all'inizio (non e' una regola: la mappa).</summary>
         public double QuotaConoscenzeTolteDiviso { get; init; } = 0.5;
         /// <summary>T62: diviso, nella voce tra persone un conoscente di un altro isolato conta questa quota.</summary>
@@ -1212,16 +1214,18 @@ namespace Taito.Simulazione
         public bool RegoleDellePartenze { get; init; } = true;
 
         public int SeguaciNegoziante { get; init; } = 1;
-        public int DenaroNegoziante { get; init; } = 140;
+        /// <summary>T65: 110 (era 140): con 140 il negoziante era il migliore contro tutti e tre i rivali.</summary>
+        public int DenaroNegoziante { get; init; } = 110;
         /// <summary>T63: per le prime settimane le assemblee del negoziante rendono 1/4 in meno.</summary>
         public int SettimaneAssembleaNegoziante { get; init; } = 12;
         public double QuotaAssembleaNegoziante { get; init; } = 0.75;
 
         public int SeguaciDallaStrada { get; init; } = 2;
-        public int DenaroDallaStrada { get; init; } = 60;
+        /// <summary>T65: 80 (era 60) e sospetto 10 (era 15): contro l'imprenditore vinceva il 6%.</summary>
+        public int DenaroDallaStrada { get; init; } = 80;
         /// <summary>T63: uomini non assegnati, pagati come gli altri.</summary>
         public int UominiDallaStrada { get; init; } = 2;
-        public int SospettoDallaStrada { get; init; } = 15;
+        public int SospettoDallaStrada { get; init; } = 10;
         /// <summary>T63: chi viene dalla strada, parlando con chi ha almeno questa prudenza, convince 1/4 in meno.</summary>
         public int PrudenzaPrudenti { get; init; } = 60;
         public double QuotaParlarePrudenti { get; init; } = 0.75;

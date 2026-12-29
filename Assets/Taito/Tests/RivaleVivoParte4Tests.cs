@@ -324,6 +324,24 @@ namespace Taito.Simulazione.Tests
             Assert.That(Rotte(Simulazione.Temperamento.Prudente), Is.LessThan(Rotte(Simulazione.Temperamento.Impulsivo)));
         }
 
+        [Test]
+        public void Proposta_CreditiCheNonHa_Spenta_ConIlMotivo()
+        {
+            // T69: chiedergli crediti che non ha non si puo'; con la regola spenta si propone e lui rifiuta.
+            Partita p = Tre();
+            p.Fazione(Lui).Denaro = 40;
+            Assert.That(p.PuoFare(Azione.Tratta(Io, TipoProposta.Tregua, -50)), Is.EqualTo(MotivoRifiuto.NonHaICrediti));
+            Assert.That(p.PuoFare(Azione.Tratta(Io, TipoProposta.Tregua, 0)), Is.EqualTo(MotivoRifiuto.Nessuno));
+            p.Fazione(Lui).Denaro = 50;
+            Assert.That(p.PuoFare(Azione.Tratta(Io, TipoProposta.Tregua, -50)), Is.EqualTo(MotivoRifiuto.Nessuno));
+            Assert.That(p.PuoFare(Azione.Tratta(Io, TipoProposta.Tregua, -100)), Is.EqualTo(MotivoRifiuto.NonHaICrediti));
+
+            Partita q = Tre(new ParametriSimulazione { Bancarotta = false, ChiedereSoloCreditiCheHa = false });
+            q.Fazione(Lui).Denaro = 40;
+            Assert.That(q.PuoFare(Azione.Tratta(Io, TipoProposta.Tregua, -50)), Is.EqualTo(MotivoRifiuto.Nessuno));
+            Assert.That(q.Prevedi(Azione.Tratta(Io, TipoProposta.Tregua, -50)).Risposta, Is.EqualTo(RispostaPrevista.Rifiutera));
+        }
+
         // ------------------------------------------------------------------ la sua proposta
 
         [Test]
@@ -341,8 +359,18 @@ namespace Taito.Simulazione.Tests
             Assert.That(p.Fazione(Lui).Denaro, Is.EqualTo(suo - 50));
             Assert.That(p.TreguaPropostaDa, Is.EqualTo(Lui));
 
-            // Senza crediti: niente tregua.
-            Partita q = Tre(agisce: true);
+            // T69: senza crediti la scelta resta, spenta, con il motivo.
+            Partita r = Tre(agisce: true);
+            I(r, 7).PassaA(null);
+            Seguono(r, 7, Lui, PerIsolato, 0);
+            r.Fazione(Lui).Denaro = 10;
+            Avanza0(r);
+            Assert.That(r.ScelteMostrate(r.EventoInAttesa), Does.Contain(SceltaEvento.ChiedereCinquanta));
+            Assert.That(r.EventoInAttesa.Scelte, Is.EqualTo(new[] { SceltaEvento.AccettareLaTregua, SceltaEvento.RifiutareLaTregua }));
+            Assert.That(r.MotivoScelta(r.EventoInAttesa, SceltaEvento.ChiedereCinquanta), Is.EqualTo(MotivoRifiuto.NonHaICrediti));
+
+            // Con la regola di T69 spenta, come prima: si chiede lo stesso e niente tregua.
+            Partita q = Tre(new ParametriSimulazione { Bancarotta = false, ChiedereSoloCreditiCheHa = false }, agisce: true);
             I(q, 7).PassaA(null);
             Seguono(q, 7, Lui, PerIsolato, 0);
             q.Fazione(Lui).Denaro = 10;

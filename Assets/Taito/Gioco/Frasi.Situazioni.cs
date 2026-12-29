@@ -393,6 +393,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.AttivitaNonValida: return "Il negozio non c'è più.";
                 case MotivoRifiuto.NessunPosto: return "Nessun posto libero in una tua attività lì.";
                 case MotivoRifiuto.NessunaMilitanteQui: return "Nell'isolato non c'è una tua militante."; // T64
+                case MotivoRifiuto.NonHaICrediti: return $"Non ha {Crediti(p.CreditiInPiuChiesti)}."; // T69
                 default: return Rifiuto(voce.Motivo, partita) ?? "Adesso non si può fare.";
             }
         }

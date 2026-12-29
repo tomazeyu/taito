@@ -394,5 +394,68 @@ namespace Taito.Gioco.Tests
             Assert.That(Frasi.GuidaQuartieri(par), Has.Count.EqualTo(7));
             Assert.That(Frasi.GuidaBasi(par), Has.Some.StartsWith("In crisi:"));
         }
+
+        // ------------------------------------------------------------------ T69: Parlare ripetuto e i crediti chiesti
+
+        private static double SostegnoDiTutti(Partita p) => p.Quartiere.Abitanti.Sum(a => a.Sostegno(Tu));
+
+        [Test]
+        public void ParlareRipetuto_Anteprima_DaSolaEInGruppo_ComeLEffetto_ConLaRiga()
+        {
+            var par = new ParametriSimulazione { ParlareRipetuto = true, QuotaParlareRipetuto = 0.5, IncertiPossibili = false };
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato), par);
+            Isolato casa = p.Quartiere.Isolati[p.Fazione(Tu).IsolatoDiPartenza];
+            List<int> persone = casa.Abitanti.Where(a => !p.PosizioneDi(a).Segue(Tu)).Take(8).Select(a => a.Id).ToList();
+            Assert.That(persone.Count, Is.EqualTo(8));
+            foreach (int id in persone.Take(5)) Assert.That(p.Esegui(Azione.Parlare(Tu, id)).Fatta, Is.True);
+            p.AvanzaScatto();
+            while (p.EventoInAttesa != null) p.Scegli(p.EventoInAttesa.Scelte[p.EventoInAttesa.Scelte.Count - 1]);
+
+            // Da sola: la riga, e l'anteprima come l'effetto.
+            int una = persone[0];
+            Assert.That(Frasi.ParlareDaPoco(p, new[] { una }), Does.StartWith("Le hai parlato da poco: rende la metà."));
+            Assert.That(Frasi.ParlareDaPoco(p, new[] { persone[7] }), Is.Null);
+            double attesa = p.Anteprima(Azione.Parlare(Tu, una)).Variazioni.Where(v => v.Fazione == Tu && v.Grandezza == Grandezza.Sostegno).Sum(v => v.Quantita);
+            double prima = SostegnoDiTutti(p);
+            p.Esegui(Azione.Parlare(Tu, una));
+            Assert.That(SostegnoDiTutti(p) - prima, Is.EqualTo(attesa).Within(1e-6));
+
+            // In gruppo: 4 su 7 sentite da poco; il totale e' quello che succede.
+            List<int> gruppo = persone.Skip(1).ToList();
+            Gruppo.Calcolo calcolo = Gruppo.Calcola(p, gruppo, TipoAzione.Parlare);
+            Gruppo.Conto conto = Gruppo.Conta(p, calcolo, gruppo.Count, gruppo.Count);
+            Assert.That(conto.Destinatari, Is.EquivalentTo(gruppo));
+            Assert.That(Frasi.ParlareDaPoco(p, conto.Destinatari), Does.StartWith("4 su 7 sentite da poco: con loro rende la metà."));
+            Assert.That(conto.Circa, Is.False);
+            double totale = conto.Somme[(Grandezza.Sostegno, Tu)];
+            prima = SostegnoDiTutti(p);
+            Gruppo.Ordina(p, TipoAzione.Parlare, conto.Destinatari, p.Esegui);
+            Assert.That(SostegnoDiTutti(p) - prima, Is.EqualTo(totale).Within(1e-6));
+        }
+
+        [Test]
+        public void ParlareRipetuto_Spento_NessunaRiga_EGliAltriTesti()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato), new ParametriSimulazione { ParlareRipetuto = false });
+            int id = p.Quartiere.Isolati[p.Fazione(Tu).IsolatoDiPartenza].Abitanti[0].Id;
+            p.Esegui(Azione.Parlare(Tu, id));
+            p.AvanzaScatto();
+            Assert.That(Frasi.ParlareDaPoco(p, new[] { id }), Is.Null);
+            Assert.That(Frasi.QuotaRipetuta(0.5), Is.EqualTo("la metà"));
+            Assert.That(Frasi.QuotaRipetuta(0.75), Is.EqualTo("tre quarti"));
+            Assert.That(Frasi.QuotaRipetuta(0.6), Is.EqualTo("il 60%"));
+            Assert.That(Frasi.GuidaAffidare(new ParametriSimulazione { ParlareRipetuto = false }), Has.Count.EqualTo(1));
+            Assert.That(Frasi.GuidaAffidare(new ParametriSimulazione { ParlareRipetuto = true, QuotaParlareRipetuto = 0.5 })[1],
+                Does.StartWith("Parlare con chi hai già sentito nelle ultime 2 settimane rende la metà"));
+        }
+
+        [Test]
+        public void CreditiCheNonHa_IMotivi()
+        {
+            var p = new Partita(new ImpostazioniPartita(3, TipoRivale.BandaDelMercato));
+            var voce = new VoceScelta(SceltaEvento.ChiedereCinquanta, false, 0, 0, MotivoRifiuto.NonHaICrediti);
+            Assert.That(Frasi.RifiutoSceltaSituazione(voce, p), Is.EqualTo("Non ha 50 crediti."));
+            Assert.That(Frasi.RifiutoAzione(TipoAzione.Trattare, MotivoRifiuto.NonHaICrediti, p), Is.EqualTo("Non ha i crediti che chiedi."));
+        }
     }
 }

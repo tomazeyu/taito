@@ -186,6 +186,7 @@ namespace Taito.Gioco
             tocca &= tipo != TipoAzione.NominareCollaboratore; // fermento 2e: il lavoro comincia dalla settimana
             string effetto = tocca ? Frasi.TotaleAnteprima(anteprima, azione, p) : Frasi.Effetto(tipo, p.Parametri);
             if (tipo == TipoAzione.ChiedereIlPizzo) effetto += " " + Frasi.PizzoQui(p, id); // T28
+            if (tipo == TipoAzione.Parlare && Frasi.ParlareDaPoco(p, new[] { id }) is string daPoco) effetto += "\n" + daPoco; // T69
             // T32: se la Difesa verrebbe respinta, lo dice l'avviso con i numeri; la riga generica del rischio non serve.
             string avviso = Frasi.AvvisoDifesa(anteprima, p);
             if (avviso == null && Frasi.NonServeControIlRivale(p, tipo) is string inutile) avviso = inutile + "."; // T60

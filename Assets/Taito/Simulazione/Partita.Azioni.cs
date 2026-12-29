@@ -298,7 +298,7 @@ namespace Taito.Simulazione
 
             switch (azione.Tipo)
             {
-                case TipoAzione.Parlare: Parla(abitante, chi); break;
+                case TipoAzione.Parlare: Parla(abitante, chi, azione: true); break;
                 case TipoAzione.Assemblea:
                     if (ConDilemma(chi, isolato)) _assembleaDelRivale = isolato.Id; // V60: decide il giocatore come va
                     else FaiAssemblea(isolato, chi, esito);
@@ -349,8 +349,8 @@ namespace Taito.Simulazione
 
         // --- Attivista ---
 
-        /// <summary>A1.</summary>
-        private void Parla(Abitante abitante, IdFazione chi)
+        /// <summary>A1. <paramref name="azione"/>: l'azione Parlare (non una scelta di un evento), la sola che rende meno se ripetuta (T69).</summary>
+        private void Parla(Abitante abitante, IdFazione chi, bool azione = false)
         {
             IdFazione altra = Altra(chi);
             int ultima = abitante.SettimanaParlato(chi);
@@ -360,7 +360,7 @@ namespace Taito.Simulazione
             bool schierato = Fazione(altra).InScena
                 && (abitante.Sostegno(altra) >= Parametri.SogliaSchierato || abitante.Paura(altra) >= Parametri.SogliaSchierato);
             double sostegno = Parametri.SostegnoParlare * (schierato ? Parametri.QuotaSuGliSchierati : 1) * FattoreParlare(abitante); // 3a
-            sostegno *= QuotaParlareRipetuto(ultima); // T61, variante spenta
+            if (azione) sostegno *= QuotaParlareRipetuto(ultima); // T61, T69
             sostegno *= QuotaParlareDellaPartenza(abitante, chi); // T63: dalla strada, con i prudenti
             Convince(abitante, chi, sostegno, Causa.Parlare);
         }

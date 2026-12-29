@@ -218,7 +218,7 @@ namespace Taito.Simulazione
             return candidati;
         }
 
-        /// <summary>T61, variante spenta: Parlare di nuovo con la stessa persona entro poche settimane rende meno.</summary>
+        /// <summary>T61, T69: Parlare di nuovo con la stessa persona entro poche settimane rende meno.</summary>
         private double QuotaParlareRipetuto(int ultima) =>
             Parametri.ParlareRipetuto && ultima > 0 && SettimanaInCorso - ultima <= Parametri.SettimaneParlareRipetuto
                 ? Parametri.QuotaParlareRipetuto

@@ -270,7 +270,10 @@ namespace Taito.Simulazione
         IsolatoLontano,
 
         /// <summary>T61: questo militante non ha un tuo incarico da revocare.</summary>
-        NessunIncarico
+        NessunIncarico,
+
+        /// <summary>T69: chiedi al rivale crediti che non ha.</summary>
+        NonHaICrediti
     }
 
     /// <summary>

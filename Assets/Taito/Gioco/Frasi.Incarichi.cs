@@ -23,7 +23,7 @@ namespace Taito.Gioco
             {
                 case TipoAzione.Affidare:
                     return $"Ogni settimana il militante parla con le {p.PersoneIncarico} persone dell'isolato più vicine a seguirti che ancora non ti seguono: "
-                           + $"sostegno +{Numero(p.SostegnoIncarico)} a testa (una tua Parlare: +{Numero(p.SostegnoParlare)}), con carattere e testardaggine. "
+                           + $"sostegno +{Numero(p.SostegnoIncarico)} a testa (una tua Parlare: +{Numero(p.SostegnoParlare)}{ConParlareRipetuto(p)}), con carattere e testardaggine. "
                            + $"{Crediti(p.CostoIncarico)} a settimana. Quando ti seguono tutti, smette e te lo dice.";
                 case TipoAzione.RevocareIncarico: return "L'incarico finisce subito, gratis.";
                 default: return null;
@@ -129,7 +129,72 @@ namespace Taito.Gioco
             righe.Add($"Affidare un isolato (dalla scheda di un tuo militante): mezza giornata, una volta; poi il militante parla ogni settimana "
                       + $"con {p.PersoneIncarico} persone del suo isolato o di uno confinante, +{Numero(p.SostegnoIncarico)} a testa, per {Crediti(p.CostoIncarico)} a settimana. "
                       + $"Un incarico all'inizio, 2 con {p.IsolatiPerSecondoIncarico} isolati tuoi, 3 con {p.IsolatiPerTerzoIncarico}. Si revoca gratis.");
+            if (p.ParlareRipetuto) righe.Add(GuidaParlareRipetuto(p));
             return righe;
+        }
+
+        // ------------------------------------------------------------------ T69: Parlare ripetuto
+
+        /// <summary>T69: "la metà", "tre quarti", "il 60%".</summary>
+        public static string QuotaRipetuta(double quota) =>
+            quota == 0.5 ? "la metà" : quota == 0.75 ? "tre quarti" : quota == 0.25 ? "un quarto" : $"il {Numero(quota * 100)}%";
+
+        /// <summary>Nella scheda di Affida: ", la metà con chi hai sentito da poco".</summary>
+        private static string ConParlareRipetuto(ParametriSimulazione p) =>
+            p.ParlareRipetuto ? $", {QuotaRipetuta(p.QuotaParlareRipetuto)} con chi hai sentito da poco" : "";
+
+        /// <summary>Guida, «Le basi»: la regola di Parlare ripetuto.</summary>
+        public static string GuidaParlareRipetuto(ParametriSimulazione p) =>
+            $"Parlare con chi hai già sentito nelle ultime {Settimane(p.SettimaneParlareRipetuto)} rende {QuotaRipetuta(p.QuotaParlareRipetuto)}: "
+            + "conviene cambiare persone, o affidare l'isolato a un militante. Vale anche per il rivale; le parlate dei militanti con un incarico non contano.";
+
+        /// <summary>T69: hai parlato con questa persona nelle ultime settimane: una Parlare adesso rende meno.</summary>
+        public static bool SentitaDaPoco(Partita p, Abitante a)
+        {
+            int ultima = a.SettimanaParlato(IdFazione.Giocatore);
+            return p.Parametri.ParlareRipetuto && ultima > 0 && p.SettimanaInCorso - ultima <= p.Parametri.SettimaneParlareRipetuto;
+        }
+
+        /// <summary>
+        /// T69, sotto l'anteprima di Parlare: «Le hai parlato da poco: rende la metà.» o «5 su 8 sentite da poco: con loro rende la
+        /// metà.», piu' «Puoi affidare l'isolato a un militante.» se si puo'. Null se nessuna e' stata sentita da poco.
+        /// </summary>
+        public static string ParlareDaPoco(Partita p, IReadOnlyList<int> persone)
+        {
+            if (!p.Parametri.ParlareRipetuto || persone.Count == 0) return null;
+            int daPoco = 0;
+            foreach (int id in persone)
+                if (SentitaDaPoco(p, p.Quartiere.Abitanti[id])) daPoco++;
+            if (daPoco == 0) return null;
+            string quota = QuotaRipetuta(p.Parametri.QuotaParlareRipetuto);
+            string riga = persone.Count == 1
+                ? $"Le hai parlato da poco: rende {quota}."
+                : $"{daPoco} su {persone.Count} sentite da poco: con loro rende {quota}.";
+            return PuoiAffidare(p, persone) ? riga + " Puoi affidare l'isolato a un militante." : riga;
+        }
+
+        /// <summary>
+        /// T69: in uno degli isolati di queste persone un tuo militante puo' prendere l'incarico adesso (tempo e crediti a
+        /// parte): ha un incarico libero, l'isolato e' il suo o confina, e nessuno ce l'ha gia'.
+        /// </summary>
+        public static bool PuoiAffidare(Partita p, IEnumerable<int> persone)
+        {
+            const IdFazione tu = IdFazione.Giocatore;
+            if (!p.Parametri.Affidare || p.IncarichiDi(tu) >= p.IncarichiPossibili(tu)) return false;
+            var isolati = new HashSet<int>();
+            foreach (int id in persone) isolati.Add(p.Quartiere.Abitanti[id].Isolato);
+            foreach (Abitante m in p.Quartiere.Abitanti)
+            {
+                if (p.Incerto(m) || !p.EMilitante(m, tu) || p.IncaricoDi(m.Id) != null) continue;
+                foreach (int isolato in isolati)
+                {
+                    MotivoRifiuto motivo = p.PuoFare(new Azione(tu, TipoAzione.Affidare, m.Id, isolato));
+                    if (motivo == MotivoRifiuto.Nessuno || motivo == MotivoRifiuto.TempoInsufficiente || motivo == MotivoRifiuto.DenaroInsufficiente)
+                        return true;
+                }
+            }
+
+            return false;
         }
     }
 }

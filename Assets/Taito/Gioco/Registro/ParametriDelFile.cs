@@ -24,6 +24,8 @@ namespace Taito.Gioco
             ["SostegnoIncarico"] = null, ["SostegnoMinimoIncarico"] = null, ["PauraIncarico"] = null,
             ["IsolatiPerSecondoIncarico"] = null, ["IsolatiPerTerzoIncarico"] = null,
             ["ParlareRipetuto"] = "False", ["QuotaParlareRipetuto"] = null, ["SettimaneParlareRipetuto"] = null,
+            // T69: senza, si potevano chiedere al rivale crediti che non ha.
+            ["ChiedereSoloCreditiCheHa"] = "False",
             // T62: i quartieri; con il quartiere misto i numeri non contano.
             ["RegoleDeiQuartieri"] = "False", ["RicchezzaMinimaPovero"] = null, ["RicchezzaMassimaPovero"] = null, ["QuotaAiutoPovero"] = null, ["RicchezzaMinimaBenestante"] = null, ["RicchezzaMassimaBenestante"] = null, ["CoesioneMinimaBenestante"] = null, ["CoesioneMassimaBenestante"] = null, ["QuotaAiutoBenestante"] = null, ["CostoPiccolaAttivitaBenestante"] = null, ["CoesioneMinimaUnito"] = null, ["CoesioneMassimaUnito"] = null, ["QuotaRiunioniUnito"] = null, ["QuotaRancoreUnito"] = null, ["CoesioneMinimaDiviso"] = null, ["CoesioneMassimaDiviso"] = null, ["QuotaConoscenzeTolteDiviso"] = null, ["QuotaVoceTraIsolati"] = null, ["RicchezzaMinimaCrisi"] = null, ["RicchezzaMassimaCrisi"] = null, ["MacerieCrisi"] = null, ["IntervalloEventiMinimoCrisi"] = null, ["IntervalloEventiMassimoCrisi"] = null, ["QuotaMeritoCrisi"] = null, ["SettimaneMeritoCrisi"] = null,
             // T63: chi sei; con la partenza attivista i numeri non contano.

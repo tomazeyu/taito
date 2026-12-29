@@ -126,7 +126,19 @@ namespace Taito.Simulazione.Tests
         /// prima l'opera (piazza, poliambulatorio, mercato coperto, nel suo isolato con l'id piu' basso), poi gioca la
         /// settimana vedendo solo i crediti oltre il costo dell'opera. Fatta l'opera, torna AttivistaFermento.
         /// </summary>
-        AttivistaOpera
+        AttivistaOpera,
+
+        /// <summary>
+        /// T69: AttivistaFermento che sceglie un isolato e ci parla ogni settimana con le stesse persone (prima chi ha sentito
+        /// la settimana prima) finche' non lo tiene, poi passa al successivo; non affida mai.
+        /// </summary>
+        AttivistaInsistente,
+
+        /// <summary>
+        /// T69: AttivistaFermento che non parla con chi ha sentito nelle ultime 2 settimane e affida appena puo' (senza riserva
+        /// di crediti oltre a 4 settimane di incarichi).
+        /// </summary>
+        AttivistaVario
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -379,10 +391,12 @@ namespace Taito.Simulazione.Tests
             }
         }
 
-        private static void Attivista(Partita p, List<Isolato> bersagli, bool conAssemblee, int riservaIncarichi = 20)
+        private static void Attivista(Partita p, List<Isolato> bersagli, bool conAssemblee, int riservaIncarichi = 20,
+                                      bool insistente = false, bool vario = false)
         {
             Fazione io = p.Fazione(Io);
-            Affida(p, bersagli, riservaIncarichi); // T61
+            if (insistente) bersagli = ConIlFuoco(p, bersagli); // T69
+            if (!insistente) Affida(p, bersagli, vario ? 0 : riservaIncarichi); // T61, T69
             if (conAssemblee)
             {
                 foreach (Isolato b in bersagli.Take(1))
@@ -399,16 +413,38 @@ namespace Taito.Simulazione.Tests
                         p.Esegui(Azione.ChiedereAUnMilitante(Io, militante.Id));
             }
 
+            int settimana = p.SettimanaInCorso;
             foreach (Isolato b in bersagli)
             {
                 var indecisi = b.Abitanti.Where(a => !p.PosizioneDi(a).Segue(Io))
-                    .OrderByDescending(a => a.Sostegno(Io)).ThenBy(a => a.Id).ToList();
+                    .Where(a => !vario || !SentitaDaPoco(p, a)) // T69
+                    .OrderBy(a => insistente && a.SettimanaParlato(Io) == settimana - 1 ? 0 : 1) // T69: prima le stesse di prima
+                    .ThenByDescending(a => a.Sostegno(Io)).ThenBy(a => a.Id).ToList();
                 foreach (Abitante a in indecisi)
                 {
                     if (io.Tempo == 0) return;
                     p.Esegui(Azione.Parlare(Io, a.Id));
                 }
             }
+        }
+
+        /// <summary>T69: sentita nelle ultime 2 settimane (quelle di Parlare ripetuto, accesa o no).</summary>
+        private static bool SentitaDaPoco(Partita p, Abitante a)
+        {
+            int ultima = a.SettimanaParlato(Io);
+            return ultima > 0 && p.SettimanaInCorso - ultima <= p.Parametri.SettimaneParlareRipetuto;
+        }
+
+        /// <summary>T69, insistente: l'isolato scelto, finche' resta un bersaglio, poi il primo dell'ordine.</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Partita, int[]> Fuoco =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Partita, int[]>();
+
+        private static List<Isolato> ConIlFuoco(Partita p, List<Isolato> bersagli)
+        {
+            if (bersagli.Count == 0) return bersagli;
+            int[] fuoco = Fuoco.GetValue(p, _ => new[] { -1 });
+            if (!bersagli.Any(b => b.Id == fuoco[0])) fuoco[0] = bersagli[0].Id;
+            return bersagli.OrderBy(b => b.Id == fuoco[0] ? 0 : 1).ToList(); // OrderBy e' stabile: gli altri restano in ordine
         }
 
         /// <summary>V29 visto da fuori: i conoscenti che non ti seguono, dal sostegno piu' alto, al massimo 3.</summary>

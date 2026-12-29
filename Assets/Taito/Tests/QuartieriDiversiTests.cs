@@ -228,5 +228,116 @@ namespace Taito.Simulazione.Tests
                 Assert.That(secondo, Is.EqualTo(primo * (variante ? p.Parametri.QuotaParlareRipetuto : 1)).Within(1e-6), $"variante {variante}");
             }
         }
+
+        // ---- T69: Parlare ripetuto e Affida ----
+
+        /// <summary>Le impronte di 215f33c (prima di T69, parametri di difetto di allora), 30 semi per copione e rivale.</summary>
+        private static readonly Dictionary<string, string> ImpronteDi215f33c = new()
+        {
+            { "AttivistaFermento/BandaDelMercato", "882753fdb080e25f" },
+            { "AttivistaFermento/AttivistaRivale", "3f3bc6e41dea9323" },
+            { "AttivistaFermento/Imprenditore", "4a3b1d27c34beb95" },
+            { "BandaFermento/BandaDelMercato", "da04e967ce22e66c" },
+            { "BandaFermento/AttivistaRivale", "8b39ed93b527a7a1" },
+            { "BandaFermento/Imprenditore", "f62572fc7fb9676e" },
+            { "Imprenditore/BandaDelMercato", "d1a47d284a4bf518" },
+            { "Imprenditore/AttivistaRivale", "1016b645805ac40f" },
+            { "Imprenditore/Imprenditore", "6f2fac3de4ffe595" },
+            { "AttivistaImprenditore/BandaDelMercato", "1790b743139fb1c3" },
+            { "AttivistaImprenditore/AttivistaRivale", "bd39e986c317d2c2" },
+            { "AttivistaImprenditore/Imprenditore", "86b8f3f84afd2830" },
+        };
+
+        /// <summary>I valori di prima di T69: Parlare ripetuto spento a 0,75, incarichi 2 persone a +3, crediti chiesti liberi.</summary>
+        internal static ParametriSimulazione ValoriDiPrimaDiT69()
+        {
+            var p = new ParametriSimulazione();
+            void Metti(string nome, object valore) => typeof(ParametriSimulazione).GetProperty(nome).SetValue(p, valore);
+            Metti(nameof(ParametriSimulazione.ParlareRipetuto), false);
+            Metti(nameof(ParametriSimulazione.QuotaParlareRipetuto), 0.75);
+            Metti(nameof(ParametriSimulazione.PersoneIncarico), 2);
+            Metti(nameof(ParametriSimulazione.SostegnoIncarico), 3.0);
+            Metti(nameof(ParametriSimulazione.ChiedereSoloCreditiCheHa), false);
+            return p;
+        }
+
+        [Test]
+        public void ConIValoriDiPrima_PartiteIdenticheA215f33c()
+        {
+            foreach (Copione c in new[] { Copione.AttivistaFermento, Copione.BandaFermento, Copione.Imprenditore, Copione.AttivistaImprenditore })
+                foreach (TipoRivale r in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale, TipoRivale.Imprenditore })
+                    Assert.That(ImprontaDiOggiTests.Impronta(c, r, ValoriDiPrimaDiT69()), Is.EqualTo(ImpronteDi215f33c[$"{c}/{r}"]), $"{c}/{r}");
+        }
+
+        /// <summary>Quanto rende Parlare con la persona 5 dell'isolato 1 dopo <paramref name="scatti"/> scatti, se prima ci hai gia' parlato.</summary>
+        private static double DopoScatti(int scatti, bool giaParlato, bool ripetuto)
+        {
+            Partita p = ConUnMilitante(par: ConAffidare(ripetuto));
+            Abitante a = p.Quartiere.Isolati[1].Abitanti[5];
+            if (giaParlato) p.Esegui(Azione.Parlare(Io, a.Id));
+            for (int i = 0; i < scatti; i++) p.AvanzaScatto();
+            a.Imposta(Grandezza.Sostegno, Io, 30); // stesso punto di partenza nei due casi
+            p.Esegui(Azione.Parlare(Io, a.Id));
+            return a.Sostegno(Io) - 30;
+        }
+
+        [Test]
+        public void ParlareRipetuto_LaPrimaELaSecondaSettimanaDopo_NonLaTerza()
+        {
+            var par = ConAffidare(true);
+            foreach ((int scatti, bool ridotta) in new[] { (1, true), (2, true), (3, false) })
+            {
+                double ripetuta = DopoScatti(scatti, true, true), nuova = DopoScatti(scatti, false, true);
+                Assert.That(nuova, Is.GreaterThan(0));
+                Assert.That(ripetuta, Is.EqualTo(nuova * (ridotta ? par.QuotaParlareRipetuto : 1)).Within(1e-6), $"{scatti} settimane dopo");
+                Assert.That(DopoScatti(scatti, true, false), Is.EqualTo(nuova).Within(1e-6), $"spenta, {scatti} settimane dopo");
+            }
+        }
+
+        [Test]
+        public void ParlareRipetuto_LaParlataDellIncaricoNonLaFaScattare()
+        {
+            double[] guadagno = new double[2];
+            foreach (bool ripetuto in new[] { false, true })
+            {
+                Partita p = ConUnMilitante(par: ConAffidare(ripetuto));
+                Assert.That(p.Esegui(Affida(p)).Fatta, Is.True);
+                Abitante a = p.Quartiere.Isolati[1].Abitanti[1]; // la piu' vicina a seguirti: il militante le parla
+                p.AvanzaScatto();
+                Assert.That(p.FattiIncarichi.Last().Ascoltati, Does.Contain(a.Id));
+                Assert.That(a.SettimanaParlato(Io), Is.EqualTo(0), "l'incarico non conta come una tua Parlare");
+                a.Imposta(Grandezza.Sostegno, Io, 30);
+                p.Esegui(Azione.Parlare(Io, a.Id));
+                guadagno[ripetuto ? 1 : 0] = a.Sostegno(Io) - 30;
+            }
+
+            Assert.That(guadagno[1], Is.EqualTo(guadagno[0]).Within(1e-6));
+        }
+
+        [Test]
+        public void ParlareRipetuto_ValeAncheIlRivale_LAnteprimaComeLEffetto()
+        {
+            Partita p = ConUnMilitante(TipoRivale.AttivistaRivale, ConAffidare(true));
+            p.Comportamento = null;
+            Abitante a = p.Quartiere.Isolati[1].Abitanti[5];
+            p.Esegui(Azione.Parlare(Lui, a.Id));
+            p.Esegui(Azione.Parlare(Io, a.Id));
+            p.AvanzaScatto();
+            Anteprima anteprima = p.Anteprima(Azione.Parlare(Lui, a.Id));
+            double prima = a.Sostegno(Lui);
+            p.Esegui(Azione.Parlare(Lui, a.Id));
+            Assert.That(a.Sostegno(Lui) - prima,
+                Is.EqualTo(anteprima.Variazioni.Where(v => v.Fazione == Lui && v.Grandezza == Grandezza.Sostegno).Sum(v => v.Quantita)).Within(1e-9));
+            double ridotta = a.Sostegno(Lui) - prima;
+            Partita q = ConUnMilitante(TipoRivale.AttivistaRivale, ConAffidare(false));
+            q.Comportamento = null;
+            Abitante b = q.Quartiere.Isolati[1].Abitanti[5];
+            q.Esegui(Azione.Parlare(Lui, b.Id));
+            q.Esegui(Azione.Parlare(Io, b.Id));
+            q.AvanzaScatto();
+            double primaB = b.Sostegno(Lui);
+            q.Esegui(Azione.Parlare(Lui, b.Id));
+            Assert.That(ridotta, Is.EqualTo((b.Sostegno(Lui) - primaB) * p.Parametri.QuotaParlareRipetuto).Within(1e-6));
+        }
     }
 }

@@ -39,6 +39,12 @@ namespace Taito.Simulazione.Tests
 
             /// <summary>Non costruisce edifici (il parco si'): per misurare il vantaggio di chi costruisce.</summary>
             public bool NonCostruisce { get; init; }
+
+            /// <summary>T69: parla con le stesse persone dello stesso isolato e non affida (<see cref="Copione.AttivistaInsistente"/>).</summary>
+            public bool Insistente { get; init; }
+
+            /// <summary>T69: evita chi ha sentito da poco e affida appena puo' (<see cref="Copione.AttivistaVario"/>).</summary>
+            public bool Vario { get; init; }
         }
 
         private static Stile StileDi(Copione copione)
@@ -48,6 +54,8 @@ namespace Taito.Simulazione.Tests
                 case Copione.AttivistaVolantiniOvunque: return new Stile { VolantiniOvunque = true };
                 case Copione.AttivistaCollaboratoriOvunque: return new Stile { CollaboratoriOvunque = true };
                 case Copione.AttivistaStessoEdificio: return new Stile { StessoEdificio = true };
+                case Copione.AttivistaInsistente: return new Stile { Insistente = true };
+                case Copione.AttivistaVario: return new Stile { Vario = true };
                 case Copione.AttivistaSoloPiccoli: return new Stile { Piccoli = true };
                 case Copione.AttivistaSoloInteri: return new Stile { Piccoli = false };
                 case Copione.AttivistaNonCostruisce:
@@ -72,6 +80,8 @@ namespace Taito.Simulazione.Tests
                 case Copione.AttivistaSoloPiccoli:
                 case Copione.AttivistaSoloInteri:
                 case Copione.AttivistaNonCostruisce:
+                case Copione.AttivistaInsistente:
+                case Copione.AttivistaVario:
                     AttivistaFermento(p, bersagli, stile, copione == Copione.AttivistaFermentoQuotaAlta, conAttivita: false);
                     return true;
                 case Copione.AttivistaImprenditore:
@@ -141,7 +151,7 @@ namespace Taito.Simulazione.Tests
             Volantini(p, ordine, stile.VolantiniOvunque);
             Collaboratori(p, stile.CollaboratoriOvunque);
             if (conAttivita) Assume(p);
-            Attivista(p, ordine, true);
+            Attivista(p, ordine, true, insistente: stile.Insistente, vario: stile.Vario);
         }
 
         /// <summary>

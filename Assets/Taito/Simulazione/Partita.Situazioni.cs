@@ -631,6 +631,8 @@ namespace Taito.Simulazione
                     return MetaLibera(Quartiere.Isolati[e.Isolati[0]]) < 0 ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
                 case SceltaEvento.NegozioSubito:
                     return PrimaCasellaPer(Quartiere.Isolati[e.Isolati[0]], 1) < 0 ? MotivoRifiuto.LottoOccupato : MotivoRifiuto.Nessuno;
+                case SceltaEvento.ChiedereCinquanta: // T69
+                    return NonHaICrediti(Parametri.CreditiInPiuChiesti) ? MotivoRifiuto.NonHaICrediti : MotivoRifiuto.Nessuno;
                 default: return SceltaNuova(s) ? CondizioneSceltaNuova(e, s) : CondizioneDelMomento(e, s); // T64
             }
         }

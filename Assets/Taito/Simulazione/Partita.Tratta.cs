@@ -223,8 +223,12 @@ namespace Taito.Simulazione
             }
 
             int crediti = azione.CreditiOfferti;
+            if (crediti < 0 && NonHaICrediti(-crediti)) return MotivoRifiuto.NonHaICrediti; // T69
             return crediti > 0 && tu.Denaro < crediti ? MotivoRifiuto.DenaroInsufficiente : MotivoRifiuto.Nessuno;
         }
+
+        /// <summary>T69: chiedi al rivale crediti che non ha (con la regola accesa).</summary>
+        private bool NonHaICrediti(int crediti) => Parametri.ChiedereSoloCreditiCheHa && Fazione(IdFazione.Rivale).Denaro < crediti;
 
         /// <summary>L'isolato confina con uno tenuto da chi (escluso quello indicato).</summary>
         private bool ConfinaCon(int isolato, IdFazione chi, int escluso)

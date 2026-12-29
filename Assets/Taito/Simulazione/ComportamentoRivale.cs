@@ -522,6 +522,21 @@ namespace Taito.Simulazione
             }
         }
 
+        /// <summary>
+        /// T69 [inventata per il gioco]: con Parlare ripetuto acceso, prima chi non ha sentito nelle ultime settimane, poi gli
+        /// altri, ciascuno nell'ordine di prima. Spenta: la lista com'e'.
+        /// </summary>
+        internal static List<Abitante> PrimaChiNonHaSentito(Partita p, List<Abitante> lista)
+        {
+            if (!p.Parametri.ParlareRipetuto) return lista;
+            var ordinata = new List<Abitante>(lista.Count);
+            foreach (Abitante a in lista)
+                if (!p.SentitaDaPoco(a, Lui)) ordinata.Add(a);
+            foreach (Abitante a in lista)
+                if (p.SentitaDaPoco(a, Lui)) ordinata.Add(a);
+            return ordinata;
+        }
+
         /// <summary>Priorita' 4, V58: assemblea se vengono almeno in 3 (non nei tuoi isolati), poi A1 agli indecisi piu' socievoli.</summary>
         private void SiAllargaAttivista()
         {
@@ -536,7 +551,7 @@ namespace Taito.Simulazione
             indecisi.Sort((a, b) => a.Socievolezza != b.Socievolezza ? b.Socievolezza.CompareTo(a.Socievolezza) : a.Id.CompareTo(b.Id));
             if (_p.SpintaPiena) indecisi.AddRange(Divisi(bersaglio));
             int fatte = 0;
-            foreach (Abitante abitante in indecisi)
+            foreach (Abitante abitante in PrimaChiNonHaSentito(_p, indecisi))
             {
                 if (fatte == Par.ParlatePerAllargarsi) break;
                 if (Prova(Azione.Parlare(Lui, abitante.Id))) fatte++;
@@ -706,7 +721,7 @@ namespace Taito.Simulazione
                 double va = a.Sostegno(Lui) - a.Sostegno(Tu), vb = b.Sostegno(Lui) - b.Sostegno(Tu);
                 return va != vb ? vb.CompareTo(va) : a.Id.CompareTo(b.Id);
             });
-            foreach (Abitante abitante in daConvincere)
+            foreach (Abitante abitante in PrimaChiNonHaSentito(_p, daConvincere))
             {
                 if (Io.Tempo < Par.TempoAzione) break;
                 Prova(Azione.Parlare(Lui, abitante.Id));

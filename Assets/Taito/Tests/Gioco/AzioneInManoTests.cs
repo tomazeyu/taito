@@ -355,9 +355,10 @@ namespace Taito.Gioco.Tests
             Partita p = Avviata(1, TipoRivale.BandaDelMercato, 3).P;
             int valido = UnoValido(p, TipoAzione.Parlare);
             Descrizione d = DescriviBersaglio.Di(p, valido, null, null, TipoAzione.Parlare);
-            // T29: il totale dell'anteprima esatta, non piu' l'effetto a parole.
+            // T29: il totale dell'anteprima esatta, non piu' l'effetto a parole; T69: la riga di chi hai sentito da poco.
             Anteprima a = p.Anteprima(Azione.Parlare(Tu, valido));
-            Assert.That(d.Effetto, Is.EqualTo(Frasi.TotaleAnteprima(a, Azione.Parlare(Tu, valido), p)));
+            string daPoco = Frasi.ParlareDaPoco(p, new[] { valido });
+            Assert.That(d.Effetto, Is.EqualTo(Frasi.TotaleAnteprima(a, Azione.Parlare(Tu, valido), p) + (daPoco != null ? "\n" + daPoco : "")));
             Assert.That(d.Anteprima.Variazioni, Is.EqualTo(a.Variazioni));
             Assert.That(d.Rifiuto, Is.Null);
 

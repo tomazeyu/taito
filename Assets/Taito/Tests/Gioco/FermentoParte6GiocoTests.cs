@@ -133,11 +133,18 @@ namespace Taito.Gioco.Tests
         {
             (_, List<string> righe) = GiocaESalva(2, TipoRivale.BandaDelMercato, p => p.SettimanaInCorso == 4);
 
-            // Parametri diversi: un'altra versione del gioco.
+            // T69: numeri diversi (un'altra build) si riaprono con i loro valori.
             var altri = new List<string>(righe);
             altri[0] = altri[0].Replace("\"CostoUomo\":30", "\"CostoUomo\":31");
             Assert.AreNotEqual(righe[0], altri[0], "il campo c'e'");
-            Assert.That(Salvataggio.Leggi(altri).Errore, Does.Contain("altra versione"));
+            Assert.IsNull(Salvataggio.Leggi(altri).Errore);
+            Assert.AreEqual(31, Salvataggio.Crea(Salvataggio.Leggi(altri)).Parametri.CostoUomo);
+
+            // Un parametro del codice che il file non ha e che conta: un'altra versione del gioco.
+            var senza = new List<string>(righe);
+            senza[0] = System.Text.RegularExpressions.Regex.Replace(senza[0], "\"CreditiContributo\":[0-9.]+,?", "");
+            Assert.AreNotEqual(righe[0], senza[0], "il campo c'e'");
+            Assert.That(Salvataggio.Leggi(senza).Errore, Does.Contain("altra versione"));
 
             // Formato diverso, file a meta', righe senza senso: un messaggio, mai un'eccezione.
             Assert.That(Salvataggio.Leggi(new[] { righe[0].Replace("\"formato\":1", "\"formato\":9") }).Errore, Does.Contain("altra versione"));

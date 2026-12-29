@@ -7,7 +7,7 @@ using Taito.Simulazione;
 namespace Taito.Gioco
 {
     /// <summary>
-    /// T59, T60: i Parametri con cui rigiocare un file (registro o salvataggio) scritto da un codice di prima. Un parametro
+    /// T59, T60, T69: i Parametri con cui rigiocare un file (registro o salvataggio) scritto da un codice di prima: i suoi. Un parametro
     /// nuovo che manca nel file prende il valore che lascia le regole come allora (la regola spenta); un parametro tolto dal
     /// codice va bene se il file ha il valore che non cambiava niente. Cosi' le partite registrate si rigiocano uguali.
     /// </summary>
@@ -24,6 +24,8 @@ namespace Taito.Gioco
             ["SostegnoIncarico"] = null, ["SostegnoMinimoIncarico"] = null, ["PauraIncarico"] = null,
             ["IsolatiPerSecondoIncarico"] = null, ["IsolatiPerTerzoIncarico"] = null,
             ["ParlareRipetuto"] = "False", ["QuotaParlareRipetuto"] = null, ["SettimaneParlareRipetuto"] = null,
+            // T69: senza, si potevano chiedere al rivale crediti che non ha.
+            ["ChiedereSoloCreditiCheHa"] = "False",
             // T62: i quartieri; con il quartiere misto i numeri non contano.
             ["RegoleDeiQuartieri"] = "False", ["RicchezzaMinimaPovero"] = null, ["RicchezzaMassimaPovero"] = null, ["QuotaAiutoPovero"] = null, ["RicchezzaMinimaBenestante"] = null, ["RicchezzaMassimaBenestante"] = null, ["CoesioneMinimaBenestante"] = null, ["CoesioneMassimaBenestante"] = null, ["QuotaAiutoBenestante"] = null, ["CostoPiccolaAttivitaBenestante"] = null, ["CoesioneMinimaUnito"] = null, ["CoesioneMassimaUnito"] = null, ["QuotaRiunioniUnito"] = null, ["QuotaRancoreUnito"] = null, ["CoesioneMinimaDiviso"] = null, ["CoesioneMassimaDiviso"] = null, ["QuotaConoscenzeTolteDiviso"] = null, ["QuotaVoceTraIsolati"] = null, ["RicchezzaMinimaCrisi"] = null, ["RicchezzaMassimaCrisi"] = null, ["MacerieCrisi"] = null, ["IntervalloEventiMinimoCrisi"] = null, ["IntervalloEventiMassimoCrisi"] = null, ["QuotaMeritoCrisi"] = null, ["SettimaneMeritoCrisi"] = null,
             // T63: chi sei; con la partenza attivista i numeri non contano.
@@ -39,7 +41,11 @@ namespace Taito.Gioco
             ["PauraToltaDallAssemblea"] = null
         };
 
-        /// <summary>I Parametri di oggi, con le regole nuove che mancano nel file al loro valore di prima.</summary>
+        /// <summary>
+        /// I Parametri con cui il file e' stato scritto (T69): ogni valore del file che il codice conosce; le regole nuove che
+        /// mancano nel file al loro valore di prima; il resto come oggi. Cosi' una partita salvata o registrata si riapre con
+        /// le sue regole anche dopo un cambio di numeri, e la partita continua con quelle.
+        /// </summary>
         public static ParametriSimulazione Per(Dictionary<string, object> file)
         {
             var par = new ParametriSimulazione();
@@ -47,14 +53,29 @@ namespace Taito.Gioco
             foreach (KeyValuePair<string, string> n in NuoviInerti)
             {
                 if (file.ContainsKey(n.Key) || n.Value == null) continue;
-                PropertyInfo prop = typeof(ParametriSimulazione).GetProperty(n.Key);
-                object valore = prop.PropertyType.IsEnum
-                    ? Enum.Parse(prop.PropertyType, n.Value)
-                    : Convert.ChangeType(n.Value, prop.PropertyType, CultureInfo.InvariantCulture);
-                prop.SetValue(par, valore);
+                Metti(par, typeof(ParametriSimulazione).GetProperty(n.Key), n.Value);
+            }
+
+            foreach (KeyValuePair<string, object> f in file)
+            {
+                PropertyInfo prop = typeof(ParametriSimulazione).GetProperty(f.Key, BindingFlags.Public | BindingFlags.Instance);
+                if (prop == null || !prop.CanWrite || f.Value == null) continue; // tolto dal codice: lo giudica DaConfrontare
+                Metti(par, prop, f.Value);
             }
 
             return par;
+        }
+
+        /// <summary>Un valore del file (numero double, testo per bool ed enum) nel tipo del parametro.</summary>
+        private static void Metti(ParametriSimulazione par, PropertyInfo prop, object valore)
+        {
+            Type tipo = prop.PropertyType;
+            object v;
+            if (tipo.IsEnum) v = Enum.Parse(tipo, Testo(valore));
+            else if (tipo == typeof(bool)) v = valore is bool b ? b : bool.Parse(Testo(valore));
+            else if (tipo == typeof(int) && valore is double d) v = checked((int)Math.Round(d));
+            else v = Convert.ChangeType(valore, tipo, CultureInfo.InvariantCulture);
+            prop.SetValue(par, v);
         }
 
         /// <summary>

@@ -244,6 +244,7 @@ namespace Taito.Gioco
             pulsante.Add(testa);
             pulsante.Add(Testo(Frasi.RigaDelConto(c, p.Rivale), "piccolo", "gruppo-conto"));
             if (Frasi.LimiteDelConto(c) is string limite) pulsante.Add(Testo(limite, "piccolo", "gruppo-limite"));
+            if (tipo == TipoAzione.Parlare && Frasi.ParlareDaPoco(p, c.Destinatari) is string daPoco) pulsante.Add(Testo(daPoco, "piccolo", "gruppo-limite")); // T69
             if (Indicata == tipo) pulsante.AddToClassList("indicata");
             pulsante.RegisterCallback<PointerEnterEvent>(_ => Punta?.Invoke(c));
             pulsante.RegisterCallback<PointerLeaveEvent>(_ => Punta?.Invoke(null));

@@ -59,11 +59,11 @@ Campi comuni a ogni riga:
 ## Rigiocare
 `RigiocaPartita.DaFile(percorso)`:
 1. ricrea la partita con seme e impostazioni del file;
-2. controlla che i `parametri` e il `rivale` in campo siano gli stessi, altrimenti si ferma con un messaggio che dice quali parametri sono nuovi, cambiati o tolti (per esempio «Nuovi in questo codice: CongedoPossibile (True), CreditiContributo (5).»);
+2. usa i `parametri` del file (T69): ogni valore che il codice conosce; le regole nuove che il file non ha restano spente (`ParametriDelFile.NuoviInerti`). Si ferma con un messaggio che dice quali parametri sono nuovi o tolti quando manca un parametro nuovo che conta o il file ne ha uno tolto che conta (per esempio «Nuovi in questo codice: CongedoPossibile (True), CreditiContributo (5).»), o quando il `rivale` in campo è un altro;
 3. riesegue in ordine `azione`, `scelta` e `scatto`;
 4. `StessaSituazione` confronta il risultato con l'ultima `situazione` del file.
 
-Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità di versione del codice.
+Rivale ed eventi rifanno da soli le stesse mosse. Un cambio di numeri non ferma più il rigioco (T69); un cambio di regole nel codice sì, se cambia le mosse.
 
 **Partite registrate prima delle regole dei crediti (T31).** Le partite registrate prima del congedo e dei contributi non si rigiocano più: al rigioco mancano `CongedoPossibile` e `CreditiContributo` e il rigioco si ferma con il messaggio. È previsto: con i contributi le stesse mosse darebbero un'altra partita. Le azioni `Congedare` finiscono nel registro come le altre (`tipo`: `Congedare`).
 
@@ -71,7 +71,7 @@ Rivale ed eventi rifanno da soli le stesse mosse. Il rigioco vale solo a parità
 
 **Partite registrate prima del Quartiere in fermento (T41–T47).** I file vecchi si leggono ancora, ma non si rigiocano più: al rigioco mancano i parametri nuovi (caselle, attività, lavori, persone, situazioni, uomini legati agli isolati e gli altri) e il rigioco si ferma con il messaggio. È previsto: con le regole nuove le stesse mosse darebbero un'altra partita.
 
-**Il salvataggio non è il registro (fermento 6d).** «Riprendi» usa un file suo, `Salvataggio/partita.jsonl` in `Application.persistentDataPath` (o la cartella data con `-salvataggio`), mai in `Partite/` e scritto anche con il registro spento. Contiene i parametri e una riga per azione, scelta e scatto; riprendere rigioca quelle mosse. Un salvataggio di un'altra versione (formato o parametri diversi) dà un messaggio e non si riprende. È provvisorio (T47). T66: anche una riga `gruppi` (i gruppi ricordati, liste di id; vale l'ultima); un salvataggio senza si riprende senza gruppi.
+**Il salvataggio non è il registro (fermento 6d).** «Riprendi» usa un file suo, `Salvataggio/partita.jsonl` in `Application.persistentDataPath` (o la cartella data con `-salvataggio`), mai in `Partite/` e scritto anche con il registro spento. Contiene i parametri e una riga per azione, scelta e scatto; riprendere rigioca quelle mosse. Riprendere usa i parametri del file (T69) e la partita continua con quelli, anche nelle anteprime e nei testi. Un salvataggio di un'altra versione (formato diverso, o un parametro nuovo o tolto che conta) dà un messaggio e non si riprende. È provvisorio (T47). T66: anche una riga `gruppi` (i gruppi ricordati, liste di id; vale l'ultima); un salvataggio senza si riprende senza gruppi.
 
 Il confronto usa i totali (isolati, uomini, seguaci, piegati), non i valori di ogni persona. I test confrontano anche quelli, partita contro partita.
 

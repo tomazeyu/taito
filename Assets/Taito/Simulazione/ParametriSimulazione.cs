@@ -991,6 +991,12 @@ namespace Taito.Simulazione
         public int SettimaneTraProposteRivale { get; init; } = 8;
         /// <summary>4b: quanto chiedi in piu' quando la tregua la propone lui.</summary>
         public int CreditiInPiuChiesti { get; init; } = 50;
+
+        /// <summary>
+        /// T69: chiedere al rivale crediti che non ha non si puo' (la scelta della sua tregua e la proposta restano visibili,
+        /// spente, con il motivo). Spento: come prima, la proposta si fa e lui rifiuta. [inventata per il gioco]
+        /// </summary>
+        public bool ChiedereSoloCreditiCheHa { get; init; } = true;
         /// <summary>4c: chi rompe la tregua perde tanto di sostegno da chi lo segue.</summary>
         public double CaloSostegnoTradimento { get; init; } = 5;
         public int SettimaneSenzaTregue { get; init; } = 12;
@@ -1136,11 +1142,15 @@ namespace Taito.Simulazione
         /// <summary>T61: crediti a settimana per ogni incarico; senza, quella settimana non parla.</summary>
         public int CostoIncarico { get; init; } = 5;
 
-        /// <summary>T61: con quante persone parla a settimana (misure 5.1: con 3 a +5 l'attivista contro l'attivista vinceva 25 punti in piu').</summary>
+        /// <summary>
+        /// T61: con quante persone parla a settimana (misure 5.1: con 3 a +5 l'attivista contro l'attivista vinceva 25 punti in
+        /// piu'; misure T69 in Misure/parlare-e-affida: 3 a +5 con Parlare ripetuto lasciava «vario» oltre l'80% contro
+        /// l'imprenditore, e anche con 2 a +4). Valore di prova.
+        /// </summary>
         public int PersoneIncarico { get; init; } = 2;
 
-        /// <summary>T61: sostegno di base a testa (una tua Parlare: <see cref="SostegnoParlare"/>), con carattere e testardaggine.</summary>
-        public double SostegnoIncarico { get; init; } = 3;
+        /// <summary>T61, T69: sostegno di base a testa (una tua Parlare: <see cref="SostegnoParlare"/>), con carattere e testardaggine. Valore di prova (era 3).</summary>
+        public double SostegnoIncarico { get; init; } = 4;
 
         /// <summary>T61: sotto questo sostegno il militante smette.</summary>
         public double SostegnoMinimoIncarico { get; init; } = 70;
@@ -1153,8 +1163,10 @@ namespace Taito.Simulazione
         public int IsolatiPerTerzoIncarico { get; init; } = 5;
 
         /// <summary>
-        /// T61, variante da misurare, spenta: Parlare di nuovo con la stessa persona entro <see cref="SettimaneParlareRipetuto"/>
-        /// settimane rende <see cref="QuotaParlareRipetuto"/>. [inventata per il gioco]
+        /// T61, T69, variante spenta: Parlare di nuovo con la stessa persona entro <see cref="SettimaneParlareRipetuto"/> settimane
+        /// rende <see cref="QuotaParlareRipetuto"/>. Vale per i due giocatori; le parlate dei militanti con un incarico e quelle
+        /// delle scelte degli eventi non contano; il rivale parla prima a chi non ha sentito da poco. Resta spenta: con 0,5, 0,6
+        /// e 0,75 (Affida 2 a +4) il copione «vario» vince dall'86% all'89% contro l'imprenditore (misure T69). [inventata per il gioco]
         /// </summary>
         public bool ParlareRipetuto { get; init; } = false;
         public double QuotaParlareRipetuto { get; init; } = 0.75;

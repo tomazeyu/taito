@@ -68,6 +68,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.ScambioLontano: return "Ognuno dei due isolati deve confinare con un altro isolato di chi lo riceve.";
                 case MotivoRifiuto.GiaLasciato: return "Ha già promesso di non tornarci.";
                 case MotivoRifiuto.NienteDaLasciare: return "Lì non ha uomini e la sua voce non lo nomina: non c'è niente da lasciare.";
+                case MotivoRifiuto.NonHaICrediti: return "Non ha i crediti che chiedi."; // T69
                 default: return RifiutoOpera(motivo, p); // parte 6
             }
         }
@@ -88,6 +89,7 @@ namespace Taito.Gioco
                 case MotivoRifiuto.ScambioLontano: return "troppo lontani";
                 case MotivoRifiuto.GiaLasciato: return "già lasciato";
                 case MotivoRifiuto.NienteDaLasciare: return "niente da lasciare";
+                case MotivoRifiuto.NonHaICrediti: return "non ha i crediti";
                 default: return null;
             }
         }
@@ -287,6 +289,8 @@ namespace Taito.Gioco
             switch (s)
             {
                 case SceltaEvento.AccettareLaTregua: return $"Tregua fino alla settimana {fino}.";
+                case SceltaEvento.ChiedereCinquanta when p.Parametri.ChiedereSoloCreditiCheHa: // T69: spenta se non li ha
+                    return $"Ti paga {Crediti(p.Parametri.CreditiInPiuChiesti)} e la tregua comincia, fino alla settimana {fino}.";
                 case SceltaEvento.ChiedereCinquanta:
                     return $"Se può permetterselo ti paga {Crediti(p.Parametri.CreditiInPiuChiesti)} e la tregua comincia, fino alla settimana {fino}; se no, niente tregua. {SeHaICrediti(p)}";
                 case SceltaEvento.RifiutareLaTregua: return "Niente tregua: si continua come prima.";

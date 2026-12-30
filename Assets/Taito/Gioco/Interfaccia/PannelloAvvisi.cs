@@ -16,13 +16,19 @@ namespace Taito.Gioco
         private readonly Action<int> _vaiAllIsolato;
         private readonly Action _apriBilancio;
         private readonly Action<Avviso> _alClic;
+        private readonly Action<Azione> _fai;
+        private readonly Suggerimento _suggerimento;
         private Avvisi _avvisi;
         private Partita _partita;
         private string _firma;
 
         /// <param name="alClic">T60: per il registro, a ogni clic su una riga.</param>
-        public PannelloAvvisi(VisualElement colonna, Action<int> vaiAllIsolato, Action apriBilancio, Action<Avviso> alClic = null)
+        /// <param name="fai">T72: i rimedi dell'avviso del sospetto si fanno da qui.</param>
+        public PannelloAvvisi(VisualElement colonna, Action<int> vaiAllIsolato, Action apriBilancio, Action<Avviso> alClic = null,
+            Action<Azione> fai = null, Suggerimento suggerimento = null)
         {
+            _fai = fai;
+            _suggerimento = suggerimento;
             _alClic = alClic;
             _vaiAllIsolato = vaiAllIsolato;
             _apriBilancio = apriBilancio;
@@ -47,7 +53,8 @@ namespace Taito.Gioco
 
             List<Avviso> elenco = p != null && inPartita ? _avvisi.Calcola(p, previsione) : new List<Avviso>();
             Ultimi = elenco;
-            string firma = string.Join("|", elenco.ConvertAll(a => a.Chiave + a.Testo));
+            List<Rimedio> rimedi = elenco.Exists(a => a.Tipo == TipoAvviso.Sospetto) ? Rimedi.DelSospetto(p) : new List<Rimedio>();
+            string firma = string.Join("|", elenco.ConvertAll(a => a.Chiave + a.Testo)) + string.Join("|", rimedi.ConvertAll(r => r.Nome + r.Voce.Motivo + r.Voce.Denaro));
             if (firma == _firma) return;
             _firma = firma;
             _righe.Clear();
@@ -70,6 +77,13 @@ namespace Taito.Gioco
                 chiudi.RegisterCallback<ClickEvent>(e => e.StopPropagation());
                 riga.Add(chiudi);
                 _righe.Add(riga);
+                if (a.Tipo != TipoAvviso.Sospetto || _fai == null) continue;
+                foreach (Rimedio r in rimedi) // T72
+                {
+                    VisualElement rimedio = RigaRimedio(r, p, _fai, _suggerimento);
+                    rimedio.AddToClassList("rimedio-avviso"); // la colonna e' stretta
+                    _righe.Add(rimedio);
+                }
             }
         }
 
@@ -77,6 +91,7 @@ namespace Taito.Gioco
         {
             _alClic?.Invoke(a);
             if (a.Isolato >= 0) _vaiAllIsolato(a.Isolato);
+            else if (a.Tipo == TipoAvviso.Sospetto) return; // T72: i rimedi sono gia' sotto la riga
             else _apriBilancio();
         }
     }

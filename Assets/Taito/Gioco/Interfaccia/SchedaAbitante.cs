@@ -85,6 +85,8 @@ namespace Taito.Gioco
             else Verso(fissa, "VERSO DI TE", a, IdFazione.Giocatore, par, Colori.TuSeguaci);
             Verso(fissa, p.Rivale == TipoRivale.BandaDelMercato ? "VERSO LA BANDA" : p.Rivale == TipoRivale.Imprenditore ? "VERSO L'IMPRENDITORE" : "VERSO L'ATTIVISTA RIVALE", a, IdFazione.Rivale, par, Colori.RivaleSeguaci);
 
+            // T72: ti sostiene gia' ma ha paura: prima di «Fai subito» le azioni che servono (la frase in cima dice perche' Parlare no).
+            ControLaPaura(fissa, p, Rimedi.FermatiDallaPaura(p, new[] { id }), nomi, fai, suggerimento);
             FaiSubitoENonOra(fissa, ElencoAzioni.PerAbitante(p, id), p, fai, suggerimento);
 
             // Fermento 2e: il collaboratore, i suoi ordini e la revoca.

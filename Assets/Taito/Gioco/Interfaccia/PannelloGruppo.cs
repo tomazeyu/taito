@@ -204,6 +204,8 @@ namespace Taito.Gioco
                 dove.Add(riga);
             }
 
+            ControLaPaura(dove, p, Rimedi.FermatiDallaPaura(p, ids), nomi, _fai, _suggerimento); // T72
+
             // Il gruppo tutto in un isolato: anche le azioni dell'isolato (la Difesa respinta chiede sempre il secondo clic).
             List<int> isolati = Gruppo.Isolati(p, ids);
             if (!dallIsolato && isolati.Count == 1)
@@ -245,6 +247,7 @@ namespace Taito.Gioco
             pulsante.Add(Testo(Frasi.RigaDelConto(c, p.Rivale), "piccolo", "gruppo-conto"));
             if (Frasi.LimiteDelConto(c) is string limite) pulsante.Add(Testo(limite, "piccolo", "gruppo-limite"));
             if (tipo == TipoAzione.Parlare && Frasi.ParlareDaPoco(p, c.Destinatari) is string daPoco) pulsante.Add(Testo(daPoco, "piccolo", "gruppo-limite")); // T69
+            if (tipo == TipoAzione.Parlare && Frasi.ParlareNonToglieLaPaura(p, c.Destinatari) is string paura) pulsante.Add(Testo(paura, "piccolo", "gruppo-limite")); // T72
             if (Indicata == tipo) pulsante.AddToClassList("indicata");
             pulsante.RegisterCallback<PointerEnterEvent>(_ => Punta?.Invoke(c));
             pulsante.RegisterCallback<PointerLeaveEvent>(_ => Punta?.Invoke(null));

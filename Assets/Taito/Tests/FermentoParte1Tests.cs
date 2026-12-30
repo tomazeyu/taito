@@ -465,6 +465,7 @@ namespace Taito.Simulazione.Tests
             I(p, 0).PizzoAttivo = true;
             Fai(p, Azione.Copertura(Io, 0, b.Id));
             Assert.AreEqual(4, p.Resa(b).Copertura);
+            I(p, 0).Abitanti[9].Imposta(Grandezza.Paura, Io, 90); // T72: qualcuno paga davvero
             double sospetto = p.Fazione(Io).Sospetto;
             Avanza(p, 1);
             Assert.AreEqual(sospetto + 2, p.Fazione(Io).Sospetto, Tolleranza, "+1 per l'attivita', +1 per la copertura");

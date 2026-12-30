@@ -139,7 +139,10 @@ namespace Taito.Simulazione
 
         // Quartieri diversi, parte 4 (T64)
         /// <summary>T64: denunciare il poliziotto comprato dalla banda: Bersaglio l'isolato del posto di polizia. Ci vuole un testimone.</summary>
-        DenunciareIlPoliziotto
+        DenunciareIlPoliziotto,
+
+        /// <summary>T72: smettere di chiedere il pizzo: Bersaglio l'isolato. Gratis.</summary>
+        TogliereIlPizzo
     }
 
     /// <summary>Un'azione chiesta, fatta o rifiutata, nella settimana in cui e' stata chiesta.</summary>

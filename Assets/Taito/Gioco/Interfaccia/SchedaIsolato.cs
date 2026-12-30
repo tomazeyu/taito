@@ -72,7 +72,7 @@ namespace Taito.Gioco
             if (Frasi.MilitantiPerLaDifesa(p, id) is string militanti) Dato(dati, "Militanti", militanti); // T50
             if (Frasi.PoliziaQui(p, id) != null) Dato(dati, "Polizia", Frasi.StatoPolizia(p)); // T50
             if (isolato.PizzoAttivo)
-                Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? "lo pagano a te" : "lo pagano al rivale");
+                Dato(dati, "Pizzo", isolato.TenutoDa == Tu ? Frasi.PizzoTuoQui(p, id) : "lo pagano al rivale");
             if (par.CreditiContributo > 0) Dato(dati, "Contributi", Frasi.ContributiQui(p, id)); // T31
             if (isolato.DifesoDa(Tu, p.SettimanaInCorso)) Dato(dati, "Difesa", "la gente si è organizzata con te");
             // Fermento 2: luci nuove e collaboratore.
@@ -88,6 +88,7 @@ namespace Taito.Gioco
 
             FaiSubitoENonOra(fissa, ElencoAzioni.PerIsolato(p, id), p, fai, suggerimento);
             Presidio(fissa, p, id, fai, ridisegna, suggerimento);
+            IlCollaboratore(fissa, p, id, fai, suggerimento);
             if (Storia != null && Storia.DellIsolato(id).Count >= 2)
             {
                 fissa.Add(Testo(Frasi.TitoloStoria, "sezione"));
@@ -225,6 +226,28 @@ namespace Taito.Gioco
             tabella.Add(riga);
         }
 
+        /// <summary>
+        /// T72: il collaboratore anche da qui, solo negli isolati tuoi: chi puoi nominare (fino a 3), o quello che c'e' con
+        /// gli altri ordini e la revoca, o perche' adesso non si puo'.
+        /// </summary>
+        private void IlCollaboratore(VisualElement dove, Partita p, int id, Action<Azione> fai, Suggerimento suggerimento)
+        {
+            if (!p.Parametri.CollaboratoriPossibili || p.Quartiere.Isolati[id].TenutoDa != Tu) return;
+            dove.Add(Testo("COLLABORATORE", "sezione"));
+            if (p.CollaboratoreDellIsolato(id, Tu) is Collaboratore c)
+            {
+                dove.Add(Testo($"{Frasi.Nome(Nomi, c.Abitante)}. {Frasi.StatoCollaboratore(p, c)}", "piccolo"));
+                foreach (VoceAzione voce in ElencoAzioni.PerCollaboratore(p, c.Abitante).Where(v => v.Possibile))
+                    dove.Add(RigaAzione(voce, p, fai, suggerimento, Frasi.NomeOrdineOppureRevoca(voce.Azione)));
+                return;
+            }
+
+            List<VoceAzione> chi = Rimedi.CollaboratoriDaNominare(p, id, out MotivoRifiuto perche);
+            foreach (VoceAzione voce in chi) dove.Add(RigaAzione(voce, p, fai, suggerimento, Frasi.Nomina(Nomi, voce.Azione.Bersaglio)));
+            dove.Add(chi.Count > 0 ? Testo(Frasi.CosaFaIlCollaboratore, "piccolo", "attenuato")
+                : Testo($"{Frasi.NonOra}: {Frasi.Minuscola(Frasi.RifiutoAzione(TipoAzione.NominareCollaboratore, perche, p))}", "non-ora"));
+        }
+
         /// <summary>B2 in forma compatta: porta qui uomini dai liberi o da un altro isolato, o ritirali tra i liberi.</summary>
         private void Presidio(VisualElement dove, Partita p, int id, Action<Azione> fai, Action ridisegna, Suggerimento suggerimento)
         {
@@ -241,7 +264,12 @@ namespace Taito.Gioco
             blocco.Add(testa);
 
             List<OrigineUomini> origini = ElencoAzioni.Origini(p, id);
-            if (origini.Count == 0) blocco.Add(Testo(Frasi.NessunUomoDaPortare, "non-ora"));
+            if (origini.Count == 0)
+            {
+                // T72: senza uomini si recluta da qui; poi compare «Porta qui dai liberi».
+                blocco.Add(Testo(Frasi.NessunUomoDaPortare, "non-ora"));
+                blocco.Add(RigaRimedio(new Rimedio(ElencoAzioni.Voce(p, Azione.Reclutare(Tu)), Frasi.ReclutaUnUomo), p, fai, suggerimento));
+            }
 
             var no = new List<string>();
             foreach (OrigineUomini origine in origini)

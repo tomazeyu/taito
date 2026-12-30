@@ -273,7 +273,10 @@ namespace Taito.Simulazione
         NessunIncarico,
 
         /// <summary>T69: chiedi al rivale crediti che non ha.</summary>
-        NonHaICrediti
+        NonHaICrediti,
+
+        /// <summary>T72: qui non chiedi il pizzo: niente da togliere.</summary>
+        NessunPizzo
     }
 
     /// <summary>

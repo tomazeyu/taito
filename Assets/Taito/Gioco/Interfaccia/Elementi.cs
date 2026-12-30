@@ -139,6 +139,25 @@ namespace Taito.Gioco
             dove.Add(nonOra);
         }
 
+        /// <summary>
+        /// T72: per chi ti sostiene gia' ma ha paura del rivale, le azioni che servono (Difesa nel suo isolato, denuncia), come
+        /// pulsanti; quelle che adesso non si possono, con il motivo. Niente se non c'e' nessuno cosi'.
+        /// </summary>
+        public static void ControLaPaura(VisualElement dove, Partita p, IReadOnlyList<int> haPaura, IReadOnlyList<string> nomi,
+            Action<Azione> fai, Suggerimento suggerimento)
+        {
+            List<Rimedio> rimedi = Rimedi.DellaPaura(p, haPaura, nomi);
+            if (rimedi.Count == 0) return;
+            dove.Add(Testo(Frasi.TitoloControLaPaura, "sezione"));
+            foreach (Rimedio r in rimedi) dove.Add(RigaRimedio(r, p, fai, suggerimento));
+        }
+
+        /// <summary>T72: un rimedio: il pulsante se si puo', altrimenti la riga con il motivo.</summary>
+        public static VisualElement RigaRimedio(Rimedio r, Partita p, Action<Azione> fai, Suggerimento suggerimento) =>
+            r.Voce.Possibile && r.Motivo == null
+                ? RigaAzione(r.Voce, p, fai, suggerimento, r.Nome)
+                : Testo($"{r.Nome}: {Frasi.Minuscola(r.Motivo ?? Frasi.RifiutoAzione(r.Voce.Tipo, r.Voce.Motivo, p))}", "non-ora");
+
         /// <summary>Una barretta da 0 a 100 con la tacca della soglia (se c'e') e il valore a destra.</summary>
         /// <param name="unita">Scritta dopo il valore, per esempio "%".</param>
         public static VisualElement BarraSoglia(string nome, double valore, double? soglia, Color colore, double massimo = 100, string unita = "")

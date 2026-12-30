@@ -7,6 +7,8 @@ namespace Taito.Gioco
     /// <summary>Fermento 6b: i tipi di avviso, dal piu' urgente.</summary>
     public enum TipoAvviso
     {
+        /// <summary>T72: il tuo sospetto e' alto: quanto sale, da dove viene, quando arriva l'arresto.</summary>
+        Sospetto,
         /// <summary>T59: al rivale manca un isolato per far partire il conto.</summary>
         RivaleAUnIsolato,
         /// <summary>T71: la settimana prossima il rivale, che ha meno isolati, riceve crediti (in alto: si vede sempre).</summary>
@@ -48,6 +50,12 @@ namespace Taito.Gioco
         /// <summary>T59: gli uomini del rivale si segnalano se non hai fatto niente nell'isolato da queste settimane (questa compresa).</summary>
         public const int SettimaneSenzaAzioni = 2;
 
+        /// <summary>T72: da questo sospetto c'e' l'avviso (la soglia della retata).</summary>
+        public static double SogliaSospetto(Partita p) => p.Parametri.SogliaRetata;
+
+        /// <summary>T72: con l'arresto entro queste settimane l'avviso chiuso torna ogni settimana.</summary>
+        public const int SettimaneUrgenti = 3;
+
         private const IdFazione Tu = IdFazione.Giocatore;
         private readonly HashSet<string> _chiusi = new HashSet<string>();
 
@@ -58,6 +66,7 @@ namespace Taito.Gioco
             var tutti = new List<Avviso>();
             int settimana = p.SettimanaInCorso;
             DoveSiDecideLaPartita(p, tutti);
+            IlSospetto(p, tutti);
 
             if (previsione != null && previsione.NonPagati > 0)
                 tutti.Add(new Avviso(TipoAvviso.Crediti, $"crediti:{settimana}", Frasi.AvvisoCrediti(previsione), -1));
@@ -111,6 +120,16 @@ namespace Taito.Gioco
             }
 
             return tutti.Where(a => !_chiusi.Contains(a.Chiave)).OrderBy(a => a.Tipo).Take(Massimo).ToList();
+        }
+
+        /// <summary>T72: chiuso, torna quando il sospetto sale di altri 10 punti, o ogni settimana se l'arresto e' vicino.</summary>
+        private static void IlSospetto(Partita p, List<Avviso> tutti)
+        {
+            ContoSospetto c = p.ContoDelSospetto(Tu);
+            if (c.Ora < SogliaSospetto(p)) return;
+            string chiave = c.SettimaneAllArresto <= SettimaneUrgenti ? $"sospetto:arresto:{p.SettimanaInCorso}" : $"sospetto:{(int)(c.Ora / 10)}";
+            int dove = p.Quartiere.Isolati.FirstOrDefault(b => ElencoAzioni.PizzoTuo(p, b.Id))?.Id ?? -1;
+            tutti.Add(new Avviso(TipoAvviso.Sospetto, chiave, Frasi.AvvisoSospetto(p, c), dove));
         }
 
         /// <summary>

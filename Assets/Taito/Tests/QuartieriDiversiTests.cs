@@ -258,6 +258,7 @@ namespace Taito.Simulazione.Tests
             Metti(nameof(ParametriSimulazione.PersoneIncarico), 2);
             Metti(nameof(ParametriSimulazione.SostegnoIncarico), 3.0);
             Metti(nameof(ParametriSimulazione.ChiedereSoloCreditiCheHa), false);
+            Metti(nameof(ParametriSimulazione.SospettoSoloSePagano), false); // T72
             return p;
         }
 

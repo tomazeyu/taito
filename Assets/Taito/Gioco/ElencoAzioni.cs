@@ -41,6 +41,9 @@ namespace Taito.Gioco
         public static readonly TipoAzione[] AffariSuIsolato =
             { TipoAzione.ApriBancarella, TipoAzione.ApriBottega, TipoAzione.ComprareNegozio, TipoAzione.Copertura };
 
+        /// <summary>T72: smettere di chiedere il pizzo, nella scheda dell'isolato dove lo chiedi e nell'avviso del sospetto.</summary>
+        public static readonly TipoAzione[] DelPizzo = { TipoAzione.TogliereIlPizzo };
+
         /// <summary>I due parchi (quartiere vivo) si propongono solo se la regola e' accesa.</summary>
         public static readonly TipoAzione[] SuIsolato =
         {
@@ -143,6 +146,7 @@ namespace Taito.Gioco
             foreach (TipoAzione tipo in SuIsolato)
                 if (!Parco(tipo) || partita.Parametri.ParcoPossibile)
                     voci.Add(Voce(partita, new Azione(Tu, tipo, isolato)));
+            if (PizzoTuo(partita, isolato)) voci.Add(Voce(partita, new Azione(Tu, TipoAzione.TogliereIlPizzo, isolato))); // T72
             foreach (TipoAzione tipo in AffariSuIsolato)
                 if (Accesa(partita.Parametri, tipo))
                     voci.Add(Voce(partita, AzioneSu(partita, tipo, isolato)));
@@ -153,6 +157,13 @@ namespace Taito.Gioco
             if (Accesa(partita.Parametri, TipoAzione.DenunciareIlPoliziotto) && Frasi.PoliziaQui(partita, isolato) != null)
                 voci.Add(Voce(partita, new Azione(Tu, TipoAzione.DenunciareIlPoliziotto, isolato)));
             return voci;
+        }
+
+        /// <summary>T72: l'isolato e' tuo e ci chiedi il pizzo.</summary>
+        public static bool PizzoTuo(Partita partita, int isolato)
+        {
+            Isolato b = partita.Quartiere.Isolati[isolato];
+            return b.PizzoAttivo && b.TenutoDa == Tu;
         }
 
         public static List<VoceAzione> Libere(Partita partita)
@@ -350,7 +361,8 @@ namespace Taito.Gioco
             || tipo == TipoAzione.IlluminareERipulire || tipo == TipoAzione.FestaDiQuartiere || tipo == TipoAzione.Volantini
             || tipo == TipoAzione.PortareViaUnUomo || tipo == TipoAzione.Sabotare || System.Array.IndexOf(EdificiNuovi, tipo) >= 0
             || System.Array.IndexOf(MenuDelLotto.Opere, tipo) >= 0 // rivale vivo 6
-            || tipo == TipoAzione.DenunciareIlPoliziotto; // T64: sul posto di polizia
+            || tipo == TipoAzione.DenunciareIlPoliziotto // T64: sul posto di polizia
+            || tipo == TipoAzione.TogliereIlPizzo; // T72
 
         /// <summary>Fermento 2f: far incontrare vuole due persone, la seconda scelta sulla mappa nella vista Legami.</summary>
         public static bool DueBersagliDa(TipoAzione tipo) => tipo == TipoAzione.FarIncontrare;

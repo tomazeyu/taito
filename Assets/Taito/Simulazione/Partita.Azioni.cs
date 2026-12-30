@@ -66,6 +66,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Reclutare: return (p.TempoAzione, p.CostoUomo);
                 case TipoAzione.Presidiare: return (0, 0);
                 case TipoAzione.Congedare: return (0, 0);
+                case TipoAzione.TogliereIlPizzo: return (0, 0); // T72
                 case TipoAzione.PunizioneEsemplare: return (p.TempoPunizione, 0);
                 case TipoAzione.ComprareIlSilenzio: return (0, p.CostoSilenzio);
                 case TipoAzione.FareUnFavore: return (p.TempoAzione, p.CostoFavore);
@@ -174,6 +175,11 @@ namespace Taito.Simulazione
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
                     if (isolato.TenutoDa != chi) return MotivoRifiuto.IsolatoNonTuo;
                     return isolato.PizzoAttivo ? MotivoRifiuto.PizzoGiaAttivo : MotivoRifiuto.Nessuno;
+
+                case TipoAzione.TogliereIlPizzo: // T72
+                    if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
+                    if (isolato.TenutoDa != chi) return MotivoRifiuto.IsolatoNonTuo;
+                    return isolato.PizzoAttivo ? MotivoRifiuto.Nessuno : MotivoRifiuto.NessunPizzo;
 
                 case TipoAzione.Denunciare:
                     if (abitante == null) return MotivoRifiuto.BersaglioNonValido;
@@ -316,6 +322,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Presidiare: SpostaUomini(azione, esito); break;
                 case TipoAzione.Intimidire: Intimidisce(abitante, chi, esito); break;
                 case TipoAzione.ChiedereIlPizzo: isolato.PizzoAttivo = true; break;
+                case TipoAzione.TogliereIlPizzo: SmetteIlPizzo(isolato, chi); break; // T72
                 case TipoAzione.PunizioneEsemplare: Punisce(abitante, chi, esito); break;
                 case TipoAzione.ComprareIlSilenzio: AggiungiSospetto(fazione, -Parametri.CaloSospettoSilenzio); break;
                 case TipoAzione.FareUnFavore: FaUnFavore(abitante, chi); break;

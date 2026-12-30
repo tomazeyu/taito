@@ -71,6 +71,8 @@ namespace Taito.Gioco
                     return esito.Difesa != null ? Frasi.ReazioneDifesa(esito.Difesa, p.SettimanaInCorso) : "Il palazzo si organizza";
                 case TipoAzione.ChiedereIlPizzo:
                     return "Da ora qui si paga il pizzo";
+                case TipoAzione.TogliereIlPizzo: // T72
+                    return "Da ora qui niente pizzo";
                 case TipoAzione.ParcoConIVicini:
                 case TipoAzione.ParcoAPagamento:
                     return Frasi.ReazioneParco(p.Parametri);

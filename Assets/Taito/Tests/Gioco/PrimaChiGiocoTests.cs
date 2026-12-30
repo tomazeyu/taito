@@ -515,6 +515,7 @@ namespace Taito.Gioco.Tests
             Segna(ElencoAzioni.NelMenuDiChiBrucia, "menu dell'edificio bruciato");
             Segna(ElencoAzioni.DelCollaboratore, "scheda del collaboratore");
             Segna(ElencoAzioni.DellIncarico, "scheda della persona");
+            Segna(ElencoAzioni.DelPizzo, "scheda dell'isolato e avviso del sospetto");
             Segna(new[] { TipoAzione.Sabotare, TipoAzione.Copertura }, "menu del lotto");
             Segna(new[] { TipoAzione.Rinforzi, TipoAzione.Congedare }, "barra in alto");
             Segna(new[] { TipoAzione.Trattare, TipoAzione.RompereLaTregua }, "pannello del rivale");

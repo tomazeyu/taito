@@ -20,6 +20,7 @@ namespace Taito.Simulazione.Tests
             {
                 case TipoAzione.Reclutare: candidati = new[] { Azione.Reclutare(Io) }; break;
                 case TipoAzione.ComprareIlSilenzio: candidati = new[] { Azione.ComprareIlSilenzio(Io) }; break;
+                case TipoAzione.TogliereIlPizzo: candidati = Enumerable.Empty<Azione>(); break; // T72: si prova in un copione, qui disferebbe il pizzo ogni settimana
                 case TipoAzione.Presidiare:
                     candidati = p.Quartiere.Isolati.Select(i => Azione.Presidiare(Io, Azione.NonAssegnati, i.Id, 1)); break;
                 case TipoAzione.Assemblea:
@@ -342,6 +343,10 @@ namespace Taito.Simulazione.Tests
             int militante = p.Quartiere.Isolati[0].Abitanti[0].Id;
             Fai(new Azione(Io, TipoAzione.Affidare, militante, 0));
             Fai(new Azione(Io, TipoAzione.RevocareIncarico, militante));
+
+            // T72: togliere il pizzo.
+            Fai(Azione.ChiedereIlPizzo(Io, 0));
+            Fai(new Azione(Io, TipoAzione.TogliereIlPizzo, 0));
         }
 
         private static void Gioca(Partita p, HashSet<TipoAzione> provati, bool controlla, int settimane)

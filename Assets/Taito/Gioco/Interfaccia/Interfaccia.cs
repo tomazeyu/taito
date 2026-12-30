@@ -180,7 +180,7 @@ namespace Taito.Gioco
                     // T64: il poliziotto da denunciare mette in mano l'azione, sul posto di polizia.
                     if (a.Tipo == TipoAvviso.PoliziottoDaDenunciare && _selezione.Mano.Tipo != TipoAzione.DenunciareIlPoliziotto)
                         _selezione.Usa(TipoAzione.DenunciareIlPoliziotto);
-                });
+                }, Fai, _suggerimento);
             _obiettivo = new RiquadroObiettivo(radice.Q("centro"));
             _grafici = new PannelloGrafici(sopra, _avvio);
             // Fermento 0.2: il menu del lotto nella colonna di destra, al posto della scheda.

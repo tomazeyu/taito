@@ -249,6 +249,15 @@ namespace Taito.Gioco
                         _p.Arc(P(12, 11.5f), 5 * _s, Angle.Degrees(0), Angle.Degrees(180));
                         _p.Stroke();
                         break;
+                    case TipoAzione.TogliereIlPizzo: // T72: la pila di monete barrata
+                        Cerchio(12, 6, 5);
+                        Linea(7, 6, 7, 17);
+                        Linea(17, 6, 17, 17);
+                        _p.BeginPath();
+                        _p.Arc(P(12, 17), 5 * _s, Angle.Degrees(0), Angle.Degrees(180));
+                        _p.Stroke();
+                        Linea(4, 21, 20, 3);
+                        break;
                     case TipoAzione.PunizioneEsemplare: // fulmine
                         Chiusa(13, 2, 5, 13, 11, 13, 9, 22, 19, 9, 13, 9);
                         break;

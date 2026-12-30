@@ -33,6 +33,8 @@ namespace Taito.Gioco.Tests
             tutte.AddRange(ElencoAzioni.DellIncarico);
             // T64: denunciare il poliziotto, dall'avviso.
             tutte.Add(TipoAzione.DenunciareIlPoliziotto);
+            // T72: togliere il pizzo, nella scheda dell'isolato e nell'avviso del sospetto.
+            tutte.AddRange(ElencoAzioni.DelPizzo);
 
             Assert.That(tutte, Is.EquivalentTo(Enum.GetValues(typeof(TipoAzione))));
         }

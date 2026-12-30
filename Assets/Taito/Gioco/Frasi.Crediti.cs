@@ -156,8 +156,8 @@ namespace Taito.Gioco
             int crediti = partita.PizzoCheRenderebbe(isolato, IdFazione.Giocatore);
             int persone = crediti / System.Math.Max(1, partita.Parametri.CreditiPizzo);
             return persone == 0
-                ? "Qui non si piega nessuno: renderebbe 0 crediti."
-                : $"Qui si piega{(persone == 1 ? "" : "no")} a te {Persone(persone)}: renderebbe {Crediti(crediti)} a settimana.";
+                ? "Qui non si piega nessuno: renderebbe 0 crediti." + SeNonPagaNessuno(partita)
+                : $"Qui si piega{(persone == 1 ? "" : "no")} a te {Persone(persone)}: renderebbe {Crediti(crediti)} a settimana." + SospettoSePagano(partita);
         }
 
         /// <summary>Quanti crediti mancano e quando arriveranno con il saldo di adesso; o perche' aspettando non arrivano.</summary>
@@ -232,7 +232,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.RitiratoDopoUnoScontro: return "dopo lo scontro";
                 case MotivoRifiuto.PresidiSospesi: return "uomini nascosti";
                 case MotivoRifiuto.IsolatoNonTuo: return "serve un isolato tuo";
-                case MotivoRifiuto.PizzoGiaAttivo: return "già lo pagano";
+                case MotivoRifiuto.PizzoGiaAttivo: return "già chiesto";
+                case MotivoRifiuto.NessunPizzo: return "nessun pizzo qui"; // T72
                 case MotivoRifiuto.EventoGiaQuestaSettimana: return "già un evento";
                 case MotivoRifiuto.ParcoGiaPresente: return "parco già fatto";
                 case MotivoRifiuto.SeguaciInsufficienti:

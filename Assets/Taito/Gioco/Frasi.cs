@@ -139,6 +139,7 @@ namespace Taito.Gioco
                 case TipoAzione.Presidiare: return "Presidiare";
                 case TipoAzione.Intimidire: return "Intimidire";
                 case TipoAzione.ChiedereIlPizzo: return "Chiedere il pizzo";
+                case TipoAzione.TogliereIlPizzo: return "Togliere il pizzo"; // T72
                 case TipoAzione.PunizioneEsemplare: return "Punizione esemplare";
                 case TipoAzione.ComprareIlSilenzio: return "Comprare il silenzio";
                 case TipoAzione.FareUnFavore: return "Fare un favore";
@@ -159,6 +160,7 @@ namespace Taito.Gioco
                 case TipoAzione.Denunciare: return "Denunciare";
                 case TipoAzione.Reclutare: return "Reclutare";
                 case TipoAzione.ChiedereIlPizzo: return "Pizzo";
+                case TipoAzione.TogliereIlPizzo: return "Togli il pizzo";
                 case TipoAzione.PunizioneEsemplare: return "Punizione";
                 case TipoAzione.ComprareIlSilenzio: return "Silenzio";
                 case TipoAzione.FareUnFavore: return "Favore";
@@ -303,6 +305,8 @@ namespace Taito.Gioco
                     return $"Paura +{Numero(p.PauraIntimidazione)}; ai suoi conoscenti +{Numero(p.PauraIntimidazioneConoscenti)}.";
                 case TipoAzione.ChiedereIlPizzo:
                     return $"+{p.CreditiPizzo} crediti a settimana per chi si piega a te. L'isolato è protetto.";
+                case TipoAzione.TogliereIlPizzo: // T72
+                    return EffettoTogliereIlPizzo(p);
                 case TipoAzione.PunizioneEsemplare:
                     return $"Paura +{Numero(p.PauraPunizione)} alla persona, +{Numero(p.PauraPunizioneIsolato)} a tutto l'isolato.";
                 case TipoAzione.ComprareIlSilenzio:
@@ -343,7 +347,7 @@ namespace Taito.Gioco
                 case TipoAzione.Intimidire:
                     return $"Rancore +{Numero(p.RancoreIntimidazione)} (+{Numero(p.RancoreIntimidazioneConoscenti)} ai conoscenti); sospetto +{Numero(p.SospettoIntimidazione)}, di più se sei conosciuto. Se ti seguiva, perde il {Percento(p.QuotaSostegnoPersa)} del sostegno.";
                 case TipoAzione.ChiedereIlPizzo:
-                    return $"Il rancore di chi paga sale verso {Numero(p.FondoRancorePizzo)}, meno se l'isolato è ricco."
+                    return SospettoDalPizzo(p) + $"Il rancore di chi paga sale verso {Numero(p.FondoRancorePizzo)}, meno se l'isolato è ricco."
                            + (p.PizzoImpoverisce && p.QualitaEMerito ? $" Finché qualcuno paga, la ricchezza dell'isolato va verso un fondo più basso di {Numero(p.CaloRicchezzaPizzo)}: qualità e merito scendono." : "");
                 case TipoAzione.PunizioneEsemplare:
                     return $"Rancore +{Numero(p.RancorePunizione)} nell'isolato; sospetto +{Numero(p.SospettoPunizione)}. Contraccolpo se la coesione è almeno {Numero(p.SogliaContraccolpo)}: sostegno +{Numero(p.SostegnoContraccolpo)} a chi ti si oppone.";
@@ -382,7 +386,8 @@ namespace Taito.Gioco
                 case MotivoRifiuto.RitiratoDopoUnoScontro: return "Dopo lo scontro i tuoi uomini non tornano qui questa settimana.";
                 case MotivoRifiuto.PresidiSospesi: return "I tuoi uomini devono restare nascosti, per ora.";
                 case MotivoRifiuto.IsolatoNonTuo: return IsolatoNonTuo(tipo);
-                case MotivoRifiuto.PizzoGiaAttivo: return "Qui il pizzo lo pagano già.";
+                case MotivoRifiuto.PizzoGiaAttivo: return "Qui il pizzo è già chiesto.";
+                case MotivoRifiuto.NessunPizzo: return "Qui non chiedi il pizzo."; // T72
                 case MotivoRifiuto.EventoGiaQuestaSettimana: return "Questa settimana c'è già stato un evento.";
                 case MotivoRifiuto.NessunEvento: return "Non c'è nessun evento.";
                 case MotivoRifiuto.SceltaNonDisponibile: return "Questa scelta adesso non si può fare.";
@@ -670,7 +675,7 @@ namespace Taito.Gioco
                     return new VoceGuida(
                         $"In un tuo isolato, {p.CreditiPizzo} crediti a settimana da ogni persona che si piega a te.",
                         "Dove molti si piegano e l'isolato è ricco: il rancore sale meno.",
-                        "Chi ti segue non paga; la paura non sale.");
+                        ("Chi ti segue non paga; la paura non sale. " + SospettoDalPizzo(p) + "Si toglie quando vuoi, dalla scheda dell'isolato.").Replace("  ", " "));
                 case TipoAzione.PunizioneEsemplare:
                     return new VoceGuida(
                         $"Paura +{Numero(p.PauraPunizione)} alla persona e +{Numero(p.PauraPunizioneIsolato)} a tutto l'isolato; rancore +{Numero(p.RancorePunizione)} a tutti; sospetto +{Numero(p.SospettoPunizione)}.",

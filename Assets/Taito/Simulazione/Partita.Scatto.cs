@@ -51,7 +51,7 @@ namespace Taito.Simulazione
             Ricarica();
             AssestaLaQualita(pizzoPagato);
             LaGenteSiAbitua(); // T71, solo senza scadenza
-            if (Parametri.Attivita) AttivitaNelloScatto();
+            if (Parametri.Attivita) AttivitaNelloScatto(pizzoPagato, tenuti);
             if (Parametri.Lavori) LavoriNelloScatto(tenuti); // fermento 2
             ContaLeSettimaneAperte();
             AggiornaLeRichieste();

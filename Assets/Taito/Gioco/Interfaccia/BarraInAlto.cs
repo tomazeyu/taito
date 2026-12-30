@@ -19,6 +19,7 @@ namespace Taito.Gioco
 
         private readonly Avvio _avvio;
         private readonly Label _settimana, _motivo, _tempo, _denaro, _uomini, _sospetto;
+        private readonly VisualElement _gruppoSospetto;
         private readonly VisualElement _scatto, _sospettoPieno, _quadratini, _pallini;
         private readonly Button[] _velocita = new Button[Orologio.VelocitaMassima + 1];
         private readonly Interruttore _settimanale, _animazioni;
@@ -131,6 +132,8 @@ namespace Taito.Gioco
             _sospetto = Testo("", "barra-valore");
             sospetto.Add(_sospetto);
             sospetto.Add(Barretta(out _sospettoPieno, Sospetto, "barretta-sospetto"));
+            suggerimento.Collega(sospetto, () => avvio.Partita == null ? null : Frasi.SpiegaSospetto(avvio.Partita)); // T72
+            _gruppoSospetto = sospetto;
 
             VisualElement notorieta = Colonna(barra, "Notorietà");
             _pallini = Blocco("riga", "pallini");
@@ -216,6 +219,7 @@ namespace Taito.Gioco
             _rinforzi.EnableInClassList("spento", p.PuoFare(Azione.Rinforzi(IdFazione.Giocatore)) != MotivoRifiuto.Nessuno);
             _sospetto.text = $"{Mathf.RoundToInt((float)tu.Sospetto)}";
             Riempi(_sospettoPieno, tu.Sospetto / p.Parametri.SospettoArresto);
+            _gruppoSospetto.EnableInClassList("sospetto-alto", tu.Sospetto >= Avvisi.SogliaSospetto(p)); // T72
 
             int pallini = p.PalliniNotorieta(IdFazione.Giocatore);
             if (_pallini.childCount != p.Parametri.PalliniNotorieta)

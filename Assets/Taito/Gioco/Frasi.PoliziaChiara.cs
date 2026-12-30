@@ -189,7 +189,7 @@ namespace Taito.Gioco
         /// La denuncia con il primo testimone possibile; se nessuno va bene, quella del primo che ti segue, con il suo
         /// motivo (nessuno che ti segue: manca il testimone).
         /// </summary>
-        private static Azione MiglioreDenuncia(Partita p, out MotivoRifiuto motivo)
+        internal static Azione MiglioreDenuncia(Partita p, out MotivoRifiuto motivo)
         {
             Azione prima = null;
             motivo = MotivoRifiuto.TestimoneNonValido;

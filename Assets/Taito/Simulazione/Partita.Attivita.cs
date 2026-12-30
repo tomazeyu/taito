@@ -692,7 +692,7 @@ namespace Taito.Simulazione
         }
 
         /// <summary>Lo scatto delle attivita', dopo la qualita': negozi che aprono e chiudono, crisi, scioperi, sospetto.</summary>
-        private void AttivitaNelloScatto()
+        private void AttivitaNelloScatto(bool[] pizzoPagato, IdFazione?[] tenuti)
         {
             if (Parametri.NegoziIndipendenti) NegoziCheNasconoEChiudono();
             if (Parametri.SupermercatoSoffoca && Parametri.NegoziIndipendenti) SupermercatoSoffoca();
@@ -720,10 +720,12 @@ namespace Taito.Simulazione
             if (Parametri.CoperturaPossibile)
                 foreach (Fazione fazione in _fazioni)
                 {
-                    if (!IncassaIlPizzo(fazione.Id)) continue;
+                    // T72: conta chi ha pagato il pizzo in questo scatto, non solo averlo chiesto.
+                    bool pagano = false;
+                    for (int b = 0; b < pizzoPagato.Length; b++) pagano |= pizzoPagato[b] && tenuti[b] == fazione.Id;
                     foreach (Attivita a in TutteLeAttivita())
                         if (a.Di == fazione.Id && a.Pronta(settimana))
-                            AggiungiSospetto(fazione, Parametri.SospettoAttivitaConPizzo + (a.Copertura ? Parametri.SospettoCopertura : 0));
+                            AggiungiSospetto(fazione, SospettoDellAttivita(a, fazione.Id, pagano));
                 }
         }
 

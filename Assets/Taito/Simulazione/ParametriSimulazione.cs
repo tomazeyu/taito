@@ -640,6 +640,12 @@ namespace Taito.Simulazione
         /// <summary>Interruttore [inventata per il gioco] (1f): attivita' di copertura e sospetto dalle attivita' con il pizzo.</summary>
         public bool CoperturaPossibile { get; init; } = true;
         public double SospettoAttivitaConPizzo { get; init; } = 1;
+
+        /// <summary>
+        /// Interruttore [inventata per il gioco] (T72): le attivita' danno sospetto solo nelle settimane in cui qualcuno paga il
+        /// pizzo; la copertura, che rende da sola, da' sempre il suo. Spento: basta aver chiesto il pizzo da qualche parte.
+        /// </summary>
+        public bool SospettoSoloSePagano { get; init; } = true;
         public int CreditiCopertura { get; init; } = 4;
         public double SospettoCopertura { get; init; } = 1;
         public int SettimaneCoperturaChiusa { get; init; } = 4;

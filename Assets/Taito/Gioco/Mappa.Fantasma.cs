@@ -33,6 +33,16 @@ namespace Taito.Gioco
                 }
             }
 
+            // T70: col legno, la forma vera in trasparenza.
+            bool stretto = piccolo && tipo.HasValue && tipo.Value != TipoEdificio.Clinica && EdificiSullaMappa.Caselle > 2;
+            if (voluto != null && VuoleLegno)
+            {
+                Vector3 posto = voluto.transform.localPosition;
+                if (!_fantasmiDiLegno.TryGetValue((tipo.Value, stretto), out voluto))
+                    _fantasmiDiLegno[(tipo.Value, stretto)] = voluto = CreaFantasmaDiLegno(tipo.Value, stretto);
+                voluto.transform.localPosition = posto;
+            }
+
             if (voluto != null && EdificiSullaMappa.Caselle > 2)
             {
                 // Fermento 1.0: il piccolo nella casella puntata, l'intero nella sua meta'.
@@ -92,8 +102,48 @@ namespace Taito.Gioco
             Colora(r, colore);
         }
 
+        private readonly Dictionary<(TipoEdificio Tipo, bool Piccolo), GameObject> _fantasmiDiLegno = new Dictionary<(TipoEdificio, bool), GameObject>();
+        private Material[] _materialiFantasma;
+
+        /// <summary>
+        /// T70: l'edificio di legno intero, trasparente. Prima si disegna solo la profondita', poi il colore: si vede la
+        /// faccia davanti e non tutte quelle dentro.
+        /// </summary>
+        private GameObject CreaFantasmaDiLegno(TipoEdificio tipo, bool piccolo)
+        {
+            if (_materialiFantasma == null)
+            {
+                Material fondo = Trasparente(MaterialeLegno), colore = Trasparente(MaterialeLegno);
+                fondo.name = "Fantasma: profondita'";
+                fondo.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.Zero);
+                fondo.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                fondo.SetFloat("_ZWrite", 1f);
+                fondo.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 1;
+                colore.name = "Fantasma: colore";
+                colore.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.62f));
+                _materialiFantasma = new[] { fondo, colore };
+            }
+
+            var radice = new GameObject($"{Frasi.NomeEdificio(tipo)} di legno in trasparenza");
+            radice.transform.SetParent(transform, false);
+            EdificioDiLegno e = tipo == TipoEdificio.Parco ? EdificiDiLegno.DelParco(false)
+                : EdificiDiLegno.DelTipo(tipo, piccolo, false) ?? EdificiDiLegno.Intagliato(tipo, piccolo, false);
+            foreach (Forma f in new[] { e.Basso, e.Alto })
+            {
+                if (f == null) continue;
+                Transform t = PezzoIntagliato("forma", radice.transform, MeshDiLegno(f, "Fantasma"), false);
+                t.GetComponent<MeshRenderer>().sharedMaterials = _materialiFantasma;
+                t.localPosition = new Vector3(0f, 0f, e.Z);
+                t.localScale = new Vector3(piccolo && e.GiaStretto ? 1f / EdificiSullaMappa.ScalaPiccolo : 1f, 1f, 1f);
+            }
+
+            radice.SetActive(false);
+            return radice;
+        }
+
         private void SvuotaFantasma()
         {
+            _fantasmiDiLegno.Clear();
             _fantasmi.Clear(); // gli oggetti spariscono con gli altri figli della mappa
             _fantasmaAcceso = null;
         }

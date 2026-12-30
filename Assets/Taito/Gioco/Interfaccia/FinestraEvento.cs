@@ -24,7 +24,7 @@ namespace Taito.Gioco
             if (cinque)
             {
                 finestra.Add(Testo("Il quartiere sta per essere tuo", "titolo"));
-                finestra.Add(Testo($"Tieni {p.Parametri.IsolatiPerVittoria} isolati: tienili per {p.Parametri.SettimanePerVittoria} settimane di fila e hai vinto.", "piccolo"));
+                finestra.Add(Testo($"Tieni {p.IsolatiDaTenere} isolati: tienili per {p.Parametri.SettimanePerVittoria} settimane di fila e hai vinto.", "piccolo"));
                 finestra.Add(Pulsante("Riprendi", orologio.Riprendi, "principale"));
                 return;
             }

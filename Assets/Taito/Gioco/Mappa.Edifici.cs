@@ -93,7 +93,14 @@ namespace Taito.Gioco
                         List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.Di(tipo, stato);
                         oggetto = CreaEdificio(isolato.Id, e.Lotto, $"{Frasi.NomeEdificio(tipo)} {stato}", pezzi);
                         _edifici[(chiave, stato)] = oggetto;
-                        RegistraLegno(oggetto, isolato.Id, e.Lotto, $"{tipo} {stato}", LegnoDi(tipo, stato, pezzi)); // paese di legno
+                        RegistraLegno(oggetto, isolato.Id, e.Lotto, $"{tipo} {stato}", LegnoDi(tipo, stato)); // paese di legno
+                    }
+
+                    if (stato == EdificiSullaMappa.Stato.Cantiere)
+                    {
+                        // T70: dalla meta' dei lavori si vede mezzo edificio.
+                        bool meta = 2 * (settimana - e.CostruitoIn) >= e.ProntoDa - e.CostruitoIn;
+                        AggiornaForma(oggetto, $"{tipo} {stato}{(meta ? " meta" : "")}", LegnoDi(tipo, stato, meta));
                     }
 
                     Attiva(oggetto, true);
@@ -108,7 +115,7 @@ namespace Taito.Gioco
                             List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.LavoriAmpliamento(tipo);
                             amplia = CreaEdificio(isolato.Id, e.Lotto, "lavori dell'ampliamento", pezzi);
                             _lavoriClinica[-1000 - e.Id] = amplia;
-                            RegistraLegno(amplia, isolato.Id, e.Lotto, $"ampliamento {tipo}", _ => EdificiDiLegno.DaiPezzi(pezzi));
+                            RegistraLegno(amplia, isolato.Id, e.Lotto, $"ampliamento {tipo}", _ => EdificiDiLegno.LavoriIntorno(tipo));
                         }
 
                         Attiva(amplia, true);
@@ -121,7 +128,7 @@ namespace Taito.Gioco
                         List<EdificiSullaMappa.Pezzo> pezzi = EdificiSullaMappa.LavoriClinica();
                         lavori = CreaEdificio(isolato.Id, e.Lotto, "lavori della clinica", pezzi);
                         _lavoriClinica[e.Id] = lavori;
-                        RegistraLegno(lavori, isolato.Id, e.Lotto, "lavori della clinica", _ => EdificiDiLegno.DaiPezzi(pezzi));
+                        RegistraLegno(lavori, isolato.Id, e.Lotto, "lavori della clinica", _ => EdificiDiLegno.LavoriIntorno(TipoEdificio.Clinica));
                     }
 
                     Attiva(lavori, true);

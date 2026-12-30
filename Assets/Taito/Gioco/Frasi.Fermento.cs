@@ -244,7 +244,7 @@ namespace Taito.Gioco
         {
             var righe = new List<string>();
             if (p.CaselleEPiccoli) righe.Add("Un edificio largo la metà del solito: è piccolo, con gli stessi segni dell'intero.");
-            if (p.DemolireConMacerie) righe.Add("Terra smossa, detriti e una rete: macerie (diverse dal cantiere, che ha il numero delle settimane).");
+            if (p.DemolireConMacerie) righe.Add("Pezzi di muro, mattoni e travi a terra: macerie (diverse dal cantiere, che ha il numero delle settimane).");
             if (p.NegoziIndipendenti || p.AttivitaPossibili)
             {
                 righe.Add("Tenda a righe rosa: commercio (bancarella, negozio, supermercato con l'insegna). Tetto a denti di sega: artigianato (bottega, laboratorio, officina con la ciminiera). Bancarelle e botteghe stanno sul marciapiede.");

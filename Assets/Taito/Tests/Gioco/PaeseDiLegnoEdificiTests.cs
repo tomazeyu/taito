@@ -73,6 +73,51 @@ namespace Taito.Tests.Gioco
                 }
         }
 
+        /// <summary>T70: i pezzi intagliati stanno nel lotto, bassi quanto serve per non coprire la gente.</summary>
+        [Test]
+        public void OgniPezzoIntagliatoStaNelSuoLotto()
+        {
+            float mezzo = EdificiSullaMappa.LargoMeta / 2f;
+            var pezzi = new List<(string Nome, EdificioDiLegno E, float Mezzo, float Alto)>
+            {
+                ("macerie", EdificiDiLegno.MacerieNelLotto(), mezzo / 2f, 0.27f),
+                ("palazzo, piano basso", new EdificioDiLegno { Basso = EdificiDiLegno.PalazzoNelLotto().Basso, Z = EdificiDiLegno.PalazzoNelLotto().Z }, mezzo / 2f, 0.4f)
+            };
+            foreach (TipoEdificio tipo in Enum.GetValues(typeof(TipoEdificio)))
+            {
+                if (tipo == TipoEdificio.Parco) continue;
+                foreach (bool meta in new[] { false, true })
+                {
+                    pezzi.Add(($"cantiere {tipo}", EdificiDiLegno.InCantiere(tipo, false, meta), mezzo, 0.48f));
+                    pezzi.Add(($"cantiere piccolo {tipo}", EdificiDiLegno.InCantiere(tipo, true, meta), mezzo / 2f, 0.48f));
+                }
+
+                pezzi.Add(($"lavori {tipo}", EdificiDiLegno.LavoriIntorno(tipo), mezzo, 0.48f));
+            }
+
+            pezzi.Add(("campo", EdificiDiLegno.Intagliato(TipoEdificio.CampoSportivo, false, false), mezzo, 0.6f));
+            pezzi.Add(("piazza", EdificiDiLegno.Intagliato(TipoEdificio.Piazza, false, false), mezzo, EdificiSullaMappa.AltezzaOpera));
+            foreach ((string nome, EdificioDiLegno e, float lato, float alto) in pezzi)
+            {
+                var i = Ingombro(new[] { e.Basso, e.Alto, e.Coperchio }, e.Z);
+                string chi = $"{nome}: x {i.X0:F2}..{i.X1:F2} (lotto {lato:F2}) z {i.Z0:F2}..{i.Z1:F2} alto {i.Y1:F2}";
+                Assert.That(i.X0, Is.GreaterThanOrEqualTo(-lato - Margine), chi);
+                Assert.That(i.X1, Is.LessThanOrEqualTo(lato + Margine), chi);
+                Assert.That(i.Z0, Is.GreaterThanOrEqualTo(ParcoSullaMappa.Davanti - Margine), chi);
+                Assert.That(i.Z1, Is.LessThanOrEqualTo(ParcoSullaMappa.Dietro + Margine), chi);
+                Assert.That(i.Y1, Is.LessThanOrEqualTo(alto + 0.001f), chi);
+            }
+
+            foreach (bool cantiere in new[] { false, true })
+            {
+                EdificioDiLegno e = EdificiDiLegno.DelParco(cantiere);
+                var i = Ingombro(new[] { e.Basso }, e.Z);
+                Assert.That(i.X0, Is.GreaterThanOrEqualTo(ParcoSullaMappa.Sinistra - 0.03f), "parco");
+                Assert.That(i.X1, Is.LessThanOrEqualTo(ParcoSullaMappa.Destra + 0.03f), "parco");
+                Assert.That(i.Y1, Is.LessThanOrEqualTo(0.48f), "parco: come prima, non copre la gente");
+            }
+        }
+
         [Test]
         public void TolteIPianiDiSopraRestaIlCoperchioPiuBasso()
         {

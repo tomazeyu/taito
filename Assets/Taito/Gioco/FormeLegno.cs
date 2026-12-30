@@ -164,6 +164,24 @@ namespace Taito.Gioco
         public Rgba? Meta { get; set; }
         public Rgba AltraMeta { get; set; }
 
+        /// <summary>
+        /// Legno intagliato (T70): quanto e' smussato lo spigolo di scatole, cilindri e sagome (0: spigolo vivo, come le
+        /// persone). Un pezzo sottile si smussa meno; la faccia smussata porta l'alfa <see cref="Spigolo"/>, cosi' il
+        /// materiale la mostra consumata, col legno sotto la vernice. Il pezzo non diventa mai piu' largo.
+        /// </summary>
+        public float Smusso { get; set; }
+
+        /// <summary>Il colore del taglio delle sagome (legno nudo): se manca, il fianco ha il colore della faccia.</summary>
+        public Rgba? Taglio { get; set; }
+
+        /// <summary>L'alfa dei vertici dice al materiale che cosa sono: 1 vernice opaca, 0.5 vernice lucida, 0.75 liscio senza venature, 0 spigolo consumato.</summary>
+        public const float Spigolo = 0f, Lucido = 0.5f, Liscio = 0.75f;
+
+        /// <summary>Sotto questa misura lo smusso non si vede: non si fa.</summary>
+        private const float SmussoMinimo = 0.004f;
+
+        private static Rgba Consumato(Rgba c) => new Rgba(c.R, c.G, c.B, Spigolo);
+
         /// <summary>Entra in un gruppo spostato, ruotato e scalato rispetto a quello di adesso.</summary>
         public void Spingi(Matrice m)
         {
@@ -183,6 +201,13 @@ namespace Taito.Gioco
         {
             Matrice m = _m * Matrice.Trs(x, y, z, rx, ry, rz);
             float a = w / 2f, b = d / 2f;
+            float s = Math.Min(Smusso, 0.24f * Math.Min(w, Math.Min(h, d)));
+            if (s >= SmussoMinimo)
+            {
+                ScatolaSmussata(m, a, h, b, s, c);
+                return;
+            }
+
             var v = new P3[8];
             for (int i = 0; i < 8; i++) v[i] = new P3((i & 1) == 0 ? -a : a, (i & 2) == 0 ? 0f : h, (i & 4) == 0 ? -b : b);
             Faccia(m, c, v[0], v[1], v[3], v[2], new P3(0, 0, -1));
@@ -193,12 +218,50 @@ namespace Taito.Gioco
             Faccia(m, c, v[2], v[3], v[7], v[6], new P3(0, 1, 0));
         }
 
+        /// <summary>
+        /// La scatola con gli spigoli smussati: sei facce rientrate, dodici spigoli e otto angoli. Sugli spigoli le normali
+        /// sono quelle delle facce vicine: la luce ci gira sopra come su un bordo carteggiato.
+        /// </summary>
+        private void ScatolaSmussata(Matrice m, float a, float h, float b, float s, Rgba c)
+        {
+            Rgba bordo = Consumato(c);
+            float mh = h / 2f;
+            var mezzi = new[] { a, mh, b };
+            // Il punto dell'angolo (segni sx, sy, sz) sulla faccia dell'asse k: pieno su quell'asse, rientrato sugli altri due.
+            P3 V(int k, int sx, int sy, int sz) =>
+                new P3(sx * (mezzi[0] - (k == 0 ? 0f : s)), mh + sy * (mezzi[1] - (k == 1 ? 0f : s)), sz * (mezzi[2] - (k == 2 ? 0f : s)));
+            P3 N(int k, int g) => new P3(k == 0 ? g : 0f, k == 1 ? g : 0f, k == 2 ? g : 0f);
+
+            foreach (int g in new[] { -1, 1 })
+            {
+                Faccia(m, c, V(0, g, -1, -1), V(0, g, 1, -1), V(0, g, 1, 1), V(0, g, -1, 1), N(0, g));
+                Faccia(m, c, V(1, -1, g, -1), V(1, 1, g, -1), V(1, 1, g, 1), V(1, -1, g, 1), N(1, g));
+                Faccia(m, c, V(2, -1, -1, g), V(2, 1, -1, g), V(2, 1, 1, g), V(2, -1, 1, g), N(2, g));
+                foreach (int k in new[] { -1, 1 })
+                {
+                    // Spigoli lungo x (facce y e z), lungo y (x e z), lungo z (x e y).
+                    Quad(m, bordo, V(1, -1, g, k), V(1, 1, g, k), V(2, 1, g, k), V(2, -1, g, k), N(1, g), N(1, g), N(2, k), N(2, k));
+                    Quad(m, bordo, V(0, g, -1, k), V(0, g, 1, k), V(2, g, 1, k), V(2, g, -1, k), N(0, g), N(0, g), N(2, k), N(2, k));
+                    Quad(m, bordo, V(0, g, k, -1), V(0, g, k, 1), V(1, g, k, 1), V(1, g, k, -1), N(0, g), N(0, g), N(1, k), N(1, k));
+                    foreach (int j in new[] { -1, 1 })
+                        Tri(m, bordo, V(0, g, k, j), V(1, g, k, j), V(2, g, k, j), N(0, g), N(1, k), N(2, j));
+                }
+            }
+        }
+
         /// <summary>Un cilindro (o tronco di cono) con la base a y: <paramref name="sopra"/> e' il raggio in alto, come nella bozza.</summary>
         public void Cilindro(float sopra, float sotto, float h, Rgba c, float x = 0f, float y = 0f, float z = 0f, int n = 16,
             float rx = 0f, float ry = 0f, float rz = 0f)
         {
             Matrice m = _m * Matrice.Trs(x, y, z, rx, ry, rz);
             float pendenza = (sotto - sopra) / Math.Max(h, 1e-5f);
+            float s = Math.Min(Smusso, 0.24f * Math.Min(h, 2f * Math.Max(sopra, sotto)));
+            if (s >= SmussoMinimo)
+            {
+                CilindroSmussato(m, sopra, sotto, h, s, c, n);
+                return;
+            }
+
             for (int i = 0; i < n; i++)
             {
                 float t0 = (float)(2 * Math.PI * i / n), t1 = (float)(2 * Math.PI * (i + 1) / n);
@@ -208,6 +271,29 @@ namespace Taito.Gioco
                 Quad(m, c, a0, a1, b1, b0, n0, n1, n1, n0);
                 if (sopra > 0f) Tri(m, c, new P3(0, h, 0), b0, b1, new P3(0, 1, 0), new P3(0, 1, 0), new P3(0, 1, 0));
                 if (sotto > 0f) Tri(m, c, new P3(0, 0, 0), a1, a0, new P3(0, -1, 0), new P3(0, -1, 0), new P3(0, -1, 0));
+            }
+        }
+
+        /// <summary>Il cilindro con i due bordi smussati (un raggio piu' piccolo dello smusso resta a punta).</summary>
+        private void CilindroSmussato(Matrice m, float sopra, float sotto, float h, float s, Rgba c, int n)
+        {
+            Rgba bordo = Consumato(c);
+            float su = sopra > 2f * s ? s : 0f, giu = sotto > 2f * s ? s : 0f;
+            float pendenza = (sotto - sopra) / Math.Max(h, 1e-5f);
+            // Il fianco comincia e finisce uno smusso piu' in la', sulla stessa retta: il pezzo non si allarga.
+            float r0 = sotto + (sopra - sotto) * giu / h, r1 = sopra + (sotto - sopra) * su / h;
+            P3 alto = new P3(0, 1, 0), basso = new P3(0, -1, 0);
+            for (int i = 0; i < n; i++)
+            {
+                float t0 = (float)(2 * Math.PI * i / n), t1 = (float)(2 * Math.PI * (i + 1) / n);
+                P3 d0 = new P3((float)Math.Sin(t0), 0f, (float)Math.Cos(t0)), d1 = new P3((float)Math.Sin(t1), 0f, (float)Math.Cos(t1));
+                P3 n0 = new P3(d0.X, pendenza, d0.Z).Normale, n1 = new P3(d1.X, pendenza, d1.Z).Normale;
+                P3 A(P3 d, float r, float y) => d * r + new P3(0, y, 0);
+                Quad(m, c, A(d0, r0, giu), A(d1, r0, giu), A(d1, r1, h - su), A(d0, r1, h - su), n0, n1, n1, n0);
+                if (su > 0f) Quad(m, bordo, A(d0, r1, h - su), A(d1, r1, h - su), A(d1, sopra - su, h), A(d0, sopra - su, h), n0, n1, alto, alto);
+                if (giu > 0f) Quad(m, bordo, A(d0, r0, giu), A(d1, r0, giu), A(d1, sotto - giu, 0f), A(d0, sotto - giu, 0f), n0, n1, basso, basso);
+                if (sopra > 0f) Tri(m, c, new P3(0, h, 0), A(d0, sopra - su, h), A(d1, sopra - su, h), alto, alto, alto);
+                if (sotto > 0f) Tri(m, c, new P3(0, 0, 0), A(d1, sotto - giu, 0f), A(d0, sotto - giu, 0f), basso, basso, basso);
             }
         }
 
@@ -276,25 +362,71 @@ namespace Taito.Gioco
             List<(float X, float Y)> p = Pulisci(punti);
             if (p.Count < 3) return;
             float mezzo = spessore / 2f;
-            List<int> tri = Orecchie(p);
+            float s = Math.Min(Smusso / Math.Max(scala, 1e-3f), 0.3f * spessore);
+            List<(float X, float Y)> f = s >= SmussoMinimo ? Rientrata(p, ref s) : null;
+            Rgba fianco = Taglio ?? c;
+            if (f == null) { f = p; s = 0f; }
+            List<int> tri = Orecchie(f);
             for (int i = 0; i < tri.Count; i += 3)
             {
-                (float ax, float ay) = p[tri[i]];
-                (float bx, float by) = p[tri[i + 1]];
-                (float cx, float cy) = p[tri[i + 2]];
+                (float ax, float ay) = f[tri[i]];
+                (float bx, float by) = f[tri[i + 1]];
+                (float cx, float cy) = f[tri[i + 2]];
                 Tri(m, c, new P3(ax, ay, mezzo), new P3(bx, by, mezzo), new P3(cx, cy, mezzo), new P3(0, 0, 1), new P3(0, 0, 1), new P3(0, 0, 1));
                 Tri(m, c, new P3(ax, ay, -mezzo), new P3(cx, cy, -mezzo), new P3(bx, by, -mezzo), new P3(0, 0, -1), new P3(0, 0, -1), new P3(0, 0, -1));
             }
 
             bool antiorario = Area(p) > 0f;
+            P3 Fianco(int i)
+            {
+                (float ax, float ay) = p[(i + p.Count) % p.Count];
+                (float bx, float by) = p[(i + 1) % p.Count];
+                float dx = bx - ax, dy = by - ay;
+                return antiorario ? new P3(dy, -dx, 0f).Normale : new P3(-dy, dx, 0f).Normale;
+            }
+
+            // Una curva tagliata col seghetto e' liscia: dove due lati quasi si continuano la normale e' quella di mezzo.
+            P3 Liscia(P3 qui, P3 vicino) => s > 0f && P3.Punto(qui, vicino) > 0.8f ? (qui + vicino).Normale : qui;
+            float taglio = mezzo - s;
+            Rgba bordo = Consumato(c);
+            P3 su = new P3(0, 0, 1), giu = new P3(0, 0, -1);
             for (int i = 0; i < p.Count; i++)
             {
                 (float ax, float ay) = p[i];
                 (float bx, float by) = p[(i + 1) % p.Count];
-                float dx = bx - ax, dy = by - ay;
-                var fuori = antiorario ? new P3(dy, -dx, 0f).Normale : new P3(-dy, dx, 0f).Normale;
-                Quad(m, c, new P3(ax, ay, -mezzo), new P3(bx, by, -mezzo), new P3(bx, by, mezzo), new P3(ax, ay, mezzo), fuori, fuori, fuori, fuori);
+                P3 fuori = Fianco(i), na = Liscia(fuori, Fianco(i - 1)), nb = Liscia(fuori, Fianco(i + 1));
+                Quad(m, fianco, new P3(ax, ay, -taglio), new P3(bx, by, -taglio), new P3(bx, by, taglio), new P3(ax, ay, taglio), na, nb, nb, na);
+                if (s <= 0f) continue;
+                (float cx, float cy) = f[i];
+                (float dx, float dy) = f[(i + 1) % f.Count];
+                Quad(m, bordo, new P3(ax, ay, taglio), new P3(bx, by, taglio), new P3(dx, dy, mezzo), new P3(cx, cy, mezzo), na, nb, su, su);
+                Quad(m, bordo, new P3(ax, ay, -taglio), new P3(bx, by, -taglio), new P3(dx, dy, -mezzo), new P3(cx, cy, -mezzo), na, nb, giu, giu);
             }
+        }
+
+        /// <summary>
+        /// La faccia di una sagoma smussata: il contorno rientrato di <paramref name="s"/>, un punto per punto. Se il pezzo e'
+        /// troppo stretto lo smusso si dimezza; se non ci sta proprio, niente (null).
+        /// </summary>
+        private static List<(float X, float Y)> Rientrata(List<(float X, float Y)> p, ref float s)
+        {
+            for (int prova = 0; prova < 3; prova++, s /= 2f)
+            {
+                List<(float X, float Y)> f = Allarga(p, -s);
+                if (f.Count != p.Count) return null;
+                bool regge = Area(f) * Area(p) > 0f && Math.Abs(Area(f)) < Math.Abs(Area(p));
+                for (int i = 0; i < p.Count && regge; i++)
+                {
+                    int j = (i + 1) % p.Count;
+                    // Ogni lato resta girato come prima: se si rovescia, lo smusso ha mangiato il pezzo.
+                    float dx = p[j].X - p[i].X, dy = p[j].Y - p[i].Y;
+                    if ((f[j].X - f[i].X) * dx + (f[j].Y - f[i].Y) * dy <= 0f) regge = false;
+                }
+
+                if (regge) return f;
+            }
+
+            return null;
         }
 
         /// <summary>Un anello (toro) nel piano xy, da 0 a <paramref name="arco"/> radianti, come <c>anello</c> della bozza.</summary>
@@ -469,17 +601,28 @@ namespace Taito.Gioco
             if (croce.Lunghezza < 1e-9f) return;
             P3 qa = m.Normale(na), qb = m.Normale(nb), qc = m.Normale(nc);
             bool dritto = P3.Punto(croce, qa + qb + qc) >= 0f;
+            P3 faccia = croce.Normale * (dritto ? 1f : -1f);
 
             Rgba colore = c;
             if (Meta.HasValue && c.Equals(Meta.Value) && (pa.X + pb.X + pc.X) / 3f >= 0f) colore = AltraMeta;
 
             int i = _posti.Count;
             _posti.Add(pa); _posti.Add(pb); _posti.Add(pc);
-            _normali.Add(qa); _normali.Add(qb); _normali.Add(qc);
+            _normali.Add(VersoFuori(qa, faccia)); _normali.Add(VersoFuori(qb, faccia)); _normali.Add(VersoFuori(qc, faccia));
             _colori.Add(colore); _colori.Add(colore); _colori.Add(colore);
             _triangoli.Add(i);
             _triangoli.Add(dritto ? i + 1 : i + 2);
             _triangoli.Add(dritto ? i + 2 : i + 1);
+        }
+
+        /// <summary>
+        /// T70: una normale di uno spigolo smussato puo' finire appena dietro la faccia quando il pezzo e' schiacciato
+        /// (scala non uniforme): si raddrizza verso la faccia quanto basta, cosi' la luce non ci entra da dietro.
+        /// </summary>
+        private static P3 VersoFuori(P3 n, P3 faccia)
+        {
+            float d = P3.Punto(n, faccia);
+            return d >= 0.02f ? n : (n + faccia * (0.1f - d)).Normale;
         }
 
         private static List<(float X, float Y)> Pulisci(IReadOnlyList<(float X, float Y)> punti)

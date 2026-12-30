@@ -59,7 +59,7 @@ namespace Taito.Simulazione.Tests
         /// <summary>I parametri di oggi con le novita' del Quartiere vivo spente, per esteso.</summary>
         internal static ParametriSimulazione ParametriSpenti() => Prova.RegoleDiPrima();
 
-        internal static string Impronta(Copione copione, TipoRivale rivale, ParametriSimulazione parametri)
+        internal static string Impronta(Copione copione, TipoRivale rivale, ParametriSimulazione parametri, int durata = 52, int semi = Semi)
         {
             ulong h = 14695981039346656037UL;
             void Metti(long valore)
@@ -76,9 +76,9 @@ namespace Taito.Simulazione.Tests
 
             void MettiD(double valore) => Metti((long)Math.Round(valore * 1e6));
 
-            for (int seme = 0; seme < Semi; seme++)
+            for (int seme = 0; seme < semi; seme++)
             {
-                Partita p = Copioni.Gioca(seme, rivale, copione, out RisultatoCopione r, parametri);
+                Partita p = Copioni.Gioca(seme, rivale, copione, out RisultatoCopione r, parametri, durata: durata);
                 Metti((long)p.Esito);
                 Metti(p.Settimana);
                 Metti(r.PrimoIsolato ?? -1);

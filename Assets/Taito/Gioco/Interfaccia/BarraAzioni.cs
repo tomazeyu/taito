@@ -216,7 +216,7 @@ namespace Taito.Gioco
             string costo = Frasi.Costo(tempo, denaro);
             if (tipo == TipoAzione.Presidiare) costo = tempo > 0 || denaro > 0 ? $"1 uomo · {costo}" : "1 uomo";
             righe.Add(("Costo: " + costo, "suggerimento-costo"));
-            righe.Add((prestito != null ? Frasi.EffettoPrestito(posto.Prestito.Value, par) : Frasi.Effetto(tipo, par), null));
+            righe.Add((prestito != null ? Frasi.EffettoPrestito(posto.Prestito.Value, p) : Frasi.Effetto(tipo, p), null));
             string rischio = RischioDi(tipo, p);
             if (rischio.Length > 0) righe.Add(("Rischio: " + rischio, "azione-rischio"));
             return righe;

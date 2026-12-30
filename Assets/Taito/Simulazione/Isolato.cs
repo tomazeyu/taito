@@ -214,6 +214,9 @@ namespace Taito.Simulazione
         /// <summary>Richiesta ignorata o promessa mancata: fino a questa settimana il sostegno verso la fazione ha un limite.</summary>
         public int LimiteFinoA(IdFazione fazione) => _limiteFinoA[(int)fazione];
 
+        /// <summary>T71: il limite del sostegno cade (l'isolato si unisce da solo).</summary>
+        internal void TogliIlLimite(IdFazione fazione) => _limiteFinoA[(int)fazione] = 0;
+
         internal void Limita(IdFazione fazione, int finoA) => _limiteFinoA[(int)fazione] = System.Math.Max(_limiteFinoA[(int)fazione], finoA);
 
         /// <summary>Una copia indipendente con gli abitanti gia' copiati, per l'anteprima delle azioni (T29).</summary>

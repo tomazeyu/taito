@@ -173,7 +173,7 @@ namespace Taito.Simulazione
 
                 var ascoltati = new List<int>();
                 double dato = 0;
-                foreach (Abitante a in DaConvincere(isolato, i.Di, lui.Id, p.PersoneIncarico))
+                foreach (Abitante a in DaConvincere(isolato, i.Di, lui.Id, PersoneDellIncarico))
                 {
                     a.Incontra(i.Di);
                     dato += Convince(a, i.Di, SostegnoDiUnaParlata(a, i.Di, p.SostegnoIncarico), Causa.Incarico, lui.Id);

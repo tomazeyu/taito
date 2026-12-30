@@ -81,6 +81,7 @@ namespace Taito.Gioco
                 d.name = "Sfocatura";
                 d.clearBuffer = false;
                 d.depthBufferBits = 0;
+                d.msaaSamples = MSAASamples.None; // T70: con l'antialias acceso il passaggio di mezzo resta semplice
                 TextureHandle meta = grafo.CreateTexture(d);
                 grafo.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(sorgente, meta, _m, 0), "Sfocatura: orizzontale");
                 grafo.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(meta, sorgente, _m, 1), "Sfocatura: verticale");

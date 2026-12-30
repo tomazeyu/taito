@@ -20,10 +20,10 @@ namespace Taito.Gioco
 
         /// <summary>1b: prima della meta' della partita il temperamento non si sa.</summary>
         public static string TemperamentoIgnoto(Partita p) =>
-            $"Temperamento: non lo sai ancora. Lo scopri dalla settimana {p.Impostazioni.Durata / 2 + 1}.";
+            $"Temperamento: non lo sai ancora. Lo scopri dalla settimana {p.SettimanaDiMeta + 1}.";
 
         /// <summary>Le righe della guida sul rivale vivo, solo per le regole accese.</summary>
-        public static List<string> GuidaRivaleVivo(ParametriSimulazione p)
+        public static List<string> GuidaRivaleVivo(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (p.PianoDelRivale)
@@ -31,7 +31,7 @@ namespace Taito.Gioco
             if (p.VociDoppie)
                 righe.Add("La voce sul rivale nomina due isolati possibili, in ordine di numero: uno è quello vero, l'altro è il secondo che gli conviene. Se ne nomina uno solo, è sicuro.");
             if (p.Temperamento)
-                righe.Add("Il rivale ha un temperamento: prudente, impulsivo o calcolatore. Cambia quanto rischia, quanto aspetta prima di cambiare piano e quanto mantiene la parola, non i suoi crediti né i suoi uomini. Lo scopri dopo la metà della partita.");
+                righe.Add("Il rivale ha un temperamento: prudente, impulsivo o calcolatore. Cambia quanto rischia, quanto aspetta prima di cambiare piano e quanto mantiene la parola, non i suoi crediti né i suoi uomini. Lo scopri dopo la " + (senzaScadenza ? $"settimana {p.MetaSenzaScadenza}." : "metà della partita."));
             if (p.RivaleUsaICrediti)
                 righe.Add($"Il rivale tiene da parte stipendi e spese di {p.SettimaneCreditiDaTenere} settimane e usa il resto: la banda recluta uomini, l'attivista fa feste e aiuta chi esita.");
             return righe;

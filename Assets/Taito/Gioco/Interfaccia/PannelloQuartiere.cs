@@ -26,9 +26,66 @@ namespace Taito.Gioco
 
             _contenuto.Add(Testo(Frasi.RigaQuartiere(p), "piccolo")); // T62
             if (p.TipoDiPartenza != TipoPartenza.Attivista) _contenuto.Add(Testo(Frasi.RigaPartenza(p), "piccolo")); // T63
-            _contenuto.Add(Testo($"Obiettivo: {par.IsolatiPerVittoria} isolati su {Rete.NumeroIsolati} per {par.SettimanePerVittoria} settimane di fila.", "piccolo"));
+            _contenuto.Add(Testo(Frasi.ObiettivoDelQuartiere(p), "piccolo"));
+            if (p.Impostazioni.SenzaScadenza)
+            {
+                SenzaScadenza(p);
+                return;
+            }
+
             _contenuto.Add(Caselle(Colori.TuSeguaci, "Tu", p.IsolatiTenuti(IdFazione.Giocatore), p.Fazione(IdFazione.Giocatore).SettimaneInVantaggio, par));
             _contenuto.Add(Caselle(Colori.RivaleSeguaci, Frasi.NomeRivale(p.Rivale), p.IsolatiTenuti(IdFazione.Rivale), p.Fazione(IdFazione.Rivale).SettimaneInVantaggio, par));
+        }
+
+        /// <summary>
+        /// T71: nove caselle a testa, le tue con il traguardo segnato a 3, 5 e 7 (un tassello giallo, pieno quando e' raggiunto);
+        /// il conto delle settimane compare solo quando parte.
+        /// </summary>
+        private void SenzaScadenza(Partita p)
+        {
+            Nove(p, IdFazione.Giocatore, "Tu", Colori.TuSeguaci);
+            string riga = Frasi.RigaTraguardo(p);
+            if (riga.Length > 0) _contenuto.Add(Testo(riga, "piccolo", "attenuato", "riga-traguardo"));
+            if (!p.Fazione(IdFazione.Rivale).InScena)
+            {
+                _contenuto.Add(Testo($"{Frasi.NomeRivale(p.Rivale)}: non è più nel quartiere.", "piccolo", "attenuato"));
+                return;
+            }
+
+            Nove(p, IdFazione.Rivale, Frasi.NomeRivale(p.Rivale), Colori.RivaleSeguaci);
+            string strette = Frasi.RigaRivaleAlleStrette(p);
+            if (strette.Length > 0) _contenuto.Add(Testo(strette, "piccolo", "attenuato"));
+        }
+
+        private void Nove(Partita p, IdFazione chi, string nome, UnityEngine.Color colore)
+        {
+            bool tu = chi == IdFazione.Giocatore;
+            int isolati = p.IsolatiTenuti(chi), diFila = p.Fazione(chi).SettimaneInVantaggio;
+            VisualElement blocco = Blocco("obiettivo");
+            VisualElement testa = Blocco("riga", "riga-centrata");
+            testa.Add(Testo(nome, "obiettivo-nome"));
+            testa.Add(Testo(diFila > 0 ? $"tutti: settimana {diFila} di {p.Parametri.SettimanePerVittoria}" : Frasi.Isolati(isolati), "piccolo"));
+            blocco.Add(testa);
+            VisualElement riga = Blocco("riga", "nove-caselle");
+            for (int i = 0; i < p.IsolatiDaTenere; i++)
+            {
+                VisualElement posto = Blocco("posto-casella");
+                VisualElement casella = Blocco("casella");
+                casella.style.borderTopColor = casella.style.borderBottomColor = casella.style.borderLeftColor = casella.style.borderRightColor = colore;
+                if (i < isolati) casella.style.backgroundColor = colore;
+                posto.Add(casella);
+                if (tu && System.Linq.Enumerable.Contains(Partita.IsolatiDeiTraguardi, i + 1))
+                {
+                    VisualElement tassello = Blocco("tassello-traguardo");
+                    tassello.EnableInClassList("raggiunto", p.TraguardoRaggiunto(i + 1) > 0);
+                    posto.Add(tassello);
+                }
+
+                riga.Add(posto);
+            }
+
+            blocco.Add(riga);
+            _contenuto.Add(blocco);
         }
 
         /// <summary>Nome, una casella per ogni isolato dell'obiettivo (piena se tenuto), isolati e settimane di fila.</summary>

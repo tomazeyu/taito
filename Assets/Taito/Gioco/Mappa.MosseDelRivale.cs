@@ -17,6 +17,8 @@ namespace Taito.Gioco
         private sealed class SegnoMossa
         {
             public Renderer Anello, Scia;
+            public Transform AnelloDiLegno; // T70: col legno, l'anello dipinto e i pedoni in marcia
+            public Transform[] Pedoni;
             public Vector3 Centro, Da;
             public float Tempo;
             public TipoAzione Tipo; // T58: per l'icona sopra l'anello
@@ -77,6 +79,7 @@ namespace Taito.Gioco
                 if (!s.Anello.gameObject.activeSelf) continue;
                 s.Tempo += dt;
                 float t = s.Tempo / DurataMossa;
+                MossaInLegno(s, t);
                 if (t >= 1f)
                 {
                     s.Anello.gameObject.SetActive(false);

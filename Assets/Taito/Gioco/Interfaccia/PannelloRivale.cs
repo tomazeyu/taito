@@ -94,7 +94,8 @@ namespace Taito.Gioco
             foreach (Voce v in p.Voci)
                 if (v.Fazione == IdFazione.Rivale) ultima = v;
 
-            if (pianoEsatto) ultima = null; // T58: il piano esatto prende il posto della voce
+            // T71: chi ha lasciato il quartiere non prepara piu' niente.
+            if (pianoEsatto || (!rivale.InScena && p.Impostazioni.SenzaScadenza)) ultima = null; // T58: il piano esatto prende il posto della voce
             else if (ultima == null) _contenuto.Add(Testo(Frasi.NessunaVoce, "piccolo", "attenuato"));
             else
             {

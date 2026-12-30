@@ -24,7 +24,7 @@ namespace Taito.Simulazione
             tipo == TipoEdificio.Piazza || tipo == TipoEdificio.Poliambulatorio || tipo == TipoEdificio.MercatoCoperto;
 
         /// <summary>6: la settimana da cui si puo' fare l'opera (la meta' della partita).</summary>
-        public int SettimanaDellOpera => Impostazioni.Durata / 2;
+        public int SettimanaDellOpera => SettimanaDiMeta;
 
         /// <summary>6: una per parte, dalla meta' della partita, tenendo almeno 3 isolati.</summary>
         private MotivoRifiuto RequisitiOpera(Azione azione)

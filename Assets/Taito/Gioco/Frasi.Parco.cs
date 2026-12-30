@@ -88,6 +88,7 @@ namespace Taito.Gioco
             string quando = b.TenutoDa == IdFazione.Giocatore ? "l'hai preso" : $"l'ha preso {IlRivale(p.Rivale)}";
             righe.Add(("Merito", $"{ConSegno(Math.Round(merito))}: qualità {QualitaIntera(b.Qualita)}, era {QualitaIntera(b.QualitaAllaPresa)} quando {quando}"));
             righe.Add(("Effetto", EffettoDelMerito(p, b.TenutoDa.Value, merito)));
+            if (RigaAbitudine(p, b) is string abitudine) righe.Add(("Abitudine", abitudine)); // T71
             return righe;
         }
 

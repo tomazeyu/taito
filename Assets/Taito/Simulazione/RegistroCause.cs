@@ -136,7 +136,13 @@ namespace Taito.Simulazione
         Opera,
 
         /// <summary>T61: un militante con un incarico ha parlato (o ha preso paura dove il rivale ha uomini).</summary>
-        Incarico
+        Incarico,
+
+        /// <summary>T71: il rivale non c'e' piu' e il quartiere e' quasi tutto tuo: l'isolato si unisce da solo.</summary>
+        SiUnisce,
+
+        /// <summary>T71: un traguardo raggiunto (7 isolati).</summary>
+        Traguardo
     }
 
     /// <summary>Una riga di "perche' e' cambiata" (§1.3).</summary>

@@ -370,6 +370,7 @@ namespace Taito.Gioco
             AggiornaLavoro();
             AggiornaLavori();
             AggiornaSituazioni();
+            AggiornaCartelli(); // T70
             AggiornaMosseDelRivale(); // rivale vivo 7
             AggiornaLegno(durata); // paese di legno
             AggiornaTavola(durata);
@@ -591,6 +592,7 @@ namespace Taito.Gioco
             _stelle.Clear();
             _informatori.Clear(); // rivale vivo 3
             SvuotaMosseDelRivale(); // rivale vivo 7
+            SvuotaIntagliati(); // T70
             SvuotaSituazioni(); // rivale vivo 7: fiamme e sbarre della partita di prima
             _corniceAlPassaggio = null; // T59
             _alPassaggio = null;

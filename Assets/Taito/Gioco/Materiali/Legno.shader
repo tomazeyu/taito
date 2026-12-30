@@ -1,5 +1,7 @@
 // Paese di legno: il colore nei vertici, la luce calda e le venature calcolate sul pezzo (come "grana" in
 // docs/bozze/paese-di-legno/sorgenti/pl.js), senza immagini. Riceve e fa le ombre del sole.
+// Legno intagliato (T70): vernice a pennello con i pori del legno sotto, spigoli consumati (l'alfa dei vertici dice che
+// cosa e' la faccia: 1 vernice opaca, 0.5 lucida, 0.75 liscia senza venature, 0 spigolo), ombra di contatto, un filo di lucido.
 Shader "Taito/Legno"
 {
     Properties
@@ -9,6 +11,7 @@ Shader "Taito/Legno"
         _Piede ("Scuro ai piedi", Range(0, 1)) = 1
         _Luce ("Luce propria (i simboli)", Range(0, 1)) = 0
         _Piatto ("Colore piatto (viste a strati)", Range(0, 1)) = 0
+        _Nero ("Annerito dal fuoco: da questa altezza in su", Float) = 1000
         [HideInInspector] _SrcBlend ("Src", Float) = 1
         [HideInInspector] _DstBlend ("Dst", Float) = 0
         [HideInInspector] _ZWrite ("ZWrite", Float) = 1
@@ -27,6 +30,7 @@ Shader "Taito/Legno"
             half _Piede;
             half _Luce;
             half _Piatto;
+            float _Nero;
         CBUFFER_END
 
         // Spenta dal menu delle misure: 1 toglie le venature a tutto il legno.
@@ -47,6 +51,7 @@ Shader "Taito/Legno"
             #pragma fragment Frammento
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -104,9 +109,13 @@ Shader "Taito/Legno"
                 // I colori nei vertici sono sRGB (le tavolozze della bozza): il progetto lavora in lineare.
                 half3 albedo = SRGBToLinear(i.color.rgb);
                 float3 vO = i.positionOS;
+                half spigolo = 1.0 - smoothstep(0.1, 0.3, i.color.a);
+                half lucido = 1.0 - smoothstep(0.06, 0.12, abs(i.color.a - 0.5));
+                half liscio = 1.0 - smoothstep(0.06, 0.12, abs(i.color.a - 0.75)); // metallo, plastica, carta: niente venature
+                half pori = 0.0;
 
                 // Le venature, come nella bozza: lungo l'asse del pezzo, due scale, sfumate da lontano.
-                float venature = _Venature * (1.0 - _TaitoSenzaVenature) * (1.0 - _Piatto);
+                float venature = _Venature * (1.0 - _TaitoSenzaVenature) * (1.0 - _Piatto) * (1.0 - liscio);
                 if (venature > 0.001)
                 {
                     float3 nn = normalize(cross(ddx(vO), ddy(vO)));
@@ -119,7 +128,28 @@ Shader "Taito/Legno"
                     float on = N3(float3(gg.x * 0.7, gg.y * 2.0, gg.z)) * 2.2;
                     float s1 = N3(float3(gg.x * 0.9, gg.y * 15.0 + on, gg.z));
                     float s2 = N3(float3(gg.x * 3.0, gg.y * 62.0, gg.z));
-                    albedo *= 1.0 + ((s1 - 0.5) * 0.2 * va + (s2 - 0.5) * 0.16 * vb) * venature;
+                    albedo *= 1.0 + ((s1 - 0.5) * 0.3 * va + (s2 - 0.5) * 0.2 * vb) * venature * (1.0 - 0.6 * lucido);
+
+                    // I pori della balsa: trattini corti e scuri lungo la vena, solo da vicino.
+                    float vc = 1.0 - smoothstep(0.3, 0.9, ff * 48.0);
+                    pori = smoothstep(0.7, 0.86, N3(float3(gg.x * 9.0, gg.y * 85.0, gg.z + 2.0))) * vc * venature * (1.0 - lucido);
+                    albedo *= 1.0 - 0.2 * pori;
+
+                    // La mano del pennello: chiazze larghe, un po' piu' e un po' meno colore.
+                    float mano = N3(float3(gg.x * 2.3, gg.y * 5.5, gg.z + 11.0)) - 0.5;
+                    albedo *= 1.0 + mano * 0.13 * venature;
+
+                    // Lo spigolo consumato: qua e la' la vernice e' andata via e si vede il legno, altrove e' solo piu' chiara.
+                    float via = smoothstep(0.42, 0.62, N3(float3(vO * 5.0 + 3.0)));
+                    half3 nudo = half3(0.56, 0.36, 0.19) * (0.85 + 0.3 * s1);
+                    albedo = lerp(albedo, lerp(albedo * 1.12, nudo, via * 0.5 * (1.0 - lucido)), spigolo * venature);
+                }
+
+                // Il tetto annerito dal fuoco: dall'alto in giu', col bordo a lingue.
+                if (_Nero < 100.0)
+                {
+                    float orlo = N3(float3(vO.x * 13.0, vO.y * 4.0, vO.z * 13.0)) * 0.12 + N3(vO * 40.0) * 0.03;
+                    albedo = lerp(albedo, half3(0.018, 0.014, 0.012), 0.92 * smoothstep(_Nero - 0.16, _Nero + 0.02, vO.y + orlo - 0.07));
                 }
 
                 // Un po' di scuro dove il pezzo tocca terra.
@@ -135,9 +165,26 @@ Shader "Taito/Legno"
                 float4 coordinate = TransformWorldToShadowCoord(i.positionWS);
                 Light sole = GetMainLight(coordinate);
                 half diretta = saturate(dot(n, sole.direction)) * sole.shadowAttenuation;
-                half3 luce = ambiente + sole.color * half3(1.0, 0.92, 0.78) * diretta * 0.72;
+                half contatto = 1.0;
+            #if defined(_SCREEN_SPACE_OCCLUSION)
+                // L'ombra di contatto (gia' calcolata da URP): stringe dove i pezzi si toccano.
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS));
+                contatto = ao.indirectAmbientOcclusion * ao.indirectAmbientOcclusion;
+                contatto = lerp(1.0, contatto, _BaseColor.a > 0.99);
+            #endif
+                half3 luce = ambiente * lerp(half3(0.78, 0.62, 0.5), half3(1, 1, 1), contatto) * lerp(0.75, 1.0, contatto)
+                    + sole.color * half3(1.0, 0.91, 0.76) * diretta * 0.74 * lerp(0.7, 1.0, contatto);
                 luce = lerp(luce, half3(1, 1, 1), _Luce);
                 half3 colore = albedo * luce;
+
+                // Un filo di lucido: satinato sulla vernice, vetroso su quella lucida.
+                float3 occhio = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                float3 meta = normalize(sole.direction + occhio);
+                half nh = saturate(dot(n, meta)), radente = pow(1.0 - saturate(dot(n, occhio)), 4.0);
+                half brilla = lerp(pow(nh, 22.0) * 0.075 * (1.0 - pori), pow(nh, 90.0) * 0.55, lucido);
+                brilla = lerp(brilla, pow(nh, 45.0) * 0.16, liscio) * sole.shadowAttenuation;
+                colore += sole.color * half3(1.0, 0.95, 0.86) * brilla * (1.0 - _Luce);
+                colore += cielo * radente * lerp(0.02, 0.16, lucido) * contatto * (1.0 - _Luce);
                 colore = lerp(colore, albedo, _Piatto);
                 return half4(colore, _BaseColor.a);
             }

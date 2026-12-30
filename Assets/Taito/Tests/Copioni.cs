@@ -138,7 +138,10 @@ namespace Taito.Simulazione.Tests
         /// T69: AttivistaFermento che non parla con chi ha sentito nelle ultime 2 settimane e affida appena puo' (senza riserva
         /// di crediti oltre a 4 settimane di incarichi).
         /// </summary>
-        AttivistaVario
+        AttivistaVario,
+
+        /// <summary>T71: AttivistaImprenditore (il misto) finche' non tiene 5 isolati; con 5 o piu' fa solo la Difesa.</summary>
+        Attende
     }
 
     internal sealed record RisultatoCopione(int? PrimoIsolato, int? QuintoIsolato, int Denaro, int Uomini, EsitoPartita Esito, int Fine,
@@ -159,10 +162,10 @@ namespace Taito.Simulazione.Tests
         /// <param name="osserva">Chiamata dopo le azioni della settimana, prima dello scatto (per le misure).</param>
         internal static Partita Gioca(int seme, TipoRivale rivale, Copione copione, out RisultatoCopione risultato,
                                       ParametriSimulazione parametri = null, Action<Partita> osserva = null,
-                                      int tempoRivale = 10, bool rivaleFermo = false)
+                                      int tempoRivale = 10, bool rivaleFermo = false, int durata = 52)
         {
             // Senza parametri: le regole di prima, per esteso (i test dei copioni restano quelli di prima).
-            var p = new Partita(new ImpostazioniPartita(seme, rivale, tempoRivale: tempoRivale), parametri ?? Prova.RegoleDiPrima());
+            var p = new Partita(new ImpostazioniPartita(seme, rivale, durata, tempoRivale), parametri ?? Prova.RegoleDiPrima());
             if (rivaleFermo) p.Comportamento = null;
             int? primo = null, quinto = null;
             while (p.Esito == EsitoPartita.InCorso)
@@ -401,7 +404,7 @@ namespace Taito.Simulazione.Tests
             {
                 foreach (Isolato b in bersagli.Take(1))
                 {
-                    int partecipanti = b.Abitanti.Count(a => a.Conosce(Io)
+                    int partecipanti = b.Abitanti.Count(a => a.Conosce(Io) && !(SfidaDelRivale(p, bersagli) && a.Sostegno(Io) >= 99) // T71: solo chi puo' ancora cambiare
                         && (a.Sostegno(Io) >= p.Parametri.SogliaSostegnoAssemblea || a.Socievolezza >= p.Parametri.SocievolezzaAlta));
                     if (partecipanti >= 3) p.Esegui(Azione.Assemblea(Io, b.Id));
                 }
@@ -409,22 +412,26 @@ namespace Taito.Simulazione.Tests
                 // A4 solo se tra i vicini che il militante sceglierebbe (V29) c'e' qualcuno di un isolato bersaglio.
                 var dove = new HashSet<int>(bersagli.Select(b => b.Id));
                 foreach (Abitante militante in p.Quartiere.Abitanti.Where(a => p.EMilitante(a, Io)).ToList())
-                    if (io.Tempo > 0 && Ascoltatori(p, militante).Any(a => dove.Contains(a.Isolato)))
+                    if (io.Tempo > 0 && !SfidaDelRivale(p, bersagli) && Ascoltatori(p, militante).Any(a => dove.Contains(a.Isolato)))
                         p.Esegui(Azione.ChiedereAUnMilitante(Io, militante.Id));
             }
 
             int settimana = p.SettimanaInCorso;
             foreach (Isolato b in bersagli)
             {
-                var indecisi = b.Abitanti.Where(a => !p.PosizioneDi(a).Segue(Io))
+                var indecisi = b.Abitanti.Where(a => !p.PosizioneDi(a).Segue(Io) && !Convinta(p, a))
                     .Where(a => !vario || !SentitaDaPoco(p, a)) // T69
                     .OrderBy(a => !insistente && Ripetuta(p, a) ? 1 : 0) // T69: con la regola accesa, prima chi non ha sentito da poco
                     .ThenBy(a => insistente && a.SettimanaParlato(Io) == settimana - 1 ? 0 : 1) // T69: prima le stesse di prima
+                    .ThenBy(a => QuantoManca(p, a))
                     .ThenByDescending(a => a.Sostegno(Io)).ThenBy(a => a.Id).ToList();
                 foreach (Abitante a in indecisi)
                 {
-                    if (io.Tempo == 0) return;
-                    p.Esegui(Azione.Parlare(Io, a.Id));
+                    do
+                    {
+                        if (io.Tempo == 0) return;
+                        if (!p.Esegui(Azione.Parlare(Io, a.Id)).Fatta) break;
+                    } while (p.Impostazioni.SenzaScadenza && !p.PosizioneDi(a).Segue(Io) && !Convinta(p, a)); // T71: finche' non passa
                 }
             }
         }
@@ -456,7 +463,48 @@ namespace Taito.Simulazione.Tests
             p.Quartiere.Rete.Conoscenti(militante.Id).Select(id => p.Quartiere.Abitanti[id])
                 .Where(a => !p.PosizioneDi(a).Segue(Io))
                 .OrderByDescending(a => a.Sostegno(Io)).ThenBy(a => a.Id)
-                .Take(p.Parametri.VicinDelMilitante);
+                .Take(p.Parametri.VicinDelMilitante) // V29: chi ascolta lo decide il militante
+                .Where(a => !Convinta(p, a));
+
+        /// <summary>
+        /// T71, solo senza scadenza (dove servono tutti gli isolati): e' gia' a 100 con te ed e' divisa per l'altro; parlarle
+        /// ancora non cambia niente, quindi il copione passa alle altre. Tra due attivisti la spinta conta anche a 100 (T36).
+        /// </summary>
+        private static bool Convinta(Partita p, Abitante a) =>
+            p.Impostazioni.SenzaScadenza && !p.SpintaPiena && a.Sostegno(Io) >= 99;
+
+        /// <summary>
+        /// T71, solo senza scadenza: il primo bersaglio e' del rivale. Li' il tempo va tutto nel parlare con chi manca meno: i
+        /// militanti scelgono da soli chi ascolta e si sprecherebbero.
+        /// </summary>
+        private static bool SfidaDelRivale(Partita p, List<Isolato> bersagli) =>
+            p.Impostazioni.SenzaScadenza && bersagli.Count > 0 && bersagli[0].TenutoDa == Lui;
+
+        /// <summary>
+        /// T71: quanta spinta manca perche' segua te, contando la distanza dall'altro (T36): il copione comincia da chi manca
+        /// meno. Con una durata sempre 0: l'ordine resta quello di prima.
+        /// </summary>
+        private static double QuantoManca(Partita p, Abitante a)
+        {
+            if (!p.Impostazioni.SenzaScadenza) return 0;
+            double io = a.Sostegno(Io), lui = a.Sostegno(Lui), par = p.Parametri.SogliaSegue;
+            double manca = System.Math.Max(0, par - io);
+            if (!p.SpintaPiena || lui < par) return manca;
+            double distanza = p.Parametri.DistanzaPerSeguire - (io - lui); // una spinta di 1 la chiude di 1,5; a 100 solo di mezzo
+            double conTutti = System.Math.Min(100 - io, distanza / 1.5);
+            return System.Math.Max(manca, conTutti + (distanza - 1.5 * conTutti) * 2);
+        }
+
+        /// <summary>
+        /// T71, solo senza scadenza: dove il rivale tiene la gente con i suoi uomini, l'attivista prova a portargliene via uno
+        /// nel primo bersaglio (la paura cala solo senza uomini).
+        /// </summary>
+        private static void PortaVia(Partita p, List<Isolato> ordine)
+        {
+            if (!p.Impostazioni.SenzaScadenza) return;
+            foreach (Isolato b in ordine.Where(b => b.TenutoDa == Lui && b.Uomini(Lui) > 0).Take(1))
+                p.Esegui(new Azione(Io, TipoAzione.PortareViaUnUomo, b.Id));
+        }
 
         private static void Banda(Partita p, List<Isolato> bersagli)
         {

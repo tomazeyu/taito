@@ -22,13 +22,16 @@ namespace Taito.Gioco
             switch (tipo)
             {
                 case TipoAzione.Affidare:
-                    return $"Ogni settimana il militante parla con le {p.PersoneIncarico} persone dell'isolato più vicine a seguirti che ancora non ti seguono: "
-                           + $"sostegno +{Numero(p.SostegnoIncarico)} a testa (una tua Parlare: +{Numero(p.SostegnoParlare)}{ConParlareRipetuto(p)}), con carattere e testardaggine. "
-                           + $"{Crediti(p.CostoIncarico)} a settimana. Quando ti seguono tutti, smette e te lo dice.";
+                    return EffettoAffidare(p, p.PersoneIncarico);
                 case TipoAzione.RevocareIncarico: return "L'incarico finisce subito, gratis.";
                 default: return null;
             }
         }
+
+        private static string EffettoAffidare(ParametriSimulazione p, int persone) =>
+            $"Ogni settimana il militante parla con le {persone} persone dell'isolato più vicine a seguirti che ancora non ti seguono: "
+            + $"sostegno +{Numero(p.SostegnoIncarico)} a testa (una tua Parlare: +{Numero(p.SostegnoParlare)}{ConParlareRipetuto(p)}), con carattere e testardaggine. "
+            + $"{Crediti(p.CostoIncarico)} a settimana. Quando ti seguono tutti, smette e te lo dice.";
 
         private static string RischioIncarichi(TipoAzione tipo, ParametriSimulazione p) =>
             tipo == TipoAzione.Affidare
@@ -122,12 +125,12 @@ namespace Taito.Gioco
             $"incarico di {Nome(nomi, v.Attivita)} (isolato {v.Isolato})";
 
         /// <summary>Guida, «Le basi»: una riga sugli incarichi, con la regola accesa.</summary>
-        public static List<string> GuidaAffidare(ParametriSimulazione p)
+        public static List<string> GuidaAffidare(ParametriSimulazione p, bool senzaScadenza = false)
         {
             var righe = new List<string>();
             if (!p.Affidare) return righe;
             righe.Add($"Affidare un isolato (dalla scheda di un tuo militante): mezza giornata, una volta; poi il militante parla ogni settimana "
-                      + $"con {p.PersoneIncarico} persone del suo isolato o di uno confinante, +{Numero(p.SostegnoIncarico)} a testa, per {Crediti(p.CostoIncarico)} a settimana. "
+                      + $"con {(senzaScadenza ? p.PersoneIncaricoSenzaScadenza : p.PersoneIncarico)} persone del suo isolato o di uno confinante, +{Numero(p.SostegnoIncarico)} a testa, per {Crediti(p.CostoIncarico)} a settimana. "
                       + $"Un incarico all'inizio, 2 con {p.IsolatiPerSecondoIncarico} isolati tuoi, 3 con {p.IsolatiPerTerzoIncarico}. Si revoca gratis.");
             if (p.ParlareRipetuto) righe.Add(GuidaParlareRipetuto(p));
             return righe;

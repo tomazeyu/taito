@@ -15,7 +15,7 @@ Legenda: **[ispirata a: fonte]** = la regola prende l'idea da una fonte, senza p
 - **Non è a turni:** il tempo scorre da solo (pausa, 1×, 2×, 3×) e le azioni si scelgono in qualunque momento, anche in pausa. Sotto, la simulazione avanza a **scatti di una settimana** di gioco (T5). La **durata** della partita si sceglie all'inizio (52 settimane se non si cambia).
 - Il giocatore può usare **tutte le azioni dell'attivista e della banda** fin dall'inizio, e mescolarle.
 - Un isolato è **tuo** quando almeno il **60%** dei suoi abitanti sta con te. L'attivista lo prende con il **sostegno** (lento, regge da solo); la banda con la **paura** (veloce, ma serve tenerci gli uomini).
-- **Vinci** tenendo **5 isolati su 9 per 4 settimane di fila**. **Perdi** se ci riesce prima il rivale, se vieni arrestato, se una rivolta colpisce il tuo isolato di casa, se resti senza seguaci, o se finiscono le settimane senza essere in testa.
+- **Vinci** tenendo **5 isolati su 9 per 4 settimane di fila**. **Perdi** se ci riesce prima il rivale, se vieni arrestato, se una rivolta colpisce il tuo isolato di casa, se resti senza seguaci, o se finiscono le settimane senza essere in testa. In prova, a scelta: il quartiere **senza scadenza** (§10.13).
 - **Il rivale** si sceglie all'inizio: **la banda del mercato** o **un attivista rivale**. Usa **le stesse regole e lo stesso tempo** del giocatore, con priorità semplici e annunciate.
 - **Notorietà:** quanto il quartiere ti conosce. Aiuta l'attivista (più gente alle assemblee) ed espone la banda (più sospetto).
 
@@ -611,3 +611,24 @@ Regole dal 29 dicembre 2026. Ogni regola ha il suo interruttore in `ParametriSim
 | V230 | Senza ripetere (`SituazioniSenzaRipetere`) | tra le situazioni possibili si scelgono prima quelle mai uscite; poi solo quelle uscite da almeno `SettimaneSenzaRipetere` (12) settimane; se nessuna, la più vecchia, se è uscita da almeno `SettimaneRipetereComunque` (6). Vale anche per quelle di prima; restano fuori le storie, l'offerta dell'imprenditore e la retata | [inventata per il gioco] |
 | V231 | Il poliziotto più raro (`PoliziottoPiuRaro`) | la finestra «Il poliziotto chiude un occhio» si apre al massimo ogni `SettimaneTraIPoliziotti` (10) settimane. Le altre volte: una riga nella cronaca e un avviso; il clic sull'avviso mette in mano l'azione nuova `DenunciareIlPoliziotto` (sul posto di polizia, `TempoDenunciareIlPoliziotto` 1 tempo, ci vuole un testimone), con lo stesso effetto della scelta della finestra | [inventata per il gioco] |
 | V232 | Come si legge | testi delle otto situazioni con le loro scelte; nella cronaca la scelta fatta in ogni situazione («Lo sfratto: hai scelto «Pagare l'affitto»») e i fatti del fornitore e del vecchio amico; nel bilancio la riga «Fornitore» e sotto il debito con la sua settimana o le attività ferme; il palazzo sulla mappa e nella scheda della casella; nella guida, «Le basi». Con le situazioni della parte 4 spente, o le tre regole spente, le partite sono quelle di prima (test) | [inventata per il gioco] |
+
+---
+
+### 10.13 Il quartiere senza scadenza (T71, in prova)
+
+Si sceglie all'inizio, «Senza scadenza» accanto alle durate (`Durata` 0 nelle impostazioni); 52 resta la proposta. Le regole qui sotto valgono **solo** in questa modalità: con una durata le partite sono identiche a prima. Ogni regola ha il suo interruttore in `ParametriSimulazione`; tutte [inventata per il gioco].
+
+| N. | Che cosa | Valore |
+|---|---|---|
+| V221 | Vincere | tutti e 9 gli isolati per 4 settimane di fila: esito «quartiere conquistato». Con 5 isolati non si vince e non si perde più |
+| V222 | Il rivale vince (`RivaleDomina`) | tutti e 9 per 4 settimane, o almeno `IsolatiDominio` (7) mentre tu non ne hai nessuno per `SettimaneDominio` (8) settimane di fila; un isolato tuo ferma il conto. Arresto, rivolta, abbandono e bancarotta restano |
+| V223 | Il rivale lascia il quartiere (`RivaleLascia`) | senza isolati, oppure con `IsolatiDelRivaleCheLascia` (2) al massimo mentre tu ne hai almeno `IsolatiTuoiSeLascia` (6), per `SettimaneSenzaIsolatiPerLasciare` (4) settimane di fila. Un avviso lo dice prima |
+| V224 | Gli ultimi isolati si uniscono (`IsolatiSiUniscono`) | rivale fuori e almeno `IsolatiPerUnione` (7) isolati tuoi: uno a settimana. Salgono solo le persone più vicine a te, quante ne servono per il 60%, `PuntiSopraLaSogliaUnione` (5) punti sopra la soglia, con la loro causa nella scheda |
+| V225 | Traguardi (`Traguardi`), una volta sola | 3 isolati: `CreditiTraguardo` +60 crediti; 5: `SospettoTraguardo` sospetto −25, ogni punto che non hai vale `CreditiPerPuntoSospetto` (2) crediti; 7: +3 sostegno e −5 rancore a chi abita nei tuoi isolati |
+| V226 | La gente si abitua (`LaGenteSiAbitua`) | il merito cala del 2% a settimana (`QuotaAbitudine`); una riga nella scheda dell'isolato |
+| V227 | Il rivale si riorganizza (`RivaleSiRiorganizza`) | ogni `SettimaneTraRiorganizzazioni` (13) settimane, se ha meno isolati di te: `CreditiPerIsolatoDiDistacco` (15) crediti per isolato di distacco; mai da `IsolatiSenzaRiorganizzazione` (7) isolati tuoi in su. Avviso una settimana prima |
+| V228 | Elezioni (`ElezioniRicorrenti`) | alla settimana `MetaSenzaScadenza` (26), poi ogni `SettimaneTraElezioni` (40); il premio dura fino al voto dopo |
+| V229 | Ciò che era «metà partita» o «ultime settimane» | opera e temperamento del rivale: dalla settimana 26. Prestiti, situazioni, storie e lavori non si fermano mai |
+| V230 | Trattare (`TrattarePiuALungo`) | fino a `IsolatiMassimiTrattareSenzaScadenza` (6) isolati; la tregua finisce a `IsolatiFineTreguaSenzaScadenza` (7) |
+| V231 | Perché il quartiere si muova | il passaparola sposta al massimo `ContagioMassimoSenzaScadenza` 4 (8 con una durata); un incarico parla a `PersoneIncaricoSenzaScadenza` 6 persone (2 con una durata); assemblee del rivale nei tuoi isolati al massimo una ogni `SettimaneTraAssembleeDelRivale` (4) settimane |
+| V232 | Come si legge | in alto «Settimana 34», senza totale; nel pannello nove caselle per te e nove per il rivale, i traguardi segnati a 3, 5 e 7; una stella e una bandiera di legno sulla mappa per 3 settimane; nei grafici solo voti, traguardi e il rivale che lascia; alla fine «Il quartiere è tuo» e «La città ti aspetta: arriverà presto». Nessun comando nuovo |

@@ -155,7 +155,7 @@ namespace Taito.Simulazione
                 case TipoAzione.Assemblea:
                     if (isolato == null) return MotivoRifiuto.BersaglioNonValido;
                     if (Partecipanti(isolato, chi).Count == 0) return MotivoRifiuto.NessunPartecipante;
-                    bool giaUnEvento = _assembleaDelRivale.HasValue || _settimanaUltimoEvento == settimana;
+                    bool giaUnEvento = _assembleaDelRivale.HasValue || _settimanaUltimoEvento == settimana || AssembleaDelRivaleTroppoPresto;
                     return ConDilemma(chi, isolato) && giaUnEvento ? MotivoRifiuto.EventoGiaQuestaSettimana : MotivoRifiuto.Nessuno;
 
                 case TipoAzione.Aiutare:
@@ -300,7 +300,11 @@ namespace Taito.Simulazione
             {
                 case TipoAzione.Parlare: Parla(abitante, chi, azione: true); break;
                 case TipoAzione.Assemblea:
-                    if (ConDilemma(chi, isolato)) _assembleaDelRivale = isolato.Id; // V60: decide il giocatore come va
+                    if (ConDilemma(chi, isolato))
+                    {
+                        _assembleaDelRivale = isolato.Id; // V60: decide il giocatore come va
+                        _ultimaAssembleaDelRivale = SettimanaInCorso; // T71
+                    }
                     else FaiAssemblea(isolato, chi, esito);
                     break;
                 case TipoAzione.Aiutare: Aiuta(abitante, chi); break;

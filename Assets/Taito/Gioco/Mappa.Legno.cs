@@ -200,6 +200,7 @@ namespace Taito.Gioco
                 }
             }
 
+            if (!acceso) MuoviIntagliati(Quaternion.identity, Camera.main); // T70: spenti anche loro
             if (!acceso && _partita != null) Aggiorna(0f); // i segni di prima tornano al loro posto
         }
 
@@ -236,6 +237,7 @@ namespace Taito.Gioco
             MettiLegnoEdifici(camera);
             MettiTavola(dt);
             _oraLegno += dt;
+            MuoviIntagliati(guarda, camera); // T70
             MuoviCappotti(dt, guarda);
             MuoviVoli(dt);
             foreach (Pedina pedina in _pedine)

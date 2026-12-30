@@ -84,7 +84,7 @@ namespace Taito.Gioco
             string respinta = tipo == TipoAzione.OrganizzareLaDifesa && bersaglio.HasValue ? Frasi.DifesaRespintaQui(partita, bersaglio.Value) : null;
             if (respinta != null) return $"{nome ?? Frasi.NomeAzione(tipo)}\n{respinta}";
 
-            string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita.Parametri)}";
+            string testo = $"{nome ?? Frasi.NomeAzione(tipo)}\n{Frasi.Effetto(tipo, partita)}";
             // T28: quanto renderebbe il pizzo qui, adesso.
             if (tipo == TipoAzione.ChiedereIlPizzo && bersaglio.HasValue) testo += "\n" + Frasi.PizzoQui(partita, bersaglio.Value);
             string rischio = RischioDi(tipo, partita);

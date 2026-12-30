@@ -1343,6 +1343,76 @@ namespace Taito.Simulazione
         public int CambioCattivoPerAttivita { get; init; } = 1;
         public int SettimaneCambioCattivo { get; init; } = 4;
 
+        // --- Senza scadenza (T71): valgono solo nelle partite senza durata. Valori di prova. [inventata per il gioco] ---
+
+        /// <summary>T71: la settimana delle cose che di solito succedono a meta' partita (primo voto, opera, temperamento).</summary>
+        public int MetaSenzaScadenza { get; init; } = 26;
+
+        /// <summary>T71: si vota di nuovo ogni tante settimane; il premio dura fino al voto dopo. Spenta: un voto solo.</summary>
+        public bool ElezioniRicorrenti { get; init; } = true;
+        public int SettimaneTraElezioni { get; init; } = 40;
+
+        /// <summary>T71: il rivale vince anche tenendo tanti isolati mentre tu non ne hai nessuno, per tante settimane di fila.</summary>
+        public bool RivaleDomina { get; init; } = true;
+        public int IsolatiDominio { get; init; } = 7;
+        public int SettimaneDominio { get; init; } = 8;
+
+        /// <summary>
+        /// T71: il rivale lascia il quartiere dopo tante settimane di fila senza isolati (se ne ha tenuto almeno uno), o con al
+        /// massimo <see cref="IsolatiDelRivaleCheLascia"/> isolati mentre tu ne tieni almeno <see cref="IsolatiTuoiSeLascia"/>.
+        /// </summary>
+        public bool RivaleLascia { get; init; } = true;
+        public int SettimaneSenzaIsolatiPerLasciare { get; init; } = 4;
+        public int IsolatiDelRivaleCheLascia { get; init; } = 2;
+        public int IsolatiTuoiSeLascia { get; init; } = 6;
+
+        /// <summary>
+        /// T71: senza piu' il rivale e con tanti isolati tuoi, i restanti si uniscono da soli, uno a settimana: le persone piu'
+        /// vicine a seguirti arrivano a <see cref="PuntiSopraLaSogliaUnione"/> punti sopra la soglia, quante ne servono per il 60%.
+        /// </summary>
+        public bool IsolatiSiUniscono { get; init; } = true;
+        public int IsolatiPerUnione { get; init; } = 7;
+        public double PuntiSopraLaSogliaUnione { get; init; } = 5;
+
+        /// <summary>T71: un premio la prima volta che arrivi a 3, 5 e 7 isolati.</summary>
+        public bool Traguardi { get; init; } = true;
+        public int CreditiTraguardo { get; init; } = 60;
+        public double SospettoTraguardo { get; init; } = 25;
+        /// <summary>T71: ogni punto di sospetto che non avevi da togliere vale questi crediti.</summary>
+        public int CreditiPerPuntoSospetto { get; init; } = 2;
+        public double SostegnoTraguardo { get; init; } = 3;
+        public double RancoreTraguardo { get; init; } = 5;
+
+        /// <summary>T71: ogni settimana la qualita' di riferimento del merito si avvicina a quella di oggi, se oggi e' piu' alta.</summary>
+        public bool LaGenteSiAbitua { get; init; } = true;
+        public double QuotaAbitudine { get; init; } = 0.02;
+
+        /// <summary>
+        /// T71: ogni tante settimane il rivale con almeno un isolato e meno dei tuoi riceve crediti per ogni isolato di distacco.
+        /// Niente se gliene resta uno solo e tu ne hai almeno <see cref="IsolatiSenzaRiorganizzazione"/>.
+        /// </summary>
+        public bool RivaleSiRiorganizza { get; init; } = true;
+        public int SettimaneTraRiorganizzazioni { get; init; } = 13;
+        public int CreditiPerIsolatoDiDistacco { get; init; } = 15;
+        public int IsolatiSenzaRiorganizzazione { get; init; } = 7;
+
+        /// <summary>
+        /// T71, giro 1 delle misure: il passaparola porta al massimo tanto a settimana (di solito <see cref="ContagioMassimo"/>, 8):
+        /// con 8 un isolato gia' convinto cancella ogni settimana quello che ci fai.
+        /// </summary>
+        public double ContagioMassimoSenzaScadenza { get; init; } = 4;
+
+        /// <summary>T71, giro 2: un militante con un incarico parla con tante persone a settimana (di solito <see cref="PersoneIncarico"/>, 2).</summary>
+        public int PersoneIncaricoSenzaScadenza { get; init; } = 6;
+
+        /// <summary>T71: dopo un'assemblea del rivale in un tuo isolato (dove decidi tu) la prossima arriva almeno tante settimane dopo; 0: come con una durata.</summary>
+        public int SettimaneTraAssembleeDelRivale { get; init; } = 4;
+
+        /// <summary>T71: tregue e scambi restano possibili piu' a lungo (di solito 4 e 5 isolati).</summary>
+        public bool TrattarePiuALungo { get; init; } = true;
+        public int IsolatiMassimiTrattareSenzaScadenza { get; init; } = 6;
+        public int IsolatiFineTreguaSenzaScadenza { get; init; } = 7;
+
         /// <summary>Almeno un edificio e' possibile: valgono i lotti, chiudere, riaprire e demolire.</summary>
         internal bool Costruire => AmbulatorioPossibile || ScuolaPossibile || PoliziaPossibile || EdificiNuovi;
 

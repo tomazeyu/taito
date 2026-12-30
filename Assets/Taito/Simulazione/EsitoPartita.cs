@@ -20,6 +20,9 @@ namespace Taito.Simulazione
         SconfittaAllaFine,
 
         /// <summary>Fermento 1e: 4 settimane di fila senza pagare le uscite fisse, con attivita' o un prestito.</summary>
-        Bancarotta
+        Bancarotta,
+
+        /// <summary>T71, solo senza scadenza: tutti gli isolati per 4 settimane di fila. Si legge da <see cref="Partita.QuartiereConquistato"/>.</summary>
+        QuartiereConquistato
     }
 }

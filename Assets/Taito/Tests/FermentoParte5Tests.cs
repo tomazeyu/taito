@@ -200,7 +200,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Reazione_Banda_UominiEUnaPunizioneSulTuoIsolatoPiuDebole()
         {
-            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false });
+            Partita p = Banda(new ParametriSimulazione { RivaleUsaLeNovita = false, ReazioneMisurataBanda = false }); // quella di prima di T73
             p.Fazione(Lui).UominiNonAssegnati = 3;
             p.Fazione(Lui).Denaro = 1000;
             IsolatiTuoi(p, 4);
@@ -218,7 +218,7 @@ namespace Taito.Simulazione.Tests
         [Test]
         public void Reazione_Attivista_AssembleaPoiFestaOVolantiniPoiParla()
         {
-            Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = false });
+            Partita p = Attivista(new ParametriSimulazione { RivaleUsaLeNovita = false, ReazioneMisurataAttivista = false }); // quella di prima di T73
             p.Fazione(Lui).Denaro = 1000;
             IsolatiTuoi(p, 4);
             foreach (Abitante a in I(p, 4).Abitanti) a.Incontra(Lui);

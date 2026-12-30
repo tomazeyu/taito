@@ -43,7 +43,7 @@ namespace Taito.Simulazione.Tests
                     foreach (TipoRivale rivale in new[] { TipoRivale.BandaDelMercato, TipoRivale.AttivistaRivale, TipoRivale.Imprenditore })
                     {
                         string chiave = $"{durata}/{copione}/{rivale}";
-                        string trovata = ImprontaDiOggiTests.Impronta(copione, rivale, new ParametriSimulazione { SospettoSoloSePagano = false }, durata, 6);
+                        string trovata = ImprontaDiOggiTests.Impronta(copione, rivale, new ParametriSimulazione { SospettoSoloSePagano = false, ReazioneMisurataAttivista = false, ReazioneMisurataImprenditore = false, ReazioneMisurataBanda = false }, durata, 6);
                         if (!ConLaDurata.TryGetValue(chiave, out string attesa) || attesa != trovata) diverse.Add($"{{ \"{chiave}\", \"{trovata}\" }},");
                     }
 

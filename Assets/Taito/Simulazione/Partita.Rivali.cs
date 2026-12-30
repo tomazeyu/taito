@@ -6,12 +6,13 @@ namespace Taito.Simulazione
     // Tutto [inventata per il gioco].
     public sealed partial class Partita
     {
-        private int? _isolatoAnnunciato, _isolatoDellaReazione;
+        private int? _isolatoAnnunciato, _isolatoDellaReazione, _isolatoCheDifende;
 
         private void CopiaLaParte5(Partita o)
         {
             _isolatoAnnunciato = o._isolatoAnnunciato;
             _isolatoDellaReazione = o._isolatoDellaReazione;
+            _isolatoCheDifende = o._isolatoCheDifende;
         }
 
         /// <summary>
@@ -85,6 +86,21 @@ namespace Taito.Simulazione
                     reazione.Value));
             _isolatoAnnunciato = annunciato;
             _isolatoDellaReazione = reazione;
+        }
+
+        /// <summary>T73: il suo isolato in pericolo che il rivale difende prima di colpire; null se nessuno.</summary>
+        public int? IsolatoCheDifende => _isolatoCheDifende;
+
+        /// <summary>T73: come <see cref="SegnaLaReazione"/>, con l'isolato che difende e quello che ha appena lasciato perdere.</summary>
+        internal void SegnaLaReazioneMisurata(int? annunciato, int? reazione, int? difende, int? lasciato)
+        {
+            void Fatto(TipoFattoSituazione tipo, int isolato) =>
+                _fattiSituazioni.Add(new FattoSituazione(SettimanaInCorso, tipo, IdFazione.Rivale, isolato));
+
+            if (lasciato.HasValue) Fatto(TipoFattoSituazione.ReazioneLasciata, lasciato.Value);
+            if (difende.HasValue && difende != _isolatoCheDifende) Fatto(TipoFattoSituazione.TornaADifendere, difende.Value);
+            _isolatoCheDifende = difende;
+            SegnaLaReazione(annunciato, reazione);
         }
     }
 }

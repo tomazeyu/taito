@@ -1125,6 +1125,16 @@ namespace Taito.Simulazione
         public bool ReazioneForte { get; init; } = true;
         public int IsolatiPerAnnuncio { get; init; } = 4;
 
+        /// <summary>
+        /// Interruttori [inventata per il gioco] (T73), uno per rivale: la reazione comincia dal suo isolato in pericolo e dai
+        /// cantieri, colpisce dove gli manca meno gente e cambia se non funziona. Imprenditore e banda ci mettono al massimo
+        /// <see cref="QuotaTempoReazione"/> del tempo; l'attivista tutto quello che resta dopo i cantieri. Spento: tutto il tempo sul tuo isolato piu' debole, sempre lo stesso (V139).
+        /// </summary>
+        public bool ReazioneMisurataAttivista { get; init; } = true;
+        public bool ReazioneMisurataImprenditore { get; init; } = true;
+        public bool ReazioneMisurataBanda { get; init; } = true;
+        public double QuotaTempoReazione { get; init; } = 0.8;
+
         /// <summary>5c: il rivale usa le novita' accese (edifici nuovi, lavori, attivita' della banda, corruzione).</summary>
         public bool RivaleUsaLeNovita { get; init; } = true;
 

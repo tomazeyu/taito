@@ -71,7 +71,7 @@ namespace Taito.Gioco.Tests
         public void ControLImprenditore_DifesaEPolizia_NonServono_DifesaChiedeIlSecondoClic()
         {
             var p = new Partita(new ImpostazioniPartita(4, TipoRivale.Imprenditore));
-            Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.OrganizzareLaDifesa), Is.EqualTo("Contro l'imprenditore non serve: non ha uomini"));
+            Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.OrganizzareLaDifesa), Is.EqualTo("Contro l'imprenditore non serve: non ha uomini né fa paura. Alza solo la coesione (+5)"));
             Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.PostoDiPolizia), Is.Not.Null);
             Assert.That(Frasi.NonServeControIlRivale(p, TipoAzione.Parlare), Is.Null);
 
@@ -79,7 +79,7 @@ namespace Taito.Gioco.Tests
             var difesa = Azione.OrganizzareLaDifesa(Tu, seguace.Isolato);
             if (p.PuoFare(difesa) != MotivoRifiuto.Nessuno) Assert.Ignore("niente Difesa possibile in questo seme");
             var conferma = new ConfermaDifesa();
-            Assert.That(conferma.Controlla(p, difesa), Does.StartWith("Contro l'imprenditore non serve: non ha uomini.").And.Contain("Clicca di nuovo"));
+            Assert.That(conferma.Controlla(p, difesa), Does.StartWith("Contro l'imprenditore non serve: non ha uomini né fa paura.").And.Contain("Clicca di nuovo"));
             Assert.That(conferma.Controlla(p, difesa), Is.Null, "il secondo clic la fa");
 
             var banda = new Partita(new ImpostazioniPartita(4, TipoRivale.BandaDelMercato));

@@ -111,6 +111,8 @@ namespace Taito.Gioco
         public static Button RigaAzione(VoceAzione voce, Partita partita, Action<Azione> fai, Suggerimento suggerimento, string nome = null)
         {
             nome ??= Frasi.NomeBreve(voce.Tipo);
+            // T73: che la Difesa qui non serve si legge sul pulsante, senza passarci sopra.
+            if (voce.Tipo == TipoAzione.OrganizzareLaDifesa && Frasi.NonServeControIlRivale(partita, voce.Tipo) != null) nome += " (non serve)";
             Button pulsante = Pulsante("", () => fai(voce.Azione), "azione-riga");
             pulsante.Add(Testo(nome, "azione-riga-nome"));
             pulsante.Add(CostoBreve(voce.Tempo, voce.Denaro, voce.Tipo == TipoAzione.Presidiare ? voce.Azione.Quanti : 0));

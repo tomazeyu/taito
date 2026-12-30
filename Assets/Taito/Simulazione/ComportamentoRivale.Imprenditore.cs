@@ -179,6 +179,12 @@ namespace Taito.Simulazione
         /// <summary>Fermento 5b, da 5 tuoi isolati: nell'isolato annunciato assunzioni, negozi, festa pagata, poi parla.</summary>
         private bool ReazioneForteImprenditore()
         {
+            if (Misurata) // T73: poi segue anche il suo piano
+            {
+                ReazioneMisurataImprenditore();
+                return false;
+            }
+
             if (!_forte.HasValue) return false;
             Isolato debole = _p.Quartiere.Isolati[_forte.Value];
             Assume(debole);

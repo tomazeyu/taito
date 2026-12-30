@@ -71,7 +71,8 @@ namespace Taito.Simulazione
                 if (tuoiOra[isolato.Id] && primaNo && ConfinaConUnoMio(isolato.Id)) presiDaTe.Add(isolato.Id);
             }
 
-            if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
+            if (Par.ReazioneForte && Misurata) AggiornaLaReazioneMisurata(); // T73
+            else if (Par.ReazioneForte) AggiornaLaReazione(); // fermento 5b
             if (_p.Rivale == TipoRivale.BandaDelMercato) Banda(presiDaTe);
             else if (_p.Rivale == TipoRivale.Imprenditore) Imprenditore(); // rivale vivo 5
             else Attivista(presiDaTe);
@@ -695,6 +696,12 @@ namespace Taito.Simulazione
         /// </summary>
         private bool ReazioneForteBanda(List<int> calmi)
         {
+            if (Misurata) // T73: il resto del turno continua come sempre
+            {
+                ReazioneMisurataBanda(calmi);
+                return _forte.HasValue || _difende.HasValue;
+            }
+
             if (!_forte.HasValue) return false;
             Isolato debole = _p.Quartiere.Isolati[_forte.Value];
             while (!_p.OltreIlLimite(Lui, 1) && Io.Denaro - Par.CostoUomo >= (_p.UominiTotali(Lui) + 1) * Par.StipendioUomo
@@ -708,6 +715,12 @@ namespace Taito.Simulazione
         /// <summary>L'attivista, da 5 tuoi isolati: assemblea, poi festa o volantini, poi parla finche' ha tempo.</summary>
         private bool ReazioneForteAttivista()
         {
+            if (Misurata) // T73
+            {
+                ReazioneMisurataAttivista();
+                return _p.IsolatiTenuti(Tu) >= Par.IsolatiPerVittoria; // l'assemblea di V65 e' gia' nella reazione
+            }
+
             if (!_forte.HasValue) return false;
             Isolato debole = _p.Quartiere.Isolati[_forte.Value];
             Prova(Azione.Assemblea(Lui, debole.Id));

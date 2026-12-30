@@ -644,3 +644,17 @@ Dalla partita senza scadenza persa per arresto alla settimana 118. Tutte [invent
 | V235 | L'avviso del sospetto | da 60 (`SogliaRetata`) in su, in cima a «Da guardare»: quanto sale, tra quante settimane arriva l'arresto se niente cambia, da dove viene, e sotto i pulsanti che servono (comprare il silenzio, togliere il pizzo, togliere la copertura). Chiuso, torna ogni 10 punti in più, e ogni settimana quando mancano al massimo 3 settimane. Lo stesso conto, sempre, passando sul sospetto in alto. Il conto segue l'ordine dello scatto (presidi, calo, attività, covo); non può sapere le scelte degli eventi |
 | V236 | Chi è fermato dalla paura | ti sostiene almeno 60, teme il rivale almeno 50 e non sostiene lui: Parlare dice che non toglie la paura, e la scheda propone Difesa e Denuncia, o dice perché adesso no. Degli incerti non si dice niente |
 | V237 | Le azioni dove servono | «Presidiare» senza uomini offre «Recluta un uomo»; la scheda di un tuo isolato ha la sezione «Collaboratore»: fino a 3 persone da nominare (prima chi ti sostiene di più), o gli ordini a quello che c'è, o il motivo |
+
+### 10.15 Il rivale che reagisce (T73)
+
+Dalla partita vinta alla settimana 78: da 5 isolati tuoi il rivale parlava ogni settimana nell'isolato 0, pieno di gente tua, senza difendere i suoi. Tutte [inventata per il gioco]. Un interruttore per rivale: `ReazioneMisurataAttivista`, `ReazioneMisurataImprenditore`, `ReazioneMisurataBanda`; spento, vale V139. Salvataggi e registri di prima tengono V139.
+
+| N. | Che cosa | Regola |
+|---|---|---|
+| V238 | Non solo il tuo isolato | da 5 isolati tuoi l'attivista fa prima parco e cantieri, poi mette sul tuo isolato il tempo che resta. Imprenditore e banda ci mettono al massimo l'80% del tempo (`QuotaTempoReazione`), poi fanno il resto del turno |
+| V239 | Prima casa sua | se un suo isolato, dove ci sei anche tu, ha al massimo 2 persone più della soglia sotto cui lo perde (`MargineInBilico`), comincia da lì. L'attivista: festa o volantini, fino a 4 Parlare, un cantiere (scuola, centro sociale o mensa). L'imprenditore: assume, apre se non ha niente, festa, Parlare |
+| V240 | Colpisce dove può riuscire | il tuo isolato dove gli manca meno gente, contate anche le tue difese, prima tra quelli che confinano con lui; a parità chi ti sostiene meno rispetto a lui, poi l'id più basso |
+| V241 | Cambia se non funziona | ogni 3 settimane (`SettimaneControlloPiano`) guarda se qualcuno ti ha lasciato lì; se no, lascia perdere quell'isolato per 6 (`SettimaneIsolatoLasciato`), anche per il suo piano |
+| V242 | La banda | con un suo isolato in pericolo (basta che confini con uno tuo) ci richiama gli uomini e non va nel tuo. Punisce e intimidisce, nella reazione, solo se il sospetto dopo resta sotto 60 (`SogliaNascondersi`) |
+| V243 | Che cosa si vede | una voce e una riga in cronaca quando sceglie un isolato, quando lo lascia perdere (con il motivo) e quando torna a difendere il suo; il pannello del rivale dice quale difende e quale colpisce |
+| V244 | La Difesa che non serve (solo testo) | se il rivale non ha uomini e nessuno lo teme, il pulsante nella scheda dice «(non serve)», e l'avviso che alza solo la coesione. La regola della Difesa resta uguale |

@@ -23,7 +23,10 @@ namespace Taito.Gioco
             if (!p.Fazione(IdFazione.Rivale).InScena || p.UominiTotali(IdFazione.Rivale) > 0) return null;
             foreach (Abitante a in p.Quartiere.Abitanti)
                 if (a.Paura(IdFazione.Rivale) >= 1) return null;
-            return $"Contro {IlRivale(p.Rivale)} non serve: non ha uomini";
+            // T73: si dice anche che cosa resta (la partita vinta il 30/12: 10 Difese, solo coesione).
+            return tipo == TipoAzione.OrganizzareLaDifesa
+                ? $"Contro {IlRivale(p.Rivale)} non serve: non ha uomini né fa paura. Alza solo la coesione (+{Numero(p.Parametri.CoesioneDifesa)})"
+                : $"Contro {IlRivale(p.Rivale)} non serve: non ha uomini";
         }
 
         /// <summary>

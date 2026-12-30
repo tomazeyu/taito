@@ -70,7 +70,13 @@ namespace Taito.Simulazione
         /// <summary>Un isolato si unisce da solo (Isolato; Quanti: le persone che hanno cambiato idea).</summary>
         IsolatoSiUnisce,
         /// <summary>Il rivale si riorganizza (Quanti: i crediti).</summary>
-        RivaleSiRiorganizza
+        RivaleSiRiorganizza,
+
+        // T73
+        /// <summary>Il rivale lascia perdere il tuo Isolato: in tre settimane non ha convinto nessuno.</summary>
+        ReazioneLasciata,
+        /// <summary>Il rivale torna a difendere il suo Isolato in pericolo.</summary>
+        TornaADifendere
     }
 
     public sealed record FattoSituazione(int Settimana, TipoFattoSituazione Tipo, IdFazione Fazione, int Isolato = -1,
